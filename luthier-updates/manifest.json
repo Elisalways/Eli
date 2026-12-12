@@ -1,6 +1,6 @@
 {
-  "version": "3.2.0",
+  "version": "3.3.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "e048d5cbcbface59f2f159a0e86f3bb7fd00f9816242334c86d9f74cb1821773",
-  "notes": "Local AI runtime bundled in v3.2.0 app shell; big synth; project folders"
+  "sha256": "e0420881575c75af4a2c7bb6b333036ae948a2a8171cfc4491a3a847b1b27fce",
+  "notes": "Export/Test: dedicated 3D physics tester, one-file shareable export for phone/laptop/browser"
 }
