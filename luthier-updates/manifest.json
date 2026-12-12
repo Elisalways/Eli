@@ -1,6 +1,6 @@
 {
-  "version": "3.0.1",
+  "version": "3.1.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "aeaeb19941582c7f51bc2b92640aa06d860f3411455d6d6c4e0ba976556763d4",
-  "notes": "Native project-folder files fixed (needs v3.0.1 app shell for folder access)"
+  "sha256": "4c17fbb623048238ec8902a0ab0cd41346307f4d9c6fa756ffdef2fef5e5fb39",
+  "notes": "Big synth: 21 modules, drag cables, presets, arp, chords, sequencer. Project-folder files need v3.0.1 app shell."
 }

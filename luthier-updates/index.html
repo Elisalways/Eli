@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v3.0.1 — eli · Providence</title>
+<title>Luthier Command Center v3.1.0 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -54,7 +54,7 @@ a{color:#d8b4fe}
 @media(max-width:640px){h1{font-size:23px}main{padding:6px 12px 24px}header,nav{padding-left:12px;padding-right:12px}#bench{height:360px}}
 </style>
 <style id="v3-style">
-/* ===== v3.0.1 purple liquid-glass layer ===== */
+/* ===== v3.1.0 purple liquid-glass layer ===== */
 :root{--glass:rgba(58,28,110,.42);--glass2:rgba(88,44,160,.34);--glassline:rgba(216,180,254,.38)}
 html{scroll-behavior:smooth}
 body{background:#120726;min-height:100vh;overflow-x:hidden}
@@ -179,11 +179,11 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
   <pre>[ ok ] loading purpleheart modules
 [ ok ] wiring bench ready
 [ ok ] eli — Providence, RI
-[ ok ] v3.0.1 local bundle — calibrated models + synth</pre>
+[ ok ] v3.1.0 local bundle — calibrated models + synth</pre>
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v3.0.1</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v3.1.0</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -342,7 +342,7 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
     <div class="grid" id="toolTiles"></div>
   </div>
 </section>
-<!-- ===== v3.0.1 sections: calibrated models / Keep / synth / command ===== -->
+<!-- ===== v3.1.0 sections: calibrated models / Keep / synth / command ===== -->
 <section class="tab" id="tab-models">
   <div class="card"><h2>Calibrated models — Hear It</h2>
     <p class="small">Modeled approximations, each voiced different on purpose — not a claim of exact real-guitar tone.
@@ -382,6 +382,42 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
       <label style="margin:0">Sub level <input type="range" id="subLevel" min="0" max="100" value="55" style="width:130px"></label></div>
     <div id="synModules"></div>
     <div class="small" id="synMsg"></div>
+  </div>
+
+  <div class="card"><h2>Patch bay — presets, arp, chords, sequencer</h2>
+    <div class="row" id="synPresets"></div>
+    <div class="row">
+      <button class="btn" id="synRandom">🎲 Random patch</button>
+      <button class="btn" id="synAllOn">Plug everything in</button>
+      <button class="btn" id="synAllOff">Unplug everything</button>
+      <label style="margin:0">Master <input type="range" id="synMaster" min="0" max="100" value="80" style="width:110px"></label>
+      <label style="margin:0">Swing <input type="range" id="synSwing" min="0" max="60" value="0" style="width:90px"></label>
+    </div>
+    <div class="row" id="synSlots"></div>
+    <h3>Arpeggiator</h3>
+    <div class="row">
+      <button class="btn big" id="arpPlay">▶ Arp</button>
+      <label style="margin:0">Root <select id="arpRoot"></select></label>
+      <label style="margin:0">Scale <select id="arpScale"></select></label>
+      <label style="margin:0">Pattern <select id="arpPattern">
+        <option value="up">Up</option><option value="down">Down</option>
+        <option value="updown">Up-down</option><option value="random">Random</option>
+        <option value="chord">Chord strum</option></select></label>
+      <label style="margin:0">Octaves <select id="arpOct">
+        <option>1</option><option selected>2</option><option>3</option></select></label>
+      <label style="margin:0">Rate <select id="arpRate">
+        <option value="4">1/4</option><option value="8" selected>1/8</option>
+        <option value="16">1/16</option><option value="12">Triplet</option></select></label>
+      <label style="margin:0">Gate <input type="range" id="arpGate" min="10" max="100" value="70" style="width:90px"></label>
+    </div>
+    <h3>Chord pads</h3>
+    <div class="row" id="chordPads"></div>
+    <h3>Melody sequencer (scale degrees, 16 steps)</h3>
+    <div class="row"><button class="btn big" id="seqPlay">▶ Play melody</button>
+      <button class="btn" id="seqClear">Clear melody</button>
+      <button class="btn" id="seqRandom">🎲 Random melody</button></div>
+    <div id="seqGrid"></div>
+    <div class="small">Drag a module card (or its cable) onto another module to re-patch the order, like moving cables on an old modular synth. Click a cable to plug/unplug. Every knob is live on the next note.</div>
   </div>
   <div class="card"><h2>Fretboard</h2><div id="fretboard"></div></div>
   <div class="card"><h2>Beat grid</h2>
@@ -481,7 +517,7 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v3.0.1 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v3.1.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -1289,7 +1325,7 @@ if(!hasNativeFiles){
  $('macStatus').textContent='Everything saves inside the app on this machine (builds, bench, settings, session) and survives updates. Project-folder saving to real files needs the native file-access update — until then use the download buttons below for file copies.';
  $('sysInfo').innerHTML='<b>CPU threads:</b> '+(navigator.hardwareConcurrency||'?')+
   (navigator.deviceMemory?'<br><b>Memory reported:</b> ~'+navigator.deviceMemory+' GB (browser cap)':'')+
-  '<br><b>App:</b> Luthier Command Center v3.0.1, local bundle, GPU rendering on.';
+  '<br><b>App:</b> Luthier Command Center v3.1.0, local bundle, GPU rendering on.';
  const download=(name,text)=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
@@ -2298,7 +2334,7 @@ console.log('Physics/setup system loaded');
 })();
 
 </script><script id="v3-core">
-/* ===== v3.0.1 core: calibrated model voices + fuzzy input (pure, no DOM) ===== */
+/* ===== v3.1.0 core: calibrated model voices + fuzzy input (pure, no DOM) ===== */
 (function(root){
 "use strict";
 /* Modeled approximations, calibrated by description — not exact real-guitar tone.
@@ -2465,12 +2501,12 @@ function parseBuild(text){
 }
 root.LCC3={MODELS:MODELS,KEEP:KEEP,PICKUPS:PICKUPS,POSITIONS:POSITIONS,
  norm:norm,tokens:tokens,lev:lev,fuzzyScore:fuzzyScore,bestMatch:bestMatch,
- matchModel:matchModel,parseBuild:parseBuild,version:'3.0.1'};
+ matchModel:matchModel,parseBuild:parseBuild,version:'3.1.0'};
 })(typeof window!=='undefined'?window:globalThis);
 
 </script>
 <script id="v3-main">
-/* ===== v3.0.1 main layer: calibrated voices, synth, glass/rain, updates ===== */
+/* ===== v3.1.0 main layer: calibrated voices, synth, glass/rain, updates ===== */
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
@@ -2704,19 +2740,45 @@ function renderLaunchers(){
 
 /* ---------- BMO-style guitar synth ---------- */
 const SYN_DEFS={
- sub:{label:'Sub oscillator',hint:'follows notes, octave under'},
- filter:{label:'Filter',hint:'amount = openness'},
- drive:{label:'Drive',hint:'grit'},
- chorus:{label:'Chorus',hint:'width + wobble'},
- delay:{label:'Delay',hint:'echoes'},
- reverb:{label:'Reverb',hint:'room size'},
- tremolo:{label:'Tremolo',hint:'pulse depth'}};
+ sub:{label:'Sub oscillator',hint:'follows notes, octave under',a:'Level',b:'Octave blend'},
+ osc2:{label:'Osc 2 detune',hint:'second voice, detuned',a:'Level',b:'Detune'},
+ noise:{label:'Noise layer',hint:'pick / breath noise',a:'Level',b:'Brightness'},
+ filter:{label:'Filter',hint:'amount = openness',a:'Cutoff',b:'Resonance'},
+ wah:{label:'Auto-wah',hint:'envelope-style sweep',a:'Depth',b:'Rate'},
+ drive:{label:'Drive',hint:'grit',a:'Drive',b:'Tone'},
+ fuzz:{label:'Fuzz',hint:'square-wave squash',a:'Fuzz',b:'Sustain'},
+ bitcrush:{label:'Bitcrush',hint:'lo-fi crunch',a:'Crush',b:'Downsample'},
+ ringmod:{label:'Ring mod',hint:'metallic clang',a:'Mix',b:'Carrier'},
+ chorus:{label:'Chorus',hint:'width + wobble',a:'Mix',b:'Rate'},
+ flanger:{label:'Flanger',hint:'jet sweep',a:'Mix',b:'Rate'},
+ phaser:{label:'Phaser',hint:'swirling notches',a:'Mix',b:'Rate'},
+ tremolo:{label:'Tremolo',hint:'pulse depth',a:'Depth',b:'Rate'},
+ vibrato:{label:'Vibrato',hint:'pitch wobble',a:'Depth',b:'Rate'},
+ delay:{label:'Delay',hint:'echoes',a:'Mix',b:'Time'},
+ pingpong:{label:'Ping-pong delay',hint:'bounces L/R',a:'Mix',b:'Time'},
+ reverb:{label:'Reverb',hint:'room size',a:'Mix',b:'Size'},
+ eq:{label:'3-band EQ',hint:'bass / treble tilt',a:'Bass',b:'Treble'},
+ comp:{label:'Compressor',hint:'glue + punch',a:'Amount',b:'Attack'},
+ gate:{label:'Noise gate',hint:'chops tails',a:'Threshold',b:'Release'},
+ stereo:{label:'Stereo widener',hint:'haas width',a:'Width',b:'Delay'}};
+const SYN_ORDER=Object.keys(SYN_DEFS);
+const SYN_DEFAULT_ON=['sub','filter','drive','chorus','delay','reverb'];
+const SYN_DEFAULT_AMT={sub:55,osc2:35,noise:18,filter:72,wah:45,drive:28,fuzz:40,bitcrush:35,ringmod:30,chorus:35,flanger:35,phaser:35,tremolo:30,vibrato:25,delay:30,pingpong:30,reverb:38,eq:50,comp:40,gate:30,stereo:40};
 let syn=store.get('v3synth',null);
 if(!syn||!Array.isArray(syn.modules)){
- syn={modules:['sub','filter','drive','chorus','delay','reverb','tremolo'].map(id=>
-  ({id,on:id!=='tremolo',amount:{sub:55,filter:72,drive:28,chorus:35,delay:30,reverb:38,tremolo:30}[id]})),
+ syn={modules:SYN_ORDER.map(id=>({id,on:SYN_DEFAULT_ON.includes(id),amount:SYN_DEFAULT_AMT[id],amount2:50})),
   subLevel:55,beatBpm:104,beat:null};
  store.set('v3synth',syn);}
+/* migrate older patches: add new modules, second knobs, new fields */
+SYN_ORDER.forEach(id=>{if(!syn.modules.some(m=>m.id===id))
+ syn.modules.push({id,on:false,amount:SYN_DEFAULT_AMT[id],amount2:50});});
+syn.modules=syn.modules.filter(m=>SYN_DEFS[m.id]);
+syn.modules.forEach(m=>{if(m.amount2==null)m.amount2=50;});
+syn.master=syn.master==null?80:syn.master; syn.swing=syn.swing||0;
+syn.arp=Object.assign({root:4,scale:'minorPent',pattern:'up',oct:2,rate:8,gate:70},syn.arp||{});
+syn.seq=Array.isArray(syn.seq)&&syn.seq.length===8?syn.seq:
+ Array.from({length:8},(_,r)=>Array.from({length:16},(_,i)=>r===0&&i%4===0));
+syn.slots=Array.isArray(syn.slots)?syn.slots:[null,null,null,null,null,null,null,null];
 const saveSyn=()=>store.set('v3synth',syn);
 function impulse(a,seconds,decay){const rate=a.sampleRate,len=rate*seconds;
  const buf=a.createBuffer(2,len,rate);
@@ -2730,27 +2792,92 @@ function buildSynthChain(a){
   dry.gain.value=1-wet*0.55;w.gain.value=wet;head.connect(dry);dry.connect(merge);
   head.connect(node);node.connect(w);w.connect(merge);head=merge;};
  syn.modules.forEach(mod=>{
-  if(!mod.on)return;const amt=mod.amount/100;
-  if(mod.id==='sub')return; /* voice-level, follows pitch */
+  if(!mod.on)return;const amt=mod.amount/100,amt2=(mod.amount2==null?50:mod.amount2)/100;
+  if(mod.id==='sub'||mod.id==='osc2'||mod.id==='noise')return; /* voice-level */
   if(mod.id==='filter'){const f=a.createBiquadFilter();f.type='lowpass';
-   f.frequency.value=420+amt*7200;f.Q.value=2.2;head.connect(f);head=f;}
+   f.frequency.value=180+amt*9000;f.Q.value=0.6+amt2*9;head.connect(f);head=f;}
   else if(mod.id==='drive'){const ws=a.createWaveShaper();ws.curve=gritCurve(amt*0.9);
    ws.oversample='2x';const g=a.createGain();g.gain.value=1-amt*0.25;
    head.connect(ws);ws.connect(g);head=g;}
   else if(mod.id==='chorus'){const dly=a.createDelay(0.06);dly.delayTime.value=0.016;
-   const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=0.7+amt*2.4;
+   const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=0.2+amt2*3.4;
    lg.gain.value=0.002+amt*0.006;lfo.connect(lg);lg.connect(dly.delayTime);
    const t=a.currentTime;lfo.start(t);lfo.stop(t+6);wetDry(dly,amt*0.65);}
   else if(mod.id==='delay'){const dly=a.createDelay(1.4),fb=a.createGain();
-   dly.delayTime.value=0.14+amt*0.5;fb.gain.value=amt*0.55;
+   dly.delayTime.value=0.06+amt2*0.8;fb.gain.value=amt*0.55;
    dly.connect(fb);fb.connect(dly);wetDry(dly,0.18+amt*0.5);}
   else if(mod.id==='reverb'){const conv=a.createConvolver();
-   conv.buffer=impulse(a,0.7+amt*3.4,2.3);wetDry(conv,amt*0.75);}
+   conv.buffer=impulse(a,0.4+amt2*4.2,2.3);wetDry(conv,amt*0.75);}
   else if(mod.id==='tremolo'){const g=a.createGain();g.gain.value=1-amt*0.45;
-   const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=4.6;
+   const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=0.5+amt2*9;
    lg.gain.value=amt*0.45;lfo.connect(lg);lg.connect(g.gain);
    const t=a.currentTime;lfo.start(t);lfo.stop(t+6);head.connect(g);head=g;}
+  else if(mod.id==='wah'){const f=a.createBiquadFilter();f.type='bandpass';f.Q.value=6;
+   f.frequency.value=700;const lfo=a.createOscillator(),lg=a.createGain();
+   lfo.frequency.value=0.4+amt2*3.2;lg.gain.value=amt*900;
+   lfo.connect(lg);lg.connect(f.frequency);lfo.start(a.currentTime);lfo.stop(a.currentTime+6);
+   head.connect(f);head=f;}
+  else if(mod.id==='fuzz'){const ws=a.createWaveShaper();const c=new Float32Array(256);
+   for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*(2+amt*14));}
+   ws.curve=c;ws.oversample='4x';const g=a.createGain();g.gain.value=0.9-amt2*0.3;
+   head.connect(ws);ws.connect(g);head=g;}
+  else if(mod.id==='bitcrush'){const ws=a.createWaveShaper();const c=new Float32Array(1024);
+   const steps=Math.max(2,Math.round(64-amt*58));
+   for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.round(x*steps)/steps;}
+   ws.curve=c;const f=a.createBiquadFilter();f.type='lowpass';
+   f.frequency.value=9000-amt2*7000;head.connect(ws);ws.connect(f);head=f;}
+  else if(mod.id==='ringmod'){const g=a.createGain();g.gain.value=0;
+   const car=a.createOscillator();car.type='sine';car.frequency.value=60+amt2*640;
+   const cg=a.createGain();cg.gain.value=amt;car.connect(cg);cg.connect(g.gain);
+   car.start(a.currentTime);car.stop(a.currentTime+6);wetDry(g,amt*0.8);}
+  else if(mod.id==='flanger'||mod.id==='phaser'){
+   if(mod.id==='flanger'){const dly=a.createDelay(0.02);dly.delayTime.value=0.004;
+    const lfo=a.createOscillator(),lg=a.createGain(),fb=a.createGain();
+    lfo.frequency.value=0.1+amt2*1.4;lg.gain.value=0.001+amt*0.003;
+    fb.gain.value=amt*0.55;lfo.connect(lg);lg.connect(dly.delayTime);
+    dly.connect(fb);fb.connect(dly);lfo.start(a.currentTime);lfo.stop(a.currentTime+6);
+    wetDry(dly,amt*0.7);}
+   else{let node=head;const lfo=a.createOscillator(),lg=a.createGain();
+    lfo.frequency.value=0.1+amt2*1.6;lg.gain.value=amt*700;
+    for(let i=0;i<4;i++){const f=a.createBiquadFilter();f.type='allpass';
+     f.frequency.value=400+i*450;f.Q.value=0.9;lg.connect(f.frequency);
+     node.connect(f);node=f;}
+    lfo.connect(lg);lfo.start(a.currentTime);lfo.stop(a.currentTime+6);head=node;}}
+  else if(mod.id==='vibrato'){const dly=a.createDelay(0.05);dly.delayTime.value=0.008;
+   const lfo=a.createOscillator(),lg=a.createGain();
+   lfo.frequency.value=2+amt2*6;lg.gain.value=amt*0.004;
+   lfo.connect(lg);lg.connect(dly.delayTime);lfo.start(a.currentTime);lfo.stop(a.currentTime+6);
+   head.connect(dly);head=dly;}
+  else if(mod.id==='pingpong'){const dl=a.createDelay(1.4),dr=a.createDelay(1.4);
+   const fb=a.createGain(),pl=a.createStereoPanner(),pr=a.createStereoPanner();
+   dl.delayTime.value=0.12+amt2*0.45;dr.delayTime.value=0.18+amt2*0.6;
+   fb.gain.value=amt*0.5;pl.pan.value=-0.8;pr.pan.value=0.8;
+   dl.connect(pl);dr.connect(pr);dl.connect(fb);fb.connect(dr);dr.connect(fb);
+   const merge=a.createGain();pl.connect(merge);pr.connect(merge);
+   const dry=a.createGain(),w=a.createGain();dry.gain.value=1-amt*0.4;w.gain.value=amt*0.7;
+   head.connect(dry);dry.connect(merge);head.connect(dl);head.connect(w);w.connect(merge);head=merge;}
+  else if(mod.id==='eq'){const lo=a.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=220;
+   lo.gain.value=(amt-0.5)*24;const hi=a.createBiquadFilter();hi.type='highshelf';
+   hi.frequency.value=4200;hi.gain.value=(amt2-0.5)*24;
+   head.connect(lo);lo.connect(hi);head=hi;}
+  else if(mod.id==='comp'){const c=a.createDynamicsCompressor();
+   c.threshold.value=-8-amt*30;c.ratio.value=2+amt*10;
+   c.attack.value=0.001+amt2*0.08;c.release.value=0.18;
+   const g=a.createGain();g.gain.value=1+amt*0.5;
+   head.connect(c);c.connect(g);head=g;}
+  else if(mod.id==='gate'){const g=a.createGain();const t0=a.currentTime;
+   g.gain.setValueAtTime(1,t0);
+   g.gain.setTargetAtTime(Math.max(0.02,1-amt),t0+0.25+amt2*1.4,0.08);
+   head.connect(g);head=g;}
+  else if(mod.id==='stereo'){const dly=a.createDelay(0.05);
+   dly.delayTime.value=0.004+amt2*0.02;
+   const pl=a.createStereoPanner(),pr=a.createStereoPanner(),merge=a.createGain();
+   pl.pan.value=-amt;pr.pan.value=amt;
+   head.connect(pl);pl.connect(merge);head.connect(dly);dly.connect(pr);pr.connect(merge);
+   head=merge;}
  });
+ const mg=a.createGain();mg.gain.value=(syn.master==null?80:syn.master)/100;
+ head.connect(mg);head=mg;
  head.connect(master());
  return input;
 }
@@ -2768,6 +2895,25 @@ function synthNote(freq,when,vel){
   g.gain.exponentialRampToValueAtTime(Math.max(0.001,lvl),t+0.03);
   g.gain.setTargetAtTime(0.0001,t+0.12,p.decay*0.28);
   o.connect(g);g.connect(input);o.start(t);o.stop(t+p.decay+0.3);}
+ const osc2=syn.modules.find(m=>m.id==='osc2');
+ if(osc2&&osc2.on){const o=a.createOscillator(),g=a.createGain();
+  o.type='sawtooth';o.frequency.value=freq;
+  o.detune.value=((osc2.amount2==null?50:osc2.amount2)-50)*0.24;
+  const lvl=(osc2.amount/100)*0.22;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.001,lvl),t+0.02);
+  g.gain.setTargetAtTime(0.0001,t+0.1,p.decay*0.3);
+  const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=p.cutoff;
+  o.connect(f);f.connect(g);g.connect(input);o.start(t);o.stop(t+p.decay+0.3);}
+ const nz=syn.modules.find(m=>m.id==='noise');
+ if(nz&&nz.on){const src=a.createBufferSource();src.buffer=noiseBuffer(a);src.loop=true;
+  const bp=a.createBiquadFilter();bp.type='bandpass';
+  bp.frequency.value=600+((nz.amount2==null?50:nz.amount2)/100)*5200;bp.Q.value=0.7;
+  const g=a.createGain();const lvl=(nz.amount/100)*0.16;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.001,lvl),t+0.015);
+  g.gain.setTargetAtTime(0.0001,t+0.06,p.decay*0.18);
+  src.connect(bp);bp.connect(g);g.connect(input);src.start(t);src.stop(t+p.decay);}
 }
 function cableSVG(){return '<svg viewBox="0 0 52 64" aria-hidden="true">'+
  '<path d="M2 18 C 16 52, 36 52, 50 18"/><circle class="jack" cx="3" cy="17" r="5"/>'+
@@ -2789,9 +2935,27 @@ function renderSynth(){
   wrap.appendChild(cable);
   const card=document.createElement('div');card.className='synMod'+(mod.on?'':' off');
   card.innerHTML='<h4>'+esc(SYN_DEFS[mod.id].label)+'</h4><div class="small">'+esc(SYN_DEFS[mod.id].hint)+'</div>';
-  const amt=document.createElement('input');amt.type='range';amt.min=0;amt.max=100;amt.value=mod.amount;
-  amt.title=SYN_DEFS[mod.id].label+' amount';
-  amt.oninput=()=>{mod.amount=+amt.value;saveSyn();};
+  const mkKnob=(lab,val,fn)=>{const w=document.createElement('label');
+   w.style.cssText='display:block;margin:4px 0 0;font-size:11px';
+   w.textContent=lab+' ';
+   const r=document.createElement('input');r.type='range';r.min=0;r.max=100;r.value=val;
+   r.style.width='100%';r.title=SYN_DEFS[mod.id].label+' '+lab;
+   r.oninput=()=>{fn(+r.value);saveSyn();};w.appendChild(r);return w;};
+  const amt=mkKnob(SYN_DEFS[mod.id].a||'Amount',mod.amount,v=>mod.amount=v);
+  const amt2=mkKnob(SYN_DEFS[mod.id].b||'Rate',mod.amount2==null?50:mod.amount2,v=>mod.amount2=v);
+  /* drag cables/cards to re-patch order, like an old modular synth */
+  card.draggable=true;cable.draggable=true;
+  const dragStart=e=>{e.dataTransfer.setData('text/plain',String(i));
+   e.dataTransfer.effectAllowed='move';card.classList.add('dragging');};
+  card.ondragstart=dragStart;cable.ondragstart=dragStart;
+  card.ondragend=()=>card.classList.remove('dragging');
+  card.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='move';};
+  card.ondrop=e=>{e.preventDefault();
+   const from=+e.dataTransfer.getData('text/plain');
+   if(isNaN(from)||from===i)return;
+   const moved=syn.modules.splice(from,1)[0];
+   syn.modules.splice(i,0,moved);saveSyn();renderSynth();uiBlip(760);
+   $('synMsg').textContent=SYN_DEFS[moved.id].label+' re-patched to position '+(i+1)+'.';};
   const row=document.createElement('div');row.className='row';row.style.margin='8px 0 0';
   const left=document.createElement('button');left.className='btn';left.textContent='◀';left.title='Move earlier';
   left.disabled=i===0;left.onclick=()=>{[syn.modules[i-1],syn.modules[i]]=[syn.modules[i],syn.modules[i-1]];
@@ -2803,9 +2967,168 @@ function renderSynth(){
   const plug=document.createElement('button');plug.className='btn';
   plug.textContent=mod.on?'Unplug':'Plug in';
   plug.onclick=()=>cable.onclick();
-  row.append(left,right,plug);card.append(amt,row);wrap.appendChild(card);
+  row.append(left,right,plug);card.append(amt,amt2,row);wrap.appendChild(card);
  });
  if($('subLevel'))$('subLevel').value=syn.subLevel;
+}
+
+/* ---------- patch bay: presets / arp / chords / sequencer / slots ---------- */
+const SCALES={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],
+ majorPent:[0,2,4,7,9],minorPent:[0,3,5,7,10],blues:[0,3,5,6,7,10],
+ dorian:[0,2,3,5,7,9,10],mixolydian:[0,2,4,5,7,9,10],harmonicMinor:[0,2,3,5,7,8,11]};
+const SCALE_LAB={major:'Major',minor:'Minor',majorPent:'Major pentatonic',
+ minorPent:'Minor pentatonic',blues:'Blues',dorian:'Dorian',
+ mixolydian:'Mixolydian',harmonicMinor:'Harmonic minor'};
+const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const rootFreq=()=>110*Math.pow(2,syn.arp.root/12);
+const SYN_PRESETS={
+ 'Clean glass':{on:['sub','chorus','reverb','eq','stereo'],amt:{chorus:30,reverb:35,eq:55}},
+ 'Country twang':{on:['filter','comp','delay','eq'],amt:{filter:88,comp:55,delay:22,eq:42}},
+ 'Hard rock':{on:['sub','drive','filter','delay','reverb'],amt:{drive:62,filter:70,delay:26}},
+ 'Metal wall':{on:['sub','osc2','fuzz','gate','comp','eq'],amt:{fuzz:72,gate:55,comp:60,eq:38}},
+ 'Shoegaze wash':{on:['chorus','flanger','delay','pingpong','reverb','stereo'],amt:{reverb:78,delay:55,pingpong:50}},
+ 'Lo-fi tape':{on:['bitcrush','vibrato','filter','noise'],amt:{bitcrush:45,vibrato:40,filter:38,noise:22}},
+ 'Funk wah':{on:['wah','comp','filter','eq'],amt:{wah:70,comp:50}},
+ 'Space echo':{on:['delay','pingpong','phaser','reverb'],amt:{delay:60,pingpong:55,phaser:45,reverb:60}},
+ 'Ring clang':{on:['ringmod','filter','delay'],amt:{ringmod:55,filter:60}},
+ 'Sub bass':{on:['sub','osc2','filter','comp'],amt:{sub:90,osc2:50,filter:30,comp:55}},
+ 'Trem surf':{on:['tremolo','reverb','eq'],amt:{tremolo:65,reverb:55}},
+ 'Everything on':{on:SYN_ORDER.slice(),amt:{}}};
+function applyPreset(name){
+ const pr=SYN_PRESETS[name];if(!pr)return;
+ syn.modules.forEach(m=>{m.on=pr.on.includes(m.id);
+  if(pr.amt[m.id]!=null)m.amount=pr.amt[m.id];});
+ saveSyn();renderSynth();uiBlip(880);
+ if($('synMsg'))$('synMsg').textContent='Preset: '+name+' ('+pr.on.length+' modules plugged in).';
+}
+let arpTimer=null,arpStep=0,seqTimer=null,seqStep=0;
+function arpNotes(){
+ const scale=SCALES[syn.arp.scale]||SCALES.minorPent,notes=[];
+ for(let o=0;o<syn.arp.oct;o++)scale.forEach(d=>notes.push(rootFreq()*Math.pow(2,(d+o*12)/12)));
+ return notes;
+}
+function arpTick(){
+ const notes=arpNotes();if(!notes.length)return;
+ const pat=syn.arp.pattern;
+ if(pat==='chord'){notes.slice(0,6).forEach((f,i)=>synthNote(f,ctx().currentTime+i*0.045,0.5));return;}
+ let idx;
+ if(pat==='down')idx=notes.length-1-(arpStep%notes.length);
+ else if(pat==='updown'){const cyc=Math.max(1,(notes.length-1)*2);
+  const k=arpStep%cyc;idx=k<notes.length?k:cyc-k;}
+ else if(pat==='random')idx=Math.floor(Math.random()*notes.length);
+ else idx=arpStep%notes.length;
+ synthNote(notes[idx],ctx().currentTime,0.25+0.45*(syn.arp.gate/100));
+ arpStep++;
+}
+function toggleArp(){
+ const btn=$('arpPlay');
+ if(arpTimer){clearInterval(arpTimer);arpTimer=null;btn.textContent='▶ Arp';return;}
+ arpStep=0;arpTick();
+ const ms=60000/syn.beatBpm*4/syn.arp.rate;
+ arpTimer=setInterval(arpTick,ms);btn.textContent='■ Stop arp';
+}
+const CHORDS=[['Maj',[0,4,7]],['Min',[0,3,7]],['7',[0,4,7,10]],['Maj7',[0,4,7,11]],
+ ['Min7',[0,3,7,10]],['Sus2',[0,2,7]],['Sus4',[0,5,7]],['Add9',[0,4,7,14]],
+ ['Dim',[0,3,6]],['Aug',[0,4,8]],['Power',[0,7,12]],['9',[0,4,7,10,14]]];
+function renderPatchBay(){
+ const pr=$('synPresets');if(!pr)return;pr.innerHTML='';
+ Object.keys(SYN_PRESETS).forEach(name=>{
+  const b=document.createElement('button');b.className='btn';b.textContent=name;
+  b.onclick=()=>applyPreset(name);pr.appendChild(b);});
+ const slots=$('synSlots');slots.innerHTML='';
+ syn.slots.forEach((slot,i)=>{
+  const b=document.createElement('button');b.className='btn';
+  b.textContent='Slot '+(i+1)+(slot?' ●':' ○');
+  b.title=slot?'Click: load patch · Alt-click: overwrite':'Click: save current patch here';
+  b.onclick=e=>{
+   if(slot&&!e.altKey){syn.modules=JSON.parse(JSON.stringify(slot.modules));
+    syn.master=slot.master;saveSyn();renderSynth();renderPatchBay();
+    $('synMsg').textContent='Loaded patch slot '+(i+1)+'.';}
+   else{syn.slots[i]={modules:JSON.parse(JSON.stringify(syn.modules)),master:syn.master};
+    saveSyn();renderPatchBay();$('synMsg').textContent='Saved patch to slot '+(i+1)+'.';}};
+  slots.appendChild(b);});
+ const root=$('arpRoot');root.innerHTML='';
+ NOTE_NAMES.forEach((n,i)=>{const o=document.createElement('option');
+  o.value=i;o.textContent=n;root.appendChild(o);});
+ root.value=syn.arp.root;
+ const sc=$('arpScale');sc.innerHTML='';
+ Object.keys(SCALES).forEach(k=>{const o=document.createElement('option');
+  o.value=k;o.textContent=SCALE_LAB[k];sc.appendChild(o);});
+ sc.value=syn.arp.scale;
+ $('arpPattern').value=syn.arp.pattern;$('arpOct').value=syn.arp.oct;
+ $('arpRate').value=syn.arp.rate;$('arpGate').value=syn.arp.gate;
+ if($('synMaster'))$('synMaster').value=syn.master;
+ if($('synSwing'))$('synSwing').value=syn.swing;
+ const pads=$('chordPads');pads.innerHTML='';
+ CHORDS.forEach(([name,deg])=>{
+  const b=document.createElement('button');b.className='btn';
+  b.textContent=NOTE_NAMES[syn.arp.root]+name;
+  b.onclick=()=>{const t=ctx().currentTime;
+   deg.forEach((d,i)=>synthNote(rootFreq()*Math.pow(2,d/12),t+i*0.04,0.5));};
+  pads.appendChild(b);});
+ renderSeq();
+}
+function renderSeq(){
+ const g=$('seqGrid');if(!g)return;g.innerHTML='';
+ const scale=SCALES[syn.arp.scale]||SCALES.minorPent;
+ for(let r=7;r>=0;r--){
+  const row=document.createElement('div');row.className='beatRow';
+  const lab=document.createElement('span');lab.className='fretLab';
+  lab.textContent='deg '+(r+1);row.appendChild(lab);
+  syn.seq[r].forEach((on,i)=>{
+   const b=document.createElement('button');b.type='button';
+   b.className=on?'on':'';b.dataset.r=r;b.dataset.i=i;
+   b.title='Degree '+(r+1)+' step '+(i+1);
+   b.onclick=()=>{syn.seq[r][i]=!syn.seq[r][i];
+    b.classList.toggle('on',syn.seq[r][i]);saveSyn();
+    if(syn.seq[r][i])synthNote(seqFreq(r),ctx().currentTime,0.55);};
+   row.appendChild(b);});
+  g.appendChild(row);}
+}
+function seqFreq(r){
+ const scale=SCALES[syn.arp.scale]||SCALES.minorPent;
+ const deg=scale[r%scale.length]+12*Math.floor(r/scale.length);
+ return rootFreq()*Math.pow(2,deg/12);
+}
+function seqTick(){
+ const t=ctx().currentTime;
+ for(let r=0;r<8;r++)if(syn.seq[r][seqStep])synthNote(seqFreq(r),t,0.55);
+ document.querySelectorAll('#seqGrid button.now').forEach(b=>b.classList.remove('now'));
+ document.querySelectorAll('#seqGrid button[data-i="'+seqStep+'"]')
+  .forEach(b=>b.classList.add('now'));
+ seqStep=(seqStep+1)%16;
+}
+function toggleSeq(){
+ const btn=$('seqPlay');
+ if(seqTimer){clearInterval(seqTimer);seqTimer=null;btn.textContent='▶ Play melody';
+  document.querySelectorAll('#seqGrid button.now').forEach(b=>b.classList.remove('now'));return;}
+ seqStep=0;seqTick();
+ seqTimer=setInterval(seqTick,60000/syn.beatBpm/4);btn.textContent='■ Stop melody';
+}
+function bindPatchBay(){
+ if(!$('synPresets'))return;
+ $('synRandom').onclick=()=>{syn.modules.forEach(m=>{
+   m.on=Math.random()<0.45;m.amount=15+Math.round(Math.random()*75);
+   m.amount2=Math.round(Math.random()*100);});
+  saveSyn();renderSynth();uiBlip(990);
+  $('synMsg').textContent='Random patch — '+syn.modules.filter(m=>m.on).length+' modules plugged in.';};
+ $('synAllOn').onclick=()=>{syn.modules.forEach(m=>m.on=true);saveSyn();renderSynth();};
+ $('synAllOff').onclick=()=>{syn.modules.forEach(m=>m.on=false);saveSyn();renderSynth();};
+ $('synMaster').oninput=e=>{syn.master=+e.target.value;saveSyn();};
+ $('synSwing').oninput=e=>{syn.swing=+e.target.value;saveSyn();};
+ $('arpPlay').onclick=toggleArp;
+ $('arpRoot').onchange=e=>{syn.arp.root=+e.target.value;saveSyn();renderPatchBay();};
+ $('arpScale').onchange=e=>{syn.arp.scale=e.target.value;saveSyn();renderSeq();};
+ $('arpPattern').onchange=e=>{syn.arp.pattern=e.target.value;saveSyn();};
+ $('arpOct').onchange=e=>{syn.arp.oct=+e.target.value;saveSyn();};
+ $('arpRate').onchange=e=>{syn.arp.rate=+e.target.value;saveSyn();
+  if(arpTimer){toggleArp();toggleArp();}};
+ $('arpGate').oninput=e=>{syn.arp.gate=+e.target.value;saveSyn();};
+ $('seqPlay').onclick=toggleSeq;
+ $('seqClear').onclick=()=>{syn.seq=syn.seq.map(r=>r.map(()=>false));saveSyn();renderSeq();};
+ $('seqRandom').onclick=()=>{syn.seq=syn.seq.map((r,ri)=>r.map(()=>Math.random()<(ri<4?0.22:0.1)));
+  saveSyn();renderSeq();};
+ renderPatchBay();
 }
 function renderFretboard(){
  const fb=$('fretboard');if(!fb)return;fb.innerHTML='';
@@ -2871,7 +3194,7 @@ function drum(row,t){
 function beatTick(){
  const a=ctx(),spb=60/syn.beatBpm/4;
  while(nextStepTime<a.currentTime+0.14){
-  const step=beatStep,t=nextStepTime;
+  const step=beatStep,t=nextStepTime+(step%2?(syn.swing||0)/100*spb:0);
   BEAT_ROWS.forEach((_,r)=>{if(syn.beat[r][step])drum(r,t);});
   const delay=Math.max(0,(t-a.currentTime)*1000);
   setTimeout(()=>{document.querySelectorAll('#beatGrid button.now')
@@ -3028,7 +3351,7 @@ function bindSettings(){
   v3.layout==='mobile'||innerWidth<=760));
 }
 /* ---------- Get Updates (native bridge) ---------- */
-function appVersion(){return (window.lccNative&&window.lccNative.version)||'3.0.1';}
+function appVersion(){return (window.lccNative&&window.lccNative.version)||'3.1.0';}
 function setUpdateUI(text){
  if($('updateStatus'))$('updateStatus').textContent=text;
  if($('updateStatus2'))$('updateStatus2').textContent=text;
@@ -3886,7 +4209,7 @@ function bindSessionRecovery(){
 /* ---------- init ---------- */
 function init(){
  renderCalModels();renderKeep();renderLaunchers();renderSynth();
- renderFretboard();renderPiano();renderBeat();renderLoaded();
+ renderFretboard();renderPiano();renderBeat();renderLoaded();bindPatchBay();
  bindTabs();bindGestures();bindSettings();bindUpdates();
  fuzzyPartFix();fuzzyPedalFix();describeFuzzy();globalSearch();fuzzyFinishedSearch();
  bindAi();bindPhysicsSim();bindSessionRecovery();
@@ -3924,7 +4247,7 @@ function init(){
   if(taps>=3){taps=0;if(typeof openAdmin==='function')openAdmin();}};
  /* reload fire */
  setTimeout(()=>fireBurst(innerWidth/2,innerHeight*0.7,64),450);
- console.log('Luthier Command Center v3.0.1 local bundle loaded');
+ console.log('Luthier Command Center v3.1.0 local bundle loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
 else init();
