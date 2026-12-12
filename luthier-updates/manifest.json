@@ -1,6 +1,6 @@
 {
-  "version": "3.3.0",
+  "version": "3.3.1",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "e0420881575c75af4a2c7bb6b333036ae948a2a8171cfc4491a3a847b1b27fce",
-  "notes": "Export/Test: dedicated 3D physics tester, one-file shareable export for phone/laptop/browser"
+  "sha256": "678456893dfbe3cc5a7c04c4d1d39948b4bd1f410cfcf32287b37331d0e00c32",
+  "notes": "Export/Test 3D tester with per-model looks (Gio stickers/cream pickups/arcade kill, FA + sunburst thinline soundhole pickups), physics views drag-rotate/zoom; local AI engine fix ships in the 3.3.1 zip"
 }
