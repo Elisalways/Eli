@@ -1,6 +1,6 @@
 {
-  "version": "3.0.0",
+  "version": "3.0.1",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "de00841e063e5c6128d6f8cfc731b7b975783644d10e139b88c2aca33a58105a",
-  "notes": "Dedicated local Luthier Command Center v3.0.0"
+  "sha256": "aeaeb19941582c7f51bc2b92640aa06d860f3411455d6d6c4e0ba976556763d4",
+  "notes": "Native project-folder files fixed (needs v3.0.1 app shell for folder access)"
 }

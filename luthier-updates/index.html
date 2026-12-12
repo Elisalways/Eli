@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v3.0.0 — eli · Providence</title>
+<title>Luthier Command Center v3.0.1 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -54,7 +54,7 @@ a{color:#d8b4fe}
 @media(max-width:640px){h1{font-size:23px}main{padding:6px 12px 24px}header,nav{padding-left:12px;padding-right:12px}#bench{height:360px}}
 </style>
 <style id="v3-style">
-/* ===== v3.0.0 purple liquid-glass layer ===== */
+/* ===== v3.0.1 purple liquid-glass layer ===== */
 :root{--glass:rgba(58,28,110,.42);--glass2:rgba(88,44,160,.34);--glassline:rgba(216,180,254,.38)}
 html{scroll-behavior:smooth}
 body{background:#120726;min-height:100vh;overflow-x:hidden}
@@ -179,11 +179,11 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
   <pre>[ ok ] loading purpleheart modules
 [ ok ] wiring bench ready
 [ ok ] eli — Providence, RI
-[ ok ] v3.0.0 local bundle — calibrated models + synth</pre>
+[ ok ] v3.0.1 local bundle — calibrated models + synth</pre>
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v3.0.0</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v3.0.1</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -342,7 +342,7 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
     <div class="grid" id="toolTiles"></div>
   </div>
 </section>
-<!-- ===== v3.0.0 sections: calibrated models / Keep / synth / command ===== -->
+<!-- ===== v3.0.1 sections: calibrated models / Keep / synth / command ===== -->
 <section class="tab" id="tab-models">
   <div class="card"><h2>Calibrated models — Hear It</h2>
     <p class="small">Modeled approximations, each voiced different on purpose — not a claim of exact real-guitar tone.
@@ -481,7 +481,7 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v3.0.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v3.0.1 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -1289,7 +1289,7 @@ if(!hasNativeFiles){
  $('macStatus').textContent='Everything saves inside the app on this machine (builds, bench, settings, session) and survives updates. Project-folder saving to real files needs the native file-access update — until then use the download buttons below for file copies.';
  $('sysInfo').innerHTML='<b>CPU threads:</b> '+(navigator.hardwareConcurrency||'?')+
   (navigator.deviceMemory?'<br><b>Memory reported:</b> ~'+navigator.deviceMemory+' GB (browser cap)':'')+
-  '<br><b>App:</b> Luthier Command Center v3.0.0, local bundle, GPU rendering on.';
+  '<br><b>App:</b> Luthier Command Center v3.0.1, local bundle, GPU rendering on.';
  const download=(name,text)=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
@@ -2298,7 +2298,7 @@ console.log('Physics/setup system loaded');
 })();
 
 </script><script id="v3-core">
-/* ===== v3.0.0 core: calibrated model voices + fuzzy input (pure, no DOM) ===== */
+/* ===== v3.0.1 core: calibrated model voices + fuzzy input (pure, no DOM) ===== */
 (function(root){
 "use strict";
 /* Modeled approximations, calibrated by description — not exact real-guitar tone.
@@ -2465,12 +2465,12 @@ function parseBuild(text){
 }
 root.LCC3={MODELS:MODELS,KEEP:KEEP,PICKUPS:PICKUPS,POSITIONS:POSITIONS,
  norm:norm,tokens:tokens,lev:lev,fuzzyScore:fuzzyScore,bestMatch:bestMatch,
- matchModel:matchModel,parseBuild:parseBuild,version:'3.0.0'};
+ matchModel:matchModel,parseBuild:parseBuild,version:'3.0.1'};
 })(typeof window!=='undefined'?window:globalThis);
 
 </script>
 <script id="v3-main">
-/* ===== v3.0.0 main layer: calibrated voices, synth, glass/rain, updates ===== */
+/* ===== v3.0.1 main layer: calibrated voices, synth, glass/rain, updates ===== */
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
@@ -3028,7 +3028,7 @@ function bindSettings(){
   v3.layout==='mobile'||innerWidth<=760));
 }
 /* ---------- Get Updates (native bridge) ---------- */
-function appVersion(){return (window.lccNative&&window.lccNative.version)||'3.0.0';}
+function appVersion(){return (window.lccNative&&window.lccNative.version)||'3.0.1';}
 function setUpdateUI(text){
  if($('updateStatus'))$('updateStatus').textContent=text;
  if($('updateStatus2'))$('updateStatus2').textContent=text;
@@ -3924,7 +3924,7 @@ function init(){
   if(taps>=3){taps=0;if(typeof openAdmin==='function')openAdmin();}};
  /* reload fire */
  setTimeout(()=>fireBurst(innerWidth/2,innerHeight*0.7,64),450);
- console.log('Luthier Command Center v3.0.0 local bundle loaded');
+ console.log('Luthier Command Center v3.0.1 local bundle loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
 else init();
