@@ -22919,8 +22919,8 @@ window.LCC57={version:'5.7',state:function(){return state;},
 console.log('v57 layer loaded — waveform, waveform-sense, trem viz, burn marks');
 })();
 </script>
-<script id="v57-layer">
-/* ===== v57: waveform everywhere + hand/pressure sense + lag =====
+<script id="v59-layer">
+/* ===== v59: waveform everywhere + hand/pressure sense + lag =====
    Eli 2026-12-13: waveform on 3D models + own separate area,
    export + guitar controls, anywhere 3D. Waveform sensor into
    tuner/finger placement; bridge vs bolt vs body, muffled
@@ -22931,29 +22931,36 @@ console.log('v57 layer loaded — waveform, waveform-sense, trem viz, burn marks
    render load, report numbers. */
 (function(){
 'use strict';
-if(window.LCC57_LOADED)return;window.LCC57_LOADED=true;
+if(window.LCC59_LOADED)return;window.LCC59_LOADED=true;
 function $(id){return document.getElementById(id);}
 
 /* ---------- render-load cuts (lag) ---------- */
 /* cap devicePixelRatio work, pause decorative rain/spotlight
    while live input runs, throttle overlays to ~30fps */
 var perfStats={fps:0,frameMs:0,drawMs:0,frames:0,lastT:0,acc:0};
+setInterval(function(){var t0=performance.now();
+ setTimeout(function(){var d=performance.now()-t0;
+  perfStats.timerMs=Math.round(d*10)/10;
+  if(!perfStats.fps)perfStats.fps=Math.min(120,
+   Math.round(1000/Math.max(8,d)));
+  perfStats.frameMs=perfStats.frameMs||Math.round(d*10)/10;},16);},1000);
 (function fpsLoop(t){
  requestAnimationFrame(fpsLoop);
  if(perfStats.lastT){var d=t-perfStats.lastT;
   perfStats.acc+=d;perfStats.frames++;
-  if(perfStats.frames>=30){
+  if(perfStats.frames>=10){
    perfStats.frameMs=Math.round(perfStats.acc/perfStats.frames*10)/10;
    perfStats.fps=Math.round(1000/(perfStats.acc/perfStats.frames));
    perfStats.acc=0;perfStats.frames=0;}}
+  if(d>250){perfStats.acc=0;perfStats.frames=0;}
  perfStats.lastT=t;})(performance.now());
 var liveCut=false;
 function applyRenderCuts(){
  var live=!!(window.__livePerf&&__livePerf.running);
  if(live===liveCut)return;liveCut=live;
  document.body.classList.toggle('lcc57-live',live);
- var st=$('v57-cut-css');
- if(!st){st=document.createElement('style');st.id='v57-cut-css';
+ var st=$('v59-cut-css');
+ if(!st){st=document.createElement('style');st.id='v59-cut-css';
   st.textContent='body.lcc57-live .rain,body.lcc57-live #rain,'+
    'body.lcc57-live .bubbleLayer{animation-play-state:paused!important;'+
    'opacity:.25!important}';
@@ -23036,30 +23043,30 @@ function feedHand(perf){
     handCal.profiles[handCal.selected].n+' samples)');
    handCal.selected=null;paintHandBtns();}}
  return cls;}
-function handMsg(t){var el=$('v57HandMsg');if(el)el.textContent=t;}
+function handMsg(t){var el=$('v59HandMsg');if(el)el.textContent=t;}
 function paintHandBtns(){
- document.querySelectorAll('[data-v57pos]').forEach(function(b){
-  var k=b.dataset.v57pos,p=handCal.profiles[k];
+ document.querySelectorAll('[data-v59pos]').forEach(function(b){
+  var k=b.dataset.v59pos,p=handCal.profiles[k];
   b.style.background=(p&&p.n>=8)?
    'linear-gradient(180deg,#22c55e,#15803d)':
    (handCal.selected===k?'linear-gradient(180deg,#a855f7,#7c3aed)':'');
   b.style.color=(p&&p.n>=8)||handCal.selected===k?'#fff':'';
   b.textContent=POS_LABEL[k]+(p?' ✓'+p.n:'');});}
 function handUI(){
- var host=$('v51Hand');if(!host||$('v57HandRow'))return;
- var row=document.createElement('div');row.id='v57HandRow';
+ var host=$('v51Hand');if(!host||$('v59HandRow'))return;
+ var row=document.createElement('div');row.id='v59HandRow';
  row.style.cssText='display:flex;gap:6px;flex-wrap:wrap;'+
   'align-items:center;margin-top:8px';
  row.innerHTML='<span class="small">Calibrate hand position '+
   '(click, then play like that):</span>'+POSITIONS.map(function(k){
-  return '<button class="btn" data-v57pos="'+k+'">'+
+  return '<button class="btn" data-v59pos="'+k+'">'+
    POS_LABEL[k]+'</button>';}).join('')+
-  '<span id="v57HandMsg" class="small"></span>';
+  '<span id="v59HandMsg" class="small"></span>';
  host.parentNode.insertBefore(row,host.nextSibling);
- row.querySelectorAll('[data-v57pos]').forEach(function(b){
+ row.querySelectorAll('[data-v59pos]').forEach(function(b){
   b.onclick=function(){
-   handCal.selected=handCal.selected===b.dataset.v57pos?
-    null:b.dataset.v57pos;
+   handCal.selected=handCal.selected===b.dataset.v59pos?
+    null:b.dataset.v59pos;
    handMsg(handCal.selected?'🎯 Play with '+
     POS_LABEL[handCal.selected]+' — learning its waveform…':'');
    paintHandBtns();};});
@@ -23104,17 +23111,17 @@ function drawWave(cv,perf,big){
     (p.bridgeContact?' +bridge contact':'');
   }).join(' · '):'—'),10,H-8);}}
 function wavePanel(){
- if($('v57WavePanel'))return;
- var host=$('v51Board')||$('v51Hand')||$('tab-controls');
- if(!host)return;
- var div=document.createElement('div');div.id='v57WavePanel';
+ if($('v59WavePanel'))return;
+ var host=document.body;
+ var div=document.createElement('div');div.id='v59WavePanel';
  div.className='card';
  div.innerHTML='<h3>🌊 Waveform Sense</h3>'+
-  '<canvas id="v57WaveBig" width="900" height="190" '+
+  '<canvas id="v59WaveBig" width="900" height="190" '+
   'style="width:100%;border-radius:12px"></canvas>'+
-  '<div id="v57Perf" class="small"></div>';
- if(host.id==='tab-controls')host.appendChild(div);
- else host.parentNode.insertBefore(div,host);
+  '<div id="v59Perf" class="small"></div>';
+ div.style.cssText='position:fixed;left:14px;bottom:52px;z-index:99994;'+'width:min(520px,92vw);background:rgba(30,8,64,.92);'+
+ 'border:1px solid #7c3aed;border-radius:14px;padding:10px';
+ host.appendChild(div);
  handUI();}
 function waveOverlays(){
  document.querySelectorAll(
@@ -23122,16 +23129,16 @@ function waveOverlays(){
   '#tab-export .card,#fretStage')
  .forEach(function(el){
   if(el.tagName==='CANVAS')el=el.parentNode;
-  if(!el||el.querySelector(':scope > .v57Wave'))return;
+  if(!el||el.querySelector(':scope > .v59Wave'))return;
   if(getComputedStyle(el).position==='static')
    el.style.position='relative';
-  var d=document.createElement('div');d.className='v57Wave';
+  var d=document.createElement('div');d.className='v59Wave';
   d.style.cssText='position:absolute;left:8px;bottom:8px;'+
    'z-index:61;pointer-events:none;opacity:.95';
   d.innerHTML='<canvas width="220" height="54" '+
    'style="border-radius:8px"></canvas>';
   el.appendChild(d);});}
-setInterval(function(){wavePanel();waveOverlays();handUI();},1500);
+setInterval(function(){wavePanel();waveOverlays();handUI();},700);
 wavePanel();waveOverlays();
 /* ~30fps draw, only visible canvases */
 var lastDraw=0,stamp=0;
@@ -23141,11 +23148,11 @@ var lastDraw=0,stamp=0;
  var perf=window.__livePerf;
  if(!perf)return;
  if(perf.updatedAt!==stamp){stamp=perf.updatedAt;feedHand(perf);}
- var big=$('v57WaveBig');
+ var big=$('v59WaveBig');
  if(big&&big.offsetParent)drawWave(big,perf,true);
- document.querySelectorAll('.v57Wave canvas').forEach(function(cv){
+ document.querySelectorAll('.v59Wave canvas').forEach(function(cv){
   if(cv.offsetParent)drawWave(cv,perf,false);});
- var el=$('v57Perf');
+ var el=$('v59Perf');
  if(el){var L=window.LCC56?LCC56.latency():{};
   el.textContent='⚡ fps '+perfStats.fps+' · frame '+
    perfStats.frameMs+'ms · detect '+(L.detectMs||24)+'ms'+
@@ -23155,11 +23162,11 @@ var lastDraw=0,stamp=0;
    ' · render cuts '+(liveCut?'ON (rain paused)':'off');}
 })(performance.now());
 
-window.LCC57={handCal:handCal,classifyPosition:classifyPosition,
+window.LCC59={handCal:handCal,classifyPosition:classifyPosition,
  pressureOf:pressureOf,pickPlacement:pickPlacement,feedHand:feedHand,
- perf:function(){return perfStats;},drawWave:drawWave,
+ perf:function(){return perfStats;},drawWave:drawWave,wavePanel:wavePanel,waveOverlays:waveOverlays,
  positions:POSITIONS};
-console.log('Luthier Command Center v57 waveform/hand/lag layer loaded');
+console.log('Luthier Command Center v59 waveform/hand/lag layer loaded');
 })();
 </script>
 
