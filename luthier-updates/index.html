@@ -6491,7 +6491,7 @@ physCtl("gauge","String gauge (.009-.013)","Heavier = more tension, strings thic
 '<div class="ctl"><label>Light distance <span id="lightDistVal"></span></label><input id="lightDist" type="range" min="1.6" max="8" step="0.1">'+
 '<div class="small">Real light source: reflection + shadow move with it, falloff by distance.</div></div>'+
 '<div class="ctl"><label>Your 3D scan (Quest 3S)</label>'+
-'<input id="scanFile" type="file" accept=".glb,.obj">'+
+'<input id="scanFile" type="file">'+
 '<div class="row"><button id="scanClear" class="btn">Back to modeled guitar</button></div>'+
 '<div class="small" id="scanMsg">Import a .glb or .obj scan — it replaces the modeled body/neck, controls + wiring + sound stay.</div></div>'+
 '</div><div class="row"><button id="physHear" class="btn big">▶ Hear the physics</button>'+
@@ -9535,7 +9535,7 @@ function renderImport(host){
    '<button class="btn big" id="importPickFolder">📁 Choose folder</button>'+
    '<input type="file" id="importFolder" webkitdirectory directory multiple style="display:none">'+
    '<input type="file" id="importFiles" multiple style="display:none" '+
-   'accept=".glb,.gltf,.obj,.mtl,.stl,.ply,.step,.stp,.iges,.igs,.png,.jpg,.jpeg,.webp,.gif,.heic,.heics,.heif,.hif,image/heic,image/heics,image/heif,.mp4,.webm,.mov">'+
+   ''+
    '<button class="btn big" id="importMerge">🧩 Merge included into model</button>'+
    '<button class="btn" id="importClearModel">Back to built model</button>'+
    '<span class="small" id="importMsg"></span></div>'+
@@ -14713,13 +14713,44 @@ async function scanFolderPath(folder,label){
  var _st=$('sysResStatus');if(_st)_st.textContent+=' Export the manifest and send it to Bucky.';
  return r;
 }
+async function scanPaths(paths){
+ var merged=null;
+ for(var i=0;i<paths.length;i++){
+  var r=await scanFolderPath(paths[i],'System Resources: '+paths[i]);
+  if(!r)continue;
+  if(!merged){merged=r;}
+  else{merged.scans=merged.scans.concat(r.scans);
+   Object.keys(r.totals||{}).forEach(function(k){
+    merged.totals[k]=(merged.totals[k]||0)+r.totals[k];});}
+ }
+ if(merged&&paths.length>1){catalog=merged;renderCatalog();applyCatalog(merged);
+  var _st=$('sysResStatus');
+  if(_st)_st.textContent+=' Export the manifest and send it to Bucky.';}
+ return merged;
+}
 async function pickSystemResources(){
- if(!native||!native.pickFolder){
-  sysStatus('Folder picker needs the native app.');return;}
+ if(!native){sysStatus('Picker needs the native app.');return;}
+ /* v4.6.1: pickAny accepts folders, bundles, files, hidden items.
+    Old v4.6 shell lacks it: folder picker still works for plain
+    folders; bundles/files go through the all-files picker below. */
+ if(native.pickAny){
+  var paths=await native.pickAny({title:'System Resources — pick anything'});
+  if(!paths||!paths.length)return;
+  try{localStorage.setItem('lcc_sysres_folder',paths[0]);}catch(e){}
+  scanPaths(paths);return;
+ }
+ if(!native.pickFolder){sysStatus('Folder picker needs the native app.');return;}
  var folder=await native.pickFolder();
  if(!folder)return;
  try{localStorage.setItem('lcc_sysres_folder',folder);}catch(e){}
  scanFolderPath(folder,'System Resources: '+folder);
+}
+async function pickSystemBundles(){
+ if(!native||!native.pickFiles){
+  sysStatus('File picker needs the native app.');return;}
+ var paths=await native.pickFiles({all:true});
+ if(!paths||!paths.length)return;
+ scanPaths(paths);
 }
 function exportManifest(){
  if(!catalog){sysStatus('Scan a folder first, then export.');return null;}
@@ -14762,6 +14793,7 @@ function install(){
  'button or pick it. Read from your disk; nothing copied in.</p>'+
  '<div class="row"><button class="btn big" id="sysResBtn">'+
  '🧰 System Resources…</button>'+
+ '<button class="btn" id="sysResBundles">Bundles / files…</button>'+
  '<button class="btn" id="sysResExport">⬇ Export manifest for Bucky</button></div>'+
  '<div id="sysResProgress" style="display:none;margin:8px 0">'+
  '<div style="height:16px;border-radius:9px;background:rgba(0,0,0,.45);'+
@@ -14775,6 +14807,7 @@ function install(){
  panel.appendChild(box);
  var btn=$('sysResBtn');
  btn.onclick=pickSystemResources;
+ var bb=$('sysResBundles');if(bb)bb.onclick=pickSystemBundles;
  btn.ondragover=function(e){e.preventDefault();
   btn.style.outline='2px dashed #e879f9';};
  btn.ondragleave=function(){btn.style.outline='';};
@@ -14842,7 +14875,7 @@ function installTopButtons(){
 var tries=0,timer=setInterval(function(){
  tries++;var a=install(),b=installTopButtons();
  if((a&&b)||tries>60)clearInterval(timer);},400);
-window.__sysRes={routeFor:routeFor,buildManifest:buildManifest,
+window.__sysRes={routeFor:routeFor,buildManifest:buildManifest,scanPaths:scanPaths,pickSystemResources:pickSystemResources,pickSystemBundles:pickSystemBundles,
  scanFolderPath:scanFolderPath,exportManifest:exportManifest,
  catalog:function(){return catalog;},progress:function(){return prog;}};
 console.log('System Resources import ready');
