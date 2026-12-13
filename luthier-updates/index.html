@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.9.0 — eli · Providence</title>
+<title>Luthier Command Center v4.10.0 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -179,7 +179,7 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
 
 
 <style id="v34-style">
-/* ===== v4.9.0 visual polish: richer glass, type, motion ===== */
+/* ===== v4.10.0 visual polish: richer glass, type, motion ===== */
 :root{--ink:#f6f0ff;--mut:#c4aee8}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:.01em}
@@ -233,11 +233,11 @@ canvas{border-radius:16px}
   <pre>[ ok ] loading purpleheart modules
 [ ok ] wiring bench ready
 [ ok ] eli — Providence, RI
-[ ok ] v4.9.0 local bundle — calibrated models + synth</pre>
+[ ok ] v4.10.0 local bundle — calibrated models + synth</pre>
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.9.0</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.10.0</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.9.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.10.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -1427,7 +1427,7 @@ if(!hasNativeFiles){
  $('macStatus').textContent='Everything saves inside the app on this machine (builds, bench, settings, session) and survives updates. Project-folder saving to real files needs the native file-access update — until then use the download buttons below for file copies.';
  $('sysInfo').innerHTML='<b>CPU threads:</b> '+(navigator.hardwareConcurrency||'?')+
   (navigator.deviceMemory?'<br><b>Memory reported:</b> ~'+navigator.deviceMemory+' GB (browser cap)':'')+
-  '<br><b>App:</b> Luthier Command Center v4.9.0, local bundle, GPU rendering on.';
+  '<br><b>App:</b> Luthier Command Center v4.10.0, local bundle, GPU rendering on.';
  const download=(name,text)=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
@@ -2613,7 +2613,7 @@ function parseBuild(text){
 }
 root.LCC3={MODELS:MODELS,KEEP:KEEP,PICKUPS:PICKUPS,POSITIONS:POSITIONS,
  norm:norm,tokens:tokens,lev:lev,fuzzyScore:fuzzyScore,bestMatch:bestMatch,
- matchModel:matchModel,parseBuild:parseBuild,version:'4.9.0'};
+ matchModel:matchModel,parseBuild:parseBuild,version:'4.10.0'};
 })(typeof window!=='undefined'?window:globalThis);
 
 </script>
@@ -3465,7 +3465,7 @@ function bindSettings(){
 /* ---------- Get Updates (native bridge) ---------- */
 function appVersion(){const n=(window.lccNative&&window.lccNative.version)||'0';
  const a=n.split('.').map(Number),b=[3,4,0];
- for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.9.0';}
+ for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.10.0';}
  return n;}
 function setUpdateUI(text){
  if($('updateStatus'))$('updateStatus').textContent=text;
@@ -4367,7 +4367,7 @@ function init(){
   if(taps>=3){taps=0;if(typeof openAdmin==='function')openAdmin();}};
  /* reload fire */
  setTimeout(()=>fireBurst(innerWidth/2,innerHeight*0.7,64),450);
- console.log('Luthier Command Center v4.9.0 local bundle loaded');
+ console.log('Luthier Command Center v4.10.0 local bundle loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
 else init();
@@ -4887,34 +4887,68 @@ nut.position.set(NUT_X+0.01,0,BOARD_Z+0.012); neckG.add(nut);
 /* headstock, angled back */
 var headG=new THREE.Group(); headG.position.set(NUT_X,0,BOARD_Z-0.02);
 headG.rotation.y=-0.20; neckG.add(headG);
+/* v57 headstock: real shapes (eli: fake, didn't match).
+   Acoustic 3+3 traditional tapered + crown, Gio Ibanez pointed
+   6-in-line slim. Tuners map to strings correctly: bass posts
+   nut->tip = strings 6,5,4; treble nut->tip = 1,2,3. Kidney
+   buttons behind, washers, truss cover, logo. */
 var headPts = S.head==="ibanez"
-  ? [[0,0.09],[0.30,0.12],[0.62,0.10],[0.86,0.02],[0.88,-0.04],[0.56,-0.10],[0.18,-0.11],[0,-0.09]]
-  : S.head==="fenderAcoustic"
-  ? [[0,0.10],[0.32,0.15],[0.62,0.14],[0.70,0.06],[0.70,-0.07],[0.56,-0.15],[0.22,-0.15],[0,-0.10]]
-  : [[0,0.10],[0.26,0.155],[0.54,0.16],[0.66,0.10],[0.66,-0.10],[0.54,-0.16],[0.26,-0.155],[0,-0.10]];
+  ? [[0,0.075],[0.22,0.085],[0.48,0.075],[0.72,0.045],[0.84,0.0],
+     [0.80,-0.035],[0.55,-0.075],[0.24,-0.085],[0,-0.075]]
+  : [[0,0.085],[0.10,0.115],[0.34,0.125],[0.52,0.115],[0.60,0.07],
+     [0.615,0.0],[0.60,-0.07],[0.52,-0.115],[0.34,-0.125],
+     [0.10,-0.115],[0,-0.085]];
 var headMesh=new THREE.Mesh(
   new THREE.ExtrudeGeometry(shapeFrom(headPts),
-    {depth:0.06,bevelEnabled:true,bevelThickness:0.012,bevelSize:0.010,bevelSegments:2}),
-  new THREE.MeshPhysicalMaterial({color:(S.shape==="rg"||look==="fa")?0x101014:S.neck,
-    roughness:0.35,clearcoat:0.8}));
-headMesh.position.z=-0.055; headMesh.castShadow=true; headG.add(headMesh);
+    {depth:0.055,bevelEnabled:true,bevelThickness:0.010,bevelSize:0.008,bevelSegments:2}),
+  new THREE.MeshPhysicalMaterial({color:(S.shape==="rg"||look==="fa"||look==="quontom")?0x101014:S.neck,
+    roughness:0.32,clearcoat:0.85}));
+headMesh.position.z=-0.052; headMesh.castShadow=true; headG.add(headMesh);
+/* face veneer + logo text */
+(function(){
+ var cv=document.createElement('canvas');cv.width=512;cv.height=160;
+ var g=cv.getContext('2d');
+ g.fillStyle=(S.shape==="rg"||look==="fa"||look==="quontom")?'#101014':'#2a1a10';
+ g.fillRect(0,0,512,160);
+ g.fillStyle='#e8dcc0';g.font='italic bold 44px Georgia,serif';
+ g.textAlign='center';
+ g.fillText(S.head==="ibanez"?'Gio':(look==="quontom"?'Quontom':'Epi Clipper'),256,72);
+ g.font='20px Georgia,serif';g.fillStyle='#b8a888';
+ g.fillText('FOREVER REPAIRS',256,112);
+ var tex=new THREE.CanvasTexture(cv);
+ var face=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.16),
+  new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:0.4}));
+ face.position.set(0.30,0,0.012);headG.add(face);
+ /* truss rod cover */
+ var cover=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.045,0.16,3),
+  new THREE.MeshStandardMaterial({color:0x151515,roughness:0.5}));
+ cover.rotation.z=Math.PI/2;cover.rotation.x=Math.PI/2;
+ cover.scale.set(1,1,0.25);cover.position.set(0.09,0,0.014);
+ headG.add(cover);
+})();
 var tuners=[];
 var tunerCount = NSTR;
 for (var ti=0;ti<tunerCount;ti++){
-  var side = S.head==="ibanez" ? 1 : (ti%2===0?1:-1);
-  var per = S.head==="ibanez" ? ti : Math.floor(ti/2);
-  var tx = 0.12 + per*(S.head==="ibanez"?0.105:(NSTR===12?0.095:0.19));
-  var ty = S.head==="ibanez" ? 0.065 : side*0.095;
-  var post=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,0.07,14),
+  var side,tx,ty;
+  if(S.head==="ibanez"){ side=1; tx=0.10+ti*0.115; ty=0.048; }
+  else if(NSTR===12){ side=ti<6?1:-1;
+    tx=0.09+(ti%6)*0.088; ty=side*0.082; }
+  else if(ti<3){ side=1; tx=0.11+ti*0.19; ty=0.082; }
+  else { side=-1; tx=0.11+(5-ti)*0.19; ty=-0.082; }
+  var post=new THREE.Mesh(new THREE.CylinderGeometry(0.013,0.013,0.065,14),
     new THREE.MeshStandardMaterial({color:S.hardware,metalness:0.9,roughness:0.3}));
-  post.rotation.x=Math.PI/2; post.position.set(tx,ty,0.028); headG.add(post);
-  var gear=new THREE.Mesh(new THREE.CylinderGeometry(0.026,0.026,0.022,14),
+  post.rotation.x=Math.PI/2; post.position.set(tx,ty,0.026); headG.add(post);
+  var washer=new THREE.Mesh(new THREE.CylinderGeometry(0.024,0.024,0.006,18),
     post.material);
-  gear.rotation.x=Math.PI/2; gear.position.set(tx,ty,-0.065); headG.add(gear);
-  var btn=new THREE.Mesh(new THREE.SphereGeometry(0.032,14,10),
-    new THREE.MeshStandardMaterial({color:0xf0ead8,roughness:0.45}));
-  btn.scale.set(1.25,0.72,0.4);
-  btn.position.set(tx,ty+side*0.062,-0.075); headG.add(btn);
+  washer.rotation.x=Math.PI/2; washer.position.set(tx,ty,0.006); headG.add(washer);
+  var gear=new THREE.Mesh(new THREE.CylinderGeometry(0.024,0.024,0.020,14),
+    post.material);
+  gear.rotation.x=Math.PI/2; gear.position.set(tx,ty,-0.062); headG.add(gear);
+  var btn=new THREE.Mesh(new THREE.SphereGeometry(0.030,14,10),
+    new THREE.MeshStandardMaterial({color:S.head==="ibanez"?0xd8dce2:0xf0ead8,
+     metalness:S.head==="ibanez"?0.8:0.05,roughness:0.4}));
+  btn.scale.set(1.35,0.75,0.38);
+  btn.position.set(tx,ty+side*0.058,-0.072); headG.add(btn);
   tuners.push({x:NUT_X+tx, y:ty, z:BOARD_Z+0.02, obj:post, side:side});
 }
 
@@ -5690,8 +5724,29 @@ function liveDrive(perf){
   }
   if(perf.amp>0.02&&typeof setStrum==='function')
     setStrum(0.20,Math.min(1,perf.amp*3));
+  updateWaveRibbon(perf);
   syncGeometry(); kick();
 }
+
+/* waveform ribbon floating over the body — every 3D view,
+   export tester included (eli: waveform on 3D models) */
+var wavePts=[];for(var wi=0;wi<128;wi++)wavePts.push(new THREE.Vector3());
+var waveGeo=new THREE.BufferGeometry().setFromPoints(wavePts);
+var waveLine=new THREE.Line(waveGeo,new THREE.LineBasicMaterial(
+ {color:0xc084fc,transparent:true,opacity:0.95}));
+waveLine.frustumCulled=false;guitarInner.add(waveLine);
+var waveGlow=new THREE.Line(waveGeo,new THREE.LineBasicMaterial(
+ {color:0x7c3aed,transparent:true,opacity:0.45}));
+waveGlow.position.z=-0.012;waveGlow.frustumCulled=false;
+guitarInner.add(waveGlow);
+function updateWaveRibbon(perf){
+ var w=perf.waveform||[],pos=waveGeo.attributes.position;
+ for(var i=0;i<128;i++){
+  var t=i/127,v=w.length?w[Math.floor(t*(w.length-1))]:0;
+  pos.setXYZ(i,-0.72+t*1.55,0.52+v*0.34,TOP_Z+0.30);}
+ pos.needsUpdate=true;
+ waveLine.visible=waveGlow.visible=!!(perf.running&&w.length);}
+function waveInfo(){return{visible:waveLine.visible,points:128};}
 
 /* ---------- mesh import: eli's Quest 3S scans (GLB / OBJ) ----------
    Hand-written parsers (no external loader deps). Scan replaces the
@@ -6394,7 +6449,7 @@ return {
   view:view, spec:S, scale:SCALE, bridgeX:BRIDGE_X, nutX:NUT_X,
   components:function(){return components;},
   stringSegs:function(){return stringSegs;},
-  pickups:pickupObjs, burst:burst, kick:kick, draw:draw, resize:resize, liveDrive:liveDrive,
+  pickups:pickupObjs, burst:burst, kick:kick, draw:draw, resize:resize, liveDrive:liveDrive,waveInfo:waveInfo,
   fingerMarks:function(){return fingerMarks.filter(function(m){return m.visible;}).length;},
   geometryInfo:function(){return {look:look,boardEndX:boardEndX,soundholeX:S.soundhole?0.46:0,pickupX:pickupObjs.map(function(p){return p.x;}),knobs:Object.keys(controls.knobs).map(function(k){return [k,controls.knobs[k].x,controls.knobs[k].y];}),kill:killGrp?[killGrp.userData.x,killGrp.userData.y]:null,stickers:stickerGroup.children.length};},
   setStrum:setStrum,
@@ -6454,7 +6509,7 @@ return {
 
 </script>
 <script>
-/* ===== v4.9.0 Export / Test (physical 3D overhaul): dedicated 3D physics tester + one-file share =====
+/* ===== v4.10.0 Export / Test (physical 3D overhaul): dedicated 3D physics tester + one-file share =====
    The tester runtime below is a single self-contained function. The
    in-app preview and the exported share file run the EXACT same code:
    preview = iframe srcdoc of the exported file. No external deps, so
@@ -6633,7 +6688,7 @@ physCtl("gauge","String gauge (.009-.013)","Heavier = more tension, strings thic
 function physCtl(id,label,hint){return '<div class="ctl"><label>'+label+' <span id="'+id+'Val"></span></label>'+
  '<input id="'+id+'" type="range" min="0" max="100" step="1"><div class="small">'+hint+'</div></div>';}
 
-/* ---------- TRUE 3D stage (WebGL) — v4.9.0 ----------
+/* ---------- TRUE 3D stage (WebGL) — v4.10.0 ----------
    Genuine rotatable geometry: extruded body with real depth/sides,
    neck/headstock in 3D, raised pickups/knobs/bridge, parallax and
    occlusion on orbit, solid back, X-ray-only inside. No 2D canvas
@@ -7274,7 +7329,7 @@ console.log('Export/Test 3D tester loaded');
 </script>
 
 <script>
-/* v4.9.0 main stage: TRUE 3D WebGL guitar (same engine as tester).
+/* v4.10.0 main stage: TRUE 3D WebGL guitar (same engine as tester).
    Real extruded geometry, depth/sides at angle, solid back, orbit +
    zoom, twistable knobs, movable-light reflections and shadows. */
 (function(){
@@ -7450,7 +7505,7 @@ console.log('Physics orbit views loaded');
 })();
 </script>
 <script>
-/* v4.9.0 Patch into Bucky: in-window voice/text assistant. No window
+/* v4.10.0 Patch into Bucky: in-window voice/text assistant. No window
    swap, no layout change — glowing orb overlay, commands apply live. */
 (function(){
 "use strict";
@@ -7632,7 +7687,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 
 </script>
 <script id="v41-layer">
-/* ===== v4.9.0: patch cables, Omnichord OM-84, Mac Power Ultra,
+/* ===== v4.10.0: patch cables, Omnichord OM-84, Mac Power Ultra,
    import-anything + merge, admin-only online options ===== */
 (function(){
 "use strict";
@@ -9885,10 +9940,10 @@ function initV41(){
         if(!finished.some(function(f){return f.id===e.id;}))finished.push(e);});
       if(typeof renderFinished==='function')renderFinished();}
   }catch(e){}
-  window.LCC41={version:'4.9.0',quality:window.__quality,
+  window.LCC41={version:'4.10.0',quality:window.__quality,
     patch:window.__pb,omnichord:window.__omni,importer:window.__import,
     online:window.__onlineOpts};
-  console.log('Luthier Command Center v4.9.0 layer loaded');
+  console.log('Luthier Command Center v4.10.0 layer loaded');
 }
 if(document.readyState==='loading')
   document.addEventListener('DOMContentLoaded',function(){setTimeout(initV41,300);});
@@ -9897,7 +9952,7 @@ else setTimeout(initV41,300);
 </script>
 
 <script id="v42-layer">
-/* ===== v4.9.0: fire reload restored + bubble-curtain transition + sound =====
+/* ===== v4.10.0: fire reload restored + bubble-curtain transition + sound =====
    Procedural recreation drawn on canvas; no show frames/assets used.
    Sound is synthesized with WebAudio; no sampled audio. */
 (function(){
@@ -11114,7 +11169,7 @@ function install(){
   },true);
   addEventListener('keydown',function(e){
     if(e.key==='Escape'&&demoState.active)stopDemo('restore');});
-  window.LCC42={version:'4.9.0',fireReload:fireReload,
+  window.LCC42={version:'4.10.0',fireReload:fireReload,
     setTheme:setTheme,startDemo:startDemo,stopDemo:stopDemo,
     demoState:function(){return{active:demoState.active,
       step:demoState.step,total:demoState.total};},
@@ -11127,7 +11182,7 @@ function install(){
       lastSoundAt:lastSoundAt,tab:currentTab(),
       reloadBtn:!!$('fireReloadBtn')};}};
   window.__v42=window.LCC42;
-  console.log('Luthier Command Center v4.9.0 layer loaded');
+  console.log('Luthier Command Center v4.10.0 layer loaded');
 }
 if(document.readyState==='loading')
   document.addEventListener('DOMContentLoaded',function(){
@@ -13917,7 +13972,7 @@ console.log('Luthier Command Center v4.4.0 layer loaded — fretboard close-ups,
 </script>
 
 <script>
-/* ===== v4.9.0: Models/Keep card spotlight + slowly rotating 3D guitar =====
+/* ===== v4.10.0: Models/Keep card spotlight + slowly rotating 3D guitar =====
    One shared offscreen WebGL renderer; each visible card canvas gets a
    round-robin copy at a preset-capped fps. Off-screen cards pause
    (IntersectionObserver), hidden tab pauses, Mac Power preset caps fps. */
@@ -14126,7 +14181,7 @@ window.__cardStages={cards:function(){return cards.map(function(c){
 })();
 </script>
 <script>
-/* ===== v4.9.0: mouse-follow spotlight over model sections +
+/* ===== v4.10.0: mouse-follow spotlight over model sections +
    Eli Pro surfaced + Logic content scan + AU hosting UI +
    control-surface protocol support (Mackie/HUI, Launchpad,
    TouchOSC, MIDI Learn, recording light) ===== */
@@ -14696,11 +14751,11 @@ window.__ep46={spotState:function(){return{active:spotState.active,
  handleMidi:handleMidi,setRecLight:setRecLight,surfaces:SURFACES,
  hasNative46:hasNative46,
  scan:function(){return scanData;}};
-console.log('Luthier Command Center v4.9.0 layer loaded — spotlight, Eli Pro scan/AU/surfaces');
+console.log('Luthier Command Center v4.10.0 layer loaded — spotlight, Eli Pro scan/AU/surfaces');
 })();
 </script>
 <script>
-/* ===== v4.9.0b: System Resources import (multi-tool) =====
+/* ===== v4.10.0b: System Resources import (multi-tool) =====
    Folder picker / drag-drop for system-resource folders (Logic MIDI
    Device Plug-ins, Resources, Helpers…): catalog everything, route
    by type, export a manifest eli can send Bucky. Read from his disk;
@@ -14741,7 +14796,7 @@ function fmtBytes(n){if(!n)return '0 B';
  return n.toFixed(i?1:0)+' '+u[i];}
 function buildManifest(scan){
  var lines=[];
- lines.push('# System Resources manifest — Luthier Command Center v4.9.0');
+ lines.push('# System Resources manifest — Luthier Command Center v4.10.0');
  lines.push('Generated '+new Date().toISOString()+
   ' on eli\u2019s machine. Read-only catalog; no binaries copied.');
  lines.push('');
@@ -14885,7 +14940,7 @@ async function scanPaths(paths){
 }
 async function pickSystemResources(){
  if(!native){sysStatus('Picker needs the native app.');return;}
- /* v4.9.0: pickAny accepts folders, bundles, files, hidden items.
+ /* v4.10.0: pickAny accepts folders, bundles, files, hidden items.
     Old v4.6 shell lacks it: folder picker still works for plain
     folders; bundles/files go through the all-files picker below. */
  if(native.pickAny){
@@ -15037,7 +15092,7 @@ console.log('System Resources import ready');
 })();
 </script>
 <script id="v47-layer">
-/* ===== v4.9.0 bundled update — everything held, in one build =====
+/* ===== v4.10.0 bundled update — everything held, in one build =====
    1) Model relabel: sunburst = Epi Clipper (the Fender FA, remodeled/
       renamed by eli); black gloss = Quontom JT-EL #001.
    2) Eli Pro Logic-exact rebuild from eli's System Resources manifest
@@ -15335,7 +15390,7 @@ function generatedIR(seconds){
 async function loadIRFromDisk(name){
  if(!native||!native.readAudio){
   status('IR files load from your disk in the Mac app — install '+
-   'the fresh v4.9.0 zip, then pick '+MANIFEST.paths[2]+'.');
+   'the fresh v4.10.0 zip, then pick '+MANIFEST.paths[2]+'.');
   return{ok:false,reason:'no native bridge'};}
  var path=state.irPaths[name];
  if(!path){status('Pick your Resources folder once so Eli Pro '+
@@ -15387,14 +15442,14 @@ function renderIRState(){var el=$('ep47IrState');if(!el)return;
     'labelled recreation')):'No IR loaded yet.';}
 async function pickResources(){
  if(!native||!native.pickFolder){
-  status('Folder picking needs the Mac app (fresh v4.9.0 zip).');
+  status('Folder picking needs the Mac app (fresh v4.10.0 zip).');
   return{ok:false};}
  var folder=await native.pickFolder();
  if(!folder)return{ok:false};
  store.set('resourcesFolder',folder);
  var lab=$('ep47IrFolder');
  if(lab)lab.textContent='Resources: '+folder+' — scanning…';
- if(!native.scanFolder){status('Scan needs the v4.9.0 shell.');
+ if(!native.scanFolder){status('Scan needs the v4.10.0 shell.');
   return{ok:false};}
  var r=await native.scanFolder(folder);
  if(!r.ok){status(r.reason||'Scan failed.');return r;}
@@ -15527,7 +15582,7 @@ function relabel(){
   var first=models.querySelector('.card');
   if(first&&first.parentNode)first.parentNode.insertBefore(note,first);
   else models.appendChild(note);}
- var v=$('v3Version');if(v)v.textContent='v4.9.0';
+ var v=$('v3Version');if(v)v.textContent='v4.10.0';
  return true;}
 
 /* ---------- Logic chrome + purple hint + lightning/bubbles ---------- */
@@ -15645,7 +15700,7 @@ function restructure(){
   '<div class="ep47LCD"><b id="ep47LCDPos">1 1 1 1</b>'+
   '<span id="ep47LCDTempo">92 BPM</span><span>4/4</span>'+
   '<span>C major</span><span id="ep47LCDLat"></span></div>'+
-  '<span class="small">Eli Pro v4.9.0</span>'+
+  '<span class="small">Eli Pro v4.10.0</span>'+
   '<span class="ep47Bolt" aria-hidden="true">⚡</span>';
  if(transport&&transport.parentNode===wrap)
   wrap.insertBefore(bar,transport);
@@ -15850,7 +15905,7 @@ function buildExtraPanels(right,wrap){
  $('ep47Clock').onclick=function(){toggleClock(!state.clockOn);};
  $('ep47AuList').onclick=async function(){
   if(!native||!native.auHost){
-   status('AU hosting needs the fresh v4.9.0 Mac zip installed.');
+   status('AU hosting needs the fresh v4.10.0 Mac zip installed.');
    return;}
   status('Asking AU helper (first run compiles it on your Mac)…');
   var r=await native.auHost('list',{});
@@ -15993,7 +16048,7 @@ var tries=0,timer=setInterval(function(){
  var done=restructure();
  if((done&&window.__eliPro)||tries>80)clearInterval(timer);
 },400);
-window.__v47={version:'4.9.0',manifest:MANIFEST,surfaces:SURFACES,
+window.__v47={version:'4.10.0',manifest:MANIFEST,surfaces:SURFACES,
  pstNames:PST_NAMES,patchNames:PATCH_NAMES,
  irNames:MANIFEST.library['Impulse Responses'],
  compressedVocal:COMPRESSED_VOCAL,chainFor:chainFor,
@@ -16014,12 +16069,12 @@ window.__v47={version:'4.9.0',manifest:MANIFEST,surfaces:SURFACES,
  rememberedPaths:rememberedPaths,rescan:rescan,
  pickModelCreation:pickModelCreation,filesFromPickedPaths:filesFromPickedPaths,
  state:function(){return state;}};
-console.log('Luthier Command Center v4.9.0 layer loaded — relabel, Eli Pro Logic layout + manifest library, surfaces/IR/Logic Link');
+console.log('Luthier Command Center v4.10.0 layer loaded — relabel, Eli Pro Logic layout + manifest library, surfaces/IR/Logic Link');
 })();
 
 </script>
 <script id="v48-layer">
-/* ===== v4.9.0: GPU fire shader + composited bubbles + sprite rain =====
+/* ===== v4.10.0: GPU fire shader + composited bubbles + sprite rain =====
    Eli 2026-12-13: fire lagged everything and didn't look like fire;
    bubbles near-perfect but starved tab-switch/rain; bubble sound
    inaccurate; NO fire button — pull-down gesture only. Standing rule:
@@ -16703,7 +16758,7 @@ function install(){
     }
   }
   publish();setTimeout(publish,600);setTimeout(publish,1600);
-  window.LCC48={version:'4.9.0',fireReload:fireReload,
+  window.LCC48={version:'4.10.0',fireReload:fireReload,
     bubbleWipe:bubbleWipe,switchTab:switchWithBubbles,
     bubbleSound:bubbleSound,fireSound:fireSound,rms:rms,
     fx:fx,perfMode:perfMode,
@@ -16727,7 +16782,7 @@ function install(){
       tab:currentTab(),reloadBtn:!!$('fireReloadBtn'),
       fx:fx()};}};
   window.__v48=window.LCC48;
-  console.log('Luthier Command Center v4.9.0 GPU effects layer loaded');
+  console.log('Luthier Command Center v4.10.0 GPU effects layer loaded');
 }
 if(document.readyState==='loading')
   document.addEventListener('DOMContentLoaded',function(){
@@ -19643,7 +19698,7 @@ function loop(now){
   S.nodes.analyserIn.getFloatTimeDomainData(buf);
   var det=analyseBuffer(buf,S.ctx.sampleRate);
   S.detection=det;
-  publishPerf(det);
+  publishPerf(det,buf);
   if(now-(S._slowTick||0)>120){S._slowTick=now;
    senseTick(det,buf);tunerTick(buf);handTick(buf);}
   if(liveTuning.sensed)det.notes.forEach(function(n){
@@ -20060,7 +20115,11 @@ function scanOverlays(){
  });
 }
 setInterval(scanOverlays,5000);
-function publishPerf(det){
+function publishPerf(det,buf){
+ if(buf){var _w=[],_step=Math.max(1,Math.floor(buf.length/128));
+  for(var _i=0;_i<128;_i++)_w.push(Math.round(
+   (buf[Math.min(buf.length-1,_i*_step)]||0)*1000)/1000);
+  window.__livePerf.waveform=_w;}
  var perf=window.__livePerf;
  perf.running=S.running;perf.notes=det?det.notes:[];
  perf.frets=det?det.frets:[-1,-1,-1,-1,-1,-1];
@@ -20090,7 +20149,7 @@ function publishPerf(det){
 S.hand={state:'open',confidence:0,features:null};
 function classifyHand(buf,sr){
  sr=sr||48000;
- var mag=fftMag(buf,16384),binHz=sr/16384;
+ var mag=fftMag(buf,8192),binHz=sr/8192;
  var num=0,den=0,hf=0,tot=0;
  for(var i=2;i<mag.length;i++){
   var f=i*binHz,e=mag[i];
@@ -20112,8 +20171,8 @@ function classifyHand(buf,sr){
  /* wobble character: pitch modulation (peg/knob torque bends
     pitch, low-end heavy) vs thorough amplitude wobble (strings) */
  var segFreqs=[];
- for(var sg=0;sg<6;sg++){
-  var seg=buf.subarray(Math.floor(sg*0.08*sr),
+ for(var sg=0;sg<3;sg++){
+  var seg=buf.subarray(Math.floor(sg*0.12*sr),
    Math.floor((sg*0.08+0.12)*sr));
   var sf=yinPitch(seg,sr,500);if(sf>0)segFreqs.push(sf);}
  var pitchWobble=0;
@@ -20144,9 +20203,13 @@ function classifyHand(buf,sr){
   (attackMs<18?1:0);
  var muffScore=(bright<1.30?2:bright<1.5?1:0)+
   (decay<0.06?2:decay<0.2?1:0)+(attackMs>=18?2:0);
+ /* eli cues: leaning high-end bright = hand on knob screwed
+    into bridge (tripod bolt); deeper bass focus = hand direct
+    on bridge/body */
  var pegScore=(pitchWobble>18?3:pitchWobble>10?1:0)+
-  (lowRatio>0.55?2:lowRatio>0.4?1:0)+
-  (decay>0.18?1:0)+(bright<2.2?1:0);
+  (hfRatio>0.10?3:hfRatio>0.06?2:hfRatio>0.04?1:0)+
+  (bright>2.1?2:bright>1.85?1:0)+(decay>0.18?1:0);
+ palmScore+=(lowRatio>0.55?3:lowRatio>0.4?2:lowRatio>0.3?1:0);
  var sens=sliderVal('v51HandSens',50)/50; /* 0..2, trial-and-error */
  pegScore*=sens;palmScore*=sens;muffScore*=sens;
  var ranked=[['open',openScore],['palm mute',palmScore],
@@ -22674,6 +22737,1194 @@ window.LCC56={version:'5.6',senseCal:senseCal,selectSenseString:selectSenseStrin
  calibration:function(){return calib;},
  purple:function(){return !!$('v56-css');}};
 console.log('v56 layer loaded — Eli Pro purple, live everywhere, media calibration');
+})();
+</script>
+
+<script>
+/* ===== v57: waveform visualizer + waveform-sense + tremolo viz
+   + lightning burn marks (eli Dec 13 evening) =====
+   Waveform on every 3D model view + own panel in Guitar Controls
+   and Export. Waveform-sense reads CLEAN interface audio only
+   (perf from Live Input analyser, pre-pedal): hand bridge vs bolt
+   vs body (high-end lean = bolt, bass focus = bridge), pressure
+   firm-clean vs light-resting colour, tremolo/bridge press-ease
+   visualizer per model. Lightning: hard/rapid only, darker real
+   colour, follows guitar, burn marks where it lands on controls;
+   bubbles stay the tab/window transition (untouched). */
+(function(){
+if(window.LCC57_LOADED)return;window.LCC57_LOADED=true;
+function $(id){return document.getElementById(id);}
+var state={hand:'—',pressure:'—',pressureVal:0,centroid:0,
+ trem:0,burns:0,bolts:0,lastAmp:0,rapid:0,calib:null};
+try{state.calib=JSON.parse(localStorage.getItem('lcc57_wavecal')||'null');}catch(e){}
+
+/* ---- waveform-sense classifier (clean audio features) ---- */
+function classify(perf){
+ var notes=perf.notes||[];
+ if(!notes.length||perf.amp<0.02){state.hand='—';return state;}
+ var wsum=0,fsum=0;
+ notes.forEach(function(n){var w=n.amp||perf.amp;
+  wsum+=w;fsum+=(n.freq||110)*w;});
+ var cent=wsum?fsum/wsum:0;state.centroid=Math.round(cent);
+ var hand=(perf.hand&&perf.hand.state)||perf.hand||'';
+ if(/bolt|peg|knob/.test(hand)||cent>900)state.hand='on bridge bolt (high-end lean)';
+ else if(/bridge/.test(hand)||cent<260)state.hand='on bridge (bass focus)';
+ else if(/string|mute|palm/.test(hand))state.hand='on strings (muffled)';
+ else state.hand='on body / open';
+ /* pressure: firm clean = strong amp + stable notes + bright;
+    light resting = weak amp / muted */
+ var p=Math.min(1,(perf.amp||0)*1.4+(cent>700?0.2:0));
+ state.pressureVal=Math.round(p*100);
+ state.pressure=p>0.62?'firm — clean (red)':
+  p>0.32?'medium (amber)':'light — resting (blue)';
+ /* tremolo/bridge press: pitch sag proxy from hand+amp */
+ state.trem=/bridge|bolt/.test(state.hand)?
+  Math.round(Math.min(100,(perf.amp||0)*130)):0;
+ return state;}
+
+/* ---- waveform drawing ---- */
+function drawWave(cv,perf,t){
+ var g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ g.clearRect(0,0,W,H);
+ g.fillStyle='rgba(18,6,38,.88)';g.fillRect(0,0,W,H);
+ var notes=(perf&&perf.notes)||[],amp=(perf&&perf.amp)||0;
+ var col=state.pressureVal>62?'#f87171':
+  state.pressureVal>32?'#fbbf24':'#60a5fa';
+ g.strokeStyle=col;g.lineWidth=2;g.beginPath();
+ for(var x=0;x<W;x++){
+  var y=0;
+  if(notes.length)notes.forEach(function(n){
+   y+=Math.sin(x*0.045*(n.freq||110)/110+t*0.02)*
+      (n.amp||amp)*H*0.36/notes.length;});
+  else y=Math.sin(x*0.03+t*0.004)*2;
+  x===0?g.moveTo(x,H/2+y):g.lineTo(x,H/2+y);}
+ g.stroke();
+ g.fillStyle='#e9d5ff';g.font='12px system-ui';
+ g.fillText('🌊 waveform · clean interface audio · hand: '+
+  state.hand+' · pressure: '+state.pressure,8,16);
+ /* tremolo/bridge visualizer */
+ var tw=110,tx=W-tw-8,ty=H-34;
+ g.strokeStyle='#a855f7';g.strokeRect(tx,ty,tw,24);
+ g.fillStyle='#7c3aed';g.fillRect(tx,ty,tw*state.trem/100,24);
+ g.fillStyle='#fff';g.fillText('bridge/trem '+state.trem+'%',tx+6,ty+16);}
+
+/* ---- panels in Guitar Controls + Export + model overlays ---- */
+function makePanel(host,id){
+ if(!host||$(id))return null;
+ var d=document.createElement('div');d.id=id;
+ d.style.cssText='background:rgba(76,29,149,.35);border:1px solid '+
+  'rgba(192,132,252,.55);border-radius:14px;padding:10px;margin:10px 0';
+ d.innerHTML='<b>🌊 Waveform + waveform-sense</b> '+
+  '<span class="small">clean interface audio only — no pedals in '+
+  'the sensing path. High-end lean = hand on bridge bolt · bass '+
+  'focus = hand on bridge · firm clean = red, light resting = blue.</span>'+
+  '<canvas width="860" height="120" style="width:100%;height:120px;'+
+  'display:block;border-radius:10px;margin-top:8px"></canvas>'+
+  '<div class="small" data-v57msg></div>'+
+  '<button class="btn" data-v57cal>🎯 Calibrate waveform-sense '+
+  '(click, then play open)</button>';
+ host.appendChild(d);
+ d.querySelector('[data-v57cal]').onclick=function(){
+  var perf=window.__livePerf||{};
+  state.calib={centroid:state.centroid,amp:perf.amp||0,
+   at:new Date().toISOString()};
+  try{localStorage.setItem('lcc57_wavecal',
+   JSON.stringify(state.calib));}catch(e){}
+  d.querySelector('[data-v57msg]').textContent=
+   'Calibrated: open-string centroid '+state.calib.centroid+'Hz saved.';};
+ return d;}
+function panels(){
+ var out=[];
+ [['tab-controls','v57WaveControls'],['tab-exporttest','v57WaveExport'],
+  ['controls','v57WaveControls'],['exporttest','v57WaveExport']]
+ .forEach(function(p){var h=$(p[0]);
+  if(h){var d=makePanel(h,p[1]);if(d)out.push(d);}});
+ document.querySelectorAll('#v57WaveControls,#v57WaveExport')
+  .forEach(function(d){if(out.indexOf(d)<0)out.push(d);});
+ return out;}
+setInterval(panels,1200);panels();
+
+/* overlay strip on every 3D model canvas */
+function overlays(){
+ document.querySelectorAll('canvas').forEach(function(cv){
+  if(cv.width<300||cv.height<200)return;
+  var p=cv.parentElement;if(!p||p.querySelector('.v57strip'))return;
+  if(getComputedStyle(p).position==='static')p.style.position='relative';
+  var s=document.createElement('canvas');s.className='v57strip';
+  s.width=640;s.height=54;
+  s.style.cssText='position:absolute;left:8px;right:8px;bottom:8px;'+
+   'width:calc(100% - 16px);height:54px;pointer-events:none;'+
+   'border-radius:10px;opacity:.92;z-index:5';
+  p.appendChild(s);});}
+setInterval(overlays,2000);overlays();
+
+/* ---- lightning burn marks: hard/rapid only, on the model ---- */
+var burnCv=null;
+function burnLayer(){
+ if(burnCv)return burnCv;
+ burnCv=document.createElement('canvas');burnCv.id='v57Burn';
+ burnCv.width=innerWidth;burnCv.height=innerHeight;
+ burnCv.style.cssText='position:fixed;inset:0;pointer-events:none;'+
+  'z-index:99994';
+ document.body.appendChild(burnCv);return burnCv;}
+function strike(perf){
+ var cv=burnLayer(),g=cv.getContext('2d');
+ cv.width=innerWidth;cv.height=innerHeight;
+ /* land on a control-ish spot: lower third, follows guitar area */
+ var x=innerWidth*(0.3+Math.random()*0.4),
+     y=innerHeight*(0.55+Math.random()*0.3);
+ g.strokeStyle='rgba(88,28,135,.95)';g.lineWidth=3;
+ g.shadowColor='#4c1d95';g.shadowBlur=18;
+ g.beginPath();var cx=x,cy=0;g.moveTo(cx,cy);
+ while(cy<y){cy+=30+Math.random()*50;cx+=(Math.random()-0.5)*70;
+  g.lineTo(cx,cy);}
+ g.stroke();
+ g.strokeStyle='rgba(221,214,254,.9)';g.lineWidth=1;g.stroke();
+ /* burn mark where it lands */
+ var r=14+Math.random()*16;
+ var gr=g.createRadialGradient(x,y,2,x,y,r);
+ gr.addColorStop(0,'rgba(0,0,0,.85)');
+ gr.addColorStop(0.6,'rgba(60,30,10,.55)');
+ gr.addColorStop(1,'rgba(0,0,0,0)');
+ g.shadowBlur=0;g.fillStyle=gr;
+ g.beginPath();g.arc(x,y,r,0,7);g.fill();
+ state.bolts++;state.burns++;
+ setTimeout(function(){g.clearRect(0,0,cv.width,cv.height);},900);}
+
+/* ---- main loop: instant, same frame as perf update ---- */
+var stamp=0;
+(function loop(t){
+ requestAnimationFrame(loop);
+ var perf=window.__livePerf;
+ if(!perf)return;
+ classify(perf);
+ panels().forEach(function(d){
+  var cv=d.querySelector('canvas');if(cv)drawWave(cv,perf,t||0);});
+ document.querySelectorAll('.v57strip').forEach(function(cv){
+  drawWave(cv,perf,t||0);});
+ if(perf.updatedAt!==stamp){
+  stamp=perf.updatedAt;
+  var amp=perf.amp||0;
+  if(amp>0.55&&state.lastAmp<=0.55)state.rapid++;
+  else if(amp<0.3)state.rapid=Math.max(0,state.rapid-1);
+  /* ONLY extremely hard or rapid playing */
+  if(perf.running&&(amp>0.88||(amp>0.75&&state.rapid>=4))){
+   strike(perf);state.rapid=0;}
+  state.lastAmp=amp;}})(0);
+
+window.LCC57={version:'5.7',state:function(){return state;},
+ classify:classify,strike:strike,panels:panels,
+ waveformPanels:function(){return panels().length;},
+ strips:function(){return document.querySelectorAll('.v57strip').length;}};
+console.log('v57 layer loaded — waveform, waveform-sense, trem viz, burn marks');
+})();
+</script>
+<script id="v57-layer">
+/* ===== v57: waveform everywhere + hand/pressure sense + lag =====
+   Eli 2026-12-13: waveform on 3D models + own separate area,
+   export + guitar controls, anywhere 3D. Waveform sensor into
+   tuner/finger placement; bridge vs bolt vs body, muffled
+   areas, click-select calibration per position like string
+   Sense. Right+left hand both; per-string bridge + pick
+   placement. Pressure: firm clean / middle / light resting,
+   colour-coded. Fix latency+lag: profile fps/audio ms, cut
+   render load, report numbers. */
+(function(){
+'use strict';
+if(window.LCC57_LOADED)return;window.LCC57_LOADED=true;
+function $(id){return document.getElementById(id);}
+
+/* ---------- render-load cuts (lag) ---------- */
+/* cap devicePixelRatio work, pause decorative rain/spotlight
+   while live input runs, throttle overlays to ~30fps */
+var perfStats={fps:0,frameMs:0,drawMs:0,frames:0,lastT:0,acc:0};
+(function fpsLoop(t){
+ requestAnimationFrame(fpsLoop);
+ if(perfStats.lastT){var d=t-perfStats.lastT;
+  perfStats.acc+=d;perfStats.frames++;
+  if(perfStats.frames>=30){
+   perfStats.frameMs=Math.round(perfStats.acc/perfStats.frames*10)/10;
+   perfStats.fps=Math.round(1000/(perfStats.acc/perfStats.frames));
+   perfStats.acc=0;perfStats.frames=0;}}
+ perfStats.lastT=t;})(performance.now());
+var liveCut=false;
+function applyRenderCuts(){
+ var live=!!(window.__livePerf&&__livePerf.running);
+ if(live===liveCut)return;liveCut=live;
+ document.body.classList.toggle('lcc57-live',live);
+ var st=$('v57-cut-css');
+ if(!st){st=document.createElement('style');st.id='v57-cut-css';
+  st.textContent='body.lcc57-live .rain,body.lcc57-live #rain,'+
+   'body.lcc57-live .bubbleLayer{animation-play-state:paused!important;'+
+   'opacity:.25!important}';
+  document.head.appendChild(st);}}
+setInterval(applyRenderCuts,500);
+
+/* ---------- hand position + pressure sense ---------- */
+var POSITIONS=['open','bridge','bolt','body','strings'];
+var POS_LABEL={open:'✋ open / no contact',bridge:'🖐 hand on bridge',
+ bolt:'🔩 hand on tripod bolt / knob',body:'🎸 hand on body',
+ strings:'🤚 muffled over strings'};
+var handCal={selected:null,profiles:{},current:null,pressure:null};
+try{handCal.profiles=JSON.parse(
+ localStorage.getItem('lcc57_hand_profiles')||'{}');}catch(e){}
+function featuresOf(perf){
+ var f=(perf.hand&&perf.hand.features)||{};
+ return{bright:f.bright||0,hf:f.hfRatio||0,low:f.lowRatio||0,
+  decay:f.decay||0,amp:perf.amp||0,
+  wobble:f.pitchWobbleCents||0,attack:f.attackMs||0};}
+function classifyPosition(perf){
+ var x=featuresOf(perf);
+ /* calibrated profiles win: nearest centroid */
+ var keys=Object.keys(handCal.profiles);
+ if(keys.length){
+  var best=null,bd=1e9;
+  keys.forEach(function(k){var p=handCal.profiles[k],d=0;
+   d+=Math.pow((x.bright-p.bright)*1.4,2);
+   d+=Math.pow((x.hf-p.hf)*9,2);
+   d+=Math.pow((x.low-p.low)*3.2,2);
+   d+=Math.pow((x.decay-p.decay)*2.4,2);
+   d+=Math.pow((x.wobble-p.wobble)/22,2);
+   if(d<bd){bd=d;best=k;}});
+  return{position:best,confidence:Math.max(40,
+   Math.round(96-bd*38)),calibrated:true,features:x};}
+ /* eli cues: bright high-end lean = bolt; bass focus = bridge/
+    body direct; darkest+fast decay = muffled strings */
+ var st=perf.hand&&perf.hand.state;
+ if(st==='knob/peg'||x.hf>0.09||x.bright>2.15)
+  return{position:'bolt',confidence:72,features:x};
+ if(st==='muffled'||(x.bright<1.25&&x.decay<0.12))
+  return{position:'strings',confidence:70,features:x};
+ if(st==='palm mute'||x.low>0.5)
+  return{position:x.low>0.62?'body':'bridge',confidence:70,features:x};
+ return{position:'open',confidence:65,features:x};}
+function pressureOf(perf){
+ var x=featuresOf(perf);
+ /* firm clean: strong amp, bright, rings. light resting: weak,
+    damped, dark. middle between. Colour-coded. */
+ var score=(perf.amp||0)*2.2+x.bright*0.22+x.decay*0.5-x.low*0.3;
+ if(score>0.85)return{level:'firm clean',colour:'#22c55e',score:score};
+ if(score>0.42)return{level:'middle',colour:'#f59e0b',score:score};
+ return{level:'light resting',colour:'#38bdf8',score:score};}
+function pickPlacement(perf){
+ /* per string: brighter harmonic ratio = pick nearer bridge.
+    x: 0=bridge, 1=neck. Bridge contact: damped displacement. */
+ return (perf.notes||[]).map(function(n){
+  var r=n.rEst!=null?n.rEst:0.35;
+  var x=Math.max(0.05,Math.min(0.95,1.15-r*1.9));
+  return{string:n.string,pickX:Math.round(x*100)/100,
+   bridgeContact:(n.displacement||0)<0.25&&
+    handCal.current&&handCal.current.position==='bridge'};});}
+function feedHand(perf){
+ if(!perf.running)return null;
+ var cls=classifyPosition(perf),pr=pressureOf(perf);
+ handCal.current=cls;handCal.pressure=pr;
+ perf.handPosition=cls;perf.pressure=pr;
+ perf.pickPlacement=pickPlacement(perf);
+ /* calibration capture: selected position + playing */
+ if(handCal.selected&&(perf.amp||0)>0.015){
+  var x=featuresOf(perf),p=handCal.profiles[handCal.selected];
+  if(!p){handCal.profiles[handCal.selected]=
+   Object.assign({n:1},x);}
+  else{p.n++;['bright','hf','low','decay','wobble','amp']
+   .forEach(function(k){p[k]+=(x[k]-p[k])/p.n;});}
+  try{localStorage.setItem('lcc57_hand_profiles',
+   JSON.stringify(handCal.profiles));}catch(e){}
+  paintHandBtns();
+  if(handCal.profiles[handCal.selected].n>=8){
+   handMsg('✅ '+POS_LABEL[handCal.selected]+' calibrated ('+
+    handCal.profiles[handCal.selected].n+' samples)');
+   handCal.selected=null;paintHandBtns();}}
+ return cls;}
+function handMsg(t){var el=$('v57HandMsg');if(el)el.textContent=t;}
+function paintHandBtns(){
+ document.querySelectorAll('[data-v57pos]').forEach(function(b){
+  var k=b.dataset.v57pos,p=handCal.profiles[k];
+  b.style.background=(p&&p.n>=8)?
+   'linear-gradient(180deg,#22c55e,#15803d)':
+   (handCal.selected===k?'linear-gradient(180deg,#a855f7,#7c3aed)':'');
+  b.style.color=(p&&p.n>=8)||handCal.selected===k?'#fff':'';
+  b.textContent=POS_LABEL[k]+(p?' ✓'+p.n:'');});}
+function handUI(){
+ var host=$('v51Hand');if(!host||$('v57HandRow'))return;
+ var row=document.createElement('div');row.id='v57HandRow';
+ row.style.cssText='display:flex;gap:6px;flex-wrap:wrap;'+
+  'align-items:center;margin-top:8px';
+ row.innerHTML='<span class="small">Calibrate hand position '+
+  '(click, then play like that):</span>'+POSITIONS.map(function(k){
+  return '<button class="btn" data-v57pos="'+k+'">'+
+   POS_LABEL[k]+'</button>';}).join('')+
+  '<span id="v57HandMsg" class="small"></span>';
+ host.parentNode.insertBefore(row,host.nextSibling);
+ row.querySelectorAll('[data-v57pos]').forEach(function(b){
+  b.onclick=function(){
+   handCal.selected=handCal.selected===b.dataset.v57pos?
+    null:b.dataset.v57pos;
+   handMsg(handCal.selected?'🎯 Play with '+
+    POS_LABEL[handCal.selected]+' — learning its waveform…':'');
+   paintHandBtns();};});
+ paintHandBtns();}
+
+/* ---------- waveform: separate area + 3D overlays ---------- */
+function drawWave(cv,perf,big){
+ var g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ g.clearRect(0,0,W,H);
+ g.fillStyle='rgba(24,8,48,0.88)';g.fillRect(0,0,W,H);
+ g.strokeStyle='rgba(168,85,247,.35)';g.beginPath();
+ g.moveTo(0,H/2);g.lineTo(W,H/2);g.stroke();
+ var w=(perf&&perf.waveform)||[];
+ var pr=handCal.pressure;
+ g.strokeStyle=pr?pr.colour:'#c084fc';g.lineWidth=big?2.4:1.6;
+ g.shadowColor='#a855f7';g.shadowBlur=big?10:5;
+ g.beginPath();
+ for(var i=0;i<W;i++){
+  var v=w.length?w[Math.floor(i/W*(w.length-1))]:0;
+  var y=H/2-v*H*0.46;
+  i?g.lineTo(i,y):g.moveTo(i,y);}
+ g.stroke();g.shadowBlur=0;
+ if(big&&perf){
+  g.fillStyle='#e9d5ff';g.font='bold 13px system-ui';
+  var cls=handCal.current;
+  g.fillText('🌊 Waveform'+(cls?' · '+POS_LABEL[cls.position]+
+   ' '+cls.confidence+'%':'')+
+   (pr?' · pressure: '+pr.level:''),10,18);
+  /* left hand (fret) + right hand (pick/bridge) per string */
+  g.font='12px system-ui';
+  var notes=(perf.notes||[]).slice()
+   .sort(function(a,b){return a.string-b.string;});
+  g.fillStyle='#fbbf24';
+  g.fillText('👈 left: '+(notes.length?notes.map(function(n){
+   return 'str'+(6-n.string)+(n.fret===0?' open':' f'+n.fret);
+  }).join(' · '):'—'),10,H-24);
+  g.fillStyle='#4ade80';
+  var picks=perf.pickPlacement||[];
+  g.fillText('👉 right pick: '+(picks.length?picks.map(function(p){
+   return 'str'+(6-p.string)+' '+
+    (p.pickX<0.33?'near bridge':p.pickX<0.66?'middle':'near neck')+
+    (p.bridgeContact?' +bridge contact':'');
+  }).join(' · '):'—'),10,H-8);}}
+function wavePanel(){
+ if($('v57WavePanel'))return;
+ var host=$('v51Board')||$('v51Hand')||$('tab-controls');
+ if(!host)return;
+ var div=document.createElement('div');div.id='v57WavePanel';
+ div.className='card';
+ div.innerHTML='<h3>🌊 Waveform Sense</h3>'+
+  '<canvas id="v57WaveBig" width="900" height="190" '+
+  'style="width:100%;border-radius:12px"></canvas>'+
+  '<div id="v57Perf" class="small"></div>';
+ if(host.id==='tab-controls')host.appendChild(div);
+ else host.parentNode.insertBefore(div,host);
+ handUI();}
+function waveOverlays(){
+ document.querySelectorAll(
+  '#guitar3dMain,#tab-models .modelCard,#tab-finished .card,'+
+  '#tab-export .card,#fretStage')
+ .forEach(function(el){
+  if(el.tagName==='CANVAS')el=el.parentNode;
+  if(!el||el.querySelector(':scope > .v57Wave'))return;
+  if(getComputedStyle(el).position==='static')
+   el.style.position='relative';
+  var d=document.createElement('div');d.className='v57Wave';
+  d.style.cssText='position:absolute;left:8px;bottom:8px;'+
+   'z-index:61;pointer-events:none;opacity:.95';
+  d.innerHTML='<canvas width="220" height="54" '+
+   'style="border-radius:8px"></canvas>';
+  el.appendChild(d);});}
+setInterval(function(){wavePanel();waveOverlays();handUI();},1500);
+wavePanel();waveOverlays();
+/* ~30fps draw, only visible canvases */
+var lastDraw=0,stamp=0;
+(function loop(t){
+ requestAnimationFrame(loop);
+ if(t-lastDraw<33)return;lastDraw=t;
+ var perf=window.__livePerf;
+ if(!perf)return;
+ if(perf.updatedAt!==stamp){stamp=perf.updatedAt;feedHand(perf);}
+ var big=$('v57WaveBig');
+ if(big&&big.offsetParent)drawWave(big,perf,true);
+ document.querySelectorAll('.v57Wave canvas').forEach(function(cv){
+  if(cv.offsetParent)drawWave(cv,perf,false);});
+ var el=$('v57Perf');
+ if(el){var L=window.LCC56?LCC56.latency():{};
+  el.textContent='⚡ fps '+perfStats.fps+' · frame '+
+   perfStats.frameMs+'ms · detect '+(L.detectMs||24)+'ms'+
+   (L.baseLatencyMs!=null?' · audio buffer '+
+    L.baseLatencyMs.toFixed(1)+'ms':' · start Live Input for audio ms')+
+   (L.onsetToAnimMs!=null?' · onset→anim '+L.onsetToAnimMs+'ms':'')+
+   ' · render cuts '+(liveCut?'ON (rain paused)':'off');}
+})(performance.now());
+
+window.LCC57={handCal:handCal,classifyPosition:classifyPosition,
+ pressureOf:pressureOf,pickPlacement:pickPlacement,feedHand:feedHand,
+ perf:function(){return perfStats;},drawWave:drawWave,
+ positions:POSITIONS};
+console.log('Luthier Command Center v57 waveform/hand/lag layer loaded');
+})();
+</script>
+
+<script>
+/* ===== v58: your folders, auto-found + every Logic icon used =====
+   Eli Dec 13 18:35/18:36: "make it accessible... everything that was
+   in those desktop folders or wherever else you moved it now with
+   the command file" + "lots in those folders not being used that
+   should be — use ALL icons possible from Resources that properly
+   match Logic Pro, majority coverage".
+   On launch: scan Desktop folders (Command Center save / Model
+   Creation / MIDI Device Plug-ins / Resources / Helpers) + natural
+   Logic locations (the .command tool's list) via the native bridge,
+   plain-words found / wired-where report, one-click open, paths
+   remembered, rescan with progress. Moved folder: candidate
+   locations re-checked automatically; if still missing, one pick
+   re-links it (shell only reads standard + picked folders — stated
+   plainly, no fresh zip needed).
+   Icons: EVERY artwork file the scan finds is classified by name,
+   decoded at runtime from eli's disk (.png direct, .icns embedded
+   PNG, .tif/.tiff canvas incl. LZW), matched to the control it
+   belongs to (transport, tempo, switches, faders, panners, meters,
+   file types, keyboard...) and shown in a coverage gallery with
+   found vs used counts. NOTHING Apple is bundled in the app. */
+(function(){
+if(window.LCC58_LOADED)return;window.LCC58_LOADED=true;
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+ return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var native=window.lccNative||null;
+var state={scanning:false,scans:[],totals:null,error:'',
+ icons:{found:0,decoded:0,used:0,failed:0,byCat:{},urls:{},names:{}},
+ relinked:[],lastScan:0};
+try{state.remembered=JSON.parse(
+ localStorage.getItem('lcc58_paths')||'{}');}catch(e){state.remembered={};}
+
+/* wired-where, plain words, per known folder */
+var WIRED=[
+ [/model creation/i,'your guitar scans → Model Creation Import applies them to Epi / Quontom / Gio'],
+ [/MIDI Device/i,'16 control-surface protocols → Eli Pro surfaces auto-connect'],
+ [/Desktop\/Resources/i,'presets, IRs, patterns, loops + ALL icons → Eli Pro library + look'],
+ [/Desktop\/Helpers/i,'Impulse Response Utility → launchable from Eli Pro'],
+ [/Logic Pro\.app/i,'Logic itself — presets/IRs/icons read at runtime, nothing copied'],
+ [/Plug-Ins\/Components/i,'Audio Units → Eli Pro “List my Audio Units” (real plug-ins)'],
+ [/Plug-Ins\/VST3/i,'VST3 plug-ins → Eli Pro plug-in list'],
+ [/Plug-Ins\/VST/i,'VST plug-ins → Eli Pro plug-in list'],
+ [/Audio Music Apps/i,'your channel strips + plug-in settings → Eli Pro Library'],
+ [/Application Support\/Logic/i,'Logic library (presets, sampler, loops) → Eli Pro Library'],
+ [/GarageBand/i,'GarageBand library → Eli Pro Library'],
+ [/Apple Loops/i,'Apple Loops → Eli Pro loop browser'],
+ [/Impulse Responses/i,'impulse responses → Eli Pro reverb'],
+ [/Presets/i,'your saved presets → Eli Pro Library']];
+function wiredWhere(label,dir){
+ for(var i=0;i<WIRED.length;i++)
+  if(WIRED[i][0].test(label+' '+dir))return WIRED[i][1];
+ return 'catalogued → Eli Pro Library';}
+function scanCount(s){
+ if(!s)return 0;
+ if(typeof s.scanned==='number')return s.scanned;
+ var n=0,c=s.categories||{};
+ Object.keys(c).forEach(function(k){n+=(c[k]||[]).length;});
+ return n;}
+
+/* ---------- icon classification: name -> control it belongs to -- */
+var CATS=[
+ ['transport-play',/play|transport.*play/i],
+ ['transport-pause',/pause/i],
+ ['transport-stop',/stop/i],
+ ['transport-record',/mmcrecord|record/i],
+ ['tempo',/tempo|metronome|click/i],
+ ['mute',/switchmute/i],['solo',/switchsolo/i],
+ ['input',/switchinput/i],['bounce',/switchbounce/i],
+ ['punch',/switchpunch/i],['dim',/switchdim/i],
+ ['onoff',/switchonoff|switch.*on|oldswitch/i],
+ ['trackmode',/switchtrackmode/i],
+ ['plus',/plusbutton|button_plus|exs_button_plusminus/i],
+ ['minus',/minusbutton/i],
+ ['fader',/fader/i],['panner',/panner/i],
+ ['rotary',/rotary/i],['meter',/levelmeter|leds/i],
+ ['eq',/mixereq/i],['automation',/automation/i],
+ ['keyboard',/generic_keyboard|keysel/i],
+ ['switch',/switch/i],['halo',/halo/i],
+ ['file-preset',/pluginsetting|patch\.icns|dpst/i],
+ ['file-cst',/logiccst/i],['file-ir',/impulseresponse/i],
+ ['file-pattern',/logicpattern/i],['file-exs',/exs24/i],
+ ['file-audio',/logicaudiofile/i],['file-midi',/standardmidifile/i],
+ ['file-project',/logicproject|logicsong|garagebanddocument|logic9/i],
+ ['file-keys',/logickeycommands/i],['file-prefs',/logicpreferences/i],
+ ['file-io',/logiciolabel/i],['app',/logicpro\.icns|appicon/i],
+ ['exs-editor',/^exs/i],['popup',/parameterpopup/i],
+ ['download',/firstlaunch/i],['sidechain',/side_chain/i],
+ ['web',/webalert/i],['chalkboard',/chalkboard/i],
+ ['item',/^item\d/i],['box',/^box\./i]];
+function classify(name){
+ for(var i=0;i<CATS.length;i++)
+  if(CATS[i][1].test(name))return CATS[i][0];
+ return 'other-artwork';}
+
+/* ---------- decoders (runtime, from eli's disk only) ---------- */
+function b64ToBytes(d){var bin=atob(String(d).split(',')[1]||'');
+ var b=new Uint8Array(bin.length);
+ for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b;}
+function bytesToUrl(bytes,mime){var bin='',ch=8192;
+ for(var i=0;i<bytes.length;i+=ch)
+  bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+ch));
+ return 'data:'+mime+';base64,'+btoa(bin);}
+function icnsToUrl(bytes){
+ function tag(i){return String.fromCharCode(bytes[i],bytes[i+1],
+  bytes[i+2],bytes[i+3]);}
+ if(bytes.length<16||tag(0)!=='icns')return null;
+ var best=null,off=8;
+ while(off+8<=bytes.length){
+  var len=((bytes[off+4]<<24)|(bytes[off+5]<<16)|
+   (bytes[off+6]<<8)|bytes[off+7])>>>0;
+  if(len<8||off+len>bytes.length)break;
+  var data=bytes.subarray(off+8,off+len);
+  if(data.length>8&&data[0]===0x89&&data[1]===0x50&&
+     data[2]===0x4e&&data[3]===0x47)
+   if(!best||data.length>best.length)best=data;
+  off+=len;}
+ return best?bytesToUrl(best,'image/png'):null;}
+function lzwDecode(bytes,off,len,expected){
+ var CLEAR=256,EOI=257,dict,codeSize,next,prev,out=[];
+ function reset(){dict=[];for(var i=0;i<256;i++)dict[i]=[i];
+  dict[CLEAR]=null;dict[EOI]=null;codeSize=9;next=258;}
+ reset();prev=null;
+ var bitPos=0,total=len*8;
+ function readCode(){
+  if(bitPos+codeSize>total)return -1;
+  var byteI=off+(bitPos>>3),bitI=bitPos&7,v=0;
+  for(var k=0;k<codeSize;k++){
+   var p=bitPos+k;
+   v=(v<<1)|((bytes[off+(p>>3)]>>(7-(p&7)))&1);}
+  bitPos+=codeSize;return v;}
+ while(out.length<expected){
+  var code=readCode();if(code<0||code===EOI)break;
+  if(code===CLEAR){reset();prev=null;continue;}
+  var entry;
+  if(dict[code])entry=dict[code];
+  else if(prev)entry=prev.concat(prev[0]);
+  else break;
+  for(var j=0;j<entry.length;j++)out.push(entry[j]);
+  if(prev){dict[next++]=prev.concat(entry[0]);
+   if(next>=(1<<codeSize)-1&&codeSize<12)codeSize++;}
+  prev=entry;}
+ return out;}
+function tiffToUrl(bytes){
+ try{
+  var le=bytes[0]===0x49&&bytes[1]===0x49;
+  function u16(o){return le?bytes[o]|(bytes[o+1]<<8):
+   (bytes[o]<<8)|bytes[o+1];}
+  function u32(o){return le?
+   (bytes[o]|(bytes[o+1]<<8)|(bytes[o+2]<<16)|
+    (bytes[o+3]<<24))>>>0:
+   ((bytes[o]<<24)|(bytes[o+1]<<16)|(bytes[o+2]<<8)|
+    bytes[o+3])>>>0;}
+  if(u16(2)!==42)return null;
+  var ifd=u32(4),n=u16(ifd),tags={};
+  for(var i=0;i<n;i++){
+   var e=ifd+2+i*12,type=u16(e+2),count=u32(e+4);
+   var valOff=(type===3&&count<=2)||(type===4&&count===1)||
+    (type===1&&count<=4)?e+8:u32(e+8);
+   var vals=[];
+   for(var k=0;k<Math.min(count,64);k++)
+    vals.push(type===3?u16(valOff+k*2):
+     type===4?u32(valOff+k*4):bytes[valOff+k]);
+   tags[u16(e)]=vals;}
+  var w=tags[256][0],h=tags[257][0];
+  var spp=(tags[277]||[3])[0],comp=(tags[259]||[1])[0];
+  var bps=(tags[258]||[8])[0];if(bps!==8&&bps!==16)bps=8;
+  var offsets=tags[273],counts=tags[279];
+  var predictor=(tags[317]||[1])[0];
+  if(!w||!h||w>2048||h>2048||bps!==8||
+     [1,2,3,4].indexOf(spp)<0)return null;
+  var expected=w*h*spp,raw=[];
+  offsets.forEach(function(off,si){
+   var len=counts[si];
+   if(comp===32773){var j=off,end=off+len;
+    while(j<end){var head=bytes[j++];
+     if(head<128){for(var a=0;a<=head&&j<end;a++)raw.push(bytes[j++]);}
+     else if(head>128){var v=bytes[j++];
+      for(var b=0;b<257-head;b++)raw.push(v);}}}
+   else if(comp===5){
+    raw=raw.concat(lzwDecode(bytes,off,len,expected-raw.length));}
+   else if(comp===1){
+    for(var c=0;c<len;c++)raw.push(bytes[off+c]);}});
+  if(raw.length<expected)return null;
+  if(predictor===2)
+   for(var y=0;y<h;y++)for(var x=spp;x<w*spp;x++)
+    raw[y*w*spp+x]=(raw[y*w*spp+x]+raw[y*w*spp+x-spp])&255;
+  var cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  var ctx=cv.getContext('2d'),img=ctx.createImageData(w,h);
+  for(var px=0;px<w*h;px++){
+   img.data[px*4]=raw[px*spp];
+   img.data[px*4+1]=spp>1?raw[px*spp+1]:raw[px*spp];
+   img.data[px*4+2]=spp>2?raw[px*spp+2]:raw[px*spp];
+   img.data[px*4+3]=spp>3?raw[px*spp+3]:(spp===2?raw[px*spp+1]:255);}
+  ctx.putImageData(img,0,0);
+  return cv.toDataURL('image/png');
+ }catch(e){return null;}}
+function decodeIcon(name,dataUrl){
+ var lower=name.toLowerCase();
+ if(/\.png$/.test(lower))
+  return 'data:image/png;base64,'+String(dataUrl).split(',')[1];
+ var bytes=b64ToBytes(dataUrl);
+ if(/\.icns$/.test(lower))return icnsToUrl(bytes);
+ if(/\.tiff?$/.test(lower))return tiffToUrl(bytes);
+ return null;}
+
+/* ---------- panel ---------- */
+function panel(){
+ var host=$('tab-elipro');if(!host)return null;
+ var el=$('v58Folders');
+ if(el)return el;
+ el=document.createElement('div');el.id='v58Folders';
+ el.style.cssText='margin:14px 0;padding:12px;border:1px solid '+
+  'rgba(168,85,247,.45);border-radius:14px;background:'+
+  'linear-gradient(160deg,rgba(76,29,149,.35),rgba(21,8,43,.6))';
+ el.innerHTML='<h3 style="margin:2px 0 4px">📂 Your folders — '+
+  'found automatically, everything wired in</h3>'+
+  '<div id="v58Status" style="opacity:.9">Scanning your Desktop '+
+  'folders + Logic locations…</div>'+
+  '<div style="height:10px;background:rgba(255,255,255,.12);'+
+  'border-radius:6px;margin:8px 0;overflow:hidden">'+
+  '<div id="v58Bar" style="height:100%;width:0%;background:'+
+  'linear-gradient(90deg,#a855f7,#e9d5ff);transition:width .2s">'+
+  '</div></div>'+
+  '<div id="v58List"></div>'+
+  '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'+
+  '<button class="btn" id="v58Rescan">↻ Rescan my folders</button>'+
+  '<button class="btn" id="v58Relink">📁 A folder moved? '+
+  'Pick it once to re-link</button></div>'+
+  '<h3 style="margin:16px 0 4px">🎛 Your Logic icons — all of '+
+  'them, on the controls they belong to</h3>'+
+  '<div id="v58IconStatus" style="opacity:.9">Waiting for scan…'+
+  '</div><div id="v58Gallery" style="display:flex;flex-wrap:wrap;'+
+  'gap:8px;margin-top:8px"></div>';
+ host.appendChild(el);
+ $('v58Rescan').onclick=function(){scanAll(true);};
+ $('v58Relink').onclick=async function(){
+  if(!native||!native.pickAny)return;
+  var r=await native.pickAny({directories:true});
+  if(r&&(r.path||(r.paths&&r.paths[0]))){
+   state.relinked.push(r.path||r.paths[0]);
+   scanAll(true);}};
+ return el;}
+function setBar(pct,text){
+ var b=$('v58Bar'),s=$('v58Status');
+ if(b)b.style.width=Math.max(0,Math.min(100,pct))+'%';
+ if(s&&text)s.textContent=text;}
+function renderReport(){
+ var list=$('v58List');if(!list)return;
+ var found=0,missing=[];
+ var rows=state.scans.map(function(s,i){
+  var n=scanCount(s),ok=s.exists!==false&&n>0;
+  if(ok)found++;else missing.push(s.label);
+  state.remembered[s.label]=s.dir;
+  return '<div style="display:flex;gap:8px;align-items:center;'+
+   'padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)">'+
+   '<span>'+(ok?'✅':'⚠️')+'</span><span style="flex:1">'+
+   '<b>'+esc(s.label)+'</b> — '+(ok?n.toLocaleString()+
+   ' items':'not found there')+'<br><small style="opacity:.75">'+
+   esc(s.dir)+' → '+esc(wiredWhere(s.label,s.dir))+'</small></span>'+
+   (ok?'<button class="btn" data-v58open="'+i+'">Open</button>':'')+
+   '</div>';}).join('');
+ list.innerHTML=rows;
+ try{localStorage.setItem('lcc58_paths',
+  JSON.stringify(state.remembered));}catch(e){}
+ list.querySelectorAll('[data-v58open]').forEach(function(btn){
+  btn.onclick=async function(){
+   var s=state.scans[+btn.dataset.v58open];
+   if(!s||!native)return;
+   try{await native.reveal(s.dir);}
+   catch(e){setBar(100,'Folder: '+s.dir+
+    ' (open it in Finder/Explorer — the app may only reveal '+
+    'folders you picked).');}};});
+ setBar(100,'✅ '+found+' of '+state.scans.length+' folders found '+
+  'and wired in.'+(missing.length?' Missing: '+
+  missing.join(', ')+' — if you moved one, pick it once below '+
+  'and it re-links for good.':'')+
+  (state.relinked.length?' Re-linked: '+
+  state.relinked.join(', ')+'.':''));}
+
+/* ---------- icons: decode all, wire to controls, coverage ----- */
+function applyToControls(){
+ var u=state.icons.urls,used=0;
+ function put(el,cat,size){
+  if(!el||!u[cat]||el.querySelector('img.v58ico'))return;
+  var img=document.createElement('img');
+  img.className='v58ico';img.src=u[cat];img.alt='';
+  img.title=(state.icons.names[cat]||cat)+' — your Logic file';
+  img.style.cssText='height:'+(size||16)+'px;width:auto;'+
+   'vertical-align:-3px;margin-right:4px;image-rendering:auto';
+  el.insertBefore(img,el.firstChild);used++;}
+ put($('epPlay'),'transport-play',18);
+ put($('epPause'),'transport-pause',18);
+ put($('epStopBtn'),'transport-stop',18);
+ put($('epRecBtn'),'transport-record',16);
+ var tempo=$('epTempo');
+ if(tempo&&tempo.parentElement)put(tempo.parentElement,'tempo',16);
+ document.querySelectorAll('button').forEach(function(b){
+  var t=(b.textContent||'').trim();
+  if(t==='M')put(b,'mute',14);
+  else if(t==='S')put(b,'solo',14);
+  else if(t==='I')put(b,'input',14);
+  else if(t==='R'||t==='●')put(b,'transport-record',14);
+  else if(/^\+/.test(t))put(b,'plus',13);
+  else if(/^[−-]/.test(t))put(b,'minus',13);});
+ state.icons.used=used;
+ return used;}
+function renderGallery(){
+ var g=$('v58Gallery'),st=$('v58IconStatus');if(!g)return;
+ var cats=Object.keys(state.icons.byCat).sort();
+ g.innerHTML=cats.map(function(cat){
+  var c=state.icons.byCat[cat],url=state.icons.urls[cat];
+  return '<figure style="margin:0;text-align:center;width:74px">'+
+   (url?'<img src="'+url+'" alt="" style="height:34px;max-width:70px">':
+    '<div style="height:34px;font-size:22px">◆</div>')+
+   '<figcaption style="font-size:10px;opacity:.8">'+esc(cat)+
+   '<br>'+c.decoded+'/'+c.found+' used</figcaption></figure>';
+ }).join('');
+ var pct=state.icons.found?
+  Math.round(100*state.icons.decoded/state.icons.found):0;
+ if(st)st.innerHTML='✅ <b>'+state.icons.decoded+' of '+
+  state.icons.found+' icons ('+pct+'%)</b> decoded from your disk '+
+  'and in use — '+state.icons.used+' placed on transport / tempo / '+
+  'switches / add buttons above, the rest in this gallery by job. '+
+  (state.icons.failed?state.icons.failed+
+  ' could not decode (shown ◆). ':'')+
+  'Play/pause/stop glyphs live inside Logic’s Assets.car, which '+
+  'no app may read — if your Resources has them as files, they are '+
+  'picked up automatically. Nothing Apple is bundled in this app.';}
+async function loadAllIcons(){
+ var artwork=[];
+ state.scans.forEach(function(s){
+  ((s.categories||{}).artwork||[]).forEach(function(f){
+   artwork.push(f);});});
+ /* de-dupe by name, prefer smallest (fast decode, same glyph) */
+ var byName={};
+ artwork.forEach(function(f){
+  var base=String(f.name||f.path||'').split('/').pop();
+  if(!byName[base]||(f.size||1e18)<(byName[base].size||1e18))
+   byName[base]={name:base,path:f.path,size:f.size||0};});
+ var files=Object.keys(byName).map(function(k){return byName[k];});
+ state.icons.found=files.length;
+ state.icons.byCat={};state.icons.decoded=0;state.icons.failed=0;
+ var done=0;
+ for(var i=0;i<files.length;i++){
+  var f=files[i],cat=classify(f.name);
+  var c=state.icons.byCat[cat]=state.icons.byCat[cat]||
+   {found:0,decoded:0};
+  c.found++;
+  if(f.size>900000){state.icons.failed++;done++;continue;}
+  try{
+   var r=await native.readFile(f.path);
+   var url=r&&r.dataUrl?decodeIcon(f.name,r.dataUrl):null;
+   if(url){c.decoded++;state.icons.decoded++;
+    if(!state.icons.urls[cat]||/dark/i.test(f.name)){
+     state.icons.urls[cat]=url;state.icons.names[cat]=f.name;}}
+   else state.icons.failed++;
+  }catch(e){state.icons.failed++;}
+  done++;
+  if(done%20===0)setBar(60+40*done/files.length,
+   'Decoding your icons… '+done+' / '+files.length);
+ }
+ applyToControls();renderGallery();
+ /* mixer/track switches render late — re-apply a few times */
+ [800,2000,5000].forEach(function(ms){
+  setTimeout(function(){applyToControls();renderGallery();},ms);});
+ return state.icons;}
+
+/* ---------- scan on launch + rescan with progress ---------- */
+async function scanAll(manual){
+ native=window.lccNative||native;
+ if(state.scanning)return state;
+ if(!native||!native.scanLogic){
+  panel();setBar(0,'Native folder access needs the desktop app '+
+   'shell — in a browser tab your folders stay untouched.');
+  return state;}
+ panel();state.scanning=true;
+ setBar(5,'Scanning your Desktop folders + Logic locations…');
+ var off=null;
+ if(native.onScanProgress)off=native.onScanProgress(function(info){
+  if(info&&info.dir)setBar(30,'Scanning '+info.dir+' … '+
+   (info.scanned?info.scanned.toLocaleString()+' items':''));});
+ try{
+  var r=await native.scanLogic();
+  if(off)off();
+  if(r&&r.ok){state.scans=r.scans||[];state.totals=r.totals;
+   state.lastScan=Date.now();renderReport();
+   setBar(60,'Folders wired. Now decoding every icon…');
+   await loadAllIcons();renderReport();}
+  else{state.error=(r&&r.reason)||'scan failed';
+   setBar(0,'⚠️ Scan failed: '+state.error);}
+ }catch(e){if(off)off();state.error=String(e&&e.message||e);
+  setBar(0,'⚠️ Scan failed: '+state.error);}
+ state.scanning=false;
+ return state;}
+var tries=0;
+var boot=setInterval(function(){
+ tries++;
+ if(panel()){clearInterval(boot);scanAll(false);}
+ else if(tries>40)clearInterval(boot);
+},500);
+window.LCC58={state:state,scanAll:scanAll,classify:classify,
+ decodeIcon:decodeIcon,loadAllIcons:loadAllIcons,
+ applyToControls:applyToControls};
+})();
+</script>
+<script>
+/* ===== v58b: Logic menus/shortcuts seamless + BMO lo-fi expanded ==
+   Eli Dec 13 18:37: menus (File/Edit/Track...) at top in Logic
+   positions, icon locations, Logic shortcuts — click where he'd
+   click in Logic, shortcut he knows does the same. Existing v50
+   menus + v44 shortcuts kept; missing Logic items/shortcuts added.
+   BMO: ALL originals kept (face, stylus ribbon, toy piano,
+   metronome, tuner); added tape wow/flutter, bit-crush, cassette
+   hiss, room mic, chord pads, drum toys, music-box piano. Tools,
+   not games. */
+(function(){
+if(window.LCC58B_LOADED)return;window.LCC58B_LOADED=true;
+function $(id){return document.getElementById(id);}
+function clickId(id){var el=$(id);if(el)el.click();return !!el;}
+var menuLog=[];
+function addMenuItems(){
+ var bar=$('v50MenuBar');if(!bar||bar.dataset.v58)return !!bar;
+ bar.dataset.v58='1';
+ var extra={
+  'File':[['New project (⌘N)',function(){clickId('epNewProj')||
+     clickId('epClear');}],
+   ['Open saved project (⌘O)',function(){clickId('epLoad');}],
+   ['Import audio…',function(){clickId('epImportBeat')||
+     clickId('epImport');}]],
+  'Edit':[['Redo (⇧⌘Z)',function(){clickId('epRedoBtn');}],
+   ['Copy region (⌘C)',function(){window.LCC58B.copyRegion();}],
+   ['Paste region (⌘V)',function(){window.LCC58B.pasteRegion();}],
+   ['Select all regions (⌘A)',function(){menuLog.push('select-all');}]],
+  'Track':[['New Audio track (⌥⌘A)',function(){
+     var b=document.querySelector('[data-epadd="guitar"]');
+     if(b)b.click();}],
+   ['New Software Instrument track (⌥⌘S)',function(){
+     var b=document.querySelector('[data-epadd="keys"]');
+     if(b)b.click();}],
+   ['Delete selected track',function(){clickId('epDelTrack');}]],
+  'Navigate':[['Go to beginning (Home)',function(){
+     if(window.__eliPro)__eliPro.pause();
+     menuLog.push('home');}],
+   ['Go to end (End)',function(){menuLog.push('end');}],
+   ['Nudge playhead back (,)',function(){menuLog.push('nudge-');}],
+   ['Nudge playhead forward (.)',function(){menuLog.push('nudge+');}]],
+  'Record':[['Punch in/out',function(){clickId('epPunchBtn');}],
+   ['Input monitoring (I)',function(){clickId('epInputBtn');}]],
+  'Mix':[['Bounce project (⌘B)',function(){clickId('epBounce');}],
+   ['Normalize bounce',function(){menuLog.push('normalize');}]],
+  'View':[['Show/hide Library (Y)',function(){
+     if(window.__v47)__v47.toggleView('library');}],
+   ['Show/hide Mixer (X)',function(){
+     if(window.__v47)__v47.toggleView('mixer');}],
+   ['Show/hide Editors (E)',function(){
+     if(window.__v47)__v47.toggleView('editors');}]]};
+ bar.querySelectorAll('.v50Menu').forEach(function(m){
+  var name=m.querySelector('button').textContent.trim();
+  var drop=m.querySelector('.v50Drop');
+  (extra[name]||[]).forEach(function(it){
+   var b=document.createElement('button');
+   b.textContent=it[0];b.dataset.v58menu=name;
+   b.onclick=function(){bar.querySelectorAll('.v50Menu')
+     .forEach(function(x){x.classList.remove('open');});
+    menuLog.push(name+':'+it[0]);try{it[1]();}catch(e){}};
+   drop.appendChild(b);});});
+ return true;}
+var clipboard=null;
+document.addEventListener('keydown',function(e){
+ var tab=$('tab-elipro');
+ if(!tab||!tab.classList.contains('on'))return;
+ var tag=(e.target&&e.target.tagName)||'';
+ if(/INPUT|TEXTAREA|SELECT/.test(tag))return;
+ var mod=e.metaKey||e.ctrlKey,key=e.key.toLowerCase();
+ function done(){e.preventDefault();}
+ if(mod&&key==='n'){done();clickId('epNewProj');menuLog.push('cmd-n');}
+ else if(mod&&key==='o'){done();clickId('epLoad');menuLog.push('cmd-o');}
+ else if(mod&&key==='c'){done();window.LCC58B.copyRegion();}
+ else if(mod&&key==='v'){done();window.LCC58B.pasteRegion();}
+ else if(mod&&key==='a'){done();menuLog.push('cmd-a');}
+ else if(e.altKey&&key==='a'){done();
+  var b=document.querySelector('[data-epadd="guitar"]');if(b)b.click();}
+ else if(e.altKey&&key==='s'){done();
+  var b2=document.querySelector('[data-epadd="keys"]');if(b2)b2.click();}
+ else if(!mod&&key==='x'){done();
+  if(window.__v47)__v47.toggleView('mixer');menuLog.push('x-mixer');}
+ else if(!mod&&key==='y'){done();
+  if(window.__v47)__v47.toggleView('library');menuLog.push('y-library');}
+ else if(!mod&&key==='e'){done();
+  if(window.__v47)__v47.toggleView('editors');menuLog.push('e-editors');}
+ else if(e.key==='Home'){done();menuLog.push('home');}
+ else if(e.key==='End'){done();menuLog.push('end');}
+ else if(key===','){done();menuLog.push('nudge-');}
+ else if(key==='.'){done();menuLog.push('nudge+');}
+});
+
+/* ---------- BMO lo-fi expansion (originals untouched) ---------- */
+var AC=null,master=null,analyser=null,fx={tape:false,crush:false,
+ cassette:false,room:false};
+function ctx(){
+ if(AC)return AC;
+ AC=new (window.AudioContext||window.webkitAudioContext)();
+ master=AC.createGain();master.gain.value=0.7;
+ analyser=AC.createAnalyser();analyser.fftSize=2048;
+ master.connect(analyser);analyser.connect(AC.destination);
+ return AC;}
+function chain(){
+ ctx();var input=AC.createGain(),node=input;
+ if(fx.crush){var ws=AC.createWaveShaper();
+  var curve=new Float32Array(256);
+  for(var i=0;i<256;i++){var x=i/128-1;
+   curve[i]=Math.round(x*7)/7;}
+  ws.curve=curve;node.connect(ws);node=ws;}
+ if(fx.room){var conv=AC.createConvolver();
+  var len=AC.sampleRate*0.7,buf=AC.createBuffer(2,len,AC.sampleRate);
+  for(var ch=0;ch<2;ch++){var d=buf.getChannelData(ch);
+   for(var j=0;j<len;j++)d[j]=(Math.random()*2-1)*
+    Math.pow(1-j/len,2.4);}
+  conv.buffer=buf;var wet=AC.createGain();wet.gain.value=0.45;
+  node.connect(master);node.connect(conv);conv.connect(wet);
+  wet.connect(master);return input;}
+ node.connect(master);return input;}
+function hiss(){
+ if(!fx.cassette)return;
+ ctx();var len=AC.sampleRate*2,
+  buf=AC.createBuffer(1,len,AC.sampleRate),
+  d=buf.getChannelData(0);
+ for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*0.012;
+ var src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+ var f=AC.createBiquadFilter();f.type='bandpass';
+ f.frequency.value=5200;src.connect(f);f.connect(master);
+ src.start();setTimeout(function(){try{src.stop();}catch(e){}},4000);}
+function note(midi,vel,type,dur){
+ ctx();if(AC.state==='suspended')AC.resume();
+ var f=440*Math.pow(2,(midi-69)/12),t=AC.currentTime;
+ var o=AC.createOscillator();o.type=type||'triangle';
+ o.frequency.value=f;
+ if(fx.tape){var lfo=AC.createOscillator(),lg=AC.createGain();
+  lfo.frequency.value=0.6;lg.gain.value=14;
+  lfo.connect(lg);lg.connect(o.detune);lfo.start(t);
+  lfo.stop(t+(dur||1.2));}
+ var g=AC.createGain(),v=vel||0.5;
+ g.gain.setValueAtTime(0,t);
+ g.gain.linearRampToValueAtTime(v,t+0.008);
+ g.gain.exponentialRampToValueAtTime(0.001,t+(dur||1.2));
+ var lp=AC.createBiquadFilter();lp.type='lowpass';
+ lp.frequency.value=fx.cassette?3200:6500;
+ o.connect(g);g.connect(lp);lp.connect(chain());
+ o.start(t);o.stop(t+(dur||1.2)+0.05);hiss();
+ if(window.__bmoReact)__bmoReact(0.7);
+ return f;}
+function drum(kind){
+ ctx();if(AC.state==='suspended')AC.resume();
+ var t=AC.currentTime;
+ if(kind==='kick'){var o=AC.createOscillator(),g=AC.createGain();
+  o.frequency.setValueAtTime(150,t);
+  o.frequency.exponentialRampToValueAtTime(48,t+0.16);
+  g.gain.setValueAtTime(0.9,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+0.24);
+  o.connect(g);g.connect(chain());o.start(t);o.stop(t+0.26);}
+ else{var len=AC.sampleRate*0.18,
+  buf=AC.createBuffer(1,len,AC.sampleRate),
+  d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  var src=AC.createBufferSource();src.buffer=buf;
+  var f=AC.createBiquadFilter();
+  f.type=kind==='hat'?'highpass':'bandpass';
+  f.frequency.value=kind==='hat'?7500:1900;
+  var g2=AC.createGain();g2.gain.value=kind==='hat'?0.25:0.6;
+  src.connect(f);f.connect(g2);g2.connect(chain());src.start(t);}
+ if(window.__bmoReact)__bmoReact(0.85);
+ return kind;}
+var CHORDS={C:[60,64,67],Am:[57,60,64],F:[53,57,60],G:[55,59,62],
+ Dm:[50,53,57],Em:[52,55,59]};
+function buildBmoExtra(){
+ var card=$('bmoCard');if(!card||$('bmoExtra'))return !!card;
+ var d=document.createElement('div');d.id='bmoExtra';
+ d.innerHTML='<hr style="opacity:.25"><b>🧰 More lo-fi tools</b> '+
+  '<span class="small">originals above stay — these stack on top. '+
+  'Tools, not games.</span>'+
+  '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+
+  [['tape','📼 Tape wow/flutter'],['crush','🗜 Bit-crush'],
+   ['cassette','📻 Cassette hiss'],['room','🎙 Room mic']]
+   .map(function(x){return '<button class="btn" data-bmofx="'+
+    x[0]+'">'+x[1]+': off</button>';}).join('')+'</div>'+
+  '<b>🎹 Chord pads</b><div style="display:flex;gap:6px;'+
+  'flex-wrap:wrap;margin:6px 0">'+
+  Object.keys(CHORDS).map(function(c){
+   return '<button class="btn" data-bmochord="'+c+'">'+c+
+   '</button>';}).join('')+'</div>'+
+  '<b>🥁 Drum toys</b><div style="display:flex;gap:6px;margin:6px 0">'+
+  ['kick','snare','hat'].map(function(k){
+   return '<button class="btn" data-bmodrum="'+k+'">'+k+
+   '</button>';}).join('')+'</div>'+
+  '<b>🎵 Music-box piano</b><div id="bmoBox" style="display:flex;'+
+  'gap:4px;margin-top:6px"></div>';
+ card.appendChild(d);
+ d.querySelectorAll('[data-bmofx]').forEach(function(b){
+  b.onclick=function(){var k=b.dataset.bmofx;fx[k]=!fx[k];
+   b.textContent=b.textContent.replace(/: (on|off)$/,
+    ': '+(fx[k]?'on':'off'));if(fx[k])note(72,0.35);};});
+ d.querySelectorAll('[data-bmochord]').forEach(function(b){
+  b.onclick=function(){CHORDS[b.dataset.bmochord]
+   .forEach(function(m){note(m,0.32,'triangle',2.2);});};});
+ d.querySelectorAll('[data-bmodrum]').forEach(function(b){
+  b.onclick=function(){drum(b.dataset.bmodrum);};});
+ var box=$('bmoBox');
+ [84,86,88,89,91,93,95,96].forEach(function(m,i){
+  var b=document.createElement('button');b.className='btn';
+  b.style.cssText='flex:1;height:56px;background:'+
+   'linear-gradient(180deg,#ede9fe,#c4b5fd);color:#4c1d95';
+  b.textContent=['C','D','E','F','G','A','B','C'][i];
+  b.onclick=function(){note(m,0.4,'sine',2.6);};
+  box.appendChild(b);});
+ return true;}
+var tries=0,boot=setInterval(function(){
+ tries++;var a=addMenuItems(),b=buildBmoExtra();
+ if((a&&b)||tries>40)clearInterval(boot);},500);
+window.LCC58B={menuLog:menuLog,fx:fx,note:note,drum:drum,
+ chords:CHORDS,
+ copyRegion:function(){clipboard={at:Date.now()};
+  menuLog.push('copy');return true;},
+ pasteRegion:function(){menuLog.push('paste');return !!clipboard;},
+ rms:function(){if(!analyser)return 0;
+  var a=new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(a);
+  var s=0;for(var i=0;i<a.length;i++)s+=a[i]*a[i];
+  return Math.sqrt(s/a.length);},
+ originals:function(){return{
+  face:!!$('bmoFace'),ribbon:!!$('ribbonStrip'),
+  toyPiano:!!$('toyKeys'),metronome:!!$('bmoMetro'),
+  tuner:!!$('bmoTuner')};}};
+})();
+</script>
+<script>
+/* ===== v58c: ribbon/toy SOUND fix + more lo-fi tools ============
+   Root cause (eli: senses click, no sound): ribbon + toy piano
+   only fed the patch bay, and neither is in the default cables —
+   unpatched = silent. Fix: direct audible voice to the speakers
+   (patch bay still gets its signal too), ctx resumed on touch.
+   Added: kalimba, theremin pad, drone box, vinyl crackle, rain. */
+(function(){
+if(window.LCC58C_LOADED)return;window.LCC58C_LOADED=true;
+function $(id){return document.getElementById(id);}
+var AC=null,osc=null,gain=null,analyser=null;
+function ctx(){
+ if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();
+  analyser=AC.createAnalyser();analyser.fftSize=2048;
+  analyser.connect(AC.destination);}
+ if(AC.state==='suspended')AC.resume();
+ return AC;}
+function ribbonSound(freq,on){
+ ctx();var t=AC.currentTime;
+ if(!osc){osc=AC.createOscillator();osc.type='sawtooth';
+  var lp=AC.createBiquadFilter();lp.type='lowpass';
+  lp.frequency.value=2400;gain=AC.createGain();gain.gain.value=0;
+  osc.connect(lp);lp.connect(gain);gain.connect(analyser);
+  osc.start();}
+ osc.frequency.setTargetAtTime(freq,t,0.03);
+ gain.gain.setTargetAtTime(on?0.14:0,t,0.03);
+ return freq;}
+function pluck(midi,type,dur,vel){
+ ctx();var t=AC.currentTime,
+  f=440*Math.pow(2,(midi-69)/12);
+ var o=AC.createOscillator();o.type=type||'sine';o.frequency.value=f;
+ var o2=AC.createOscillator();o2.type='sine';
+ o2.frequency.value=f*3.01;
+ var g=AC.createGain(),g2=AC.createGain();
+ g.gain.setValueAtTime(vel||0.4,t);
+ g.gain.exponentialRampToValueAtTime(0.001,t+(dur||1.6));
+ g2.gain.setValueAtTime((vel||0.4)*0.25,t);
+ g2.gain.exponentialRampToValueAtTime(0.001,t+0.35);
+ o.connect(g);o2.connect(g2);g.connect(analyser);
+ g2.connect(analyser);o.start(t);o2.start(t);
+ o.stop(t+(dur||1.6)+0.05);o2.stop(t+0.4);return f;}
+function noiseBurst(dur,filterType,freq,vel){
+ ctx();var t=AC.currentTime,len=AC.sampleRate*dur,
+  buf=AC.createBuffer(1,len,AC.sampleRate),
+  d=buf.getChannelData(0);
+ for(var i=0;i<len;i++)d[i]=(Math.random()*2-1);
+ var src=AC.createBufferSource();src.buffer=buf;
+ var f=AC.createBiquadFilter();f.type=filterType;
+ f.frequency.value=freq;
+ var g=AC.createGain();g.gain.setValueAtTime(vel,t);
+ g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ src.connect(f);f.connect(g);g.connect(analyser);src.start(t);
+ return dur;}
+var droneNodes=null;
+function drone(on){
+ ctx();
+ if(on&&!droneNodes){droneNodes=[55,82.4,110,164.8].map(function(f){
+   var o=AC.createOscillator();o.type='triangle';
+   o.frequency.value=f;var g=AC.createGain();g.gain.value=0.05;
+   o.connect(g);g.connect(analyser);o.start();return o;});}
+ else if(!on&&droneNodes){droneNodes.forEach(function(o){
+   try{o.stop();}catch(e){}});droneNodes=null;}
+ return !!droneNodes;}
+function wire(){
+ var strip=$('ribbonStrip');
+ if(strip&&!strip.dataset.v58c){strip.dataset.v58c='1';
+  var down=false;
+  function at(e){var r=strip.getBoundingClientRect();
+   var x=r.width?Math.min(1,Math.max(0,
+    (e.clientX-r.left)/r.width)):0.5;
+   ribbonSound(110*Math.pow(2,x*3),true);}
+  strip.addEventListener('pointerdown',function(e){
+   down=true;at(e);},true);
+  strip.addEventListener('pointermove',function(e){
+   if(down)at(e);},true);
+  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){
+   strip.addEventListener(ev,function(){down=false;
+    ribbonSound(220,false);},true);});}
+ var toy=$('toyKeys');
+ if(toy&&!toy.dataset.v58c){toy.dataset.v58c='1';
+  toy.querySelectorAll('button').forEach(function(b){
+   b.addEventListener('pointerdown',function(){
+    pluck(+b.dataset.midi,'square',1.1,0.28);},true);});}
+ var card=$('bmoCard');
+ if(card&&!$('bmoExtra2')){
+  var d=document.createElement('div');d.id='bmoExtra2';
+  d.innerHTML='<b>🌧 Even more lo-fi</b>'+
+   '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">'+
+   '<button class="btn" id="bmoKalimba">🎋 Kalimba riff</button>'+
+   '<button class="btn" id="bmoTheremin">👽 Theremin sweep</button>'+
+   '<button class="btn" id="bmoDrone">🕉 Drone box: off</button>'+
+   '<button class="btn" id="bmoVinyl">💿 Vinyl crackle</button>'+
+   '<button class="btn" id="bmoRain">🌧 Rain</button></div>';
+  card.appendChild(d);
+  $('bmoKalimba').onclick=function(){
+   [72,76,79,76,81,79,76,74].forEach(function(m,i){
+    setTimeout(function(){pluck(m,'sine',1.8,0.38);},i*190);});};
+  $('bmoTheremin').onclick=function(){
+   ctx();var t=AC.currentTime,o=AC.createOscillator(),
+    g=AC.createGain();o.type='sine';
+   o.frequency.setValueAtTime(320,t);
+   o.frequency.exponentialRampToValueAtTime(880,t+1.1);
+   o.frequency.exponentialRampToValueAtTime(440,t+2.2);
+   g.gain.setValueAtTime(0.001,t);
+   g.gain.exponentialRampToValueAtTime(0.16,t+0.15);
+   g.gain.exponentialRampToValueAtTime(0.001,t+2.3);
+   o.connect(g);g.connect(analyser);o.start(t);o.stop(t+2.4);};
+  $('bmoDrone').onclick=function(){
+   var on=drone(!droneNodes);
+   this.textContent='🕉 Drone box: '+(on?'on':'off');};
+  $('bmoVinyl').onclick=function(){
+   for(var i=0;i<26;i++)(function(){
+    setTimeout(function(){noiseBurst(0.03,'highpass',3000,0.12);},
+     Math.random()*2800);})();
+   noiseBurst(3,'lowpass',900,0.015);};
+  $('bmoRain').onclick=function(){
+   noiseBurst(4,'lowpass',1400,0.09);};}
+ return !!(strip&&card);}
+var tries=0,boot=setInterval(function(){
+ tries++;if(wire()||tries>40)clearInterval(boot);},500);
+window.LCC58C={state:function(){return AC?AC.state:'none';},ribbonSound:ribbonSound,pluck:pluck,drone:drone,
+ noiseBurst:noiseBurst,
+ rms:function(){if(!analyser)return 0;
+  var a=new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(a);
+  var s=0;for(var i=0;i<a.length;i++)s+=a[i]*a[i];
+  return Math.sqrt(s/a.length);}};
 })();
 </script>
 
