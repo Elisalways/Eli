@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.7.0 — eli · Providence</title>
+<title>Luthier Command Center v4.7.1 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -179,7 +179,7 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
 
 
 <style id="v34-style">
-/* ===== v4.7.0 visual polish: richer glass, type, motion ===== */
+/* ===== v4.7.1 visual polish: richer glass, type, motion ===== */
 :root{--ink:#f6f0ff;--mut:#c4aee8}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:.01em}
@@ -233,11 +233,11 @@ canvas{border-radius:16px}
   <pre>[ ok ] loading purpleheart modules
 [ ok ] wiring bench ready
 [ ok ] eli — Providence, RI
-[ ok ] v4.7.0 local bundle — calibrated models + synth</pre>
+[ ok ] v4.7.1 local bundle — calibrated models + synth</pre>
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.7.0</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.7.1</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.7.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.7.1 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -1427,7 +1427,7 @@ if(!hasNativeFiles){
  $('macStatus').textContent='Everything saves inside the app on this machine (builds, bench, settings, session) and survives updates. Project-folder saving to real files needs the native file-access update — until then use the download buttons below for file copies.';
  $('sysInfo').innerHTML='<b>CPU threads:</b> '+(navigator.hardwareConcurrency||'?')+
   (navigator.deviceMemory?'<br><b>Memory reported:</b> ~'+navigator.deviceMemory+' GB (browser cap)':'')+
-  '<br><b>App:</b> Luthier Command Center v4.7.0, local bundle, GPU rendering on.';
+  '<br><b>App:</b> Luthier Command Center v4.7.1, local bundle, GPU rendering on.';
  const download=(name,text)=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
@@ -2613,7 +2613,7 @@ function parseBuild(text){
 }
 root.LCC3={MODELS:MODELS,KEEP:KEEP,PICKUPS:PICKUPS,POSITIONS:POSITIONS,
  norm:norm,tokens:tokens,lev:lev,fuzzyScore:fuzzyScore,bestMatch:bestMatch,
- matchModel:matchModel,parseBuild:parseBuild,version:'4.7.0'};
+ matchModel:matchModel,parseBuild:parseBuild,version:'4.7.1'};
 })(typeof window!=='undefined'?window:globalThis);
 
 </script>
@@ -3465,7 +3465,7 @@ function bindSettings(){
 /* ---------- Get Updates (native bridge) ---------- */
 function appVersion(){const n=(window.lccNative&&window.lccNative.version)||'0';
  const a=n.split('.').map(Number),b=[3,4,0];
- for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.7.0';}
+ for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.7.1';}
  return n;}
 function setUpdateUI(text){
  if($('updateStatus'))$('updateStatus').textContent=text;
@@ -4367,7 +4367,7 @@ function init(){
   if(taps>=3){taps=0;if(typeof openAdmin==='function')openAdmin();}};
  /* reload fire */
  setTimeout(()=>fireBurst(innerWidth/2,innerHeight*0.7,64),450);
- console.log('Luthier Command Center v4.7.0 local bundle loaded');
+ console.log('Luthier Command Center v4.7.1 local bundle loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
 else init();
@@ -6338,7 +6338,7 @@ return {
 
 </script>
 <script>
-/* ===== v4.7.0 Export / Test (physical 3D overhaul): dedicated 3D physics tester + one-file share =====
+/* ===== v4.7.1 Export / Test (physical 3D overhaul): dedicated 3D physics tester + one-file share =====
    The tester runtime below is a single self-contained function. The
    in-app preview and the exported share file run the EXACT same code:
    preview = iframe srcdoc of the exported file. No external deps, so
@@ -6517,7 +6517,7 @@ physCtl("gauge","String gauge (.009-.013)","Heavier = more tension, strings thic
 function physCtl(id,label,hint){return '<div class="ctl"><label>'+label+' <span id="'+id+'Val"></span></label>'+
  '<input id="'+id+'" type="range" min="0" max="100" step="1"><div class="small">'+hint+'</div></div>';}
 
-/* ---------- TRUE 3D stage (WebGL) — v4.7.0 ----------
+/* ---------- TRUE 3D stage (WebGL) — v4.7.1 ----------
    Genuine rotatable geometry: extruded body with real depth/sides,
    neck/headstock in 3D, raised pickups/knobs/bridge, parallax and
    occlusion on orbit, solid back, X-ray-only inside. No 2D canvas
@@ -7158,7 +7158,7 @@ console.log('Export/Test 3D tester loaded');
 </script>
 
 <script>
-/* v4.7.0 main stage: TRUE 3D WebGL guitar (same engine as tester).
+/* v4.7.1 main stage: TRUE 3D WebGL guitar (same engine as tester).
    Real extruded geometry, depth/sides at angle, solid back, orbit +
    zoom, twistable knobs, movable-light reflections and shadows. */
 (function(){
@@ -7320,7 +7320,7 @@ console.log('Physics orbit views loaded');
 })();
 </script>
 <script>
-/* v4.7.0 Patch into Bucky: in-window voice/text assistant. No window
+/* v4.7.1 Patch into Bucky: in-window voice/text assistant. No window
    swap, no layout change — glowing orb overlay, commands apply live. */
 (function(){
 "use strict";
@@ -7502,7 +7502,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 
 </script>
 <script id="v41-layer">
-/* ===== v4.7.0: patch cables, Omnichord OM-84, Mac Power Ultra,
+/* ===== v4.7.1: patch cables, Omnichord OM-84, Mac Power Ultra,
    import-anything + merge, admin-only online options ===== */
 (function(){
 "use strict";
@@ -9755,10 +9755,10 @@ function initV41(){
         if(!finished.some(function(f){return f.id===e.id;}))finished.push(e);});
       if(typeof renderFinished==='function')renderFinished();}
   }catch(e){}
-  window.LCC41={version:'4.7.0',quality:window.__quality,
+  window.LCC41={version:'4.7.1',quality:window.__quality,
     patch:window.__pb,omnichord:window.__omni,importer:window.__import,
     online:window.__onlineOpts};
-  console.log('Luthier Command Center v4.7.0 layer loaded');
+  console.log('Luthier Command Center v4.7.1 layer loaded');
 }
 if(document.readyState==='loading')
   document.addEventListener('DOMContentLoaded',function(){setTimeout(initV41,300);});
@@ -9767,7 +9767,7 @@ else setTimeout(initV41,300);
 </script>
 
 <script id="v42-layer">
-/* ===== v4.7.0: fire reload restored + bubble-curtain transition + sound =====
+/* ===== v4.7.1: fire reload restored + bubble-curtain transition + sound =====
    Procedural recreation drawn on canvas; no show frames/assets used.
    Sound is synthesized with WebAudio; no sampled audio. */
 (function(){
@@ -10959,7 +10959,7 @@ function install(){
   },true);
   addEventListener('keydown',function(e){
     if(e.key==='Escape'&&demoState.active)stopDemo('restore');});
-  window.LCC42={version:'4.7.0',fireReload:fireReload,
+  window.LCC42={version:'4.7.1',fireReload:fireReload,
     setTheme:setTheme,startDemo:startDemo,stopDemo:stopDemo,
     demoState:function(){return{active:demoState.active,
       step:demoState.step,total:demoState.total};},
@@ -10972,7 +10972,7 @@ function install(){
       lastSoundAt:lastSoundAt,tab:currentTab(),
       reloadBtn:!!$('fireReloadBtn')};}};
   window.__v42=window.LCC42;
-  console.log('Luthier Command Center v4.7.0 layer loaded');
+  console.log('Luthier Command Center v4.7.1 layer loaded');
 }
 if(document.readyState==='loading')
   document.addEventListener('DOMContentLoaded',function(){
@@ -13762,7 +13762,7 @@ console.log('Luthier Command Center v4.4.0 layer loaded — fretboard close-ups,
 </script>
 
 <script>
-/* ===== v4.7.0: Models/Keep card spotlight + slowly rotating 3D guitar =====
+/* ===== v4.7.1: Models/Keep card spotlight + slowly rotating 3D guitar =====
    One shared offscreen WebGL renderer; each visible card canvas gets a
    round-robin copy at a preset-capped fps. Off-screen cards pause
    (IntersectionObserver), hidden tab pauses, Mac Power preset caps fps. */
@@ -13971,7 +13971,7 @@ window.__cardStages={cards:function(){return cards.map(function(c){
 })();
 </script>
 <script>
-/* ===== v4.7.0: mouse-follow spotlight over model sections +
+/* ===== v4.7.1: mouse-follow spotlight over model sections +
    Eli Pro surfaced + Logic content scan + AU hosting UI +
    control-surface protocol support (Mackie/HUI, Launchpad,
    TouchOSC, MIDI Learn, recording light) ===== */
@@ -14541,11 +14541,11 @@ window.__ep46={spotState:function(){return{active:spotState.active,
  handleMidi:handleMidi,setRecLight:setRecLight,surfaces:SURFACES,
  hasNative46:hasNative46,
  scan:function(){return scanData;}};
-console.log('Luthier Command Center v4.7.0 layer loaded — spotlight, Eli Pro scan/AU/surfaces');
+console.log('Luthier Command Center v4.7.1 layer loaded — spotlight, Eli Pro scan/AU/surfaces');
 })();
 </script>
 <script>
-/* ===== v4.7.0b: System Resources import (multi-tool) =====
+/* ===== v4.7.1b: System Resources import (multi-tool) =====
    Folder picker / drag-drop for system-resource folders (Logic MIDI
    Device Plug-ins, Resources, Helpers…): catalog everything, route
    by type, export a manifest eli can send Bucky. Read from his disk;
@@ -14586,7 +14586,7 @@ function fmtBytes(n){if(!n)return '0 B';
  return n.toFixed(i?1:0)+' '+u[i];}
 function buildManifest(scan){
  var lines=[];
- lines.push('# System Resources manifest — Luthier Command Center v4.7.0');
+ lines.push('# System Resources manifest — Luthier Command Center v4.7.1');
  lines.push('Generated '+new Date().toISOString()+
   ' on eli\u2019s machine. Read-only catalog; no binaries copied.');
  lines.push('');
@@ -14730,7 +14730,7 @@ async function scanPaths(paths){
 }
 async function pickSystemResources(){
  if(!native){sysStatus('Picker needs the native app.');return;}
- /* v4.7.0: pickAny accepts folders, bundles, files, hidden items.
+ /* v4.7.1: pickAny accepts folders, bundles, files, hidden items.
     Old v4.6 shell lacks it: folder picker still works for plain
     folders; bundles/files go through the all-files picker below. */
  if(native.pickAny){
@@ -14882,7 +14882,7 @@ console.log('System Resources import ready');
 })();
 </script>
 <script id="v47-layer">
-/* ===== v4.7.0 bundled update — everything held, in one build =====
+/* ===== v4.7.1 bundled update — everything held, in one build =====
    1) Model relabel: sunburst = Epi Clipper (the Fender FA, remodeled/
       renamed by eli); black gloss = Quontom JT-EL #001.
    2) Eli Pro Logic-exact rebuild from eli's System Resources manifest
@@ -15180,7 +15180,7 @@ function generatedIR(seconds){
 async function loadIRFromDisk(name){
  if(!native||!native.readAudio){
   status('IR files load from your disk in the Mac app — install '+
-   'the fresh v4.7.0 zip, then pick '+MANIFEST.paths[2]+'.');
+   'the fresh v4.7.1 zip, then pick '+MANIFEST.paths[2]+'.');
   return{ok:false,reason:'no native bridge'};}
  var path=state.irPaths[name];
  if(!path){status('Pick your Resources folder once so Eli Pro '+
@@ -15232,14 +15232,14 @@ function renderIRState(){var el=$('ep47IrState');if(!el)return;
     'labelled recreation')):'No IR loaded yet.';}
 async function pickResources(){
  if(!native||!native.pickFolder){
-  status('Folder picking needs the Mac app (fresh v4.7.0 zip).');
+  status('Folder picking needs the Mac app (fresh v4.7.1 zip).');
   return{ok:false};}
  var folder=await native.pickFolder();
  if(!folder)return{ok:false};
  store.set('resourcesFolder',folder);
  var lab=$('ep47IrFolder');
  if(lab)lab.textContent='Resources: '+folder+' — scanning…';
- if(!native.scanFolder){status('Scan needs the v4.7.0 shell.');
+ if(!native.scanFolder){status('Scan needs the v4.7.1 shell.');
   return{ok:false};}
  var r=await native.scanFolder(folder);
  if(!r.ok){status(r.reason||'Scan failed.');return r;}
@@ -15372,7 +15372,7 @@ function relabel(){
   var first=models.querySelector('.card');
   if(first&&first.parentNode)first.parentNode.insertBefore(note,first);
   else models.appendChild(note);}
- var v=$('v3Version');if(v)v.textContent='v4.7.0';
+ var v=$('v3Version');if(v)v.textContent='v4.7.1';
  return true;}
 
 /* ---------- Logic chrome + purple hint + lightning/bubbles ---------- */
@@ -15490,7 +15490,7 @@ function restructure(){
   '<div class="ep47LCD"><b id="ep47LCDPos">1 1 1 1</b>'+
   '<span id="ep47LCDTempo">92 BPM</span><span>4/4</span>'+
   '<span>C major</span><span id="ep47LCDLat"></span></div>'+
-  '<span class="small">Eli Pro v4.7.0</span>'+
+  '<span class="small">Eli Pro v4.7.1</span>'+
   '<span class="ep47Bolt" aria-hidden="true">⚡</span>';
  if(transport&&transport.parentNode===wrap)
   wrap.insertBefore(bar,transport);
@@ -15695,7 +15695,7 @@ function buildExtraPanels(right,wrap){
  $('ep47Clock').onclick=function(){toggleClock(!state.clockOn);};
  $('ep47AuList').onclick=async function(){
   if(!native||!native.auHost){
-   status('AU hosting needs the fresh v4.7.0 Mac zip installed.');
+   status('AU hosting needs the fresh v4.7.1 Mac zip installed.');
    return;}
   status('Asking AU helper (first run compiles it on your Mac)…');
   var r=await native.auHost('list',{});
@@ -15838,7 +15838,7 @@ var tries=0,timer=setInterval(function(){
  var done=restructure();
  if((done&&window.__eliPro)||tries>80)clearInterval(timer);
 },400);
-window.__v47={version:'4.7.0',manifest:MANIFEST,surfaces:SURFACES,
+window.__v47={version:'4.7.1',manifest:MANIFEST,surfaces:SURFACES,
  pstNames:PST_NAMES,patchNames:PATCH_NAMES,
  irNames:MANIFEST.library['Impulse Responses'],
  compressedVocal:COMPRESSED_VOCAL,chainFor:chainFor,
@@ -15859,8 +15859,726 @@ window.__v47={version:'4.7.0',manifest:MANIFEST,surfaces:SURFACES,
  rememberedPaths:rememberedPaths,rescan:rescan,
  pickModelCreation:pickModelCreation,filesFromPickedPaths:filesFromPickedPaths,
  state:function(){return state;}};
-console.log('Luthier Command Center v4.7.0 layer loaded — relabel, Eli Pro Logic layout + manifest library, surfaces/IR/Logic Link');
+console.log('Luthier Command Center v4.7.1 layer loaded — relabel, Eli Pro Logic layout + manifest library, surfaces/IR/Logic Link');
 })();
 
 </script>
+<script id="v48-layer">
+/* ===== v4.7.1: GPU fire shader + composited bubbles + sprite rain =====
+   Eli 2026-12-13: fire lagged everything and didn't look like fire;
+   bubbles near-perfect but starved tab-switch/rain; bubble sound
+   inaccurate; NO fire button — pull-down gesture only. Standing rule:
+   all animation/graphics/physics hardware-accelerated, frame budgets,
+   pause hidden/off-screen, Mac Power scales quality never smoothness.
+   Fire = WebGL fragment-shader flame (fbm noise) at capped resolution.
+   Bubbles = pre-rendered sprites, drawImage only, own composited layer,
+   rain paused during wipe so neither starves. Rain = sprite batch.
+   Bubble sound = synthesized water-drop bloop cascade (no sampled
+   audio bundled). */
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+function settings(){try{return JSON.parse(localStorage.getItem('lcc_v3settings'))||{};}catch(e){return{};}}
+function reduced(){var s=settings();
+  return s.motion==='reduced'||(s.motion!=='full'&&
+    matchMedia('(prefers-reduced-motion: reduce)').matches);}
+function soundOn(){var s=settings();return !s.mute&&s.uiSounds!==false;}
+/* ---- quality / performance mode (Mac Power presets scale effects) -- */
+function quality(){try{return JSON.parse(localStorage.getItem('v41quality'))||{};}
+  catch(e){return{};}}
+function perfMode(){try{return localStorage.getItem('lcc48_perf')==='1';}
+  catch(e){return false;}}
+function fx(){ /* returns {scale, fpsCap, label} */
+  if(perfMode())return{scale:0.42,fpsCap:30,label:'performance'};
+  var q=quality(),p=q.preset||'medium';
+  if(p==='low')return{scale:0.45,fpsCap:30,label:'low'};
+  if(p==='high')return{scale:0.8,fpsCap:60,label:'high'};
+  if(p==='ultra')return{scale:1.0,fpsCap:60,label:'ultra'};
+  if(p==='custom'){var r=q.resScale||1;
+    return{scale:Math.max(0.4,Math.min(1,r/1.6)),
+      fpsCap:q.fpsCap||60,label:'custom'};}
+  return{scale:0.62,fpsCap:60,label:'medium'};
+}
+/* frame-time stats, exposed for profiling/report */
+var stats={fire:[],bubbles:[],rain:[],tabSwitch:[],
+  fireDraw:[],bubblesDraw:[],rainDraw:[]};
+function record(kind,ms){var a=stats[kind];if(!a)return;
+  a.push(ms);if(a.length>600)a.shift();}
+function summarize(a){if(!a.length)return{n:0};
+  var s=a.slice().sort(function(x,y){return x-y;});
+  var sum=s.reduce(function(x,y){return x+y;},0);
+  return{n:s.length,avg:+(sum/s.length).toFixed(2),
+    p50:+s[Math.floor(s.length/2)].toFixed(2),
+    p95:+s[Math.min(s.length-1,Math.floor(s.length*0.95))].toFixed(2),
+    max:+s[s.length-1].toFixed(2),
+    fps:+(1000/(sum/s.length)).toFixed(1)};}
+/* adaptive budget: if frames run long, step resolution down live */
+function budgetGuard(state){ /* state {slow,scale} */
+  return function(ms){ if(ms>26){state.slow++;
+      if(state.slow>=6&&state.scale>0.34){state.scale*=0.75;
+        state.slow=0;state.degraded=true;if(state.onDegrade)state.onDegrade();}}
+    else if(state.slow>0)state.slow--; };
+}
+
+/* ---------------- bubble sound: water-drop bloop cascade ---------- */
+var AC=null,master=null,analyser=null,soundCount=0,lastSoundAt=0;
+function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain();master.gain.value=0.9;
+  analyser=AC.createAnalyser();analyser.fftSize=2048;
+  master.connect(analyser);analyser.connect(AC.destination);}
+  if(AC.state==='suspended')AC.resume();return AC;}
+function bubbleSound(dur){
+  if(!soundOn())return false;
+  try{
+    var a=ac(),t0=a.currentTime+0.01,d=(dur||1050)/1000;
+    var out=a.createGain();out.gain.value=0.55;out.connect(master);
+    /* The transition sound is a rush of individual water bloops:
+       each is a sine whose pitch dips then sweeps up fast (the classic
+       water-drop envelope), through a resonant bandpass. They arrive
+       in an accelerating cascade, pitch climbing overall, sizes mixed
+       (big low bloops + small high ones), then a soft watery wash. */
+    var n=44;
+    for(var i=0;i<n;i++){
+      var p=i/n;
+      var t=t0+Math.pow(p,0.82)*d*0.9+(Math.random()-0.5)*0.035;
+      var big=Math.random()<0.22;
+      var f=big?260+Math.random()*260+p*420
+               :520+Math.pow(p,1.25)*1650+Math.random()*340;
+      var o=a.createOscillator(),g=a.createGain(),fl=a.createBiquadFilter();
+      o.type='sine';
+      var durB=big?0.16:0.10+Math.random()*0.05;
+      o.frequency.setValueAtTime(f*1.35,t);
+      o.frequency.exponentialRampToValueAtTime(f*0.72,t+durB*0.32);
+      o.frequency.exponentialRampToValueAtTime(f*2.05,t+durB);
+      fl.type='bandpass';fl.Q.value=7;
+      fl.frequency.setValueAtTime(f*1.5,t);
+      fl.frequency.exponentialRampToValueAtTime(f*2.6,t+durB);
+      var peak=(big?0.16:0.075)+Math.random()*0.06;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(peak,t+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+durB+0.05);
+      o.connect(fl);fl.connect(g);g.connect(out);
+      o.start(t);o.stop(t+durB+0.1);
+    }
+    /* a few late stragglers as the curtain clears */
+    for(var k=0;k<7;k++){
+      var t2=t0+d*(0.86+Math.random()*0.13);
+      var f2=700+Math.random()*900;
+      var o2=a.createOscillator(),g2=a.createGain();
+      o2.type='sine';
+      o2.frequency.setValueAtTime(f2*1.3,t2);
+      o2.frequency.exponentialRampToValueAtTime(f2*0.75,t2+0.03);
+      o2.frequency.exponentialRampToValueAtTime(f2*1.9,t2+0.1);
+      g2.gain.setValueAtTime(0.0001,t2);
+      g2.gain.exponentialRampToValueAtTime(0.06,t2+0.01);
+      g2.gain.exponentialRampToValueAtTime(0.0001,t2+0.14);
+      o2.connect(g2);g2.connect(out);o2.start(t2);o2.stop(t2+0.2);
+    }
+    /* soft watery wash underneath */
+    var len=Math.floor(a.sampleRate*d),buf=a.createBuffer(1,len,a.sampleRate);
+    var ch=buf.getChannelData(0),last=0;
+    for(var j=0;j<len;j++){var w=Math.random()*2-1;
+      last=(last+0.05*w)/1.05;ch[j]=last*3.0;}
+    var src=a.createBufferSource();src.buffer=buf;
+    var bp=a.createBiquadFilter();bp.type='bandpass';bp.Q.value=0.8;
+    bp.frequency.setValueAtTime(420,t0);
+    bp.frequency.exponentialRampToValueAtTime(2100,t0+d*0.5);
+    bp.frequency.exponentialRampToValueAtTime(620,t0+d);
+    var ng=a.createGain();
+    ng.gain.setValueAtTime(0.0001,t0);
+    ng.gain.exponentialRampToValueAtTime(0.13,t0+d*0.38);
+    ng.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+    src.connect(bp);bp.connect(ng);ng.connect(out);
+    src.start(t0);src.stop(t0+d+0.05);
+    lastSoundAt=Date.now();soundCount++;
+    return true;
+  }catch(e){return false;}
+}
+function fireSound(){
+  if(!soundOn())return false;
+  try{var a=ac(),t0=a.currentTime+0.01,d=1.15;
+    var len=Math.floor(a.sampleRate*d),buf=a.createBuffer(1,len,a.sampleRate);
+    var ch=buf.getChannelData(0),last=0;
+    for(var j=0;j<len;j++){var w=Math.random()*2-1;
+      last=(last+0.10*w)/1.10;ch[j]=last*3.6;}
+    var src=a.createBufferSource();src.buffer=buf;
+    var lp=a.createBiquadFilter();lp.type='lowpass';
+    lp.frequency.setValueAtTime(380,t0);
+    lp.frequency.exponentialRampToValueAtTime(2800,t0+0.6);
+    lp.frequency.exponentialRampToValueAtTime(460,t0+d);
+    var g=a.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(0.36,t0+0.5);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+d);
+    src.connect(lp);lp.connect(g);g.connect(master);
+    src.start(t0);src.stop(t0+d+0.05);
+    for(var i=0;i<26;i++){var t=t0+Math.random()*d*0.92;
+      var o=a.createOscillator(),og=a.createGain();
+      o.type='square';o.frequency.value=1200+Math.random()*2800;
+      og.gain.setValueAtTime(0.026,t);
+      og.gain.exponentialRampToValueAtTime(0.0001,t+0.03);
+      o.connect(og);og.connect(master);o.start(t);o.stop(t+0.05);}
+    lastSoundAt=Date.now();soundCount++;
+    return true;
+  }catch(e){return false;}
+}
+function rms(){if(!analyser)return 0;
+  var arr=new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(arr);
+  var s=0;for(var i=0;i<arr.length;i++)s+=arr[i]*arr[i];
+  return Math.sqrt(s/arr.length);}
+
+/* ---------------- shared composited canvas ------------------------ */
+function fxCanvas(id,z){
+  var c=$(id);
+  if(!c){c=document.createElement('canvas');c.id=id;
+    c.setAttribute('aria-hidden','true');
+    document.body.appendChild(c);}
+  c.style.cssText='position:fixed;inset:0;z-index:'+z+
+    ';pointer-events:none;display:none;width:100%;height:100%;'+
+    'transform:translateZ(0);will-change:transform,opacity;'+
+    'contain:strict';
+  return c;
+}
+
+/* ---------------- FIRE: WebGL fragment-shader flame ---------------- */
+var fireState={active:false,count:0,particles:0,mode:'shader',
+  degraded:false,scale:0};
+var FIRE_FRAG=[
+'precision highp float;',
+'uniform vec2 uRes;uniform float uTime;uniform float uProg;',
+'float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+'float noise(vec2 p){vec2 i=floor(p),f=fract(p);',
+' f=f*f*(3.0-2.0*f);',
+' return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),',
+'            mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}',
+'float fbm(vec2 p){float v=0.0,a=0.55;',
+' for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(17.3,9.1);a*=0.5;}',
+' return v;}',
+'void main(){',
+' vec2 uv=gl_FragCoord.xy/uRes;',
+' float aspect=uRes.x/uRes.y;',
+' /* flame front climbs from bottom as uProg 0->1 */',
+' float front=mix(-0.02,1.30,pow(uProg,1.25));',
+' /* rising turbulence: sample noise scrolling upward, stretched */',
+' vec2 np=vec2(uv.x*aspect*3.4,uv.y*2.1-uTime*1.55);',
+' float turb=fbm(np+fbm(np*1.7+uTime*0.35)*1.15);',
+' float turb2=fbm(vec2(uv.x*aspect*7.5,uv.y*4.6-uTime*2.6));',
+' /* flame body: below the turbulent front */',
+' float edge=front+(turb-0.5)*0.55+(turb2-0.5)*0.18;',
+' float body=1.0-smoothstep(edge,edge+0.20,uv.y);',
+' /* heat: hottest low + where turbulence is dense */',
+' float heat=body*(0.02+0.58*turb)+clamp(edge-uv.y,0.0,1.0)*0.42;',
+' heat*=0.88+0.28*smoothstep(0.0,0.45,uProg);',
+' heat=max(heat,body*0.36);',
+' /* colour ramp: purple tips -> red -> orange -> gold -> white */',
+' vec3 col=vec3(0.0);',
+' col=mix(col,vec3(0.32,0.12,0.66),smoothstep(0.02,0.15,heat));',
+' col=mix(col,vec3(0.74,0.11,0.07),smoothstep(0.12,0.36,heat));',
+' col=mix(col,vec3(0.98,0.43,0.05),smoothstep(0.34,0.60,heat));',
+' col=mix(col,vec3(1.00,0.80,0.16),smoothstep(0.58,0.84,heat));',
+' col=mix(col,vec3(1.00,0.98,0.90),smoothstep(0.84,1.08,heat));',
+' /* licking tongues above the front */',
+' float tongue=smoothstep(0.62,0.95,turb)*',
+'   (1.0-smoothstep(edge-0.05,edge+0.34,uv.y))*step(edge,uv.y);',
+' col+=vec3(0.85,0.32,0.04)*tongue*0.85;',
+' /* embers: sparse bright sparks rising */',
+' vec2 ep=vec2(uv.x*aspect*110.0,uv.y*110.0-uTime*16.0);',
+' float spark=step(0.9985,hash(floor(ep)))*body;',
+' col+=vec3(1.0,0.85,0.4)*spark*1.6;',
+' /* smoke darkening just above the front */',
+' float smoke=(1.0-smoothstep(edge+0.02,edge+0.42,uv.y))*',
+'   smoothstep(edge-0.25,edge+0.05,uv.y)*(0.35+0.4*turb2);',
+' float alpha=clamp(body*1.7+tongue*0.8+smoke*0.4,0.0,1.0);',
+' col=mix(vec3(0.16,0.08,0.20),col,clamp(body*1.6+tongue,0.0,1.0));',
+' gl_FragColor=vec4(col*alpha,alpha);',
+'}'].join('\n');
+var FIRE_VERT='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+function fireReload(opts){
+  opts=opts||{};
+  if(fireState.active)return false;
+  fireState.active=true;fireState.count++;fireState.degraded=false;
+  try{sessionStorage.setItem('lcc48_fire_reload',String(Date.now()));
+      sessionStorage.removeItem('lcc_fire_reload');}catch(e){}
+  if(window.toast)toast('🔥 Reloading…');
+  if(reduced()){setTimeout(function(){location.reload();},80);return true;}
+  var c=fxCanvas('v48FireCanvas',9998);
+  var q=fx();
+  var state={slow:0,scale:q.scale,degraded:false,onDegrade:null};
+  function sizeIt(){
+    var w=Math.max(240,Math.round(Math.min(innerWidth,1280)*state.scale));
+    var h=Math.max(160,Math.round(w*innerHeight/Math.max(1,innerWidth)));
+    c.width=w;c.height=h;fireState.scale=state.scale;
+    fireState.particles=Math.round(w*h/180);
+  }
+  sizeIt();
+  var gl=null;
+  try{gl=c.getContext('webgl',{alpha:true,antialias:false,
+    depth:false,stencil:false,preserveDrawingBuffer:true,
+    powerPreference:'high-performance'})||
+    c.getContext('experimental-webgl');}catch(e){}
+  if(!gl){ /* honest fallback: CSS gradient sweep, still no particles */
+    fireState.mode='css-fallback';
+    c.style.display='none';
+    var d=document.createElement('div');d.id='v48FireFallback';
+    d.style.cssText='position:fixed;inset:0;z-index:9998;pointer-events:none;'+
+      'background:linear-gradient(to top,#fff7ed,#facc15 22%,#f97316 48%,'+
+      '#dc2626 72%,rgba(124,58,237,.85));transform:translateY(100%);'+
+      'transition:transform 1.25s cubic-bezier(.3,.7,.4,1);will-change:transform';
+    document.body.appendChild(d);
+    fireSound();
+    requestAnimationFrame(function(){d.style.transform='translateY(0)';});
+    setTimeout(function(){location.reload();},1400);
+    return true;
+  }
+  fireState.mode='shader';
+  function shader(type,src){var s=gl.createShader(type);
+    gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))
+      throw new Error(gl.getShaderInfoLog(s));return s;}
+  var prog;
+  try{prog=gl.createProgram();
+    gl.attachShader(prog,shader(gl.VERTEX_SHADER,FIRE_VERT));
+    gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,FIRE_FRAG));
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS))
+      throw new Error(gl.getProgramInfoLog(prog));
+  }catch(e){fireState.mode='shader-error:'+e.message;
+    setTimeout(function(){location.reload();},300);return true;}
+  gl.useProgram(prog);
+  var buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,
+    new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  var loc=gl.getAttribLocation(prog,'p');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  var uRes=gl.getUniformLocation(prog,'uRes'),
+      uTime=gl.getUniformLocation(prog,'uTime'),
+      uProg=gl.getUniformLocation(prog,'uProg');
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  c.style.display='block';
+  fireSound();
+  rainPause(true);
+  var dur=opts.dur||1350,start=performance.now(),last=0,lastFrame=0;
+  var guard=budgetGuard(state);
+  state.onDegrade=function(){sizeIt();fireState.degraded=true;};
+  var minGap=q.fpsCap?1000/q.fpsCap:0;
+  function frame(now){
+    if(document.hidden){location.reload();return;}
+    if(now-last<minGap){requestAnimationFrame(frame);return;}
+    var ft=lastFrame?now-lastFrame:0;lastFrame=now;last=now;
+    if(ft>0&&ft<1000){record('fire',ft);guard(ft);}
+    var el=now-start,p=Math.min(1,el/dur);
+    gl.viewport(0,0,c.width,c.height);
+    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(uRes,c.width,c.height);
+    gl.uniform1f(uTime,el/1000);
+    gl.uniform1f(uProg,p);
+    var _t0=performance.now();
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    record('fireDraw',performance.now()-_t0);
+    if(opts.onFrame)opts.onFrame(p);
+    if(el<dur)requestAnimationFrame(frame);
+    else{
+      try{document.dispatchEvent(new CustomEvent('lcc:fire-reload'));}
+      catch(e){}
+      if(opts.noReload){c.style.display='none';
+        fireState.active=false;rainPause(false);
+        if(opts.done)opts.done();}
+      else location.reload();
+    }
+  }
+  requestAnimationFrame(frame);
+  return true;
+}
+
+/* ---------------- BUBBLES: pre-rendered sprites ------------------- */
+var wipeState={active:false,phase:'idle',cover:0,count:0,peak:0,
+  degraded:false};
+var spriteCache=null;
+function bubbleSprites(){
+  if(spriteCache)return spriteCache;
+  spriteCache=[];
+  var tints=[0.15,0.45,0.75,0.3,0.6,0.9];
+  for(var v=0;v<6;v++){
+    var S=256,c=document.createElement('canvas');c.width=S;c.height=S;
+    var g=c.getContext('2d'),cx=S/2,cy=S/2,r=S/2-4,tint=tints[v];
+    var grad=g.createRadialGradient(cx-r*0.35,cy-r*0.4,r*0.08,cx,cy,r);
+    grad.addColorStop(0,'rgba(255,255,255,0.36)');
+    grad.addColorStop(0.38,'rgba(196,232,255,'+(0.14+tint*0.10)+')');
+    grad.addColorStop(0.78,'rgba(125,196,252,0.17)');
+    grad.addColorStop(1,'rgba(186,230,253,0.32)');
+    g.beginPath();g.arc(cx,cy,r,0,6.2832);g.fillStyle=grad;g.fill();
+    g.lineWidth=Math.max(2,r*0.045);
+    g.strokeStyle='rgba(240,249,255,0.80)';g.stroke();
+    g.beginPath();
+    g.arc(cx-r*0.34,cy-r*0.38,r*0.30,Math.PI*0.85,Math.PI*1.75);
+    g.lineWidth=Math.max(3,r*0.10);g.lineCap='round';
+    g.strokeStyle='rgba(255,255,255,0.94)';g.stroke();
+    g.beginPath();
+    g.ellipse(cx-r*0.40,cy-r*0.46,r*0.13,r*0.07,-0.7,0,6.2832);
+    g.fillStyle='rgba(255,255,255,0.96)';g.fill();
+    g.beginPath();
+    g.arc(cx+r*0.18,cy+r*0.30,r*0.55,Math.PI*0.15,Math.PI*0.62);
+    g.lineWidth=Math.max(2,r*0.05);
+    g.strokeStyle='rgba(186,230,253,0.55)';g.stroke();
+    spriteCache.push(c);
+  }
+  return spriteCache;
+}
+function makeBubbles(W,H){
+  var list=[],cols=Math.max(10,Math.round(W/74));
+  var rows=Math.max(8,Math.round(H/74));
+  for(var r=0;r<rows+2;r++)for(var col=0;col<cols+1;col++){
+    var big=Math.random()<0.16;
+    list.push({
+      x:(col+0.5)*(W/cols)+(Math.random()-0.5)*56,
+      y:(r+0.5)*(H/rows)+(Math.random()-0.5)*52,
+      rad:big?44+Math.random()*46:17+Math.random()*30,
+      wob:Math.random()*Math.PI*2,
+      wobSp:2.2+Math.random()*3.2,
+      drift:(Math.random()-0.5)*14,
+      /* unorchestrated cascade: every bubble its own delay + speed */
+      delay:Math.random()*0.30,
+      speed:0.82+Math.random()*0.42,
+      spr:(Math.random()*6)|0
+    });
+  }
+  for(var i=0;i<Math.round(W/13);i++){
+    list.push({x:Math.random()*W,y:H-4-Math.random()*26,
+      rad:5+Math.random()*13,wob:Math.random()*6.28,
+      wobSp:4+Math.random()*4,drift:(Math.random()-0.5)*20,
+      delay:Math.random()*0.3,speed:0.85+Math.random()*0.4,
+      spr:(Math.random()*6)|0,foam:true});
+  }
+  list.sort(function(a,b){return b.rad-a.rad;});
+  return list;
+}
+function bubbleWipe(midFn,doneFn){
+  if(reduced()){if(midFn)midFn();if(doneFn)doneFn();return 0;}
+  var c=fxCanvas('v48BubbleCanvas',9999);
+  var W=innerWidth,H=innerHeight,q=fx();
+  var state={slow:0,scale:Math.min(1,q.scale+0.25),degraded:false,
+    onDegrade:null};
+  var g=c.getContext('2d',{alpha:true});
+  function sizeIt(){
+    c.width=Math.round(W*state.scale);
+    c.height=Math.round(H*state.scale);
+    g.setTransform(state.scale,0,0,state.scale,0,0);
+  }
+  sizeIt();
+  var sprites=bubbleSprites(),bubbles=makeBubbles(W,H);
+  var coverMs=560,holdMs=120,clearMs=600,total=coverMs+holdMs+clearMs;
+  c.style.display='block';
+  wipeState.active=true;wipeState.phase='cover';wipeState.count++;
+  wipeState.peak=0;wipeState.degraded=false;
+  bubbleSound(total);
+  rainPause(true); /* rain yields so the wipe never starves the UI */
+  var start=performance.now(),midDone=false,last=0,lastFrame=0;
+  var guard=budgetGuard(state);
+  state.onDegrade=function(){sizeIt();wipeState.degraded=true;};
+  var minGap=q.fpsCap?1000/q.fpsCap:0;
+  function frame(now){
+    if(now-last<minGap){requestAnimationFrame(frame);return;}
+    var ft=lastFrame?now-lastFrame:0;lastFrame=now;last=now;
+    if(ft>0&&ft<1000){record('bubbles',ft);guard(ft);}
+    var el=Math.max(0,now-start),t=now/1000;
+    /* global progress 0..1 across cover+hold+clear */
+    var coverP=Math.min(1,el/coverMs);
+    var clearP=el<=coverMs+holdMs?0:
+      Math.min(1,(el-coverMs-holdMs)/clearMs);
+    wipeState.cover=clearP>0?1-clearP:coverP;
+    wipeState.phase=el<coverMs?'cover':(clearP>0?'clear':'hold');
+    wipeState.peak=Math.max(wipeState.peak,wipeState.cover);
+    if(el>=coverMs&&!midDone){midDone=true;if(midFn)midFn();}
+    var _bt0=performance.now();
+    g.clearRect(0,0,W,H);
+    /* watery wash so the cover reads solid (one gradient, not 300) */
+    var washTop=-(H+140)*(1-Math.pow(coverP,1.65))+
+      (H+160)*Math.pow(clearP,1.5);
+    if(washTop<H&&washTop+H>0){
+      var wash=g.createLinearGradient(0,Math.max(0,washTop),0,
+        Math.min(H,washTop+H));
+      wash.addColorStop(0,'rgba(147,211,252,0.30)');
+      wash.addColorStop(0.75,'rgba(125,196,252,0.24)');
+      wash.addColorStop(1,'rgba(224,242,254,0.34)');
+      g.fillStyle=wash;
+      g.fillRect(0,Math.max(0,washTop),W,
+        Math.min(H,washTop+H)-Math.max(0,washTop));
+    }
+    for(var i=0;i<bubbles.length;i++){var b=bubbles[i];
+      /* per-bubble cascade timing */
+      var cp=Math.max(0,Math.min(1,
+        (coverP-b.delay*b.speed)/(1-b.delay)));
+      var cl=Math.max(0,Math.min(1,
+        (clearP-b.delay*0.7*b.speed)/(1-b.delay*0.7)));
+      var off=-(H+140)*(1-Math.pow(cp,1.65))+
+        (H+160)*Math.pow(cl,1.5);
+      var y=b.y+off;
+      if(y<-b.rad-10||y>H+b.rad+10)continue;
+      var wob=Math.sin(t*b.wobSp+b.wob)*3.2;
+      var x=b.x+Math.sin(t*0.9+b.wob)*b.drift*0.4+wob;
+      var yy=y+Math.cos(t*b.wobSp*0.83+b.wob)*2.4;
+      var d=b.rad*2;
+      g.drawImage(sprites[b.spr],x-b.rad,yy-b.rad,d,d);
+    }
+    record('bubblesDraw',performance.now()-_bt0);
+    if(el<total)requestAnimationFrame(frame);
+    else{g.clearRect(0,0,W,H);c.style.display='none';
+      wipeState.active=false;wipeState.phase='idle';wipeState.cover=0;
+      rainPause(false);
+      if(doneFn)doneFn();}
+  }
+  requestAnimationFrame(frame);
+  return total;
+}
+
+/* ---------------- RAIN: sprite batch, yields to effects ----------- */
+var rainState={paused:false,drops:0,running:false};
+var rainHold=0;
+function rainPause(on){rainHold=Math.max(0,rainHold+(on?1:-1));
+  rainState.paused=rainHold>0;}
+var rainSprite=null;
+function makeRainSprite(){
+  var c=document.createElement('canvas');c.width=8;c.height=40;
+  var g=c.getContext('2d');
+  var grad=g.createLinearGradient(0,0,0,40);
+  grad.addColorStop(0,'rgba(216,180,254,0)');
+  grad.addColorStop(0.35,'rgba(216,180,254,0.75)');
+  grad.addColorStop(1,'rgba(233,213,255,0.95)');
+  g.fillStyle=grad;
+  g.beginPath();
+  g.moveTo(4.8,0);g.lineTo(6,0);g.lineTo(2.4,40);g.lineTo(1.2,40);
+  g.closePath();g.fill();
+  return c;
+}
+function startRain(){
+  var old=$('rainCanvas');
+  if(old){old.style.display='none';old.width=2;old.height=2;}
+  var c=fxCanvas('v48RainCanvas',40);
+  c.style.opacity='0.55';c.style.display='block';
+  var g=c.getContext('2d',{alpha:true});
+  if(!rainSprite)rainSprite=makeRainSprite();
+  var drops=[];
+  function resize(){
+    var q=fx(),scale=Math.min(1,q.scale+0.2);
+    c.width=Math.round(innerWidth*scale);
+    c.height=Math.round(innerHeight*scale);
+    g.setTransform(scale,0,0,scale,0,0);
+    var s=settings();
+    var base=s.rain==='light'?46:110;
+    var n=(reduced()||s.rain==='off')?0:
+      Math.round(Math.min(base,innerWidth/11)*
+        (document.body.classList.contains('v3-mobile')?0.6:1));
+    if(perfMode())n=Math.round(n*0.55);
+    drops=[];
+    for(var i=0;i<n;i++)drops.push({x:Math.random()*innerWidth,
+      y:Math.random()*innerHeight,l:11+Math.random()*17,
+      s:8+Math.random()*9,o:0.14+Math.random()*0.4});
+    rainState.drops=drops.length;
+    var o=$('rainCanvas');if(o){o.style.display='none';o.width=2;o.height=2;}
+  }
+  resize();
+  var rzT=null;
+  addEventListener('resize',function(){clearTimeout(rzT);
+    rzT=setTimeout(resize,200);});
+  var last=0,lastFrame=0;
+  rainState.running=true;
+  function step(now){
+    requestAnimationFrame(step);
+    if(document.hidden||!drops.length||rainHold>0)return;
+    if(now-last<33)return; /* ~30fps, rain doesn't need more */
+    var ft=lastFrame?now-lastFrame:0;lastFrame=now;last=now;
+    if(ft>0&&ft<1000)record('rain',ft);
+    var _rt0=performance.now();
+    g.clearRect(0,0,innerWidth,innerHeight);
+    for(var i=0;i<drops.length;i++){var d=drops[i];
+      g.globalAlpha=d.o;
+      g.drawImage(rainSprite,d.x-3,d.y,6,d.l+14);
+      d.y+=d.s;d.x-=0.55;
+      if(d.y>innerHeight+24){d.y=-24;d.x=Math.random()*(innerWidth+80);}}
+    g.globalAlpha=1;
+    record('rainDraw',performance.now()-_rt0);
+  }
+  requestAnimationFrame(step);
+  return resize;
+}
+
+/* ---------------- tab switching through the curtain --------------- */
+var switching=false,pendingTab=null;
+function applyTab(id){
+  var btn=document.querySelector('#tabs button[data-t="'+id+'"]');
+  var sec=$('tab-'+id);
+  if(!btn||!sec)return false;
+  document.querySelectorAll('#tabs button').forEach(function(x){
+    x.classList.toggle('on',x===btn);});
+  document.querySelectorAll('section.tab').forEach(function(s){
+    s.classList.toggle('on',s===sec);});
+  return true;
+}
+function currentTab(){var b=document.querySelector('#tabs button.on');
+  return b?b.dataset.t:null;}
+function switchWithBubbles(id){
+  if(!id)return;
+  if(id===currentTab()&&!switching){applyTab(id);return;}
+  if(switching){pendingTab=id;return;}
+  if(reduced()){applyTab(id);return;}
+  switching=true;
+  var t0=performance.now();
+  bubbleWipe(function(){applyTab(id);
+      record('tabSwitch',performance.now()-t0);},
+    function(){switching=false;
+      if(pendingTab&&pendingTab!==currentTab()){
+        var next=pendingTab;pendingTab=null;switchWithBubbles(next);
+      }else pendingTab=null;});
+}
+
+/* ---------------- install: take over from v42 --------------------- */
+function install(){
+  /* NO fire button (eli): remove v42's, keep removing if re-added */
+  function killBtn(){var b=$('fireReloadBtn');if(b)b.remove();}
+  killBtn();
+  var mo=new MutationObserver(killBtn);
+  mo.observe(document.body,{childList:true,subtree:true});
+  setTimeout(function(){mo.disconnect();killBtn();},20000);
+  /* intercept tab clicks before v42's nav capture handler */
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest?e.target.closest('#tabs button[data-t]'):null;
+    if(!btn)return;
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    switchWithBubbles(btn.dataset.t);
+  },true);
+  if(window.LCC3UI)window.LCC3UI.switchTab=switchWithBubbles;
+  /* pull-down reload only: capture phase beats v42's window handlers */
+  var startY=null,startX=null,startT=0,pulling=false,indicator=null;
+  function interactive(t){
+    return t&&t.closest&&t.closest(
+      'button,input,select,textarea,a,canvas,[draggable="true"],'+
+      '.synKnob,[data-jack],#tabs,header');
+  }
+  addEventListener('pointerdown',function(e){
+    if(scrollY>2||interactive(e.target)){startY=null;return;}
+    startY=e.clientY;startX=e.clientX;startT=Date.now();pulling=false;
+  },true);
+  addEventListener('pointermove',function(e){
+    if(startY===null)return;
+    var dy=e.clientY-startY,dx=e.clientX-startX;
+    if(dy>26&&Math.abs(dx)<70&&scrollY<=2){
+      pulling=true;e.stopPropagation();
+      if(!indicator){indicator=document.createElement('div');
+        indicator.id='v48PullIndicator';
+        indicator.style.cssText='position:fixed;top:10px;left:50%;'+
+          'transform:translateX(-50%) translateZ(0);z-index:9997;'+
+          'padding:8px 16px;border-radius:999px;'+
+          'background:rgba(67,20,7,.88);color:#fde68a;font-weight:700;'+
+          'pointer-events:none;box-shadow:0 0 24px rgba(249,115,22,.8);'+
+          'will-change:opacity';
+        document.body.appendChild(indicator);}
+      indicator.style.opacity=String(Math.min(1,dy/110));
+      indicator.textContent=dy>105?'🔥 release to reload':
+        '🔥 keep pulling to reload';
+    }
+  },true);
+  function endPull(e){
+    if(indicator){indicator.remove();indicator=null;}
+    if(startY===null)return;
+    var dy=e.clientY-startY,dx=e.clientX-startX,dt=Date.now()-startT;
+    var wasPulling=pulling;startY=null;pulling=false;
+    if(wasPulling){e.stopPropagation();
+      if(dy>105&&Math.abs(dx)<80&&dt<1600&&scrollY<=2)fireReload();}
+  }
+  addEventListener('pointerup',endPull,true);
+  addEventListener('pointercancel',function(){
+    if(indicator){indicator.remove();indicator=null;}
+    startY=null;pulling=false;},true);
+  /* reveal after fire reload with the bubble curtain */
+  var flag=null;
+  try{flag=sessionStorage.getItem('lcc48_fire_reload');
+    if(flag)sessionStorage.removeItem('lcc48_fire_reload');
+    sessionStorage.removeItem('lcc_fire_reload');}catch(e){}
+  if(flag&&Date.now()-Number(flag)<30000){
+    setTimeout(function(){
+      bubbleWipe(null,function(){
+        if(window.toast)toast('🔥 Reloaded — fresh data, sir');});
+    },350);
+  }
+  startRain();
+  /* performance-mode toggle beside Mac Power presets when present */
+  var tries=0;(function addPerf(){
+    var host=document.querySelector('.v41preset');
+    if(host&&!$('v48PerfBtn')){
+      var b=document.createElement('button');
+      b.className='btn';b.id='v48PerfBtn';b.type='button';
+      function label(){b.textContent=perfMode()?
+        '⚡ Performance mode: ON (smooth first)':
+        '⚡ Performance mode: off';}
+      label();
+      b.title='Caps fire/bubbles/rain resolution + frame rate so '+
+        'everything stays smooth on the 2013 Mac Pro';
+      b.onclick=function(){
+        try{localStorage.setItem('lcc48_perf',perfMode()?'0':'1');}
+        catch(e){}
+        label();
+        if(window.toast)toast(perfMode()?
+          'Performance mode on — effects capped, smoothness first':
+          'Performance mode off');};
+      host.parentNode.appendChild(b);
+      return;
+    }
+    if(++tries<24)setTimeout(addPerf,500);
+  })();
+  /* replace the v42 API surface with the GPU implementations */
+  function publish(){
+    if(window.LCC42){
+      window.LCC42.fireReload=fireReload;
+      window.LCC42.bubbleWipe=bubbleWipe;
+      window.LCC42.switchTab=switchWithBubbles;
+      window.LCC42.bubbleSound=bubbleSound;
+      window.LCC42.fireSound=fireSound;
+      window.LCC42.rms=rms;
+      var oldState=window.LCC42.state;
+      window.LCC42.state=function(){
+        var s={};try{s=oldState()||{};}catch(e){}
+        s.wipe=Object.assign({},wipeState);
+        s.fire=Object.assign({},fireState);
+        s.soundCount=soundCount;s.lastSoundAt=lastSoundAt;
+        s.tab=currentTab();s.reloadBtn=!!$('fireReloadBtn');
+        return s;};
+    }
+  }
+  publish();setTimeout(publish,600);setTimeout(publish,1600);
+  window.LCC48={version:'4.7.1',fireReload:fireReload,
+    bubbleWipe:bubbleWipe,switchTab:switchWithBubbles,
+    bubbleSound:bubbleSound,fireSound:fireSound,rms:rms,
+    fx:fx,perfMode:perfMode,
+    setPerformanceMode:function(on){
+      try{localStorage.setItem('lcc48_perf',on?'1':'0');}catch(e){}
+      return perfMode();},
+    stats:function(){return{fire:summarize(stats.fire),
+      bubbles:summarize(stats.bubbles),rain:summarize(stats.rain),
+      tabSwitch:summarize(stats.tabSwitch),
+      fireDraw:summarize(stats.fireDraw),
+      bubblesDraw:summarize(stats.bubblesDraw),
+      rainDraw:summarize(stats.rainDraw),
+      raw:{fire:stats.fire.slice(),bubbles:stats.bubbles.slice(),
+        rain:stats.rain.slice()}};},
+    clearStats:function(){stats={fire:[],bubbles:[],rain:[],tabSwitch:[],
+      fireDraw:[],bubblesDraw:[],rainDraw:[]};},
+    state:function(){return{wipe:Object.assign({},wipeState),
+      fire:Object.assign({},fireState),
+      rain:Object.assign({},rainState),
+      soundCount:soundCount,lastSoundAt:lastSoundAt,
+      tab:currentTab(),reloadBtn:!!$('fireReloadBtn'),
+      fx:fx()};}};
+  window.__v48=window.LCC48;
+  console.log('Luthier Command Center v4.7.1 GPU effects layer loaded');
+}
+if(document.readyState==='loading')
+  document.addEventListener('DOMContentLoaded',function(){
+    setTimeout(install,60);});
+else setTimeout(install,60);
+})();
+</script>
+
 </body></html>
