@@ -1,6 +1,6 @@
 {
-  "version": "3.7.0",
+  "version": "3.8.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "764c9c75abc2378685e0e6a301f0cec4256c594bc30685d53214d5b486a93915",
-  "notes": "Gio/Epi/FA placement audit from eli's Dec 12 closeup videos: textures re-warped by traced landmarks (anchor/triangles bass side, monster-eye/controls treble, OBEY + pink Nicky's Music at butt, tongue/pickguard/stickers on Epi, soundhole+bridge aligned). Tripod bolt moved to bass-side end of bridge where eli's finger is in the video. String order fixed: low 3 electric bass side, high 3 acoustic treble side. Knobs/kill/switch/jack at traced control-cluster positions, smaller translucent drawn pickups over photo, back view blue+black knobs + DISSOFF. All controls manipulable, solid/X-ray, physics, share file standalone."
+  "sha256": "5c4632126175ec4982187171072ef1353ca924f7fc5265afa996cb5cef227036",
+  "notes": "Modeled guitars rebuilt per eli Dec 12: photo-texture cover REMOVED entirely (no video stills, no background pixels). Traced body/neck/headstock geometry, drawn materials (black gloss Gio, amber sunburst Epi, mahogany Quontom, black cutaway FA), drawn components in place (cream HSH+blade, soundhole humbucker+single, chrome trem, tripod bolt bass side, knobs, arcade kill+LEDs, green PCB switch, toggles) and vector stickers (anchor, triangles, OBEY, pink Nicky's Music, monster-eye, tongue, Jumpman, 401). Bronze acoustic high 3 treble / silver electric low 3 bass. Solid/X-ray wiring, physics, all controls manipulable, exported file standalone."
 }
