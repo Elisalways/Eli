@@ -1,6 +1,6 @@
 {
-  "version": "4.6.1",
+  "version": "4.7.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "ef676234c0a6724406e4056fff4e1cae0ac0a67b3515bc6c9293013992f1b8d2",
-  "notes": "v4.6.1 picker fix only: System Resources picker accepts ANYTHING \u2014 folders, bundles (.bundle/.appex/.framework/.app), plain files, hidden items, multi-select, no extension filter (old directory-only dialog greyed bundles/files out). Picked bundles/files catalogue as themselves. Model Creation Import extension filter removed. IMPORTANT: full picker needs the fresh v4.6.1 Mac zip installed once (native dialog); on the v4.6 shell Get Updates alone adds a Bundles/files button. No model relabel, no Eli Pro changes (held per eli)."
+  "sha256": "1f1f0977a4a0a909d55a42b6c5f6cddc7bad0424efeb274126e36fd44dbcead4",
+  "notes": "v4.7.0 bundled update — everything held, one build. Model relabel: sunburst sticker guitar = Epi Clipper ($297.40 locked, formerly Fender FA remodeled/renamed); black gloss = Quontom JT-EL #001 ($318.75 locked); pre-remodel voice kept as history. Eli Pro Logic-position rebuild from your System Resources manifest (33,563 files): transport+LCD top, Library/Inspector left, tracks center, mixer bottom, editors bottom, purple accent. Preset library from your real manifest names (169 .pst + 200 patch names searchable; Compressed Vocal chain gate>EQ>vocal comp>echo>reverb), pattern/loop/IR browsers, all 16 control-surface protocols + MIDI learn, Impulse Response Utility launch + IR load from disk, AU helper, Low Latency, shortcuts, multitrack, pedalboard, pitch shifter/correction, echo. Recreations labelled — no Apple binaries copied; your folders scan at runtime. System Resources remembers your three folder paths, rescan with progress. Model Creation picker accepts mixed folders+files. Fresh Mac/Windows zips also shipped; Get Updates works on v4.6.1 shell."
 }
