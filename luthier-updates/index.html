@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v3.4.0 — eli · Providence</title>
+<title>Luthier Command Center v3.5.0 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -169,7 +169,7 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
 
 
 <style id="v34-style">
-/* ===== v3.4.0 visual polish: richer glass, type, motion ===== */
+/* ===== v3.5.0 visual polish: richer glass, type, motion ===== */
 :root{--ink:#f6f0ff;--mut:#c4aee8}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:.01em}
@@ -223,11 +223,11 @@ canvas{border-radius:16px}
   <pre>[ ok ] loading purpleheart modules
 [ ok ] wiring bench ready
 [ ok ] eli — Providence, RI
-[ ok ] v3.4.0 local bundle — calibrated models + synth</pre>
+[ ok ] v3.5.0 local bundle — calibrated models + synth</pre>
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v3.4.0</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v3.5.0</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -340,8 +340,10 @@ canvas{border-radius:16px}
         <rect x="318" y="130" width="8" height="40" rx="3" fill="#f5e6c8"/>
         <g stroke="#f8fafc" stroke-linecap="round">
           <path d="M322 132 L568 66" stroke-width="2.6"/><path d="M322 141 L568 73" stroke-width="2.2"/>
-          <path d="M322 150 L568 80" stroke-width="1.9"/><path d="M322 159 L568 86" stroke-width="1.6"/>
-          <path d="M322 168 L568 92" stroke-width="1.3"/><path d="M322 176 L560 97" stroke-width="1.1"/>
+          <path d="M322 150 L568 80" stroke-width="1.9"/>
+          <path d="M322 159 L568 86" stroke-width="1.6" stroke="#d99234" stroke-dasharray="7 2.5"/>
+          <path d="M322 168 L568 92" stroke-width="1.35" stroke="#d99234" stroke-dasharray="7 2.5"/>
+          <path d="M322 176 L560 97" stroke-width="1.15" stroke="#d99234" stroke-dasharray="7 2.5"/>
         </g>
         <path d="M150 104 q26 -16 44 2 q-8 20 -28 22 q-20 -2 -16 -24Z" fill="#dc2626"/>
         <path d="M158 122 q18 14 34 2 q-4 18 -20 18 q-14 -2 -14 -20Z" fill="#ef4444"/>
@@ -354,7 +356,7 @@ canvas{border-radius:16px}
         <text x="132" y="250" fill="#e9d5ff" font-size="12" text-anchor="middle">volume</text>
         <text x="196" y="262" fill="#e9d5ff" font-size="12" text-anchor="middle">tone</text>
       </svg>
-      <div class="small">Sunburst thinline — soundhole humbucker + single coil, wooden bridge. Drag to rotate · scroll / pinch to zoom.</div>
+      <div class="small">Sunburst thinline — bronze top 3 acoustic strings, silver low 3 electric. Drag to rotate · scroll / pinch to zoom. Full physical 3D in Export / Test.</div>
       <input type="range" id="swirl" min="-70" max="70" value="0" style="max-width:420px">
     </div>
     <div class="knobs">
@@ -363,7 +365,7 @@ canvas{border-radius:16px}
       <div class="knobwrap"><div class="switch5" id="switch5"></div><div class="lab">FIVE-WAY</div><div class="small" id="posVal">Position 1</div></div>
     </div>
     <div class="row" style="justify-content:center"><button class="btn big" data-hear="controls">▶ Hear it</button>
-    <span class="small">Drag knobs up/down to turn. Modeled approximation.</span></div>
+    <span class="small">Twist knobs in a circle to turn. Modeled approximation.</span></div>
   </div>
 </section>
 
@@ -603,7 +605,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v3.4.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v3.5.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -723,8 +725,12 @@ $('dBuild').onclick=()=>{
 /* controls */
 let vol=10,tone=10,pos=1;
 function knob(el,get,set,label){const render=()=>{el.style.transform='rotate('+(-135+get()*27)+'deg)';label.textContent=get();};
- el.onpointerdown=ev=>{const sy=ev.clientY,sv=get();
-  const mv=e2=>{set(Math.max(0,Math.min(10,Math.round(sv+(sy-e2.clientY)/14))));render();};
+ el.onpointerdown=ev=>{const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let last=Math.atan2(ev.clientY-cy,ev.clientX-cx),val=get();
+  const mv=e2=>{const a=Math.atan2(e2.clientY-cy,e2.clientX-cx);let d=a-last;
+   if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;last=a;
+   val=Math.max(0,Math.min(10,val+d/(Math.PI*1.5)*10));
+   set(Math.round(val*10)/10);render();};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);};
  el.onclick=()=>{set(get()>=10?0:get()+1);render();};render();}
@@ -1411,7 +1417,7 @@ if(!hasNativeFiles){
  $('macStatus').textContent='Everything saves inside the app on this machine (builds, bench, settings, session) and survives updates. Project-folder saving to real files needs the native file-access update — until then use the download buttons below for file copies.';
  $('sysInfo').innerHTML='<b>CPU threads:</b> '+(navigator.hardwareConcurrency||'?')+
   (navigator.deviceMemory?'<br><b>Memory reported:</b> ~'+navigator.deviceMemory+' GB (browser cap)':'')+
-  '<br><b>App:</b> Luthier Command Center v3.4.0, local bundle, GPU rendering on.';
+  '<br><b>App:</b> Luthier Command Center v3.5.0, local bundle, GPU rendering on.';
  const download=(name,text)=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
@@ -2587,7 +2593,7 @@ function parseBuild(text){
 }
 root.LCC3={MODELS:MODELS,KEEP:KEEP,PICKUPS:PICKUPS,POSITIONS:POSITIONS,
  norm:norm,tokens:tokens,lev:lev,fuzzyScore:fuzzyScore,bestMatch:bestMatch,
- matchModel:matchModel,parseBuild:parseBuild,version:'3.4.0'};
+ matchModel:matchModel,parseBuild:parseBuild,version:'3.5.0'};
 })(typeof window!=='undefined'?window:globalThis);
 
 </script>
@@ -3439,7 +3445,7 @@ function bindSettings(){
 /* ---------- Get Updates (native bridge) ---------- */
 function appVersion(){const n=(window.lccNative&&window.lccNative.version)||'0';
  const a=n.split('.').map(Number),b=[3,4,0];
- for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '3.4.0';}
+ for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '3.5.0';}
  return n;}
 function setUpdateUI(text){
  if($('updateStatus'))$('updateStatus').textContent=text;
@@ -4341,7 +4347,7 @@ function init(){
   if(taps>=3){taps=0;if(typeof openAdmin==='function')openAdmin();}};
  /* reload fire */
  setTimeout(()=>fireBurst(innerWidth/2,innerHeight*0.7,64),450);
- console.log('Luthier Command Center v3.4.0 local bundle loaded');
+ console.log('Luthier Command Center v3.5.0 local bundle loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
 else init();
@@ -4351,7 +4357,7 @@ window.LCC3UI={loadModel,unloadModel,playModel,synthNote,switchTab,getUpdates,op
 
 </script>
 <script>
-/* ===== v3.4.0 Export / Test (visual realism pass): dedicated 3D physics tester + one-file share =====
+/* ===== v3.5.0 Export / Test (physical 3D overhaul): dedicated 3D physics tester + one-file share =====
    The tester runtime below is a single self-contained function. The
    in-app preview and the exported share file run the EXACT same code:
    preview = iframe srcdoc of the exported file. No external deps, so
@@ -4404,7 +4410,7 @@ h1{margin:6px 0 2px;font-size:clamp(30px,6vw,48px);font-weight:850;letter-spacin
 .tag{color:#f0abfc;font-weight:700;margin:2px 0}.small{color:#b9a6dd;font-size:13px;line-height:1.5}
 .notes{max-width:720px;margin:8px auto}.photo{max-width:min(92%,560px);border-radius:16px;margin-top:10px}
 .card{background:linear-gradient(145deg,rgba(88,44,160,.42),rgba(34,16,77,.55));border:1px solid rgba(216,180,254,.38);border-radius:20px;padding:16px;margin:14px 0;backdrop-filter:blur(14px) saturate(1.5);box-shadow:0 18px 44px rgba(5,0,18,.45),inset 0 1px 0 rgba(255,255,255,.22)}
-#stage{width:100%;height:min(58vh,520px);min-height:300px;display:block;border-radius:18px;border:1px solid rgba(216,180,254,.42);touch-action:none;cursor:grab;background:#170a2c;box-shadow:0 22px 50px rgba(5,0,18,.55),inset 0 1px 0 rgba(255,255,255,.16)}
+#stage{width:100%;height:min(50vh,460px);min-height:280px;display:block;border-radius:18px;border:1px solid rgba(216,180,254,.42);touch-action:none;cursor:grab;background:#170a2c;box-shadow:0 22px 50px rgba(5,0,18,.55),inset 0 1px 0 rgba(255,255,255,.16)}
 #stage:active{cursor:grabbing}
 .row{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:10px 0}
 .row.center{justify-content:center}.row.spread{justify-content:space-between}
@@ -4425,7 +4431,7 @@ label{font-weight:700;font-size:14px}.ctl label span{color:#f0abfc}
 .pedal input[type=range]{height:28px}#metroDot{font-size:22px;color:#e879f9;min-width:24px}
 footer{text-align:center;margin-top:20px}
 @media(max-width:640px){body{padding:12px 8px 28px}.card{padding:12px}
-#stage{height:52vh;min-height:280px}.pedal{width:calc(50% - 6px)}}
+#stage{height:44vh;min-height:260px}.pedal{width:calc(50% - 6px)}}
 `;
 
 function testerRuntime(M){
@@ -4434,7 +4440,9 @@ var $=function(id){return document.getElementById(id)};
 var esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
 document.title=M.name+" — 3D tester · eli, Providence RI";
 var state={vol:8,tone:8,pos:3,kill:false,split:false,diode:false,xray:true,swirl:true,
- hand:35,magnet:55,height:55,bridge:45,pluck:55,amp:"clean",bpm:92,chain:[]};
+ hand:35,magnet:55,height:55,bridge:45,pluck:55,amp:"clean",bpm:92,chain:[],
+ bend:0,bendVel:0,handMode:"bridge",handXY:[-0.18,0],
+ stringTypes:["electric","electric","electric","acoustic","acoustic","acoustic"]};
 var NAMED=M.pedals||[],DEFAULTS=M.pedalDefaults||{},COLORS=M.pedalColors||{};
 var V=M.voice||{};
 /* ---------- layout ---------- */
@@ -4449,6 +4457,15 @@ document.body.innerHTML=
 '<div class="row"><button id="xrayBtn" class="btn on">X-ray inside</button><button id="swirlBtn" class="btn on">Auto-swirl</button>'+
 '<button id="viewBtn" class="btn">Reset view</button></div></div>'+
 '<canvas id="stage" aria-label="Interactive 3D guitar"></canvas>'+
+'<div class="small">Touch the guitar itself: twist knobs in a circle · drag bridge / tripod bolt up-down to bend · '+
+'drag across strings to pluck (bronze top 3 = acoustic strings, silver low 3 = electric) · flip 5-way + toggles · hold kill · '+
+'drag the hand onto bridge or tripod bolt. Drag empty space to rotate.</div>'+
+'<div class="row center"><span class="small"><b>Hand:</b></span>'+
+'<button id="handBridge" class="btn on">On bridge</button>'+
+'<button id="handBolt" class="btn">On tripod bolt</button>'+
+'<button id="handOff" class="btn">Off</button>'+
+'<button id="bendDown" class="btn">Bend down</button>'+
+'<button id="bendUp" class="btn">Bend up</button></div>'+
 '<div class="small" id="physReadout"></div>'+
 '<div class="row center"><button id="hearBtn" class="btn big">▶ Hear it</button>'+
 '<button id="pickBtn" class="btn">Pick</button><button id="knockBtn" class="btn">Knock (contact mic)</button>'+
@@ -4468,7 +4485,7 @@ document.body.innerHTML=
 physCtl("magnet","Magnet strength","Stronger = more pull, wobble and harmonic bite")+
 physCtl("height","Pickup height (closer)","Closer = hotter, more wobble; too close warbles")+
 physCtl("bridge","Bridge lift / angle","Lifted bridge = more acoustic ring, looser feel")+
-physCtl("hand","Hand on bridge","More hand = wah-like wobble + damping")+
+physCtl("hand","Hand pressure","More pressure = wah-like wobble + damping; drag hand to bridge/bolt")+
 physCtl("pluck","Pluck position (toward bridge)","Near bridge = bright and tight; over neck = round")+
 '</div><div class="row"><button id="physHear" class="btn big">▶ Hear the physics</button>'+
 '<button id="physReset" class="btn">Reset physics</button></div></section>'+
@@ -4494,8 +4511,8 @@ function physCtl(id,label,hint){return '<div class="ctl"><label>'+label+' <span 
 
 /* ---------- 3D canvas ---------- */
 var canvas=$("stage"),g=canvas.getContext("2d");
-var view={rx:-0.30,ry:-0.38,zoom:1,auto:true};
-var bursts=[],raf=null,lastT=0;
+var view={rx:-0.26,ry:-0.20,zoom:1,auto:true};
+var bursts=[],raf=null,lastT=0,components=[],stringSegs=[],hoverId=null;
 function resize(){var r=canvas.getBoundingClientRect();
  var dpr=Math.min(window.devicePixelRatio||1,innerWidth<700?1.6:2);
  canvas.width=Math.max(320,Math.round(r.width*dpr));
@@ -4522,7 +4539,7 @@ function proj(p){var cx=Math.cos(view.rx),sx=Math.sin(view.rx),cy=Math.cos(view.
  var x=p[0],y=p[1],z=p[2]||0;
  var y1=y*cx-z*sx,z1=y*sx+z*cx;
  var x2=x*cy+z1*sy,z2=-x*sy+z1*cy;
- var s=Math.min(canvas.width,canvas.height)*0.42*view.zoom;
+ var s=Math.min(canvas.width/4.30,canvas.height/1.85)*view.zoom;
  var persp=1/(1+z2*0.10);
  return [canvas.width/2+(x2-0.38)*s*persp,canvas.height/2-y1*s*persp,z2];}
 function unit(){var a=proj([0,0,0]),b=proj([1,0,0]);
@@ -4559,17 +4576,24 @@ function label(p,text,color){var q=proj(p);g.fillStyle=color||"#e9d5ff";
  g.fillText(text,q[0],q[1]);g.shadowBlur=0;}
 var PICKUPS3D=[{x:-0.18,label:"bridge pickup"},{x:-0.52,label:"middle"},{x:-0.86,label:"neck pickup"}];
 function draw(now){
+ components=[];stringSegs=[];
  var W=canvas.width,H=canvas.height,U=unit();
  var grad=g.createRadialGradient(W/2,H*0.42,10,W/2,H/2,Math.max(W,H)*0.75);
  grad.addColorStop(0,"#3a1768");grad.addColorStop(0.55,"#211040");grad.addColorStop(1,"#10061f");
  g.fillStyle=grad;g.fillRect(0,0,W,H);
+ /* stage spotlight cones + floor sheen */
+ [[W*0.24,"rgba(217,70,239,.16)"],[W*0.76,"rgba(124,58,237,.18)"]].forEach(function(sp){
+  var cg=g.createLinearGradient(sp[0],0,W/2,H*0.72);
+  cg.addColorStop(0,sp[1]);cg.addColorStop(1,"rgba(0,0,0,0)");
+  g.fillStyle=cg;g.beginPath();g.moveTo(sp[0]-U*0.12,0);g.lineTo(sp[0]+U*0.12,0);
+  g.lineTo(W/2+U*1.5,H*0.78);g.lineTo(W/2-U*1.5,H*0.78);g.closePath();g.fill();});
  /* soft floor glow + shadow */
  var shC=proj([-0.35,-0.95,-0.3]);
  var sg0=g.createRadialGradient(shC[0],shC[1],4,shC[0],shC[1],U*1.9);
  sg0.addColorStop(0,"rgba(0,0,0,.55)");sg0.addColorStop(1,"rgba(0,0,0,0)");
  g.fillStyle=sg0;g.beginPath();
  g.ellipse(shC[0],shC[1],U*1.9,U*0.34,0,0,7);g.fill();
- if(view.auto&&state.swirl&&!document.hidden)view.ry+=0.0035;
+ if(view.auto&&state.swirl&&!document.hidden)view.ry+=0.0011;
  var outline=bodyOutline(),depth=M.look==="fa"?0.30:0.16;
  var sun=(M.look==="epi"||M.look==="quontom");
  /* back + side walls with shading */
@@ -4622,15 +4646,24 @@ function draw(now){
  if(sun||M.look==="fa"){smoothPath(outline.map(function(p){
    return[-0.7+(p[0]+0.7)*0.965,p[1]*0.95]}),depth+0.002);
   g.strokeStyle="rgba(124,45,18,.75)";g.lineWidth=Math.max(1.2,U*0.007);g.stroke();}
+ /* carved bevel: stacked inset outlines catch the light */
+ [0.985,0.965,0.94].forEach(function(k,i){
+  smoothPath(outline.map(function(p){return[-0.7+(p[0]+0.7)*k,p[1]*k]}),depth+0.003+i*0.001);
+  g.strokeStyle=i===1?"rgba(255,255,255,.20)":"rgba(0,0,0,.28)";
+  g.lineWidth=Math.max(1.4,U*0.008);g.stroke();});
+ if(M.look==="gio"){ /* black pickguard under pickups/controls */
+  poly([[0.16,0.34],[-0.34,0.40],[-0.95,0.30],[-1.30,-0.10],[-1.42,-0.62],
+   [-0.95,-0.68],[-0.45,-0.60],[0.10,-0.30]],depth+0.006,
+   "rgba(12,12,16,.72)","rgba(255,255,255,.14)",1.6);}
  var dz=depth+0.02;
  /* ---- per-model details from eli's videos ---- */
  if(M.look==="gio"){
   /* green monster-eye sticker, upper bout */
-  ell(-0.58,0.44,0.155,0.14,dz,"#a3e635","#f8fafc",3);
-  ell(-0.58,0.44,0.088,0.08,dz+0.004,"#f8fafc");
-  ell(-0.58,0.44,0.047,0.052,dz+0.008,"#111827");
-  dot([-0.61,0.48,dz+0.012],3,"#fff");dot([-0.54,0.40,dz+0.012],2.2,"#fff");
-  for(var fl=0;fl<5;fl++)line([-0.71+fl*0.07,0.54,dz],[-0.74+fl*0.08,0.66,dz],
+  ell(-1.08,0.46,0.155,0.14,dz,"#a3e635","#f8fafc",3);
+  ell(-1.08,0.46,0.088,0.08,dz+0.004,"#f8fafc");
+  ell(-1.08,0.46,0.047,0.052,dz+0.008,"#111827");
+  dot([-1.11,0.50,dz+0.012],3,"#fff");dot([-1.04,0.42,dz+0.012],2.2,"#fff");
+  for(var fl=0;fl<5;fl++)line([-1.21+fl*0.07,0.56,dz],[-1.24+fl*0.08,0.68,dz],
    "#a3e635",Math.max(3,U*0.02));
   /* pink graffiti MUSIC, lower bout */
   var mp=proj([-1.18,-0.52,dz]);g.save();g.translate(mp[0],mp[1]);
@@ -4661,7 +4694,6 @@ function draw(now){
   /* suspended soundhole pickups: dark humbucker + cream single */
   rr(-0.72,0.105,0.19,0.062,dz+0.03,"#171717","#d6d3d1",1.6);
   rr(-0.72,-0.085,0.19,0.055,dz+0.03,"#f8f0d8","#a8a29e",1.6);
-  label([-0.60,-0.42,dz],"soundhole pickups","#fde68a");
  }
  if(M.look==="epi"){
   /* red tongue sticker, upper bout */
@@ -4703,6 +4735,17 @@ function draw(now){
   else if(fr===12){dot([xm,0.05,nz+0.01],Math.max(2.6,U*0.013),"#fff7ed");
    dot([xm,-0.05,nz+0.01],Math.max(2.6,U*0.013),"#fff7ed");}
   else dot([xm,0,nz+0.01],Math.max(2.8,U*0.014),"#fff7ed");});
+ /* neck heel, fretboard grain, side dots, headstock logo */
+ poly([[0.02,0.20],[0.30,0.16],[0.30,-0.16],[0.02,-0.20]],nz-0.015,
+  M.look==="gio"?"#17171c":"#6b4423","rgba(0,0,0,.55)",1.8);
+ for(var bg2=0;bg2<7;bg2++){var by=-0.09+bg2*0.03;
+  line([0.05,by,nz+0.004],[1.84,by*0.72,nz+0.004],
+   "rgba(0,0,0,.18)",Math.max(0.8,U*0.003));}
+ [3,5,7,9,12,15,17].forEach(function(fr){
+  var sx=1.85-Math.pow(0.9439,fr)*2.05;if(sx<0.12)return;
+  dot([sx,0.128,nz+0.006],Math.max(1.8,U*0.008),"#f8f0d8");});
+ label([2.08,0.015,nz+0.03],M.look==="gio"?"Ibanez Gio":"eli",
+  M.look==="gio"?"#f8fafc":"#f5e6c8");
  /* nut + tuners */
  line([1.85,0.10,nz+0.015],[1.85,-0.10,nz+0.015],"#f8f0d8",Math.max(3,U*0.016));
  for(var tn=0;tn<6;tn++){var tx=1.96+(tn%3)*0.13,ty=tn<3?0.145:-0.145;
@@ -4715,12 +4758,11 @@ function draw(now){
   line([-0.86,0,0],[-1.15,-0.42,0],"#f0abfc",2,0.55);
   line([-1.15,-0.42,0],[-1.38,-0.18,0],"#4ade80",2.5,0.9);
   line([-1.05,-0.55,0],[-1.15,-0.42,0],"#facc15",2,0.8);
-  dot([-1.05,-0.55,0],6,"#facc15");label([-0.92,-0.70,0],"cap","#fde68a");
+  dot([-1.05,-0.55,0],6,"#facc15");
   dot([-0.30,0.30,0],7,"#4ade80");label([-0.42,0.52,0],"contact mic","#bbf7d0");
-  label([-1.30,-0.66,0],"switch","#f0abfc");
  }
  /* ---- bridge ---- */
- var lift=state.bridge/100*0.10;
+ var lift=state.bridge/100*0.10+state.bend*0.028;
  if(M.look==="gio"){
   /* chrome trem: plate, 6 saddles, fine tuners */
   rr(-0.18,0,0.15,0.31,depth+0.035+lift,"#cbd5e1","#475569",2);
@@ -4737,7 +4779,6 @@ function draw(now){
  }else{
   poly([[-0.30,0.30],[-0.06,0.30],[-0.06,-0.30],[-0.30,-0.30]],depth+0.03+lift,
    "rgba(233,213,255,0.16)","#e9d5ff",2.5);}
- label([-0.18,0.46,depth],"bridge","#e9d5ff");
  /* ---- pickups ---- */
  var active=[2,2,1,0,0][state.pos-1];
  if(M.look==="gio"||!M.look){
@@ -4763,7 +4804,8 @@ function draw(now){
     var rg0=g.createRadialGradient(pq0[0],pq0[1],2,pq0[0],pq0[1],U*0.42);
     rg0.addColorStop(0,"rgba(240,171,252,.38)");rg0.addColorStop(1,"rgba(240,171,252,0)");
     g.fillStyle=rg0;g.beginPath();g.arc(pq0[0],pq0[1],U*0.42,0,7);g.fill();}
-   label([p.x,-0.45,depth],p.label,on?"#f5d0fe":"#b9a6dd");});
+   var pc=proj([p.x,0,depth+0.07]);
+   components.push({id:"pickup"+i,x:pc[0],y:pc[1],r:U*0.34,label:p.label});});
  }else{
   /* thinline/FA polepieces across strings */
   for(var s6=0;s6<6;s6++){var py5=-0.20+s6*0.08;
@@ -4771,6 +4813,9 @@ function draw(now){
    q5[1]+=py5*U*0.92;g.beginPath();g.arc(q5[0],q5[1],Math.max(2,U*0.011),0,7);g.fill();
    g.fillStyle="#44403c";var q6=proj([-0.72,-0.085,dz+0.05]);
    q6[1]+=py5*U*0.92;g.beginPath();g.arc(q6[0],q6[1],Math.max(2,U*0.011),0,7);g.fill();}
+  [[0,0.105,"soundhole humbucker"],[2,-0.085,"soundhole single coil"]].forEach(function(sp){
+   var spc=proj([-0.72,sp[1],dz+0.06]);
+   components.push({id:"pickup"+sp[0],x:spc[0],y:spc[1],r:U*0.30,label:sp[2]});});
  }
  /* ---- knobs + kill + jack ---- */
  [["vol",-1.02,-0.34],["tone",-1.28,-0.52]].forEach(function(k){
@@ -4793,7 +4838,9 @@ function draw(now){
    g.lineTo(q[0]+Math.cos(ka)*kr*0.98,q[1]+Math.sin(ka)*kr*0.98);g.stroke();}
   line([k[1],k[2],depth+0.09],
    [k[1]+Math.cos(ang)*0.06,k[2]+Math.sin(ang)*0.06,depth+0.09],"#fff",3.2);
-  label([k[1],k[2]-0.18,depth],k[0]==="vol"?"volume":"tone");});
+  label([k[1],k[2]-0.18,depth],k[0]==="vol"?"volume":"tone");
+  components.push({id:"knob:"+k[0],x:q[0],y:q[1],r:Math.max(26,kr*1.5),
+   label:(k[0]==="vol"?"volume":"tone")+" knob — drag in a circle to twist"});});
  if(M.look==="gio"){
   var kq=proj([-1.15,-0.42,depth+0.06]),krr=Math.max(13,U*0.085);
   var kgr=g.createRadialGradient(kq[0]-krr*0.35,kq[1]-krr*0.4,2,kq[0],kq[1],krr);
@@ -4811,11 +4858,88 @@ function draw(now){
    lg.addColorStop(0,"#ffffff");lg.addColorStop(0.35,L[2]);
    lg.addColorStop(1,"rgba(0,0,0,0)");
    g.fillStyle=lg;g.beginPath();g.arc(lq[0],lq[1],U*0.045,0,7);g.fill();});
-  label([-1.15,-0.68,depth],"arcade kill");
  }else dot([-1.15,-0.42,depth+0.06],6,state.kill?"#ef4444":"#f0abfc");
- label([-1.38,-0.02,depth],"jack","#bbf7d0");
  dot([-1.42,-0.14,depth+0.04],Math.max(4,U*0.028),"#d4d4d8");
  dot([-1.42,-0.14,depth+0.05],Math.max(2,U*0.014),"#27272a");
+ var jc=proj([-1.42,-0.14,depth+0.05]);
+ components.push({id:"jack",x:jc[0],y:jc[1],r:Math.max(22,U*0.09),label:"output jack"});
+ /* ---- 5-way lever (physical, draggable) ---- */
+ var swX=-0.80,swY=-0.50,swA=-0.55+(state.pos-1)*0.27;
+ rr(swX,swY,0.16,0.045,depth+0.04,"#111827","#9ca3af",1.8);
+ line([swX-0.11,swY+0.045,depth+0.05],[swX+0.11,swY-0.045,depth+0.05],
+  "#374151",Math.max(3,U*0.016));
+ var tipX=swX+Math.sin(swA)*0.13,tipY=swY+Math.cos(swA)*0.055;
+ line([swX,swY,depth+0.055],[tipX,tipY,depth+0.11],"#e5e7eb",Math.max(3.4,U*0.018));
+ dot([tipX,tipY,depth+0.12],Math.max(6,U*0.032),"#f8f0d8");
+ label([swX,swY-0.16,depth],"5-way");
+ var swc=proj([swX,swY,depth+0.08]);
+ components.push({id:"switch5",x:swc[0],y:swc[1],r:Math.max(30,U*0.16),
+  label:"five-way switch — drag or tap"});
+ /* ---- toggles: coil split + diode ---- */
+ [["split",-0.56,-0.56],["diode",-0.40,-0.60]].forEach(function(tg){
+  var on=state[tg[0]];
+  dot([tg[1],tg[2],depth+0.05],Math.max(6,U*0.030),"#d4d4d8");
+  dot([tg[1],tg[2],depth+0.06],Math.max(3.4,U*0.017),"#27272a");
+  line([tg[1],tg[2],depth+0.06],
+   [tg[1]+(on?0.045:-0.045),tg[2]+0.075,depth+0.11],
+   on?"#4ade80":"#e5e7eb",Math.max(3.4,U*0.018));
+  dot([tg[1]+(on?0.045:-0.045),tg[2]+0.075,depth+0.12],
+   Math.max(4.4,U*0.022),on?"#4ade80":"#f8fafc");
+  var tc=proj([tg[1],tg[2],depth+0.08]);
+  components.push({id:"toggle:"+tg[0],x:tc[0],y:tc[1],r:Math.max(26,U*0.11),
+   label:tg[0]+" toggle — tap to flip"});});
+ /* ---- tripod bolt in place of whammy bar ---- */
+ var boltX=-0.02,boltY=-0.42,boltZ=depth+0.07+state.bend*0.02;
+ line([-0.14,-0.30,depth+0.04],[boltX,boltY,boltZ],"#6b7280",Math.max(4,U*0.022));
+ var bc=proj([boltX,boltY,boltZ]),br=Math.max(13,U*0.062);
+ var bg3=g.createRadialGradient(bc[0]-br*0.4,bc[1]-br*0.45,2,bc[0],bc[1],br);
+ bg3.addColorStop(0,"#f8fafc");bg3.addColorStop(0.55,"#9ca3af");bg3.addColorStop(1,"#374151");
+ g.fillStyle="rgba(0,0,0,.5)";g.beginPath();g.arc(bc[0]+3,bc[1]+5,br*1.18,0,7);g.fill();
+ g.fillStyle=bg3;g.beginPath();
+ for(var hx=0;hx<6;hx++){var ha=hx/6*Math.PI*2+state.bend*0.35;
+  var hxp=bc[0]+Math.cos(ha)*br,hyp=bc[1]+Math.sin(ha)*br;
+  hx?g.lineTo(hxp,hyp):g.moveTo(hxp,hyp);}
+ g.closePath();g.fill();g.strokeStyle="#1f2937";g.lineWidth=2;g.stroke();
+ g.beginPath();g.arc(bc[0],bc[1],br*0.42,0,7);
+ g.fillStyle="#4b5563";g.fill();g.strokeStyle="#e5e7eb";g.lineWidth=1.6;g.stroke();
+ line([boltX-0.035,boltY,boltZ+0.03],[boltX+0.035,boltY,boltZ+0.03],"#111827",3);
+ label([boltX,boltY-0.17,depth],"tripod bolt");
+ components.push({id:"bolt",x:bc[0],y:bc[1],r:Math.max(32,br*1.7),
+  label:"tripod bolt — drag up/down to bend"});
+ var brc=proj([-0.18,0,depth+0.08]);
+ components.push({id:"bridge",x:brc[0],y:brc[1],r:Math.max(38,U*0.30),
+  label:"bridge — drag up/down to bend, springs back"});
+ var kc=proj([-1.15,-0.42,depth+0.07]);
+ components.push({id:"kill",x:kc[0],y:kc[1],r:Math.max(30,U*0.13),
+  label:"kill switch — press and hold"});
+ /* ---- hand placement ---- */
+ if(state.handMode!=="off"){
+  var hx2=state.handXY[0],hy2=state.handXY[1];
+  var hp=proj([hx2,hy2,depth+0.22]),hs2=U*(0.185+state.hand/650);
+  g.save();g.translate(hp[0],hp[1]);g.rotate(-0.5+view.ry*0.35);
+  g.fillStyle="rgba(0,0,0,.42)";g.beginPath();
+  g.ellipse(6,hs2*0.34,hs2*0.92,hs2*0.40,0,0,7);g.fill();
+  var skin=g.createRadialGradient(-hs2*0.3,-hs2*0.35,4,0,0,hs2*1.15);
+  skin.addColorStop(0,"#f2c9a4");skin.addColorStop(0.55,"#d99a68");
+  skin.addColorStop(1,"#9a5f36");
+  g.fillStyle=skin;g.strokeStyle="rgba(90,45,20,.55)";g.lineWidth=2;
+  g.beginPath();g.ellipse(0,0,hs2*0.78,hs2*0.52,-0.25,0,7);g.fill();g.stroke();
+  for(var fg2=0;fg2<4;fg2++){var fx2=hs2*(0.34+fg2*0.20),fy2=-hs2*(0.42-fg2*0.05);
+   var fl2=hs2*(0.78-Math.abs(fg2-1.4)*0.13);
+   g.beginPath();g.ellipse(fx2+fl2*0.34,fy2+fl2*0.10,fl2*0.52,hs2*0.115,0.32,0,7);
+   g.fill();g.stroke();
+   g.fillStyle="rgba(255,235,220,.85)";g.beginPath();
+   g.ellipse(fx2+fl2*0.78,fy2+fl2*0.24,hs2*0.075,hs2*0.055,0.32,0,7);g.fill();
+   g.fillStyle=skin;}
+  g.beginPath();g.ellipse(-hs2*0.62,hs2*0.30,hs2*0.42,hs2*0.15,0.75,0,7);
+  g.fill();g.stroke();g.restore();
+  components.push({id:"hand",x:hp[0],y:hp[1],r:Math.max(42,hs2*1.05),
+   label:"hand — drag onto bridge or tripod bolt"});
+ }
+ if(hoverId){var hc=null;components.forEach(function(c){if(c.id===hoverId)hc=c;});
+  if(hc){g.strokeStyle="rgba(240,171,252,.9)";g.lineWidth=2.4;
+   g.setLineDash([6,5]);g.beginPath();g.arc(hc.x,hc.y,hc.r*0.82,0,7);g.stroke();
+   g.setLineDash([]);}}
  /* ---- strings + vibration physics ---- */
  var t=now/1000;
  bursts=bursts.filter(function(b){return now-b.t0<3200});
@@ -4832,15 +4956,21 @@ function draw(now){
      +0.22*Math.sin(3*Math.PI*u)*Math.sin(t*freq*1.65);
    var wob=(state.magnet/100)*(state.height/100)*0.020*Math.sin(t*9+u*14)*
      Math.exp(-Math.pow(u-0.24,2)*22);
-   var q2=proj([x,y*(1-u*0.55)+mode*amp+wob,
+   var q2=proj([x,y*(1-u*0.55)+mode*amp+wob+state.bend*0.012*(1-u),
      depth+0.10+lift*(1-u)+Math.abs(mode)*amp*0.4]);
+   if(px===0)var segA=q2;if(px===44)stringSegs.push({string:si,a:segA,b:q2});
    px?g.lineTo(q2[0],q2[1]):g.moveTo(q2[0],q2[1]);}
   var hue=280-si*38;
   if(burst){g.strokeStyle="hsl("+hue+",100%,72%)";g.lineWidth=2.6;g.globalAlpha=0.98;}
-  else{g.strokeStyle=si<3?"rgba(214,211,209,.92)":"rgba(248,250,252,.95)";
-   g.lineWidth=2.5-si*0.28;g.globalAlpha=0.92;}
-  g.stroke();g.globalAlpha=1;
+  else if(si>=3){ /* first 3 strings: acoustic bronze, wound look */
+   g.strokeStyle="rgba(217,146,52,.96)";g.lineWidth=2.7-(si-3)*0.35;
+   g.globalAlpha=0.97;g.setLineDash([7,2.5]);}
+  else{ /* low 3: electric nickel */
+   g.strokeStyle="rgba(226,232,240,.96)";g.lineWidth=3.1-si*0.35;g.globalAlpha=0.96;}
+  g.stroke();g.globalAlpha=1;g.setLineDash([]);
  }
+ label([0.72,0.30,depth],"acoustic strings →","#fbbf24");
+ label([0.72,-0.34,depth],"electric strings →","#e2e8f0");
  /* glowing energy: bridge -> body rings + neck travel + particles */
  bursts.forEach(function(b){var age=(now-b.t0)/1000;if(age<0)return;
   var fade=Math.max(0,1-age/3.2),hue=280-b.string*38;
@@ -4867,22 +4997,148 @@ function draw(now){
   g.globalAlpha=fade*0.30;g.fillStyle=rg;g.beginPath();
   g.arc(pq[0],pq[1],U*0.30,0,7);g.fill();g.globalAlpha=1;});
 }
-function loop(now){draw(now);
- if(bursts.length||(state.swirl&&view.auto))raf=requestAnimationFrame(loop);
+var lastLoop=0;
+function loop(now){
+ var dt=Math.min(0.05,lastLoop?(now-lastLoop)/1000:0.016);lastLoop=now;
+ if(!grab||(grab.id!=="bridge"&&grab.id!=="bolt")){
+  /* trem spring: stiffness + damping, overshoots then settles */
+  state.bendVel+=(-state.bend*95-state.bendVel*9.5)*dt;
+  state.bend+=state.bendVel*dt;
+  if(Math.abs(state.bend)<0.002&&Math.abs(state.bendVel)<0.01){
+   state.bend=0;state.bendVel=0;}}
+ draw(now);
+ if(bursts.length||(state.swirl&&view.auto)||state.bend!==0||grab)
+  raf=requestAnimationFrame(loop);
  else raf=null;}
 function kick(){if(!raf)raf=requestAnimationFrame(loop);}
 function burst(strings){var now=performance.now();
  strings.forEach(function(s,i){bursts.push({string:s,t0:now+i*58});});kick();}
-/* drag rotate / zoom */
-var drag=null,pinch=0;
-canvas.addEventListener("pointerdown",function(e){drag={x:e.clientX,y:e.clientY};
- canvas.setPointerCapture(e.pointerId);view.auto=false;});
-canvas.addEventListener("pointermove",function(e){if(!drag)return;
+/* physical components first, background drag rotates */
+var drag=null,pinch=0,grab=null,lastPluck={};
+function canvasPoint(e){var r=canvas.getBoundingClientRect();
+ return[(e.clientX-r.left)*canvas.width/r.width,
+        (e.clientY-r.top)*canvas.height/r.height];}
+function hitComponent(pt){
+ var best=null,bd=1e9;
+ components.forEach(function(c){
+  var d=Math.hypot(pt[0]-c.x,pt[1]-c.y);
+  if(d<c.r&&d<bd){bd=d;best=c;}});
+ return best;}
+function segDist(pt,a,b){
+ var vx=b[0]-a[0],vy=b[1]-a[1],wx=pt[0]-a[0],wy=pt[1]-a[1];
+ var t=Math.max(0,Math.min(1,(wx*vx+wy*vy)/((vx*vx+vy*vy)||1)));
+ return Math.hypot(pt[0]-(a[0]+vx*t),pt[1]-(a[1]+vy*t));}
+function pluckString(si,vel){
+ var now=performance.now();
+ if(lastPluck[si]&&now-lastPluck[si]<160)return;
+ lastPluck[si]=now;playString(si,vel||0.62);}
+function syncControlUI(){
+ $("vol").value=state.vol;$("tone").value=state.tone;
+ Array.prototype.forEach.call($("posRow").children,function(x,i){
+  x.classList.toggle("on",i===state.pos-1);});
+ $("splitBtn").classList.toggle("on",state.split);
+ $("diodeBtn").classList.toggle("on",state.diode);
+ ["handBridge","handBolt","handOff"].forEach(function(id){
+  $(id).classList.toggle("on",
+   (id==="handBridge"&&state.handMode==="bridge")||
+   (id==="handBolt"&&state.handMode==="bolt")||
+   (id==="handOff"&&state.handMode==="off"));});
+ syncLabels();}
+function setHandMode(mode){
+ state.handMode=mode;
+ if(mode==="bridge")state.handXY=[-0.18,0];
+ if(mode==="bolt")state.handXY=[-0.02,-0.42];
+ syncControlUI();play();}
+canvas.addEventListener("pointerdown",function(e){
+ try{canvas.setPointerCapture(e.pointerId);}catch(err){}view.auto=false;
+ var pt=canvasPoint(e),hit=hitComponent(pt);
+ if(hit){
+  grab={id:hit.id,x:e.clientX,y:e.clientY,pt:pt,comp:hit,
+   startBend:state.bend,startVol:state.vol,startTone:state.tone,
+   lastAngle:Math.atan2(pt[1]-hit.y,pt[0]-hit.x),moved:0,startClientY:e.clientY};
+  if(hit.id==="kill"){state.kill=true;$("killBtn").classList.add("on");}
+  if(hit.id.indexOf("toggle:")===0){
+   var k=hit.id.slice(7);state[k]=!state[k];syncControlUI();play();}
+  if(hit.id.indexOf("pickup")===0){
+   var pi2=parseInt(hit.id.slice(6),10);
+   state.pos=[1,3,5][pi2]||3;syncControlUI();play([329.63],"pick");}
+  if(hit.id==="jack")knock();
+  kick();return;}
+ /* strings: tap / drag across plucks */
+ var sHit=null,sd=1e9;
+ stringSegs.forEach(function(sg){var d=segDist(pt,sg.a,sg.b);
+  if(d<sd){sd=d;sHit=sg;}});
+ if(sHit&&sd<Math.max(16,unit()*0.055)){
+  grab={id:"strings",x:e.clientX,y:e.clientY,pt:pt,moved:0};
+  pluckString(sHit.string,0.66);kick();return;}
+ drag={x:e.clientX,y:e.clientY};});
+canvas.addEventListener("pointermove",function(e){
+ var pt=canvasPoint(e);
+ if(!grab&&!drag){var h=hitComponent(pt);
+  hoverId=h?h.id:null;canvas.style.cursor=h?"pointer":"grab";
+  if(h)canvas.title=h.label;return;}
+ if(grab){
+  var dx=e.clientX-grab.x,dy=e.clientY-grab.y;
+  grab.moved+=Math.abs(dx)+Math.abs(dy);
+  if(grab.id.indexOf("knob:")===0){
+   /* physically twist: circular drag around knob center */
+   var ang=Math.atan2(pt[1]-grab.comp.y,pt[0]-grab.comp.x);
+   var dAng=ang-grab.lastAngle;
+   if(dAng>Math.PI)dAng-=Math.PI*2;if(dAng<-Math.PI)dAng+=Math.PI*2;
+   grab.lastAngle=ang;
+   var key=grab.id.slice(5);
+   state[key]=Math.max(0,Math.min(10,state[key]+dAng/(Math.PI*1.5)*10));
+   syncControlUI();
+  }else if(grab.id==="bridge"||grab.id==="bolt"){
+   /* drag down = bend down, drag up = bend up (semitones) */
+   var totalDy=e.clientY-grab.startClientY;
+   state.bend=Math.max(-2.4,Math.min(2.4,grab.startBend-totalDy/55));
+   state.bendVel=0;readout();
+  }else if(grab.id==="hand"){
+   /* drag hand; snap to bridge / tripod bolt */
+   var bc2=null,btc=null;
+   components.forEach(function(c){
+    if(c.id==="bridge")bc2=c;if(c.id==="bolt")btc=c;});
+   if(btc&&Math.hypot(pt[0]-btc.x,pt[1]-btc.y)<btc.r*1.15){
+    state.handMode="bolt";state.handXY=[-0.02,-0.42];}
+   else if(bc2&&Math.hypot(pt[0]-bc2.x,pt[1]-bc2.y)<bc2.r*1.15){
+    state.handMode="bridge";state.handXY=[-0.18,0];}
+   else{ /* free placement between bridge and bolt, pressure by height */
+    state.handXY=[-0.18+Math.max(0,Math.min(0.16,(pt[0]-(bc2?bc2.x:pt[0]))/unit())),
+     Math.max(-0.42,Math.min(0.1,(bc2?bc2.y-pt[1]:0)/unit()))];
+    state.handMode=state.handXY[1]<-0.28?"bolt":"bridge";}
+   syncControlUI();
+  }else if(grab.id==="switch5"){
+   var frac=Math.max(0,Math.min(1,0.5+(e.clientX-grab.x)/130));
+   var np=1+Math.round(frac*4);
+   if(np!==state.pos){state.pos=np;syncControlUI();play([329.63],"pick");}
+  }else if(grab.id==="strings"){
+   var sHit2=null,sd2=1e9;
+   stringSegs.forEach(function(sg){var d=segDist(pt,sg.a,sg.b);
+    if(d<sd2){sd2=d;sHit2=sg;}});
+   if(sHit2&&sd2<Math.max(16,unit()*0.055))
+    pluckString(sHit2.string,0.55+Math.min(0.3,Math.abs(dy)/160));
+  }
+  grab.x=e.clientX;grab.y=e.clientY;kick();return;}
+ if(!drag)return;
  view.ry+=(e.clientX-drag.x)*0.008;view.rx+=(e.clientY-drag.y)*0.006;
  view.rx=Math.max(-1.25,Math.min(1.25,view.rx));
  drag={x:e.clientX,y:e.clientY};kick();});
-canvas.addEventListener("pointerup",function(){drag=null;
- setTimeout(function(){view.auto=state.swirl;kick();},1600);});
+function endGrab(e){
+ if(grab){
+  if(grab.id==="kill"){state.kill=false;$("killBtn").classList.remove("on");}
+  if(grab.id==="bridge"||grab.id==="bolt"){
+   /* release: spring physics in loop; hear the bend settle */
+   if(Math.abs(state.bend)>0.25)play();
+   state.bendVel=state.bend*2.2;}
+  if(grab.id==="switch5"&&grab.moved<6){
+   state.pos=state.pos%5+1;syncControlUI();play([329.63],"pick");}
+  if(grab.id==="hand")play();
+  grab=null;}
+ drag=null;
+ setTimeout(function(){view.auto=state.swirl;kick();},1600);kick();}
+canvas.addEventListener("pointerup",endGrab);
+canvas.addEventListener("pointercancel",endGrab);
 canvas.addEventListener("wheel",function(e){e.preventDefault();
  view.zoom=Math.max(0.55,Math.min(2.4,view.zoom*(e.deltaY<0?1.09:0.92)));kick();},{passive:false});
 canvas.addEventListener("touchmove",function(e){
@@ -4970,12 +5226,13 @@ function physFactors(){
  var wobble=(state.magnet/100)*(state.height/100)*0.7+state.hand/100*0.55;
  var output=0.7+state.height/100*0.55;
  return{bright:bright,sustain:Math.max(0.3,sustain),wobble:wobble,output:output};}
-function note(freq,when,input,vel){
+function note(freq,when,input,vel,stringIdx){
  var a=ctx(),t=when,pf=physFactors();
  var posMul=[1.28,0.92,0.92,0.9,0.62][state.pos-1]||0.92;
- var cutoff=Math.max(600,Math.min(14000,(V.cutoff||3200)*posMul*pf.bright*
-   (0.35+state.tone/10*0.85)*(state.split?1.35:1)));
- var decay=(V.decay||2.6)*pf.sustain;
+ var acoustic=stringIdx!=null&&stringIdx>=3;
+ var cutoff=Math.max(600,Math.min(15000,(V.cutoff||3200)*posMul*pf.bright*
+   (0.35+state.tone/10*0.85)*(state.split?1.35:1)*(acoustic?1.45:0.92)));
+ var decay=(V.decay||2.6)*pf.sustain*(acoustic?0.58:1.18);
  var out=a.createGain();out.gain.value=0;
  var hp=a.createBiquadFilter();hp.type="highpass";hp.frequency.value=V.highpass||70;
  var ls=a.createBiquadFilter();ls.type="lowshelf";
@@ -4988,7 +5245,7 @@ function note(freq,when,input,vel){
  var tail=lp,grit=Math.min(0.9,(V.grit||0)+(state.diode?0.45:0));
  if(grit>0.02){var ws=shaper(a,grit,state.diode);lp.connect(ws);tail=ws;}
  tail.connect(out);out.connect(input);
- var peak=(vel||0.5)*(V.output||0.92)*pf.output*(0.2+state.vol/10*0.8);
+ var peak=(vel||0.5)*(V.output||0.92)*pf.output*(0.2+state.vol/10*0.8)*(acoustic?0.88:1.05);
  out.gain.setValueAtTime(0.0001,t);
  out.gain.exponentialRampToValueAtTime(Math.max(0.001,peak),t+(V.attack||0.014)+0.008);
  out.gain.setTargetAtTime(peak*0.42,t+0.05,decay*0.16);
@@ -5009,7 +5266,7 @@ function note(freq,when,input,vel){
  var src=a.createBufferSource();src.buffer=noiseBuf(a);
  var bp=a.createBiquadFilter();bp.type="bandpass";
  bp.frequency.value=Math.min(6500,cutoff*1.5);bp.Q.value=1.1;
- var ng=a.createGain();ng.gain.setValueAtTime(V.pickNoise||0.07,t);
+ var ng=a.createGain(); ng.gain.setValueAtTime((V.pickNoise||0.07)*(acoustic?2.1:0.8),t);
  ng.gain.exponentialRampToValueAtTime(0.0001,t+0.045);
  src.connect(bp);bp.connect(ng);ng.connect(hp);src.start(t);src.stop(t+0.07);
  /* body resonance */
@@ -5042,10 +5299,19 @@ function play(freqs,kind){
   if(p.type==="whammy"&&p.on)wShift=Math.pow(2,(((p.vals.Treadle||50)-50)/50)*2);});
  var head=buildChain(a,input);head.connect(master);master.connect(a.destination);
  var list=freqs||OPEN;
+ var bendMul=Math.pow(2,state.bend/12);
  list.forEach(function(f,i){
-  note(f*wShift,a.currentTime+i*(kind==="pick"?0:0.058),input,kind==="pick"?0.62:0.5);});
+  var si2=Math.max(0,Math.min(5,i+(6-list.length)));
+  note(f*wShift*bendMul,a.currentTime+i*(kind==="pick"?0:0.058),input,
+   kind==="pick"?0.62:0.5,si2);});
  burst(list.map(function(f,i){return Math.min(5,i)}));
 }
+function playString(si,vel){
+ if(state.kill)return;
+ var a=ctx(),input=a.createGain(),master=a.createGain();master.gain.value=0.55;
+ buildChain(a,input).connect(master);master.connect(a.destination);
+ note(OPEN[si]*Math.pow(2,state.bend/12),a.currentTime,input,vel||0.62,si);
+ burst([si]);}
 function knock(){var a=ctx(),t=a.currentTime;
  var input=a.createGain(),master=a.createGain();master.gain.value=0.6;
  buildChain(a,input).connect(master);master.connect(a.destination);
@@ -5065,6 +5331,9 @@ function readout(){var pf=physFactors();
   "% · output "+Math.round(pf.output*100)+"% · pickup position "+
   ["Bridge","Bridge+middle","Middle","Middle+neck","Neck"][state.pos-1]+
   (state.split?" · coil split":"")+(state.diode?" · diode clip":"")+
+  " · bend "+(state.bend>=0?"+":"")+state.bend.toFixed(2)+" st"+
+  " · hand "+(state.handMode==="off"?"off":state.handMode==="bolt"?"on tripod bolt":"on bridge")+
+  " · top 3 acoustic / low 3 electric strings"+
   " — modeled approximation, calibrated to this guitar.";}
 function syncLabels(){
  $("volVal").textContent=state.vol.toFixed(1);$("toneVal").textContent=state.tone.toFixed(1);
@@ -5092,6 +5361,13 @@ $("xrayBtn").onclick=function(){state.xray=!state.xray;
 $("swirlBtn").onclick=function(){state.swirl=!state.swirl;view.auto=state.swirl;
  this.classList.toggle("on",state.swirl);kick();};
 $("viewBtn").onclick=function(){view.rx=-0.32;view.ry=-0.55;view.zoom=1;kick();};
+$("handBridge").onclick=function(){setHandMode("bridge");};
+$("handBolt").onclick=function(){setHandMode("bolt");};
+$("handOff").onclick=function(){setHandMode("off");};
+function bendPulse(dir){state.bend=dir*1.6;state.bendVel=0;play();kick();
+ setTimeout(function(){state.bendVel=state.bend*2.2;kick();},420);}
+$("bendDown").onclick=function(){bendPulse(-1);};
+$("bendUp").onclick=function(){bendPulse(1);};
 $("hearBtn").onclick=function(){play();};
 $("pickBtn").onclick=function(){play([329.63],"pick");};
 $("knockBtn").onclick=function(){knock();};
@@ -5184,7 +5460,11 @@ if(matchMedia("(prefers-reduced-motion: reduce)").matches){
  state.swirl=false;view.auto=false;$("swirlBtn").classList.remove("on");}
 resize();syncLabels();renderBoard();kick();
 window.__tester={state:state,play:play,addPedal:addPedal,burst:burst,
- view:view,model:M};
+ view:view,model:M,playString:playString,setHandMode:setHandMode,
+ components:function(){return components;},
+ stringSegs:function(){return stringSegs;},
+ bendSemitones:function(){return state.bend;},
+ stringTypes:state.stringTypes};
 }
 
 

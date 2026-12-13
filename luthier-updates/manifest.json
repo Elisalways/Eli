@@ -1,6 +1,6 @@
 {
-  "version": "3.4.0",
+  "version": "3.5.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "2b384772f1a73a94a93d1cdec216a153028588ff915fb6fc23091c115fdcfd3f",
-  "notes": "Visual realism pass: guitars match eli's videos (Gio black superstrat, cream HSH + blade, monster-eye/MUSIC stickers, arcade kill + red/green LEDs, sharkfin inlays, chrome trem; FA glossy black cutaway, cream binding, side preamp; Epi/Quontom amber sunburst thinline, soundhole pickups, wooden bridge, tongue sticker), wood grain/gloss/shadows, bigger 3D stage, purple liquid-glass polish everywhere"
+  "sha256": "cce84035021936111c47d7abd96c09a18d2eacd712b12d8deca605880183fabe",
+  "notes": "Physical 3D overhaul: realistic guitars matched to eli videos, every component touchable — twist knobs in a circle, drag bridge/tripod bolt to bend pitch with spring return, drag hand onto bridge or tripod bolt, pluck strings by dragging across them, bronze top 3 acoustic strings + silver low 3 electric strings with different tone/decay on every model, flip 5-way/toggles, hold kill. Exported tester file gets it all."
 }
