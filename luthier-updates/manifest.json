@@ -1,6 +1,6 @@
 {
-  "version": "3.3.1",
+  "version": "3.4.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "678456893dfbe3cc5a7c04c4d1d39948b4bd1f410cfcf32287b37331d0e00c32",
-  "notes": "Export/Test 3D tester with per-model looks (Gio stickers/cream pickups/arcade kill, FA + sunburst thinline soundhole pickups), physics views drag-rotate/zoom; local AI engine fix ships in the 3.3.1 zip"
+  "sha256": "2b384772f1a73a94a93d1cdec216a153028588ff915fb6fc23091c115fdcfd3f",
+  "notes": "Visual realism pass: guitars match eli's videos (Gio black superstrat, cream HSH + blade, monster-eye/MUSIC stickers, arcade kill + red/green LEDs, sharkfin inlays, chrome trem; FA glossy black cutaway, cream binding, side preamp; Epi/Quontom amber sunburst thinline, soundhole pickups, wooden bridge, tongue sticker), wood grain/gloss/shadows, bigger 3D stage, purple liquid-glass polish everywhere"
 }
