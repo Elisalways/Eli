@@ -1,6 +1,6 @@
 {
-  "version": "4.0.0",
+  "version": "4.1.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "ec145c06858706b9e25bd2ca9e9a03711d2a152e0b5c61f4813b2312b613e6fc",
-  "notes": "v4.0.0 true 3D rebuild: genuine WebGL geometry (extruded bodies, real depth/sides, solid backs, raised pickups/knobs/bridge), movable light with reflections+shadows, strings through nut slots to bridge at true scale, physics on the 3D model (vibrating strings, magnetic pull, bridge tilt, draggable hand), clean export (X-ray off by default), Quest 3S scan import (GLB/OBJ), fretboard cheat sheet with landmarks/naturals/octaves/quiz. Modeled approximation, not photoreal."
+  "sha256": "912d30be5760a107aba4d1c12f0cc985e7663e4bdf795d22365990adb8900b1b",
+  "notes": "v4.1.0: real swappable synth patch cables (drag output jack to input/CV jack, sagging cables, rerouting rebuilds the audio graph; presets + random patch), full Suzuki Omnichord OM-84 (36 chord buttons/84 combo chords, 4-octave SonicStrings strumplate, Voice 1 vibrato + Voice 2, sustain, organ/piano volumes, 10 rhythms, Auto Bass walking bass, tempo, melody keyboard + octave, transpose, tuning, 51-chord memory, Instant Off, footswitch), Mac Power rendering Low/Medium/High/Ultra + individual controls (resolution scale, shadow size, reflections, antialiasing, exposure, light count, string-physics segments, fps cap) live-applied and persisted with hardware readout, Import button top-right (multi-file GLB/glTF/OBJ/STL/PLY + photos/videos, include/exclude, align/scale/rotate, merge into one model keeping controls/wiring/sound, save to Finished Models; STEP/IGES needs STL/OBJ/GLB export), online-function switches in admin section only. Modeled approximation, not photoreal."
 }

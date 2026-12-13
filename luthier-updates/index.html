@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.0.0 — eli · Providence</title>
+<title>Luthier Command Center v4.1.0 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -169,7 +169,7 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
 
 
 <style id="v34-style">
-/* ===== v4.0.0 visual polish: richer glass, type, motion ===== */
+/* ===== v4.1.0 visual polish: richer glass, type, motion ===== */
 :root{--ink:#f6f0ff;--mut:#c4aee8}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:.01em}
@@ -223,11 +223,11 @@ canvas{border-radius:16px}
   <pre>[ ok ] loading purpleheart modules
 [ ok ] wiring bench ready
 [ ok ] eli — Providence, RI
-[ ok ] v4.0.0 local bundle — calibrated models + synth</pre>
+[ ok ] v4.1.0 local bundle — calibrated models + synth</pre>
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.0.0</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.1.0</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -605,7 +605,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.0.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.1.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -1417,7 +1417,7 @@ if(!hasNativeFiles){
  $('macStatus').textContent='Everything saves inside the app on this machine (builds, bench, settings, session) and survives updates. Project-folder saving to real files needs the native file-access update — until then use the download buttons below for file copies.';
  $('sysInfo').innerHTML='<b>CPU threads:</b> '+(navigator.hardwareConcurrency||'?')+
   (navigator.deviceMemory?'<br><b>Memory reported:</b> ~'+navigator.deviceMemory+' GB (browser cap)':'')+
-  '<br><b>App:</b> Luthier Command Center v4.0.0, local bundle, GPU rendering on.';
+  '<br><b>App:</b> Luthier Command Center v4.1.0, local bundle, GPU rendering on.';
  const download=(name,text)=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
@@ -2603,7 +2603,7 @@ function parseBuild(text){
 }
 root.LCC3={MODELS:MODELS,KEEP:KEEP,PICKUPS:PICKUPS,POSITIONS:POSITIONS,
  norm:norm,tokens:tokens,lev:lev,fuzzyScore:fuzzyScore,bestMatch:bestMatch,
- matchModel:matchModel,parseBuild:parseBuild,version:'4.0.0'};
+ matchModel:matchModel,parseBuild:parseBuild,version:'4.1.0'};
 })(typeof window!=='undefined'?window:globalThis);
 
 </script>
@@ -3455,7 +3455,7 @@ function bindSettings(){
 /* ---------- Get Updates (native bridge) ---------- */
 function appVersion(){const n=(window.lccNative&&window.lccNative.version)||'0';
  const a=n.split('.').map(Number),b=[3,4,0];
- for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.0.0';}
+ for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.1.0';}
  return n;}
 function setUpdateUI(text){
  if($('updateStatus'))$('updateStatus').textContent=text;
@@ -4357,7 +4357,7 @@ function init(){
   if(taps>=3){taps=0;if(typeof openAdmin==='function')openAdmin();}};
  /* reload fire */
  setTimeout(()=>fireBurst(innerWidth/2,innerHeight*0.7,64),450);
- console.log('Luthier Command Center v4.0.0 local bundle loaded');
+ console.log('Luthier Command Center v4.1.0 local bundle loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
 else init();
@@ -4544,7 +4544,7 @@ function fretboardCheatSheet(container, opts) {
 
 </script>
 <script id="guitar3d-engine">
-/* ===== v4.0.0 TRUE 3D guitar engine (WebGL / Three.js) =====
+/* ===== v4.1.0 TRUE 3D guitar engine (WebGL / Three.js) =====
    Real extruded geometry, measured proportions, manipulable controls.
    Units: 1 unit = 10 cm approx (scale length 2.54 = 25.4in).
    x: bridge(0) -> nut(+scale). y: across, bass side +. z: out of top.
@@ -4641,6 +4641,8 @@ var rim=new THREE.PointLight(0xc084fc,14,0,2);
 rim.position.set(-3.4,-1.8,2.6); scene.add(rim);
 var fill=new THREE.PointLight(0x8b5cf6,7,0,2);
 fill.position.set(1.8,-2.8,3.2); scene.add(fill);
+var backLight=new THREE.PointLight(0xffe9c4,10,0,2);
+backLight.position.set(-2.5,3.2,-2.4); backLight.visible=false; scene.add(backLight);
 var backdrop=new THREE.Mesh(new THREE.PlaneGeometry(18,10),
   new THREE.MeshStandardMaterial({color:0x241040,roughness:0.96}));
 backdrop.position.z=-1.7; backdrop.receiveShadow=true; scene.add(backdrop);
@@ -5281,7 +5283,7 @@ for (var sIdx=0;sIdx<NSTR;sIdx++){
   stringObjs.push({grp:grpS,mat:mat,r:r,acoustic:acoustic,vib:0,vibT:0,seg:null,seg2:null});
 }
 var stringSegs=[];
-var SEG_N=18;
+var SEG_N=36; /* max; active count = state.physSegs (Mac Power physics quality) */
 stringObjs.forEach(function(so){
   so.chain=[];
   var geo=new THREE.CylinderGeometry(1,1,1,5);
@@ -5341,11 +5343,14 @@ function rebuildStrings(now){
   var gaugeR=0.72+state.gauge*0.045;
   stringObjs.forEach(function(so,i){
     var prev=null;
-    for (var k=0;k<=SEG_N;k++){
-      var pt=stringPoint(i,k/SEG_N,now,new THREE.Vector3());
+    var active=Math.max(6,Math.min(SEG_N,state.physSegs||18));
+    for (var k=0;k<=active;k++){
+      var pt=stringPoint(i,k/active,now,new THREE.Vector3());
       if (prev) placeSeg(so.chain[k-1],prev,pt,so.r*gaugeR);
       prev=pt;
     }
+    for (var k2=active;k2<SEG_N;k2++) so.chain[k2].visible=false;
+    for (var k3=0;k3<active;k3++) so.chain[k3].visible=true;
     var saddle=stringPoint(i,1,now,new THREE.Vector3());
     var tailLen=0.10+state.breakAngle*0.0012;
     var tailDrop=0.02+state.breakAngle*0.0011;
@@ -6018,7 +6023,7 @@ function endDrag(e){
   }
   if (drag.kind==="kill"){ state.kill=false; syncGeometry();
     if (hooks.onState) hooks.onState(); }
-  if (drag.kind==="bend"){ state.bendVel=state.bend*(1.2+state.springTension/100*4); }
+  if (drag.kind==="bend"){ state.bendVel=state.bend*3.2; }
   if (drag.kind==="hand"){
     handG.position.copy(handTarget());
     if (hooks.onTap) hooks.onTap("hand");
@@ -6093,8 +6098,12 @@ function draw(now){
   renderer.render(scene,camera);
   refreshComponents();
 }
+var lastDrawT=0;
 function loop(now){
-  raf=null; draw(now);
+  raf=null;
+  var cap=state.fpsCap||0;
+  if (cap>0 && now-lastDrawT<1000/cap-1){ raf=requestAnimationFrame(loop); return; }
+  lastDrawT=now; draw(now);
   if (view.auto||drag||Math.abs(view.vx)>0.0004||Math.abs(view.vy)>0.0004||
       Math.abs(state.bend)>0.002||flowOn>0.02||
       stringObjs.some(function(s){return s.vib>0.001;}))
@@ -6102,6 +6111,66 @@ function loop(now){
 }
 function kick(){ if (!raf) raf=requestAnimationFrame(loop); }
 window.addEventListener("resize",function(){ resize(); kick(); });
+/* ---------- v4.1 Mac Power quality + import-merge ---------- */
+var quality={preset:'high',resScale:1.5,shadow:1024,reflection:1,aa:1,
+  exposure:1.12,lights:3,physSegs:18,fpsCap:0};
+function setQuality(q){
+  Object.assign(quality,q||{});
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  renderer.setPixelRatio(Math.max(0.4,Math.min(3,
+    quality.resScale*(quality.aa?1:0.72))));
+  renderer.shadowMap.enabled=quality.shadow>0;
+  if (quality.shadow>0){
+    key.shadow.mapSize.set(quality.shadow,quality.shadow);
+    if (key.shadow.map){ key.shadow.map.dispose(); key.shadow.map=null; }
+    key.castShadow=true;
+  } else key.castShadow=false;
+  renderer.toneMappingExposure=quality.exposure;
+  rim.visible=quality.lights>=2;
+  fill.visible=quality.lights>=3;
+  backLight.visible=quality.lights>=4;
+  scene.traverse(function(o){
+    if (o.isMesh&&o.material&&'envMapIntensity' in o.material)
+      o.material.envMapIntensity=(o.material.metalness>0.5?1.15:0.85)*quality.reflection;
+  });
+  state.physSegs=quality.physSegs;
+  state.fpsCap=quality.fpsCap;
+  resize(); draw(performance.now()); kick();
+  return Object.assign({},quality);
+}
+var importGroup=null;
+function addImported(parts,opts){
+  opts=opts||{};
+  clearImported();
+  importGroup=new THREE.Group();
+  var tris=0;
+  (parts||[]).forEach(function(part){
+    var mesh=new THREE.Mesh(part.geometry,part.material||
+      new THREE.MeshPhysicalMaterial({color:part.color||0xb8a88a,
+        roughness:0.55,clearcoat:0.35,side:THREE.DoubleSide}));
+    if (part.position)mesh.position.fromArray(part.position);
+    if (part.rotation)mesh.rotation.fromArray(part.rotation);
+    if (part.scale!=null)mesh.scale.setScalar(part.scale);
+    mesh.castShadow=true; mesh.receiveShadow=true;
+    importGroup.add(mesh);
+    var g=part.geometry;
+    tris+=Math.round((g.index?g.index.count:g.attributes.position.count)/3);
+  });
+  guitarInner.add(importGroup);
+  if (!modeledParts) modeledParts=[bodyG,neckG];
+  if (opts.hideModeled!==false)
+    modeledParts.forEach(function(g){ g.visible=false; });
+  state.scanLoaded=true;
+  syncGeometry(); draw(performance.now()); kick();
+  return {parts:importGroup.children.length,triangles:tris};
+}
+function clearImported(){
+  if (importGroup){ guitarInner.remove(importGroup); importGroup=null; }
+  if (modeledParts&&!scanGroup)
+    modeledParts.forEach(function(g){ g.visible=true; });
+  if (!scanGroup) state.scanLoaded=false;
+  kick();
+}
 syncGeometry(); resize(); rebuildStrings(performance.now()); draw(performance.now()); kick();
 return {
   view:view, spec:S, scale:SCALE, bridgeX:BRIDGE_X, nutX:NUT_X,
@@ -6115,6 +6184,15 @@ return {
   setView:function(rx,ry,zoom){ view.rx=rx; view.ry=ry; view.vx=0; view.vy=0;
     if (zoom)view.zoom=zoom; view.auto=false; draw(performance.now()); },
   loadScan:loadScan, clearScan:clearScan,
+  setQuality:setQuality, quality:function(){return Object.assign({},quality);},
+  addImported:addImported, clearImported:clearImported,
+  rendererInfo:function(){return {pixelRatio:renderer.getPixelRatio(),
+    shadow:key.castShadow?key.shadow.mapSize.x:0,
+    exposure:renderer.toneMappingExposure,
+    lights:[key,rim,fill,backLight].filter(function(l){return l.visible;}).length,
+    physSegs:state.physSegs||18,fpsCap:state.fpsCap||0,
+    drawCalls:renderer.info.render.calls,
+    triangles:renderer.info.render.triangles};},
   highlightNote:function(si,fret){
     var x=NUT_X-SCALE*(1-Math.pow(2,-fret/12));
     if (fret===0) x=NUT_X-0.03;
@@ -6140,7 +6218,7 @@ return {
 
 </script>
 <script>
-/* ===== v4.0.0 Export / Test (physical 3D overhaul): dedicated 3D physics tester + one-file share =====
+/* ===== v4.1.0 Export / Test (physical 3D overhaul): dedicated 3D physics tester + one-file share =====
    The tester runtime below is a single self-contained function. The
    in-app preview and the exported share file run the EXACT same code:
    preview = iframe srcdoc of the exported file. No external deps, so
@@ -6314,7 +6392,7 @@ physCtl("gauge","String gauge (.009-.013)","Heavier = more tension, strings thic
 function physCtl(id,label,hint){return '<div class="ctl"><label>'+label+' <span id="'+id+'Val"></span></label>'+
  '<input id="'+id+'" type="range" min="0" max="100" step="1"><div class="small">'+hint+'</div></div>';}
 
-/* ---------- TRUE 3D stage (WebGL) — v4.0.0 ----------
+/* ---------- TRUE 3D stage (WebGL) — v4.1.0 ----------
    Genuine rotatable geometry: extruded body with real depth/sides,
    neck/headstock in 3D, raised pickups/knobs/bridge, parallax and
    occlusion on orbit, solid back, X-ray-only inside. No 2D canvas
@@ -6951,7 +7029,7 @@ console.log('Export/Test 3D tester loaded');
 </script>
 
 <script>
-/* v4.0.0 main stage: TRUE 3D WebGL guitar (same engine as tester).
+/* v4.1.0 main stage: TRUE 3D WebGL guitar (same engine as tester).
    Real extruded geometry, depth/sides at angle, solid back, orbit +
    zoom, twistable knobs, movable-light reflections and shadows. */
 (function(){
@@ -7112,7 +7190,7 @@ console.log('Physics orbit views loaded');
 })();
 </script>
 <script>
-/* v4.0.0 Patch into Bucky: in-window voice/text assistant. No window
+/* v4.1.0 Patch into Bucky: in-window voice/text assistant. No window
    swap, no layout change — glowing orb overlay, commands apply live. */
 (function(){
 "use strict";
@@ -7280,4 +7358,1391 @@ window.LCCPatch={command:command,
 console.log('Patch into Bucky loaded');
 })();
 </script>
+<script id="v41-layer">
+/* ===== v4.1.0: patch cables, Omnichord OM-84, Mac Power Ultra,
+   import-anything + merge, admin-only online options ===== */
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+var store2={get:function(k,d){try{var v=JSON.parse(localStorage.getItem('lcc_'+k));
+  return v==null?d:v;}catch(e){return d;}},
+  set:function(k,v){try{localStorage.setItem('lcc_'+k,JSON.stringify(v));}catch(e){}}};
+
+/* ---------- styles ---------- */
+var css=document.createElement('style');css.id='v41-style';
+css.textContent=[
+'.v41bay{position:relative;background:linear-gradient(180deg,#1d0d38,#150826);',
+'border:1px solid var(--glassline,#4c2a85);border-radius:16px;overflow:hidden}',
+'.v41bay svg.cables{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}',
+'.v41bay svg.cables path{fill:none;stroke-width:5;stroke-linecap:round;',
+'filter:drop-shadow(0 3px 3px rgba(0,0,0,.55));opacity:.92}',
+'.v41mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));',
+'gap:12px;padding:14px;position:relative;z-index:2}',
+'.v41mod{background:linear-gradient(145deg,rgba(88,44,160,.5),rgba(34,16,77,.62));',
+'border:1px solid var(--glassline,#4c2a85);border-radius:14px;padding:10px 12px 12px;min-height:118px}',
+'.v41mod h4{margin:0 0 2px;font-size:15px}.v41mod .hint{font-size:11px;color:#b9a6dd}',
+'.v41mod label{font-size:11px;margin:6px 0 0}.v41mod input[type=range]{width:100%}',
+'.v41jacks{display:flex;justify-content:space-between;margin-top:8px}',
+'.v41jack{width:26px;height:26px;border-radius:50%;border:3px solid #0d0518;cursor:crosshair;',
+'background:radial-gradient(circle at 35% 30%,#fff,#c084fc 45%,#581c87);position:relative;z-index:4}',
+'.v41jack.out{background:radial-gradient(circle at 35% 30%,#fff,#f0abfc 45%,#86198f)}',
+'.v41jack.cv{background:radial-gradient(circle at 35% 30%,#fff,#fde68a 45%,#92400e)}',
+'.v41jack:hover{outline:2px solid #fff}.v41jackLab{font-size:10px;color:#d8b4fe;text-align:center}',
+'.v41jackWrap{display:flex;flex-direction:column;align-items:center;gap:2px}',
+'.omniGrid{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin:8px 0}',
+'.omniBtn{padding:10px 2px;border-radius:9px;border:1px solid var(--glassline,#4c2a85);',
+'background:rgba(46,16,101,.55);color:#f1eaff;cursor:pointer;font-weight:700;font-size:13px}',
+'.omniBtn.on{background:linear-gradient(120deg,#7c3aed,#d946ef);color:#fff}',
+'.omniBtn.dark{background:rgba(13,5,24,.75)}',
+'#omniStrum{height:150px;border-radius:14px;touch-action:none;cursor:crosshair;',
+'background:repeating-linear-gradient(90deg,#2c1550 0 34px,#3b1a6e 34px 36px);',
+'border:1px solid var(--glassline,#4c2a85);position:relative;overflow:hidden}',
+'#omniStrum .oct{position:absolute;top:6px;font-size:11px;color:#f0abfc}',
+'.v41file{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 0;',
+'border-bottom:1px solid rgba(216,180,254,.18)}',
+'.v41file input[type=range]{width:110px}.v41file label{margin:0;font-size:12px}',
+'#importBtnTop{background:linear-gradient(120deg,#16a34a,#4ade80);color:#06280f;',
+'border:none;font-weight:800;border-radius:13px;padding:12px 18px;cursor:pointer;font-size:16px}',
+'.v41preset.on{background:linear-gradient(120deg,#7c3aed,#d946ef);color:#fff}'
+].join('');
+document.head.appendChild(css);
+
+/* ---------- shared audio ---------- */
+var AC=null,masterGain=null,analyser=null;
+function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();
+  masterGain=AC.createGain();masterGain.gain.value=0.9;
+  analyser=AC.createAnalyser();analyser.fftSize=2048;
+  masterGain.connect(analyser);analyser.connect(AC.destination);}
+  if(AC.state==='suspended')AC.resume();return AC;}
+function rms(){if(!analyser)return 0;var d=new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(d);var s=0;
+  for(var i=0;i<d.length;i++)s+=d[i]*d[i];return Math.sqrt(s/d.length);}
+function noiseBuf(a){if(a._v41noise)return a._v41noise;
+  var b=a.createBuffer(1,a.sampleRate,a.sampleRate),d=b.getChannelData(0);
+  for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;return a._v41noise=b;}
+function impulse(a,sec){var len=Math.floor(a.sampleRate*sec);
+  var b=a.createBuffer(2,len,a.sampleRate);
+  for(var ch=0;ch<2;ch++){var d=b.getChannelData(ch);
+    for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4);}
+  return b;}
+
+/* =====================================================================
+   1. PATCH CABLE BAY — real swappable cables, guitar-centered.
+   Modules have audio in/out and CV in. Drag output jack -> input jack.
+   The WebAudio graph is rebuilt from the cable list on every change,
+   so rerouting genuinely changes the sound. LFO/envelope cables land
+   on CV inputs (filter cutoff, osc pitch, VCA gain, delay time).
+   ===================================================================== */
+var PB_DEFS=[
+ {id:'guitar',label:'🎸 Guitar In',hint:'loaded guitar voice',ins:[],outs:['out'],knobs:[['level','Level',80]]},
+ {id:'osc',label:'Oscillator',hint:'saw / square / sine',ins:['cv'],outs:['out'],
+  knobs:[['level','Level',40],['tune','Tune',50]],select:['wave',['sawtooth','square','sine','triangle']]},
+ {id:'sub',label:'Sub Osc',hint:'octave under',ins:[],outs:['out'],knobs:[['level','Level',45]]},
+ {id:'noise',label:'Noise',hint:'pick / breath',ins:[],outs:['out'],knobs:[['level','Level',15],['bright','Bright',50]]},
+ {id:'lfo',label:'LFO',hint:'patch to any CV',ins:[],outs:['cv'],knobs:[['rate','Rate',35],['depth','Depth',60]]},
+ {id:'env',label:'Envelope',hint:'fires on note',ins:[],outs:['cv'],knobs:[['attack','Attack',10],['decay','Decay',45]]},
+ {id:'filter',label:'Filter',hint:'lowpass, CV cutoff',ins:['in','cv'],outs:['out'],
+  knobs:[['cutoff','Cutoff',65],['reso','Resonance',30]]},
+ {id:'drive',label:'Drive',hint:'grit',ins:['in'],outs:['out'],knobs:[['drive','Drive',35]]},
+ {id:'chorus',label:'Chorus',hint:'width',ins:['in'],outs:['out'],knobs:[['mix','Mix',40],['rate','Rate',35]]},
+ {id:'delay',label:'Delay',hint:'echo, CV time',ins:['in','cv'],outs:['out'],
+  knobs:[['mix','Mix',35],['time','Time',40],['fb','Feedback',35]]},
+ {id:'reverb',label:'Reverb',hint:'room',ins:['in'],outs:['out'],knobs:[['mix','Mix',40],['size','Size',50]]},
+ {id:'vca',label:'VCA',hint:'CV gain / tremolo',ins:['in','cv'],outs:['out'],knobs:[['level','Level',80]]},
+ {id:'out',label:'🔊 Out',hint:'to speakers',ins:['in'],outs:[],knobs:[['level','Master',80]]}
+];
+var PB_COLORS=['#f0abfc','#fde68a','#4ade80','#60a5fa','#fb7185','#c084fc','#2dd4bf','#fbbf24'];
+var pb=store2.get('v41patch',null);
+if(!pb||!Array.isArray(pb.cables)){
+  pb={knobs:{},cables:[
+    {from:'guitar.out',to:'filter.in'},{from:'osc.out',to:'filter.in'},
+    {from:'sub.out',to:'filter.in'},{from:'lfo.cv',to:'filter.cv'},
+    {from:'env.cv',to:'filter.cv'},{from:'filter.out',to:'drive.in'},
+    {from:'drive.out',to:'chorus.in'},{from:'chorus.out',to:'delay.in'},
+    {from:'delay.out',to:'reverb.in'},{from:'reverb.out',to:'vca.in'},
+    {from:'vca.out',to:'out.in'}]};
+  PB_DEFS.forEach(function(d){pb.knobs[d.id]={};
+    d.knobs.forEach(function(k){pb.knobs[d.id][k[0]]=k[2];});
+    if(d.select)pb.knobs[d.id][d.select[0]]=d.select[1][0];});
+  store2.set('v41patch',pb);
+}
+var pbNodes=null,pbNoteFreq=164.81;
+function pbKnob(id,k){var v=pb.knobs[id]&&pb.knobs[id][k];
+  if(v==null){var d=PB_DEFS.filter(function(x){return x.id===id;})[0];
+    var kk=d.knobs.filter(function(x){return x[0]===k;})[0];return kk?kk[2]:50;}
+  return v;}
+function buildPatchGraph(){
+  var a=ac();
+  if(pbNodes){Object.keys(pbNodes).forEach(function(id){
+    var n=pbNodes[id];
+    ['input','output','cvOut'].forEach(function(k){
+      if(n[k])try{n[k].disconnect();}catch(e){}});
+    (n.stop||[]).forEach(function(o){try{o.stop();}catch(e){}});});}
+  var N={};
+  function gain(v){var g=a.createGain();g.gain.value=v;return g;}
+  PB_DEFS.forEach(function(d){
+    var n={input:gain(1),output:gain(1),stop:[]};N[d.id]=n;
+    var k=function(key){return pbKnob(d.id,key)/100;};
+    if(d.id==='guitar'||d.id==='out'){n.input.connect(n.output);
+      n.output.gain.value=k('level');}
+    else if(d.id==='osc'){var o=a.createOscillator();
+      o.type=pb.knobs.osc.wave||'sawtooth';o.frequency.value=pbNoteFreq;
+      o.detune.value=(k('tune')-0.5)*240;
+      var g=gain(k('level')*0.25);o.connect(g);g.connect(n.output);
+      o.start();n.stop.push(o);n.osc=o;
+      n.cvTarget=o.detune;n.cvScale=600;}
+    else if(d.id==='sub'){var o2=a.createOscillator();o2.type='sine';
+      o2.frequency.value=pbNoteFreq/2;var g2=gain(k('level')*0.4);
+      o2.connect(g2);g2.connect(n.output);o2.start();n.stop.push(o2);n.osc=o2;}
+    else if(d.id==='noise'){var src=a.createBufferSource();
+      src.buffer=noiseBuf(a);src.loop=true;
+      var bp=a.createBiquadFilter();bp.type='bandpass';
+      bp.frequency.value=500+k('bright')*5200;bp.Q.value=0.7;
+      var g3=gain(k('level')*0.18);src.connect(bp);bp.connect(g3);
+      g3.connect(n.output);src.start();n.stop.push(src);}
+    else if(d.id==='lfo'){var lo=a.createOscillator();lo.type='sine';
+      lo.frequency.value=0.1+k('rate')*9;
+      var lg=gain(k('depth'));lo.connect(lg);lo.start();n.stop.push(lo);
+      n.cvOut=lg;n.output=lg;}
+    else if(d.id==='env'){var eg=a.createGain();eg.gain.value=0;
+      var cs=a.createConstantSource();cs.offset.value=1;
+      cs.connect(eg);cs.start();n.stop.push(cs);
+      n.cvOut=eg;n.output=eg;n.envGain=eg;}
+    else if(d.id==='filter'){var f=a.createBiquadFilter();f.type='lowpass';
+      f.frequency.value=160+Math.pow(k('cutoff'),1.6)*9500;
+      f.Q.value=0.6+k('reso')*11;
+      n.input.connect(f);f.connect(n.output);
+      n.cvTarget=f.frequency;n.cvScale=4200;}
+    else if(d.id==='drive'){var ws=a.createWaveShaper();
+      var c=new Float32Array(256),amt=k('drive');
+      for(var i=0;i<256;i++){var x=i/128-1;c[i]=Math.tanh(x*(1+amt*9));}
+      ws.curve=c;ws.oversample='2x';
+      var dg=gain(1-amt*0.3);n.input.connect(ws);ws.connect(dg);
+      dg.connect(n.output);}
+    else if(d.id==='chorus'){var dl=a.createDelay(0.06);dl.delayTime.value=0.016;
+      var lo2=a.createOscillator(),lg2=gain(0.004);
+      lo2.frequency.value=0.2+k('rate')*3.4;lo2.connect(lg2);
+      lg2.connect(dl.delayTime);lo2.start();n.stop.push(lo2);
+      var dry=gain(1-k('mix')*0.4),wet=gain(k('mix')*0.7);
+      n.input.connect(dry);dry.connect(n.output);
+      n.input.connect(dl);dl.connect(wet);wet.connect(n.output);}
+    else if(d.id==='delay'){var dl2=a.createDelay(1.6);
+      dl2.delayTime.value=0.05+k('time')*0.85;
+      var fb=gain(k('fb')*0.72);dl2.connect(fb);fb.connect(dl2);
+      var dry2=gain(1-k('mix')*0.35),wet2=gain(k('mix')*0.75);
+      n.input.connect(dry2);dry2.connect(n.output);
+      n.input.connect(dl2);dl2.connect(wet2);wet2.connect(n.output);
+      n.cvTarget=dl2.delayTime;n.cvScale=0.35;}
+    else if(d.id==='reverb'){var cv=a.createConvolver();
+      cv.buffer=impulse(a,0.4+k('size')*4.4);
+      var dry3=gain(1-k('mix')*0.4),wet3=gain(k('mix')*0.85);
+      n.input.connect(dry3);dry3.connect(n.output);
+      n.input.connect(cv);cv.connect(wet3);wet3.connect(n.output);}
+    else if(d.id==='vca'){var vg=gain(k('level'));
+      n.input.connect(vg);vg.connect(n.output);
+      n.cvTarget=vg.gain;n.cvScale=0.8;n.vcaGain=vg;}
+  });
+  /* wire cables */
+  pb.cables.forEach(function(c){
+    var f=c.from.split('.'),t=c.to.split('.');
+    var src=N[f[0]],dst=N[t[0]];if(!src||!dst)return;
+    try{
+      if(t[1]==='cv'&&dst.cvTarget){
+        var scale=a.createGain();scale.gain.value=dst.cvScale||1;
+        src.output.connect(scale);scale.connect(dst.cvTarget);
+      }else if(t[1]==='in'){
+        src.output.connect(dst.input);
+      }
+    }catch(e){}
+  });
+  N.out.output.connect(masterGain);
+  pbNodes=N;
+  return N;
+}
+function pbTriggerEnv(){
+  if(!pbNodes||!pbNodes.env)return;
+  var a=ac(),t=a.currentTime,g=pbNodes.env.envGain.gain;
+  var atk=0.002+pbKnob('env','attack')/100*0.4;
+  var dec=0.08+pbKnob('env','decay')/100*2.2;
+  g.cancelScheduledValues(t);g.setValueAtTime(0,t);
+  g.linearRampToValueAtTime(1,t+atk);
+  g.setTargetAtTime(0,t+atk,dec/3);
+}
+function pbGuitarNote(freq,vel){
+  var a=ac();pbNoteFreq=freq;
+  if(!pbNodes)buildPatchGraph();
+  if(pbNodes.osc&&pbNodes.osc.osc)pbNodes.osc.osc.frequency.setTargetAtTime(freq,a.currentTime,0.01);
+  if(pbNodes.sub&&pbNodes.sub.osc)pbNodes.sub.osc.frequency.setTargetAtTime(freq/2,a.currentTime,0.01);
+  /* modeled guitar voice into Guitar In */
+  var modelId=(window.LCC3UI&&LCC3UI.loaded&&LCC3UI.loaded.modelId)||'epi';
+  var p=window.LCC3UI?LCC3UI.voiceParams(modelId):null;
+  var dest=pbNodes.guitar.input,t=a.currentTime;
+  var out=a.createGain();out.gain.value=0;out.connect(dest);
+  var lp=a.createBiquadFilter();lp.type='lowpass';
+  lp.frequency.value=p?p.cutoff:3200;
+  lp.connect(out);
+  var peak=(vel||0.55)*(p?p.output:0.9);
+  var decay=p?p.decay:2.4;
+  out.gain.setValueAtTime(0.0001,t);
+  out.gain.exponentialRampToValueAtTime(Math.max(0.001,peak),t+(p?p.attack:0.01)+0.008);
+  out.gain.setTargetAtTime(0.0001,t+decay*0.4,decay*0.18);
+  var harms=p?p.harmonics:[1,0.5,0.3,0.15];
+  harms.forEach(function(h,i){if(h<0.01)return;
+    var o=a.createOscillator();o.type=i===0?'triangle':'sine';
+    o.frequency.value=freq*(i+1);
+    var g=a.createGain();g.gain.value=h*0.34;
+    o.connect(g);g.connect(lp);o.start(t);o.stop(t+decay+0.4);});
+  pbTriggerEnv();
+}
+var PB_PRESETS={
+ 'Crazy modular':null, /* filled = default cables */
+ 'Filter wobble':[{from:'guitar.out',to:'filter.in'},{from:'lfo.cv',to:'filter.cv'},
+   {from:'filter.out',to:'reverb.in'},{from:'reverb.out',to:'out.in'}],
+ 'Tremolo VCA':[{from:'guitar.out',to:'vca.in'},{from:'lfo.cv',to:'vca.cv'},
+   {from:'vca.out',to:'delay.in'},{from:'delay.out',to:'out.in'}],
+ 'Osc lead':[{from:'osc.out',to:'filter.in'},{from:'env.cv',to:'filter.cv'},
+   {from:'filter.out',to:'drive.in'},{from:'drive.out',to:'out.in'}],
+ 'Dub echo':[{from:'guitar.out',to:'delay.in'},{from:'lfo.cv',to:'delay.cv'},
+   {from:'delay.out',to:'reverb.in'},{from:'reverb.out',to:'out.in'}],
+ 'Dry guitar':[{from:'guitar.out',to:'out.in'}]
+};
+PB_PRESETS['Crazy modular']=JSON.parse(JSON.stringify(pb.cables));
+function renderPatchBay(host){
+  host.innerHTML=
+   '<h2>🎛 Patch cable bay — drag cables, reroute the sound</h2>'+
+   '<p class="small">Drag from any <b>output jack</b> (pink) to an <b>input jack</b> (purple), '+
+   'or onto a gold <b>CV jack</b> to modulate it. Click a cable to unplug it. '+
+   'Every reroute rebuilds the real audio graph — the sound genuinely changes. '+
+   'The loaded guitar is the voice; this is the synth that manipulates it.</p>'+
+   '<div class="row"><button class="btn big" id="pbStrum">▶ Strum through patch</button>'+
+   '<button class="btn" id="pbRandom">🎲 Random patch</button>'+
+   '<button class="btn" id="pbClear">Unplug all</button>'+
+   '<span class="small" id="pbMsg"></span></div>'+
+   '<div class="row" id="pbPresets"></div>'+
+   '<div class="v41bay" id="pbBay"><svg class="cables" id="pbSvg"></svg>'+
+   '<div class="v41mods" id="pbMods"></div></div>';
+  var mods=host.querySelector('#pbMods');
+  PB_DEFS.forEach(function(d){
+    var card=document.createElement('div');card.className='v41mod';
+    card.dataset.mod=d.id;
+    var html='<h4>'+esc(d.label)+'</h4><div class="hint">'+esc(d.hint)+'</div>';
+    d.knobs.forEach(function(k){
+      html+='<label>'+esc(k[1])+' <span id="pbk-'+d.id+'-'+k[0]+'">'+
+        pbKnob(d.id,k[0])+'</span><input type="range" min="0" max="100" value="'+
+        pbKnob(d.id,k[0])+'" data-pbknob="'+d.id+'.'+k[0]+'"></label>';});
+    if(d.select)html+='<label>Wave<select data-pbknob="'+d.id+'.'+d.select[0]+'">'+
+      d.select[1].map(function(w){return '<option'+
+        (pb.knobs[d.id][d.select[0]]===w?' selected':'')+'>'+w+'</option>';}).join('')+
+      '</select></label>';
+    html+='<div class="v41jacks"><div style="display:flex;gap:8px">'+
+      d.ins.map(function(j){return '<div class="v41jackWrap">'+
+        '<div class="v41jack '+(j==='cv'?'cv':'in')+'" data-jack="'+d.id+'.'+j+
+        '" data-dir="in" title="'+d.label+' '+j+' in"></div>'+
+        '<div class="v41jackLab">'+j+' in</div></div>';}).join('')+
+      '</div><div style="display:flex;gap:8px">'+
+      d.outs.map(function(j){return '<div class="v41jackWrap">'+
+        '<div class="v41jack out" data-jack="'+d.id+'.'+j+
+        '" data-dir="out" title="'+d.label+' '+j+' out — drag me"></div>'+
+        '<div class="v41jackLab">'+j+' out</div></div>';}).join('')+
+      '</div></div>';
+    card.innerHTML=html;mods.appendChild(card);
+  });
+  host.querySelectorAll('[data-pbknob]').forEach(function(el){
+    el.addEventListener('input',function(){
+      var parts=el.dataset.pbknob.split('.');
+      pb.knobs[parts[0]][parts[1]]=el.tagName==='SELECT'?el.value:+el.value;
+      var lab=$('pbk-'+parts[0]+'-'+parts[1]);
+      if(lab)lab.textContent=el.value;
+      store2.set('v41patch',pb);buildPatchGraph();
+    });});
+  var presets=host.querySelector('#pbPresets');
+  Object.keys(PB_PRESETS).forEach(function(name){
+    var b=document.createElement('button');b.className='btn';b.textContent=name;
+    b.onclick=function(){pb.cables=JSON.parse(JSON.stringify(PB_PRESETS[name]));
+      store2.set('v41patch',pb);buildPatchGraph();drawCables();
+      $('pbMsg').textContent='Preset patched: '+name+' ('+pb.cables.length+' cables).';
+      pbStrum();};
+    presets.appendChild(b);});
+  function pbStrum(){ac();if(!pbNodes)buildPatchGraph();
+    [82.41,110,146.83,196,246.94,329.63].forEach(function(f,i){
+      setTimeout(function(){pbGuitarNote(f,0.55);},i*58);});}
+  host.querySelector('#pbStrum').onclick=pbStrum;
+  host.querySelector('#pbClear').onclick=function(){pb.cables=[];
+    store2.set('v41patch',pb);buildPatchGraph();drawCables();
+    $('pbMsg').textContent='All cables unplugged — silence until you patch Out.';};
+  host.querySelector('#pbRandom').onclick=function(){
+    var outs=[],ins=[];
+    PB_DEFS.forEach(function(d){d.outs.forEach(function(j){outs.push(d.id+'.'+j);});
+      d.ins.forEach(function(j){ins.push(d.id+'.'+j);});});
+    pb.cables=[{from:'guitar.out',to:'filter.in'}];
+    var shuffled=ins.slice().sort(function(){return Math.random()-0.5;});
+    outs.forEach(function(o){if(o==='guitar.out')return;
+      var t=shuffled.pop();if(t&&t.split('.')[0]!==o.split('.')[0])
+        pb.cables.push({from:o,to:t});});
+    if(!pb.cables.some(function(c){return c.to==='out.in';}))
+      pb.cables.push({from:'filter.out',to:'out.in'});
+    store2.set('v41patch',pb);buildPatchGraph();drawCables();pbStrum();
+    $('pbMsg').textContent='Random patch: '+pb.cables.length+' cables.';};
+  /* cable drawing + drag */
+  var bay=host.querySelector('#pbBay'),svg=host.querySelector('#pbSvg');
+  function jackPos(id){var el=bay.querySelector('[data-jack="'+id+'"]');
+    if(!el)return null;var br=bay.getBoundingClientRect(),r=el.getBoundingClientRect();
+    return {x:r.left-br.left+r.width/2,y:r.top-br.top+r.height/2};}
+  function cablePath(a,b){var sag=Math.max(36,Math.abs(b.x-a.x)*0.28)+26;
+    return 'M'+a.x+' '+a.y+' C '+a.x+' '+(a.y+sag)+', '+b.x+' '+(b.y+sag)+
+      ', '+b.x+' '+b.y;}
+  window.__pbDrawCables=drawCables;
+  function drawCables(temp){
+    var br=bay.getBoundingClientRect();
+    svg.setAttribute('viewBox','0 0 '+br.width+' '+br.height);
+    var html='';
+    pb.cables.forEach(function(c,i){var a=jackPos(c.from),b=jackPos(c.to);
+      if(!a||!b)return;
+      html+='<path d="'+cablePath(a,b)+'" stroke="'+PB_COLORS[i%PB_COLORS.length]+
+        '" data-cable="'+i+'" style="pointer-events:stroke;cursor:pointer">'+
+        '<title>'+esc(c.from)+' → '+esc(c.to)+' — click to unplug</title></path>';});
+    if(temp)html+='<path d="'+cablePath(temp.a,temp.b)+'" stroke="#ffffff" '+
+      'stroke-dasharray="7 6"/>';
+    svg.innerHTML=html;
+    svg.querySelectorAll('[data-cable]').forEach(function(p){
+      p.addEventListener('click',function(){
+        var gone=pb.cables.splice(+p.dataset.cable,1)[0];
+        store2.set('v41patch',pb);buildPatchGraph();drawCables();
+        $('pbMsg').textContent='Unplugged '+gone.from+' → '+gone.to+'.';});});
+  }
+  var dragFrom=null;
+  bay.addEventListener('pointerdown',function(e){
+    var j=e.target.closest?e.target.closest('[data-jack]'):null;
+    if(!j||j.dataset.dir!=='out')return;
+    dragFrom=j.dataset.jack;e.preventDefault();
+    var move=function(ev){var br=bay.getBoundingClientRect();
+      drawCables({a:jackPos(dragFrom),
+        b:{x:ev.clientX-br.left,y:ev.clientY-br.top}});};
+    var up=function(ev){
+      document.removeEventListener('pointermove',move);
+      document.removeEventListener('pointerup',up);
+      var t=document.elementFromPoint(ev.clientX,ev.clientY);
+      var tj=t&&t.closest?t.closest('[data-jack]'):null;
+      if(!tj||tj.dataset.dir!=='in'){
+        /* nearest input jack within 48px — forgiving drop */
+        var best=null,bd=48;
+        bay.querySelectorAll('[data-jack][data-dir="in"]').forEach(function(el){
+          var r=el.getBoundingClientRect();
+          var d=Math.hypot(ev.clientX-(r.left+r.width/2),
+                           ev.clientY-(r.top+r.height/2));
+          if(d<bd){bd=d;best=el;}});
+        tj=best;
+      }
+      if(tj&&tj.dataset.dir==='in'&&tj.dataset.jack.split('.')[0]!==dragFrom.split('.')[0]){
+        var to=tj.dataset.jack;
+        pb.cables=pb.cables.filter(function(c){
+          return !(c.from===dragFrom&&c.to===to);});
+        pb.cables.push({from:dragFrom,to:to});
+        store2.set('v41patch',pb);buildPatchGraph();
+        $('pbMsg').textContent='Patched '+dragFrom+' → '+to+'.';
+        pbGuitarNote(196,0.5);
+      }
+      dragFrom=null;drawCables();};
+    document.addEventListener('pointermove',move);
+    document.addEventListener('pointerup',up);
+  });
+  window.addEventListener('resize',function(){drawCables();});
+  setTimeout(drawCables,60);setTimeout(drawCables,600);
+  window.__pb={cables:function(){return JSON.parse(JSON.stringify(pb.cables));},
+    setCables:function(c){pb.cables=c;store2.set('v41patch',pb);
+      buildPatchGraph();drawCables();},
+    note:pbGuitarNote,strum:pbStrum,rms:rms,build:buildPatchGraph,
+    drawCables:drawCables};
+}
+
+/* =====================================================================
+   2. SUZUKI OMNICHORD OM-84 (System Two, 1984) — every control from
+   the operation manual: power+indicator, master volume, SonicStrings
+   Voice 1 (vibrato) + Voice 2 (standard) levels, sustain, chord
+   (organ) volume, keyboard (piano) volume, 10 drum rhythms
+   (Rock 1, Rock 2, Disco, Latin, Country, March, Tango, Blues,
+   Swing, Waltz), Chord Only / Auto Bass Sync walking bass, tempo,
+   rhythm volume, 36 chord buttons (12 roots x major/minor/7th;
+   combos = maj7/min7/aug/dim -> 84 chords), 4-octave SonicStrings
+   strumplate + octave indicators, Instant Off, melody keyboard
+   (darker middle/bottom buttons, C..G chromatic) + octave up/down,
+   transpose, tuning adjustment, Chord Memory (51 chords: on/off,
+   playback/record, repeat/delete, playback/enter, omit, cancel,
+   skip/second ending, blank measures), footswitch advance.
+   ===================================================================== */
+var OMNI_ROOTS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+var OMNI_RHYTHMS=['Rock 1','Rock 2','Disco','Latin','Country','March',
+  'Tango','Blues','Swing','Waltz'];
+var omni=store2.get('v41omni',null)||{
+  power:true,master:75,voice1:45,voice2:70,sustain:65,chordVol:60,
+  kbVol:65,rhythmVol:55,tempo:104,rhythm:'Rock 1',autoBass:true,
+  root:0,kind:'maj',transpose:0,tuning:0,octave:0,
+  memOn:false,memMode:'playback',memory:[],memIdx:0,skipAt:-1};
+function omniSave(){store2.set('v41omni',omni);}
+function omniChordNotes(root,kind){
+  var iv={maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],
+    min7:[0,3,7,10],aug:[0,4,8],dim:[0,3,6]}[kind]||[0,4,7];
+  return iv.map(function(i){return root+i;});
+}
+function omniFreq(semi,oct){return 261.63*Math.pow(2,(semi+(oct||0)*12)/12)*
+  Math.pow(2,(omni.tuning||0)/1200);}
+var omniNodes=null,omniTimer=null,omniStep=0;
+function omniGraph(){
+  var a=ac();
+  if(omniNodes)return omniNodes;
+  var master=a.createGain();master.connect(masterGain);
+  var chordBus=a.createGain(),strumBus=a.createGain(),
+      kbBus=a.createGain(),rhythmBus=a.createGain();
+  [chordBus,strumBus,kbBus,rhythmBus].forEach(function(b){b.connect(master);});
+  omniNodes={master:master,chord:chordBus,strum:strumBus,kb:kbBus,
+    rhythm:rhythmBus,organ:[],organGain:null};
+  omniLevels();return omniNodes;
+}
+function omniLevels(){
+  if(!omniNodes)return;
+  var on=omni.power?1:0;
+  omniNodes.master.gain.value=on*(omni.master/100)*0.9;
+  omniNodes.chord.gain.value=omni.chordVol/100;
+  omniNodes.strum.gain.value=1;
+  omniNodes.kb.gain.value=omni.kbVol/100;
+  omniNodes.rhythm.gain.value=omni.rhythmVol/100;
+}
+function omniStopOrgan(){
+  if(!omniNodes)return;var a=ac(),t=a.currentTime;
+  omniNodes.organ.forEach(function(o){try{
+    o.g.gain.cancelScheduledValues(t);
+    o.g.gain.setTargetAtTime(0.0001,t,0.05);
+    o.osc.stop(t+0.3);}catch(e){}});
+  omniNodes.organ=[];
+}
+function omniPlayChord(){
+  var a=ac(),n=omniGraph();omniStopOrgan();
+  if(!omni.power||omni.chordVol<=0)return;
+  var notes=omniChordNotes(omni.root+omni.transpose,omni.kind);
+  notes.forEach(function(semi){
+    [0,12].forEach(function(oct){
+      var o=a.createOscillator();o.type='triangle';
+      o.frequency.value=omniFreq(semi,oct-1);
+      var g=a.createGain();g.gain.value=0;
+      g.gain.setTargetAtTime(0.055,a.currentTime,0.06);
+      o.connect(g);g.connect(n.chord);o.start();
+      n.organ.push({osc:o,g:g});});});
+}
+function omniStrumNote(idx,vel){
+  /* 4-octave plate: chord tones cycle upward, 13 touch strips */
+  var a=ac(),n=omniGraph();if(!omni.power)return;
+  var notes=omniChordNotes(omni.root+omni.transpose,omni.kind);
+  var semi=notes[idx%notes.length]+12*Math.floor(idx/notes.length);
+  var freq=omniFreq(semi,0);
+  var decay=0.25+(omni.sustain/100)*3.4;
+  [[omni.voice1,true],[omni.voice2,false]].forEach(function(v){
+    if(v[0]<=0)return;
+    var o=a.createOscillator();o.type='triangle';o.frequency.value=freq;
+    var g=a.createGain();var t=a.currentTime;
+    var peak=(v[0]/100)*(vel||0.6)*0.22;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.001,peak),t+0.012);
+    g.gain.setTargetAtTime(0.0001,t+0.05,decay/3.2);
+    if(v[1]){var lfo=a.createOscillator(),lg=a.createGain();
+      lfo.frequency.value=5.6;lg.gain.value=freq*0.006;
+      lfo.connect(lg);lg.connect(o.frequency);
+      lfo.start(t);lfo.stop(t+decay+0.3);}
+    o.connect(g);g.connect(n.strum);o.start(t);o.stop(t+decay+0.4);});
+}
+function omniMelody(semi){
+  var a=ac(),n=omniGraph();if(!omni.power)return;
+  var o=a.createOscillator();o.type='triangle';
+  o.frequency.value=omniFreq(semi+omni.octave*12,1);
+  var g=a.createGain(),t=a.currentTime;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.16,t+0.01);
+  g.gain.setTargetAtTime(0.0001,t+0.08,0.35);
+  o.connect(g);g.connect(n.kb);o.start(t);o.stop(t+1.6);
+}
+function omniDrum(kind,when,vel){
+  var a=ac(),n=omniGraph(),t=when||a.currentTime;
+  if(kind==='kick'){var o=a.createOscillator(),g=a.createGain();
+    o.frequency.setValueAtTime(130,t);
+    o.frequency.exponentialRampToValueAtTime(48,t+0.12);
+    g.gain.setValueAtTime(0.5*(vel||1),t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.16);
+    o.connect(g);g.connect(n.rhythm);o.start(t);o.stop(t+0.2);}
+  else{var src=a.createBufferSource();src.buffer=noiseBuf(a);
+    var f=a.createBiquadFilter();
+    f.type=kind==='hat'?'highpass':'bandpass';
+    f.frequency.value=kind==='hat'?7500:1900;
+    var g2=a.createGain();
+    g2.gain.setValueAtTime((kind==='hat'?0.12:0.3)*(vel||1),t);
+    g2.gain.exponentialRampToValueAtTime(0.001,t+(kind==='hat'?0.05:0.14));
+    src.connect(f);f.connect(g2);g2.connect(n.rhythm);
+    src.start(t);src.stop(t+0.2);}
+}
+function omniBass(semi,when){
+  var a=ac(),n=omniGraph(),t=when||a.currentTime;
+  var o=a.createOscillator();o.type='triangle';
+  o.frequency.value=omniFreq(semi,-2);
+  var g=a.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.2,t+0.02);
+  g.gain.setTargetAtTime(0.0001,t+0.1,0.16);
+  o.connect(g);g.connect(n.rhythm);o.start(t);o.stop(t+0.7);
+}
+/* rhythm patterns: 16 steps (waltz 12), K/S/H + walking bass degrees */
+var OMNI_PATTERNS={
+ 'Rock 1':{steps:16,k:[0,8],s:[4,12],h:[0,2,4,6,8,10,12,14],bass:[0,7,12,7]},
+ 'Rock 2':{steps:16,k:[0,6,8],s:[4,12],h:[0,2,4,6,8,10,12,14],bass:[0,0,7,12]},
+ 'Disco':{steps:16,k:[0,4,8,12],s:[4,12],h:[2,6,10,14],bass:[0,12,0,12]},
+ 'Latin':{steps:16,k:[0,7,8],s:[4,12,14],h:[0,2,4,6,8,10,12,14],bass:[0,7,0,7]},
+ 'Country':{steps:16,k:[0,8],s:[4,12],h:[0,4,8,12],bass:[0,7,0,7]},
+ 'March':{steps:16,k:[0,4,8,12],s:[0,4,8,12],h:[0,2,4,6,8,10,12,14],bass:[0,7,0,7]},
+ 'Tango':{steps:16,k:[0,6,8],s:[12],h:[0,4,8,12],bass:[0,7,12,7]},
+ 'Blues':{steps:16,k:[0,8],s:[4,12],h:[0,3,4,7,8,11,12,15],bass:[0,4,7,9]},
+ 'Swing':{steps:16,k:[0,8],s:[4,12],h:[0,3,4,7,8,11,12,15],bass:[0,4,7,11]},
+ 'Waltz':{steps:12,k:[0],s:[4,8],h:[0,4,8],bass:[0,7,7]}
+};
+function omniRhythmTick(){
+  if(!omni.power||omni.rhythmVol<=0)return;
+  var pat=OMNI_PATTERNS[omni.rhythm]||OMNI_PATTERNS['Rock 1'];
+  var step=omniStep%pat.steps,a=ac(),t=a.currentTime+0.02;
+  if(pat.k.indexOf(step)>=0)omniDrum('kick',t);
+  if(pat.s.indexOf(step)>=0)omniDrum('snare',t);
+  if(pat.h.indexOf(step)>=0)omniDrum('hat',t,step%4?0.6:1);
+  if(omni.autoBass&&step%4===0){
+    var deg=pat.bass[Math.floor(step/4)%pat.bass.length];
+    omniBass(omni.root+omni.transpose+deg,t);}
+  omniStep++;
+}
+function omniRhythmStart(){
+  omniRhythmStop();omniStep=0;
+  var pat=OMNI_PATTERNS[omni.rhythm]||OMNI_PATTERNS['Rock 1'];
+  var stepMs=60000/omni.tempo/(pat.steps===12?3:4);
+  omniTimer=setInterval(omniRhythmTick,stepMs);
+}
+function omniRhythmStop(){if(omniTimer){clearInterval(omniTimer);omniTimer=null;}}
+function omniInstantOff(){omniStopOrgan();omniRhythmStop();}
+function omniSetChord(root,kind,fromMemory){
+  omni.root=((root%12)+12)%12;omni.kind=kind;omniSave();
+  if(AC&&AC.state==='running')omniPlayChord();
+  var lab=$('omniChordLab');
+  if(lab)lab.textContent=OMNI_ROOTS[omni.root]+
+    {maj:'',min:'m','7':'7',maj7:'maj7',min7:'m7',aug:'aug',dim:'dim'}[kind]+
+    (omni.transpose?' (transposed '+(omni.transpose>0?'+':'')+omni.transpose+')':'');
+  document.querySelectorAll('.omniBtn[data-root]').forEach(function(b){
+    var rows={maj:['maj'],min:['min'],'7':['7'],maj7:['maj','7'],
+      min7:['min','7'],aug:['maj','min','7'],dim:['maj','min']}[kind]||[];
+    b.classList.toggle('on',+b.dataset.root===omni.root&&
+      rows.indexOf(b.dataset.kind)>=0);});
+}
+function renderOmnichord(host){
+  var rows=[['maj','Major'],['min','Minor'],['7','7th']];
+  host.innerHTML=
+   '<h2>🎹 Suzuki Omnichord OM-84 — System Two (1984)</h2>'+
+   '<p class="small">Every OM-84 control, from the manual: 36 chord buttons '+
+   '(combos make 84 chords — maj+7 = maj7, min+7 = m7, maj+min = dim, all three = aug), '+
+   '4-octave SonicStrings strumplate, two voices (1 = vibrato, 2 = standard), '+
+   '10 rhythms, walking Auto Bass, melody keyboard, transpose, tuning, '+
+   'and the 51-chord memory. Hold Shift/Ctrl and click rows together for combo chords.</p>'+
+   '<div class="row"><button class="btn big" id="omniPower">'+
+   (omni.power?'⏻ Power ON':'⏻ Power OFF')+'</button>'+
+   '<span id="omniLamp" style="width:16px;height:16px;border-radius:50%;display:inline-block;'+
+   'background:'+(omni.power?'#f87171':'#3b1a6e')+'"></span>'+
+   '<b id="omniChordLab">C</b>'+
+   '<button class="btn" id="omniInstantOff">Instant Off</button>'+
+   '<button class="btn" id="omniFoot">🦶 Footswitch (advance memory)</button></div>'+
+   '<div class="grid" id="omniKnobs"></div>'+
+   '<h3>Chord buttons — 36 (84 with combos)</h3><div id="omniChords"></div>'+
+   '<h3>SonicStrings strumplate — drag across to strum (4 octaves)</h3>'+
+   '<div id="omniStrum"><span class="oct" style="left:2%">octave 1</span>'+
+   '<span class="oct" style="left:27%">2</span><span class="oct" style="left:52%">3</span>'+
+   '<span class="oct" style="left:77%">4</span></div>'+
+   '<h3>Rhythm — 10 patterns</h3><div class="row" id="omniRhythms"></div>'+
+   '<div class="row"><button class="btn" id="omniAutoBass"></button>'+
+   '<span class="small">Chord Only (up) / Auto Bass Sync walking bass (down)</span></div>'+
+   '<h3>Melody keyboard (piano) — darker keys, C to G</h3>'+
+   '<div class="row" id="omniMelody"></div>'+
+   '<div class="row"><button class="btn" id="omniOctDown">Octave Down (Eb▼)</button>'+
+   '<button class="btn" id="omniOctUp">Octave Up (Bb▲)</button>'+
+   '<span class="small" id="omniOctLab"></span></div>'+
+   '<h3>Transpose (chord section only)</h3><div class="row" id="omniTranspose"></div>'+
+   '<h3>Chord Memory Interface — 51 chords</h3>'+
+   '<div class="row"><button class="btn" id="omniMemOn"></button>'+
+   '<button class="btn" id="omniMemMode"></button>'+
+   '<button class="btn big" id="omniMemEnter">Playback / Enter</button>'+
+   '<button class="btn" id="omniMemRepeat">Repeat / Delete</button>'+
+   '<button class="btn" id="omniMemOmit">Omit (A+E+B major)</button>'+
+   '<button class="btn" id="omniMemSkip">Skip mark (A+E+B 7th)</button>'+
+   '<button class="btn" id="omniMemCancel">Cancel (3× E)</button></div>'+
+   '<div class="small" id="omniMemLab"></div>'+
+   '<p class="small">Output jack / DC12V / speaker / battery door are hardware on the '+
+   'real unit — here the sound comes out of this machine. Tuning adjustment is a knob above.</p>';
+  /* knobs */
+  var knobDefs=[['master','Master volume'],['voice1','SonicStrings Voice 1 (vibrato)'],
+    ['voice2','SonicStrings Voice 2 (standard)'],['sustain','SonicStrings sustain'],
+    ['chordVol','Chord volume (organ)'],['kbVol','Keyboard volume (piano)'],
+    ['rhythmVol','Rhythm volume'],['tempo','Tempo (BPM)'],['tuning','Tuning adjust (cents)']];
+  var kg=host.querySelector('#omniKnobs');
+  knobDefs.forEach(function(kd){
+    var d=document.createElement('div');
+    var isTempo=kd[0]==='tempo',isTune=kd[0]==='tuning';
+    d.innerHTML='<label>'+esc(kd[1])+' <span id="omk-'+kd[0]+'">'+omni[kd[0]]+
+      '</span><input type="range" min="'+(isTempo?40:isTune?-100:0)+
+      '" max="'+(isTempo?220:isTune?100:100)+'" value="'+omni[kd[0]]+
+      '" data-omknob="'+kd[0]+'"></label>';
+    kg.appendChild(d);});
+  host.querySelectorAll('[data-omknob]').forEach(function(el){
+    el.addEventListener('input',function(){
+      omni[el.dataset.omknob]=+el.value;omniSave();
+      $('omk-'+el.dataset.omknob).textContent=el.value;
+      omniGraph();omniLevels();
+      if(el.dataset.omknob==='tempo'&&omniTimer)omniRhythmStart();
+      if(el.dataset.omknob==='rhythmVol'&&omni.rhythmVol>0&&!omniTimer)
+        omniRhythmStart();
+    });});
+  /* chord buttons */
+  var chords=host.querySelector('#omniChords');
+  rows.forEach(function(row){
+    var lab=document.createElement('div');lab.className='small';
+    lab.textContent=row[1]+' row';chords.appendChild(lab);
+    var grid=document.createElement('div');grid.className='omniGrid';
+    OMNI_ROOTS.forEach(function(name,root){
+      var b=document.createElement('button');
+      b.className='omniBtn'+((root===1||root===3||root===6||root===8||root===10)?' dark':'');
+      b.textContent=name+(row[0]==='min'?'m':row[0]==='7'?'7':'');
+      b.dataset.root=root;b.dataset.kind=row[0];
+      b.title=name+' '+row[1];
+      b.onclick=function(e){
+        ac();omniGraph();
+        var kind=row[0];
+        if(e.shiftKey||e.ctrlKey||e.metaKey){
+          /* combo with current kind, same root */
+          var set={};set[kind]=1;
+          ({maj:['maj'],min:['min'],'7':['7'],maj7:['maj','7'],
+            min7:['min','7'],aug:['maj','min','7'],dim:['maj','min']}[omni.kind]||[])
+            .forEach(function(k){set[k]=1;});
+          var key=Object.keys(set).sort().join('+');
+          kind={'maj':'maj','min':'min','7':'7','7+maj':'maj7',
+            '7+min':'min7','7+maj+min':'aug','maj+min':'dim'}[key]||kind;
+        }
+        omniSetChord(root,kind);
+        if(omni.rhythmVol>0&&!omniTimer&&omni.power)omniRhythmStart();
+        if(omni.memOn&&omni.memMode==='record')
+          $('omniMemLab').textContent='Chord selected — press Playback / Enter to store it ('+
+            omni.memory.length+'/51 stored).';
+      };
+      grid.appendChild(b);});
+    chords.appendChild(grid);});
+  /* strumplate */
+  var plate=host.querySelector('#omniStrum'),lastStrip=-1;
+  function strumAt(e){
+    var r=plate.getBoundingClientRect();
+    var x=(e.clientX-r.left)/r.width;
+    var idx=Math.max(0,Math.min(12,Math.floor(x*13)));
+    if(idx!==lastStrip){lastStrip=idx;omniStrumNote(idx,0.65);
+      plate.style.background='repeating-linear-gradient(90deg,#2c1550 0 34px,#7c3aed 34px 36px)';}
+  }
+  plate.addEventListener('pointerdown',function(e){ac();omniGraph();
+    lastStrip=-1;strumAt(e);
+    var move=function(ev){strumAt(ev);};
+    var up=function(){document.removeEventListener('pointermove',move);
+      document.removeEventListener('pointerup',up);lastStrip=-1;
+      plate.style.background='';};
+    document.addEventListener('pointermove',move);
+    document.addEventListener('pointerup',up);});
+  /* rhythms */
+  var rh=host.querySelector('#omniRhythms');
+  OMNI_RHYTHMS.forEach(function(name){
+    var b=document.createElement('button');
+    b.className='btn'+(omni.rhythm===name?' v41preset on':'');
+    b.textContent=name;b.dataset.rhythm=name;
+    b.onclick=function(){omni.rhythm=name;omniSave();ac();omniGraph();
+      rh.querySelectorAll('button').forEach(function(x){
+        x.classList.toggle('v41preset',x.dataset.rhythm===name);
+        x.classList.toggle('on',x.dataset.rhythm===name);});
+      omniRhythmStart();};
+    rh.appendChild(b);});
+  var ab=host.querySelector('#omniAutoBass');
+  function abLab(){ab.textContent=omni.autoBass?
+    'Auto Bass Sync: DOWN (walking bass on)':'Chord Only: UP (no bass)';}
+  abLab();ab.onclick=function(){omni.autoBass=!omni.autoBass;omniSave();abLab();};
+  /* melody keyboard C..G chromatic (darker middle/bottom buttons) */
+  var mel=host.querySelector('#omniMelody');
+  ['C','C#','D','Eb','E','F','F#','G'].forEach(function(name,i){
+    var b=document.createElement('button');
+    b.className='btn'+(name.length>1?' omniBtn dark':'');
+    b.textContent=name;b.title='Melody '+name;
+    b.onclick=function(){ac();omniGraph();omniMelody(i);};
+    mel.appendChild(b);});
+  function octLab(){$('omniOctLab').textContent=
+    'Melody octave shift: '+(omni.octave>0?'+':'')+omni.octave;}
+  octLab();
+  host.querySelector('#omniOctDown').onclick=function(){
+    omni.octave=Math.max(-2,omni.octave-1);omniSave();octLab();};
+  host.querySelector('#omniOctUp').onclick=function(){
+    omni.octave=Math.min(2,omni.octave+1);omniSave();octLab();};
+  /* transpose */
+  var tr=host.querySelector('#omniTranspose');
+  OMNI_ROOTS.forEach(function(name,root){
+    var b=document.createElement('button');b.className='btn';
+    b.textContent=name;b.title='Transpose chord section to '+name;
+    b.onclick=function(){omni.transpose=root;omniSave();
+      omniSetChord(omni.root,omni.kind);};
+    tr.appendChild(b);});
+  /* power / instant off / footswitch */
+  host.querySelector('#omniPower').onclick=function(){
+    omni.power=!omni.power;omniSave();omniGraph();omniLevels();
+    this.textContent=omni.power?'⏻ Power ON':'⏻ Power OFF';
+    $('omniLamp').style.background=omni.power?'#f87171':'#3b1a6e';
+    if(!omni.power)omniInstantOff();else omniPlayChord();};
+  host.querySelector('#omniInstantOff').onclick=function(){omniInstantOff();};
+  /* chord memory */
+  function memLab(){
+    $('omniMemLab').textContent='Memory '+(omni.memOn?'ON':'OFF')+' · mode: '+
+      omni.memMode+' · '+omni.memory.length+'/51 chords stored'+
+      (omni.memory.length?' · next: #'+(omni.memIdx+1):'')+
+      (omni.skipAt>=0?' · skip mark at #'+(omni.skipAt+1):'')+
+      (omni.memory.length?' · '+omni.memory.map(function(m){
+        return m?OMNI_ROOTS[m.root]+({maj:'',min:'m','7':'7',maj7:'maj7',
+          min7:'m7',aug:'aug',dim:'dim'}[m.kind]):'(blank)';}).join(' '):'');
+    $('omniMemOn').textContent='Memory ON/OFF: '+(omni.memOn?'ON':'OFF');
+    $('omniMemMode').textContent='Playback / Record: '+
+      (omni.memMode==='record'?'RECORD (down)':'PLAYBACK (up)');
+  }
+  function memEnter(){
+    ac();omniGraph();
+    if(!omni.memOn){omniPlayChord();return;}
+    if(omni.memMode==='record'){
+      if(omni.memory.length>=51){$('omniMemLab').textContent=
+        'Memory full — 51 chords is the OM-84 limit.';return;}
+      omni.memory.push({root:omni.root,kind:omni.kind});
+      omniSave();memLab();
+      var o=ac().createOscillator(),g=ac().createGain();
+      o.frequency.value=1560;g.gain.value=0.05;
+      o.connect(g);g.connect(masterGain);
+      o.start();o.stop(ac().currentTime+0.09); /* enter beep */
+      omniStopOrgan();
+    }else{
+      if(!omni.memory.length){memLab();return;}
+      var m=omni.memory[omni.memIdx%omni.memory.length];
+      omni.memIdx=(omni.memIdx+1)%omni.memory.length;
+      omniSave();
+      if(m)omniSetChord(m.root,m.kind,true);
+      else{omniStopOrgan();} /* blank measure: drums only */
+      memLab();
+    }
+  }
+  host.querySelector('#omniMemOn').onclick=function(){
+    omni.memOn=!omni.memOn;omniSave();memLab();};
+  host.querySelector('#omniMemMode').onclick=function(){
+    omni.memMode=omni.memMode==='record'?'playback':'record';
+    omniSave();memLab();};
+  host.querySelector('#omniMemEnter').onclick=memEnter;
+  host.querySelector('#omniFoot').onclick=memEnter;
+  host.querySelector('#omniMemRepeat').onclick=function(){
+    if(omni.memMode==='record'&&omni.memory.length){
+      var gone=omni.memory.pop();omniSave();memLab();
+      if(gone)omniSetChord(gone.root,gone.kind);
+    }else{omni.memIdx=0;omniSave();memLab();}};
+  host.querySelector('#omniMemOmit').onclick=function(){
+    omniStopOrgan();memLab();
+    $('omniMemLab').textContent+=' · Omit: selected chord silenced, not stored.';};
+  host.querySelector('#omniMemSkip').onclick=function(){
+    if(omni.memMode==='record'){omni.skipAt=omni.memory.length;}
+    else if(omni.skipAt>=0){omni.memIdx=omni.skipAt;}
+    omniSave();memLab();};
+  host.querySelector('#omniMemCancel').onclick=function(){
+    omni.memory=[];omni.memIdx=0;omni.skipAt=-1;omniSave();memLab();};
+  memLab();omniSetChord(omni.root,omni.kind);
+  window.__omni={state:function(){return JSON.parse(JSON.stringify(omni));},
+    setChord:omniSetChord,strum:omniStrumNote,melody:omniMelody,
+    rhythmStart:omniRhythmStart,rhythmStop:omniRhythmStop,
+    instantOff:omniInstantOff,memEnter:memEnter,rms:rms,
+    chordNotes:omniChordNotes,rhythms:OMNI_RHYTHMS.slice()};
+}
+
+/* =====================================================================
+   3. MAC POWER RENDERING — Low / Medium / High / Ultra + every
+   individual control, live-applied to the 3D engine, persisted.
+   ===================================================================== */
+var QUALITY_PRESETS={
+ low:{preset:'low',resScale:0.75,shadow:0,reflection:0.35,aa:0,
+   exposure:1.05,lights:2,physSegs:8,fpsCap:30},
+ medium:{preset:'medium',resScale:1.0,shadow:512,reflection:0.6,aa:0,
+   exposure:1.1,lights:3,physSegs:12,fpsCap:60},
+ high:{preset:'high',resScale:1.5,shadow:1024,reflection:1.0,aa:1,
+   exposure:1.12,lights:3,physSegs:18,fpsCap:0},
+ ultra:{preset:'ultra',resScale:2.4,shadow:4096,reflection:1.5,aa:1,
+   exposure:1.18,lights:4,physSegs:36,fpsCap:0}
+};
+function detectHardware(){
+  var gl=null,renderer='unknown GPU',cores=navigator.hardwareConcurrency||0;
+  try{var c=document.createElement('canvas');
+    gl=c.getContext('webgl2')||c.getContext('webgl');
+    var ext=gl&&gl.getExtension('WEBGL_debug_renderer_info');
+    if(ext)renderer=gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+  }catch(e){}
+  var mem=navigator.deviceMemory||null;
+  var mac=/Mac/.test(navigator.platform||navigator.userAgent);
+  var suggestion=/FirePro|D700|Radeon Pro|Apple M/.test(renderer)?'ultra':
+    (cores>=8?'high':cores>=4?'medium':'low');
+  return {renderer:String(renderer),cores:cores,memoryGB:mem,
+    platform:navigator.platform||'',mac:mac,suggestion:suggestion,
+    dpr:window.devicePixelRatio||1,
+    screen:screen.width+'×'+screen.height};
+}
+var quality=store2.get('v41quality',null);
+if(!quality){var hw0=detectHardware();
+  quality=Object.assign({},QUALITY_PRESETS[hw0.suggestion]);
+  store2.set('v41quality',quality);}
+function engines(){var list=[];
+  if(window.__main3d)list.push(window.__main3d);
+  if(window.__eng&&window.__eng!==window.__main3d)list.push(window.__eng);
+  return list;}
+function applyQuality(){
+  store2.set('v41quality',quality);
+  engines().forEach(function(e){if(e.setQuality)e.setQuality(quality);});
+  return quality;
+}
+function renderMacPower(host){
+  var hw=detectHardware();
+  host.innerHTML=
+   '<h2>⚡ Rendering power — Low / Medium / High / Ultra</h2>'+
+   '<p class="small">Every control applies live to the 3D guitar — no restart, '+
+   'no asking Bucky. Settings save on this machine. Ultra raises resolution scale, '+
+   'shadow map size, reflections, light count and string-physics segments for real; '+
+   'it will work your GPU harder.</p>'+
+   '<div class="card"><h3>Detected hardware</h3><div class="small">'+
+   'GPU: <b>'+esc(hw.renderer)+'</b><br>CPU threads: '+hw.cores+
+   (hw.memoryGB?' · RAM reported: ~'+hw.memoryGB+' GB':'')+
+   '<br>Display: '+esc(hw.screen)+' @ pixel ratio '+hw.dpr+
+   '<br>Suggested preset for this machine: <b>'+esc(hw.suggestion)+'</b>'+
+   (hw.mac?'<br>2013 Mac Pro (Xeon E5 + FirePro D700 6GB, 64GB) handles Ultra — '+
+     'the app uses the GPU, it does not eat all 64GB.':
+     '<br>Windows 8GB machine: High is the sane default; Ultra is there when you want it.')+
+   '</div></div>'+
+   '<div class="row" id="qpPresets"></div>'+
+   '<div class="grid" id="qpControls"></div>'+
+   '<div class="row"><button class="btn" id="qpApply">Apply to 3D now</button>'+
+   '<span class="small" id="qpMsg"></span></div>'+
+   '<div class="small" id="qpReadout"></div>';
+  var presets=host.querySelector('#qpPresets');
+  Object.keys(QUALITY_PRESETS).forEach(function(name){
+    var b=document.createElement('button');
+    b.className='btn big'+(quality.preset===name?' v41preset on':'');
+    b.textContent=name.charAt(0).toUpperCase()+name.slice(1);
+    b.dataset.preset=name;
+    b.onclick=function(){quality=Object.assign({},QUALITY_PRESETS[name]);
+      applyQuality();renderMacPower(host);
+      var m=$('qpMsg');if(m)m.textContent='Preset applied: '+name+'.';};
+    presets.appendChild(b);});
+  var controls=[
+   ['resScale','Resolution scale',0.4,3,0.05,'×'],
+   ['shadow','Shadow map size (0 = shadows off)',0,4096,512,'px'],
+   ['reflection','Reflection quality',0,1.8,0.05,'×'],
+   ['exposure','Tone mapping exposure',0.5,1.8,0.01,''],
+   ['lights','Light count (key/rim/fill/back)',1,4,1,''],
+   ['physSegs','Physics quality — string segments',6,36,2,''],
+   ['fpsCap','Frame-rate cap (0 = uncapped)',0,144,6,' fps']];
+  var cg=host.querySelector('#qpControls');
+  controls.forEach(function(c){
+    var d=document.createElement('div');
+    d.innerHTML='<label>'+esc(c[1])+' <span id="qpv-'+c[0]+'">'+quality[c[0]]+
+      esc(c[5])+'</span><input type="range" min="'+c[2]+'" max="'+c[3]+
+      '" step="'+c[4]+'" value="'+quality[c[0]]+'" data-qp="'+c[0]+'"></label>';
+    cg.appendChild(d);});
+  var aa=document.createElement('div');
+  aa.innerHTML='<label>Antialiasing (supersampling) '+
+    '<input type="checkbox" id="qpAA"'+(quality.aa?' checked':'')+'></label>'+
+    '<div class="small">Off renders leaner; on smooths every edge.</div>';
+  cg.appendChild(aa);
+  host.querySelectorAll('[data-qp]').forEach(function(el){
+    el.addEventListener('input',function(){
+      quality[el.dataset.qp]=+el.value;quality.preset='custom';
+      var unit=(controls.filter(function(c){return c[0]===el.dataset.qp;})[0]||[])[5]||'';
+      $('qpv-'+el.dataset.qp).textContent=el.value+unit;
+      applyQuality();readout();});});
+  host.querySelector('#qpAA').addEventListener('change',function(){
+    quality.aa=this.checked?1:0;quality.preset='custom';
+    applyQuality();readout();});
+  function readout(){
+    var e=engines()[0];
+    var info=e&&e.rendererInfo?e.rendererInfo():null;
+    $('qpReadout').textContent=info?
+      ('Engine now: pixel ratio '+info.pixelRatio.toFixed(2)+
+       ' · shadow '+(info.shadow?info.shadow+'px':'off')+
+       ' · exposure '+info.exposure.toFixed(2)+
+       ' · lights '+info.lights+' · string segments '+info.physSegs+
+       ' · fps cap '+(info.fpsCap||'none')+
+       ' · draw calls '+info.drawCalls+' · triangles '+info.triangles):
+      'Open Guitar Controls once so the 3D engine starts, then these apply live.';
+  }
+  host.querySelector('#qpApply').onclick=function(){
+    applyQuality();readout();
+    $('qpMsg').textContent='Applied: '+quality.preset+' (res '+quality.resScale+
+      '×, shadow '+quality.shadow+', lights '+quality.lights+
+      ', physics '+quality.physSegs+' segments).';};
+  readout();
+  window.__quality={get:function(){return Object.assign({},quality);},
+    set:function(q){quality=Object.assign({},quality,q);applyQuality();
+      renderMacPower(host);return Object.assign({},quality);},
+    presets:QUALITY_PRESETS,hardware:detectHardware,apply:applyQuality};
+}
+
+/* =====================================================================
+   4. IMPORT ANYTHING + MERGE — multi-file, include/exclude, align,
+   scale/rotate, photo/video guides, merge into one model that keeps
+   controls/wiring/sound, save to Finished Models.
+   Parsers: GLB, glTF (embedded buffers), OBJ (+MTL colors), STL
+   (binary+ascii), PLY (ascii+binary), images, video. STEP/IGES CAD
+   needs a kernel a browser app can't carry — said plainly, with the
+   fix (export STL/OBJ/GLB from the CAD app).
+   ===================================================================== */
+var importItems=[]; /* {name,kind,include,scale,rotX,rotY,rotZ,offX,offY,offZ,geometry,color,url,note} */
+function parseSTL(buf){
+  var dv=new DataView(buf);
+  var isBin=buf.byteLength>84;
+  if(isBin){var n=dv.getUint32(80,true);
+    if(84+n*50!==buf.byteLength)isBin=false;}
+  var pos=[];
+  if(isBin){var count=dv.getUint32(80,true);
+    for(var i=0;i<count;i++){var o=84+i*50+12;
+      for(var v=0;v<3;v++)pos.push(dv.getFloat32(o+v*12,true),
+        dv.getFloat32(o+v*12+4,true),dv.getFloat32(o+v*12+8,true));}}
+  else{var text=new TextDecoder().decode(buf);
+    var re=/vertex\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)/g,m;
+    while((m=re.exec(text)))pos.push(+m[1],+m[2],+m[3]);}
+  if(!pos.length)throw new Error('no triangles found in STL');
+  return {positions:new Float32Array(pos),tris:pos.length/9};
+}
+function parseOBJ(text){
+  var verts=[],pos=[];
+  text.split(/\r?\n/).forEach(function(line){
+    var p=line.trim().split(/\s+/);
+    if(p[0]==='v')verts.push([+p[1],+p[2],+p[3]]);
+    else if(p[0]==='f'){var idx=p.slice(1).map(function(t){
+        return parseInt(t.split('/')[0],10)-1;});
+      for(var i=1;i+1<idx.length;i++)
+        [idx[0],idx[i],idx[i+1]].forEach(function(vi){
+          if(verts[vi])pos.push(verts[vi][0],verts[vi][1],verts[vi][2]);});}});
+  if(!pos.length)throw new Error('no faces found in OBJ');
+  return {positions:new Float32Array(pos),tris:pos.length/9};
+}
+function parsePLY(buf){
+  var head=new TextDecoder().decode(buf.slice(0,4096));
+  var end=head.indexOf('end_header');
+  if(end<0)throw new Error('PLY header missing');
+  var header=head.slice(0,end);
+  var vCount=+(header.match(/element vertex (\d+)/)||[])[1];
+  var fCount=+(header.match(/element face (\d+)/)||[])[1];
+  var binary=/format binary_little_endian/.test(header);
+  var props=(header.match(/property \w+ \w+/g)||[]).length;
+  var verts=[],pos=[];
+  if(!binary){
+    var lines=new TextDecoder().decode(buf).split(/\r?\n/);
+    var start=lines.findIndex(function(l){return l.trim()==='end_header';})+1;
+    for(var i=0;i<vCount;i++){var p=lines[start+i].trim().split(/\s+/);
+      verts.push([+p[0],+p[1],+p[2]]);}
+    for(var f=0;f<fCount;f++){var fp=lines[start+vCount+f].trim().split(/\s+/);
+      var n=+fp[0],idx=fp.slice(1).map(Number);
+      for(var k=1;k+1<n;k++)[idx[0],idx[k],idx[k+1]].forEach(function(vi){
+        pos.push(verts[vi][0],verts[vi][1],verts[vi][2]);});}
+  }else{
+    var dv=new DataView(buf),off=end+10;
+    while(off<buf.byteLength&&new Uint8Array(buf)[off-1]!==10)off++;
+    var stride=props*4;
+    for(var i2=0;i2<vCount;i2++){var o=off+i2*stride;
+      verts.push([dv.getFloat32(o,true),dv.getFloat32(o+4,true),
+        dv.getFloat32(o+8,true)]);}
+    var fo=off+vCount*stride;
+    for(var f2=0;f2<fCount;f2++){var n2=dv.getUint8(fo);fo+=1;
+      var idx2=[];for(var k2=0;k2<n2;k2++){idx2.push(dv.getUint32(fo,true));fo+=4;}
+      for(var k3=1;k3+1<n2;k3++)[idx2[0],idx2[k3],idx2[k3+1]].forEach(function(vi){
+        if(verts[vi])pos.push(verts[vi][0],verts[vi][1],verts[vi][2]);});}
+  }
+  if(!pos.length)throw new Error('no faces found in PLY');
+  return {positions:new Float32Array(pos),tris:pos.length/9};
+}
+function parseGLTF(json,bin){
+  var pos=[];
+  function accessor(idx){
+    var acc=json.accessors[idx],bv=json.bufferViews[acc.bufferView];
+    var buf=bin;if(!buf)throw new Error('glTF buffer not embedded');
+    var off=(bv.byteOffset||0)+(acc.byteOffset||0);
+    var comp={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[acc.componentType];
+    var ncomp={SCALAR:1,VEC2:2,VEC3:3}[acc.type];
+    return new comp(buf,off,acc.count*ncomp);}
+  (json.meshes||[]).forEach(function(mesh){
+    mesh.primitives.forEach(function(prim){
+      var p=accessor(prim.attributes.POSITION);
+      if(prim.indices!=null){var ix=accessor(prim.indices);
+        for(var i=0;i<ix.length;i++)pos.push(p[ix[i]*3],p[ix[i]*3+1],p[ix[i]*3+2]);}
+      else for(var j=0;j<p.length;j++)pos.push(p[j]);});});
+  if(!pos.length)throw new Error('no mesh found in glTF');
+  return {positions:new Float32Array(pos),tris:pos.length/9};
+}
+function parseGLB(buf){
+  var dv=new DataView(buf);
+  if(dv.getUint32(0,true)!==0x46546C67)throw new Error('not a GLB file');
+  var jsonLen=dv.getUint32(12,true);
+  var json=JSON.parse(new TextDecoder().decode(buf.slice(20,20+jsonLen)));
+  var binOff=20+jsonLen,bin=null;
+  if(binOff+8<=buf.byteLength){
+    var binLen=dv.getUint32(binOff,true);
+    bin=buf.slice(binOff+8,binOff+8+binLen);}
+  return parseGLTF(json,bin);
+}
+function geometryFromPositions(positions){
+  var THREE=window.THREE;
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  g.computeVertexNormals();g.computeBoundingBox();
+  return g;
+}
+function fitScale(geometry,target){
+  geometry.computeBoundingBox();
+  var size=new window.THREE.Vector3();
+  geometry.boundingBox.getSize(size);
+  var longest=Math.max(size.x,size.y,size.z)||1;
+  return target/longest;
+}
+async function addImportFiles(fileList){
+  var files=Array.from(fileList||[]);
+  for(var i=0;i<files.length;i++){
+    var f=files[i],ext=(f.name.split('.').pop()||'').toLowerCase();
+    var item={name:f.name,include:true,scale:1,rotX:0,rotY:0,rotZ:0,
+      offX:0,offY:0,offZ:0,kind:'mesh',note:''};
+    try{
+      if(['stl','obj','ply','glb','gltf'].indexOf(ext)>=0){
+        var buf=await f.arrayBuffer();
+        var parsed=ext==='stl'?parseSTL(buf):
+          ext==='obj'?parseOBJ(new TextDecoder().decode(buf)):
+          ext==='ply'?parsePLY(buf):
+          ext==='glb'?parseGLB(buf):
+          parseGLTF(JSON.parse(new TextDecoder().decode(buf)),
+            (function(){var j=JSON.parse(new TextDecoder().decode(buf));
+              var uri=j.buffers&&j.buffers[0]&&j.buffers[0].uri;
+              if(uri&&uri.indexOf('data:')===0){
+                var b64=uri.split(',')[1],bin=atob(b64);
+                var u=new Uint8Array(bin.length);
+                for(var k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+                return u.buffer;}
+              return null;})());
+        item.geometry=geometryFromPositions(parsed.positions);
+        item.tris=parsed.tris;
+        item.autoScale=fitScale(item.geometry,4.35);
+        item.note=parsed.tris.toLocaleString()+' triangles';
+      }else if(/^(png|jpe?g|webp|gif|bmp)$/.test(ext)){
+        item.kind='photo';item.url=URL.createObjectURL(f);
+        item.note='photo guide — aligns over the mesh for hardware placement';
+      }else if(/^(mp4|webm|mov|m4v)$/.test(ext)){
+        item.kind='video';item.url=URL.createObjectURL(f);
+        item.note='video guide — plays beside the model';
+      }else if(['step','stp','iges','igs','x_t','sldprt','f3d'].indexOf(ext)>=0){
+        item.kind='cad';item.include=false;
+        item.note='CAD kernel file — a browser app cannot open '+ext.toUpperCase()+
+          ' directly. Export STL / OBJ / GLB from your CAD app and drop that in; it will just work.';
+      }else{
+        item.kind='unknown';item.include=false;
+        item.note='not a 3D/photo/video file I can read — skipped, nothing broken.';
+      }
+    }catch(e){item.kind='error';item.include=false;
+      item.note='could not read: '+(e.message||e);}
+    importItems.push(item);
+  }
+  renderImportList();
+  return importItems;
+}
+function mergeImports(){
+  var THREE=window.THREE;
+  if(!THREE)throw new Error('3D engine not loaded yet');
+  var eng=window.__main3d;
+  if(!eng)throw new Error('Open Guitar Controls once so the 3D stage starts.');
+  var parts=[],guides=[];
+  importItems.filter(function(it){return it.include;}).forEach(function(it){
+    if(it.kind==='mesh'&&it.geometry){
+      var s=(it.autoScale||1)*it.scale;
+      it.geometry.computeBoundingBox();
+      var c=new THREE.Vector3();it.geometry.boundingBox.getCenter(c);
+      parts.push({geometry:it.geometry,
+        position:[-c.x*s+it.offX,-c.y*s+it.offY,-c.z*s+it.offZ],
+        rotation:[it.rotX*Math.PI/180,it.rotY*Math.PI/180,it.rotZ*Math.PI/180],
+        scale:s,color:0xcbb894});
+    }else if(it.kind==='photo'&&it.url){
+      guides.push(it);
+    }
+  });
+  /* photo guides: translucent plane over the mesh, aligned by the
+     same scale/rotate/offset controls, for hardware placement */
+  guides.forEach(function(it){
+    var tex=new THREE.TextureLoader().load(it.url);
+    if(THREE.SRGBColorSpace)tex.colorSpace=THREE.SRGBColorSpace;
+    var plane=new THREE.PlaneGeometry(4.35,2.6);
+    parts.push({geometry:plane,
+      material:new THREE.MeshBasicMaterial({map:tex,transparent:true,
+        opacity:0.55,side:THREE.DoubleSide,depthWrite:false}),
+      position:[it.offX,it.offY,0.32+it.offZ],
+      rotation:[it.rotX*Math.PI/180,it.rotY*Math.PI/180,it.rotZ*Math.PI/180],
+      scale:it.scale});
+  });
+  if(!parts.length)throw new Error('Nothing included to merge — tick at least one mesh or photo.');
+  var res=eng.addImported(parts,{hideModeled:true});
+  applyQuality();
+  return res;
+}
+function renderImportList(){
+  var host=$('importList');if(!host)return;
+  if(!importItems.length){host.innerHTML=
+    '<p class="small">No files yet. Drop a Quest 3S scan (GLB), Kinect file, '+
+    'STL, OBJ, PLY, photos or videos — pick several at once, tick the ones to use.</p>';
+    return;}
+  host.innerHTML='';
+  importItems.forEach(function(it,idx){
+    var row=document.createElement('div');row.className='v41file';
+    var thumb=it.kind==='photo'&&it.url?
+      '<img src="'+it.url+'" style="width:64px;height:44px;object-fit:cover;border-radius:8px">':
+      it.kind==='video'&&it.url?
+      '<video src="'+it.url+'" style="width:64px;height:44px;object-fit:cover;border-radius:8px" muted loop autoplay></video>':'';
+    row.innerHTML=thumb+
+      '<label><input type="checkbox" data-imp-inc="'+idx+'"'+
+      (it.include?' checked':'')+'> <b>'+esc(it.name)+'</b></label>'+
+      '<span class="small">'+esc(it.kind)+' · '+esc(it.note)+'</span>'+
+      ['scale','rotX','rotY','rotZ','offX','offY','offZ'].map(function(k){
+        var isScale=k==='scale';
+        return '<label>'+k+' <input type="range" min="'+(isScale?0.2:k.indexOf('rot')===0?-180:-2)+
+          '" max="'+(isScale?3:k.indexOf('rot')===0?180:2)+
+          '" step="'+(isScale?0.01:k.indexOf('rot')===0?1:0.01)+
+          '" value="'+it[k]+'" data-imp="'+idx+'.'+k+'"></label>';}).join('')+
+      '<button class="btn" data-imp-del="'+idx+'">Remove</button>';
+    host.appendChild(row);});
+  host.querySelectorAll('[data-imp-inc]').forEach(function(el){
+    el.onchange=function(){importItems[+el.dataset.impInc].include=el.checked;};});
+  host.querySelectorAll('[data-imp]').forEach(function(el){
+    el.addEventListener('input',function(){
+      var p=el.dataset.imp.split('.');
+      importItems[+p[0]][p[1]]=+el.value;});});
+  host.querySelectorAll('[data-imp-del]').forEach(function(el){
+    el.onclick=function(){importItems.splice(+el.dataset.impDel,1);
+      renderImportList();};});
+}
+function renderImport(host){
+  host.innerHTML=
+   '<h2>📥 Import anything — merge it into one mega model</h2>'+
+   '<p class="small">Quest 3S scan, Kinect file, STL, OBJ, PLY, GLB/glTF, '+
+   'photos, videos, JPEGs — drop them all in, tick all or some, align each one, '+
+   'then merge. The mesh/scan sets shape and scale; photos guide hardware placement. '+
+   'The merged model keeps the working knobs, wiring, strings and sound. '+
+   'STEP/IGES CAD needs a kernel this app cannot carry — export STL/OBJ/GLB from '+
+   'the CAD app and it drops straight in.</p>'+
+   '<div class="row"><button class="btn big" id="importPick">📥 Choose files (multiple OK)</button>'+
+   '<input type="file" id="importFiles" multiple style="display:none" '+
+   'accept=".glb,.gltf,.obj,.stl,.ply,.step,.stp,.iges,.igs,.png,.jpg,.jpeg,.webp,.gif,.mp4,.webm,.mov">'+
+   '<button class="btn big" id="importMerge">🧩 Merge included into model</button>'+
+   '<button class="btn" id="importClearModel">Back to built model</button>'+
+   '<span class="small" id="importMsg"></span></div>'+
+   '<div id="importDrop" style="border:2px dashed var(--glassline,#4c2a85);'+
+   'border-radius:16px;padding:26px;text-align:center;margin:10px 0">'+
+   'Drag &amp; drop files here — scans, meshes, photos, videos</div>'+
+   '<div id="importList"></div>'+
+   '<div class="row"><input id="importSaveName" placeholder="Name for Finished Models" '+
+   'style="flex:1"><button class="btn big" id="importSave">💾 Save merged to Finished Models</button></div>';
+  var pick=host.querySelector('#importPick'),input=host.querySelector('#importFiles');
+  pick.onclick=function(){input.click();};
+  input.onchange=async function(){
+    await addImportFiles(input.files);
+    $('importMsg').textContent=importItems.length+' file(s) in the merge list.';
+    input.value='';};
+  var drop=host.querySelector('#importDrop');
+  ['dragover','dragenter'].forEach(function(ev){
+    drop.addEventListener(ev,function(e){e.preventDefault();
+      drop.style.background='rgba(124,58,237,.25)';});});
+  ['dragleave','drop'].forEach(function(ev){
+    drop.addEventListener(ev,function(e){e.preventDefault();
+      drop.style.background='';});});
+  drop.addEventListener('drop',async function(e){
+    await addImportFiles(e.dataTransfer.files);
+    $('importMsg').textContent=importItems.length+' file(s) in the merge list.';});
+  host.querySelector('#importMerge').onclick=function(){
+    try{var res=mergeImports();
+      if(window.LCC3UI)LCC3UI.switchTab('controls');
+      setTimeout(function(){applyQuality();},300);
+      $('importMsg').textContent='Merged '+res.parts+' part(s), '+
+        res.triangles.toLocaleString()+' triangles — controls, wiring and sound kept.';
+    }catch(e){$('importMsg').textContent=e.message||String(e);}};
+  host.querySelector('#importClearModel').onclick=function(){
+    if(window.__main3d&&window.__main3d.clearImported)
+      window.__main3d.clearImported();
+    $('importMsg').textContent='Back to the built model.';};
+  host.querySelector('#importSave').onclick=function(){
+    var name=($('importSaveName').value||'Imported mega model').trim();
+    var included=importItems.filter(function(it){return it.include;});
+    if(!included.length){$('importMsg').textContent=
+      'Tick at least one file first.';return;}
+    try{
+      var entry={id:'imp'+Date.now(),name:name,
+        notes:'Merged import: '+included.map(function(it){
+          return it.name+' ('+it.kind+')';}).join(', ')+
+          '. Shape/scale from mesh, hardware from photo guides.',
+        voice:(window.LCC3UI&&LCC3UI.loaded&&LCC3UI.loaded.modelId)||'epi',
+        price:'Price not locked — eli sets it',imported:true,
+        files:included.map(function(it){return {name:it.name,kind:it.kind,
+          scale:it.scale,rotX:it.rotX,rotY:it.rotY,rotZ:it.rotZ,
+          offX:it.offX,offY:it.offY,offZ:it.offZ,tris:it.tris||0};})};
+      var saved=store2.get('v41finishedImports',[]);
+      saved.push(entry);store2.set('v41finishedImports',saved);
+      if(typeof finished!=='undefined'&&Array.isArray(finished)){
+        finished.push(entry);
+        if(typeof renderFinished==='function')renderFinished();}
+      $('importMsg').textContent='Saved "'+name+'" to Finished Models ('+
+        included.length+' files merged).';
+    }catch(e){$('importMsg').textContent='Save failed: '+(e.message||e);}
+  };
+  renderImportList();
+  window.__import={add:addImportFiles,merge:mergeImports,
+    items:function(){return importItems;},
+    parsers:{stl:parseSTL,obj:parseOBJ,ply:parsePLY,glb:parseGLB}};
+}
+
+/* =====================================================================
+   5. ONLINE OPTIONS — admin section only, never general settings.
+   ===================================================================== */
+var onlineOpts=store2.get('v41onlineAdmin',{
+  onlineAI:true,publishTester:true,updateCheck:true,
+  shareLinks:true,adminQuality:true,adminImport:true});
+function applyOnlineOpts(){
+  store2.set('v41onlineAdmin',onlineOpts);
+  document.querySelectorAll('#getUpdatesBtn,[data-get-updates]').forEach(function(b){
+    b.style.display=onlineOpts.updateCheck?'':'none';});
+  window.__onlineOpts=Object.assign({},onlineOpts);
+}
+function renderAdminOnline(host){
+  var defs=[
+   ['onlineAI','Online AI (Gemini/ChatGPT buttons)'],
+   ['publishTester','Publish / share tester links'],
+   ['updateCheck','Get Updates button (online update check)'],
+   ['shareLinks','Share links for finished models'],
+   ['adminQuality','Rendering quality controls for visitors'],
+   ['adminImport','Import/merge for visitors']];
+  var card=document.createElement('div');card.className='card';
+  card.id='adminOnlineCard';
+  card.innerHTML='<h3>🌐 Online functions (admin only)</h3>'+
+   '<p class="small">These mirror the app capabilities online, but the switches '+
+   'live here in your admin section — never in general settings.</p>'+
+   defs.map(function(d){return '<label style="display:block;margin:8px 0">'+
+     '<input type="checkbox" data-online="'+d[0]+'"'+
+     (onlineOpts[d[0]]?' checked':'')+'> '+esc(d[1])+'</label>';}).join('')+
+   '<div class="small" id="adminOnlineMsg"></div>';
+  host.appendChild(card);
+  card.querySelectorAll('[data-online]').forEach(function(el){
+    el.onchange=function(){onlineOpts[el.dataset.online]=el.checked;
+      applyOnlineOpts();
+      $('adminOnlineMsg').textContent='Saved: '+el.dataset.online+
+        ' = '+(el.checked?'on':'off')+' (admin only).';};});
+}
+
+/* =====================================================================
+   INIT — wire into existing tabs, remove nothing.
+   ===================================================================== */
+function section(id,title){
+  var el=$(id);
+  if(el)return el;
+  el=document.createElement('section');
+  el.id=id;el.className='tab';el.dataset.title=title;
+  var main=document.querySelector('main')||document.body;
+  main.appendChild(el);return el;
+}
+function cardIn(tabId,cardId){
+  var tab=$(tabId);if(!tab)return null;
+  var el=$(cardId);
+  if(el)return el;
+  el=document.createElement('div');el.className='card';el.id=cardId;
+  tab.appendChild(el);return el;
+}
+function initV41(){
+  /* Import button top-right */
+  var head=$('v3Head');
+  if(head&&!$('importBtnTop')){
+    var b=document.createElement('button');
+    b.id='importBtnTop';b.textContent='📥 Import';
+    b.title='Import scans, meshes, photos, videos — merge into one model';
+    b.onclick=function(){
+      if(window.LCC3UI)LCC3UI.switchTab('import');
+      var el=$('tab-import');if(el)el.scrollIntoView({behavior:'smooth'});};
+    head.appendChild(b);
+  }
+  /* tabs: patch bay + omnichord inside Guitar Synth; import own tab */
+  var synthTab=$('tab-synth');
+  if(synthTab){
+    var pbCard=cardIn('tab-synth','v41PatchCard');
+    if(pbCard&&!pbCard.dataset.done){pbCard.dataset.done='1';
+      renderPatchBay(pbCard);}
+    var omCard=cardIn('tab-synth','v41OmniCard');
+    if(omCard&&!omCard.dataset.done){omCard.dataset.done='1';
+      renderOmnichord(omCard);}
+  }
+  var tabsBar=$('tabs');
+  if(tabsBar&&!tabsBar.querySelector('[data-t="import"]')){
+    var tb=document.createElement('button');
+    tb.dataset.t='import';tb.textContent='📥 Import';
+    tb.onclick=function(){if(window.LCC3UI)LCC3UI.switchTab('import');};
+    tabsBar.appendChild(tb);
+  }
+  var importTab=section('tab-import','Import');
+  if(!importTab.dataset.done){importTab.dataset.done='1';
+    var ic=document.createElement('div');ic.className='card';
+    importTab.appendChild(ic);renderImport(ic);}
+  /* Mac Power rendering card — added after the tab exists; the tab is
+     injected by an earlier script, so poll briefly */
+  var tries=0;
+  var macTimer=setInterval(function(){
+    tries++;
+    var macTab=$('tab-mac');
+    if(macTab){
+      clearInterval(macTimer);
+      var mc=cardIn('tab-mac','v41MacPowerCard');
+      if(mc&&!mc.dataset.done){mc.dataset.done='1';renderMacPower(mc);}
+    }else if(tries>40){
+      clearInterval(macTimer);
+      var t=section('tab-mac','Mac Power');
+      var mc2=cardIn('tab-mac','v41MacPowerCard');
+      if(mc2&&!mc2.dataset.done){mc2.dataset.done='1';renderMacPower(mc2);}
+    }
+  },250);
+  /* apply saved quality once the engine exists */
+  var qTries=0;
+  var qTimer=setInterval(function(){qTries++;
+    if(engines().length){applyQuality();
+      if(qTries>12)clearInterval(qTimer);}
+    else if(qTries>40)clearInterval(qTimer);
+  },500);
+  /* admin-only online options: extend adminPanel if present */
+  if(typeof window.adminPanel==='function'&&!window.__v41AdminWrapped){
+    window.__v41AdminWrapped=true;
+    var orig=window.adminPanel;
+    window.adminPanel=function(){
+      var r=orig.apply(this,arguments);
+      var body=$('adminBody');
+      if(body&&!$('adminOnlineCard'))renderAdminOnline(body);
+      return r;};
+  }
+  applyOnlineOpts();
+  /* restore saved finished imports */
+  try{
+    var saved=store2.get('v41finishedImports',[]);
+    if(saved.length&&typeof finished!=='undefined'&&Array.isArray(finished)){
+      saved.forEach(function(e){
+        if(!finished.some(function(f){return f.id===e.id;}))finished.push(e);});
+      if(typeof renderFinished==='function')renderFinished();}
+  }catch(e){}
+  window.LCC41={version:'4.1.0',quality:window.__quality,
+    patch:window.__pb,omnichord:window.__omni,importer:window.__import,
+    online:window.__onlineOpts};
+  console.log('Luthier Command Center v4.1.0 layer loaded');
+}
+if(document.readyState==='loading')
+  document.addEventListener('DOMContentLoaded',function(){setTimeout(initV41,300);});
+else setTimeout(initV41,300);
+})();
+</script>
+
 </body></html>
