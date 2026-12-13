@@ -1,6 +1,6 @@
 {
-  "version": "3.9.0",
+  "version": "4.0.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "27c32cf746ecdaeea574aaf29bf753d6d78a408d85a58f49946b42a56791b9e1",
-  "notes": "Full rebuild Dec 12: Patch into Bucky top-right glowing in-window voice/text assistant (no window swap, Jarvis replies, commands apply live, local AI for bigger asks). Measured geometry: 25.5in Gio / 25.4in acoustic scale, fret spacing by luthier math (12th halfway nut-bridge), strings through nut slots to tuners, pickups at measured 42/96/152mm from bridge and drag-along-body alterable with mm readout + sound change. Real 3D depth: extruded side walls, cylindrical knobs, raised pickups, arcade dome, weighty rotation inertia. HQ supersampled render on Mac; export bakes current state into lightweight standalone tester. Modeled guitars, no photo texture."
+  "sha256": "ec145c06858706b9e25bd2ca9e9a03711d2a152e0b5c61f4813b2312b613e6fc",
+  "notes": "v4.0.0 true 3D rebuild: genuine WebGL geometry (extruded bodies, real depth/sides, solid backs, raised pickups/knobs/bridge), movable light with reflections+shadows, strings through nut slots to bridge at true scale, physics on the 3D model (vibrating strings, magnetic pull, bridge tilt, draggable hand), clean export (X-ray off by default), Quest 3S scan import (GLB/OBJ), fretboard cheat sheet with landmarks/naturals/octaves/quiz. Modeled approximation, not photoreal."
 }
