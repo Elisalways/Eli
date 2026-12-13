@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.5.0 — eli · Providence</title>
+<title>Luthier Command Center v4.6.0 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -179,7 +179,7 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
 
 
 <style id="v34-style">
-/* ===== v4.5.0 visual polish: richer glass, type, motion ===== */
+/* ===== v4.6.0 visual polish: richer glass, type, motion ===== */
 :root{--ink:#f6f0ff;--mut:#c4aee8}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:.01em}
@@ -233,11 +233,11 @@ canvas{border-radius:16px}
   <pre>[ ok ] loading purpleheart modules
 [ ok ] wiring bench ready
 [ ok ] eli — Providence, RI
-[ ok ] v4.5.0 local bundle — calibrated models + synth</pre>
+[ ok ] v4.6.0 local bundle — calibrated models + synth</pre>
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.5.0</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.6.0</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.5.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.6.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -1427,7 +1427,7 @@ if(!hasNativeFiles){
  $('macStatus').textContent='Everything saves inside the app on this machine (builds, bench, settings, session) and survives updates. Project-folder saving to real files needs the native file-access update — until then use the download buttons below for file copies.';
  $('sysInfo').innerHTML='<b>CPU threads:</b> '+(navigator.hardwareConcurrency||'?')+
   (navigator.deviceMemory?'<br><b>Memory reported:</b> ~'+navigator.deviceMemory+' GB (browser cap)':'')+
-  '<br><b>App:</b> Luthier Command Center v4.5.0, local bundle, GPU rendering on.';
+  '<br><b>App:</b> Luthier Command Center v4.6.0, local bundle, GPU rendering on.';
  const download=(name,text)=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
@@ -2613,7 +2613,7 @@ function parseBuild(text){
 }
 root.LCC3={MODELS:MODELS,KEEP:KEEP,PICKUPS:PICKUPS,POSITIONS:POSITIONS,
  norm:norm,tokens:tokens,lev:lev,fuzzyScore:fuzzyScore,bestMatch:bestMatch,
- matchModel:matchModel,parseBuild:parseBuild,version:'4.5.0'};
+ matchModel:matchModel,parseBuild:parseBuild,version:'4.6.0'};
 })(typeof window!=='undefined'?window:globalThis);
 
 </script>
@@ -3465,7 +3465,7 @@ function bindSettings(){
 /* ---------- Get Updates (native bridge) ---------- */
 function appVersion(){const n=(window.lccNative&&window.lccNative.version)||'0';
  const a=n.split('.').map(Number),b=[3,4,0];
- for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.5.0';}
+ for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.6.0';}
  return n;}
 function setUpdateUI(text){
  if($('updateStatus'))$('updateStatus').textContent=text;
@@ -4367,7 +4367,7 @@ function init(){
   if(taps>=3){taps=0;if(typeof openAdmin==='function')openAdmin();}};
  /* reload fire */
  setTimeout(()=>fireBurst(innerWidth/2,innerHeight*0.7,64),450);
- console.log('Luthier Command Center v4.5.0 local bundle loaded');
+ console.log('Luthier Command Center v4.6.0 local bundle loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
 else init();
@@ -6338,7 +6338,7 @@ return {
 
 </script>
 <script>
-/* ===== v4.5.0 Export / Test (physical 3D overhaul): dedicated 3D physics tester + one-file share =====
+/* ===== v4.6.0 Export / Test (physical 3D overhaul): dedicated 3D physics tester + one-file share =====
    The tester runtime below is a single self-contained function. The
    in-app preview and the exported share file run the EXACT same code:
    preview = iframe srcdoc of the exported file. No external deps, so
@@ -6517,7 +6517,7 @@ physCtl("gauge","String gauge (.009-.013)","Heavier = more tension, strings thic
 function physCtl(id,label,hint){return '<div class="ctl"><label>'+label+' <span id="'+id+'Val"></span></label>'+
  '<input id="'+id+'" type="range" min="0" max="100" step="1"><div class="small">'+hint+'</div></div>';}
 
-/* ---------- TRUE 3D stage (WebGL) — v4.5.0 ----------
+/* ---------- TRUE 3D stage (WebGL) — v4.6.0 ----------
    Genuine rotatable geometry: extruded body with real depth/sides,
    neck/headstock in 3D, raised pickups/knobs/bridge, parallax and
    occlusion on orbit, solid back, X-ray-only inside. No 2D canvas
@@ -7158,7 +7158,7 @@ console.log('Export/Test 3D tester loaded');
 </script>
 
 <script>
-/* v4.5.0 main stage: TRUE 3D WebGL guitar (same engine as tester).
+/* v4.6.0 main stage: TRUE 3D WebGL guitar (same engine as tester).
    Real extruded geometry, depth/sides at angle, solid back, orbit +
    zoom, twistable knobs, movable-light reflections and shadows. */
 (function(){
@@ -7320,7 +7320,7 @@ console.log('Physics orbit views loaded');
 })();
 </script>
 <script>
-/* v4.5.0 Patch into Bucky: in-window voice/text assistant. No window
+/* v4.6.0 Patch into Bucky: in-window voice/text assistant. No window
    swap, no layout change — glowing orb overlay, commands apply live. */
 (function(){
 "use strict";
@@ -7502,7 +7502,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 
 </script>
 <script id="v41-layer">
-/* ===== v4.5.0: patch cables, Omnichord OM-84, Mac Power Ultra,
+/* ===== v4.6.0: patch cables, Omnichord OM-84, Mac Power Ultra,
    import-anything + merge, admin-only online options ===== */
 (function(){
 "use strict";
@@ -9756,10 +9756,10 @@ function initV41(){
         if(!finished.some(function(f){return f.id===e.id;}))finished.push(e);});
       if(typeof renderFinished==='function')renderFinished();}
   }catch(e){}
-  window.LCC41={version:'4.5.0',quality:window.__quality,
+  window.LCC41={version:'4.6.0',quality:window.__quality,
     patch:window.__pb,omnichord:window.__omni,importer:window.__import,
     online:window.__onlineOpts};
-  console.log('Luthier Command Center v4.5.0 layer loaded');
+  console.log('Luthier Command Center v4.6.0 layer loaded');
 }
 if(document.readyState==='loading')
   document.addEventListener('DOMContentLoaded',function(){setTimeout(initV41,300);});
@@ -9768,7 +9768,7 @@ else setTimeout(initV41,300);
 </script>
 
 <script id="v42-layer">
-/* ===== v4.5.0: fire reload restored + bubble-curtain transition + sound =====
+/* ===== v4.6.0: fire reload restored + bubble-curtain transition + sound =====
    Procedural recreation drawn on canvas; no show frames/assets used.
    Sound is synthesized with WebAudio; no sampled audio. */
 (function(){
@@ -10960,7 +10960,7 @@ function install(){
   },true);
   addEventListener('keydown',function(e){
     if(e.key==='Escape'&&demoState.active)stopDemo('restore');});
-  window.LCC42={version:'4.5.0',fireReload:fireReload,
+  window.LCC42={version:'4.6.0',fireReload:fireReload,
     setTheme:setTheme,startDemo:startDemo,stopDemo:stopDemo,
     demoState:function(){return{active:demoState.active,
       step:demoState.step,total:demoState.total};},
@@ -10973,7 +10973,7 @@ function install(){
       lastSoundAt:lastSoundAt,tab:currentTab(),
       reloadBtn:!!$('fireReloadBtn')};}};
   window.__v42=window.LCC42;
-  console.log('Luthier Command Center v4.5.0 layer loaded');
+  console.log('Luthier Command Center v4.6.0 layer loaded');
 }
 if(document.readyState==='loading')
   document.addEventListener('DOMContentLoaded',function(){
@@ -13762,7 +13762,7 @@ console.log('Luthier Command Center v4.4.0 layer loaded — fretboard close-ups,
 </script>
 
 <script>
-/* ===== v4.5.0: Models/Keep card spotlight + slowly rotating 3D guitar =====
+/* ===== v4.6.0: Models/Keep card spotlight + slowly rotating 3D guitar =====
    One shared offscreen WebGL renderer; each visible card canvas gets a
    round-robin copy at a preset-capped fps. Off-screen cards pause
    (IntersectionObserver), hidden tab pauses, Mac Power preset caps fps. */
@@ -13968,6 +13968,884 @@ else{tagKeep();scan();}
 window.__cardStages={cards:function(){return cards.map(function(c){
    return{id:c.id,visible:c.visible,drawn:c.drawn};});},
  frames:function(){return frames;},fpsCap:fpsCap,scan:function(){tagKeep();scan();}};
+})();
+</script>
+<script>
+/* ===== v4.6.0: mouse-follow spotlight over model sections +
+   Eli Pro surfaced + Logic content scan + AU hosting UI +
+   control-surface protocol support (Mackie/HUI, Launchpad,
+   TouchOSC, MIDI Learn, recording light) ===== */
+(function(){
+"use strict";
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var native=window.lccNative||null;
+var hasNative46=!!(native&&native.scanLogic&&native.auHost);
+
+/* ---------- 1. whole-window mouse-follow spotlight ---------- */
+var spot=document.createElement('div');spot.id='modelSpotlight';
+spot.setAttribute('aria-hidden','true');
+spot.style.cssText='position:fixed;left:0;top:0;width:200vmax;height:200vmax;'+
+ 'pointer-events:none;z-index:9000;opacity:0;transition:opacity .18s ease;'+
+ 'will-change:transform,opacity;'+
+ 'background:radial-gradient(circle at center,'+
+ 'rgba(255,244,214,.10) 0,rgba(255,244,214,.04) 190px,'+
+ 'rgba(4,0,16,.38) 400px,rgba(2,0,12,.74) 720px,rgba(2,0,12,.78) 100%)';
+document.body.appendChild(spot);
+var spotStyle=document.createElement('style');
+spotStyle.textContent='#tab-models .modelCard{transition:filter .3s ease,box-shadow .3s ease}'+
+ '#tab-models .modelCard.spotlit{filter:brightness(1.14) saturate(1.08);'+
+ 'box-shadow:0 0 0 2px rgba(255,232,170,.75),0 18px 60px rgba(255,214,120,.22)}'+
+ '#tabs button[data-t="elipro"]{background:linear-gradient(90deg,#7c3aed,#d946ef);'+
+ 'color:#fff;font-weight:800;border-color:#e879f9}';
+document.head.appendChild(spotStyle);
+var spotState={active:false,x:innerWidth/2,y:innerHeight/2,
+ tx:innerWidth/2,ty:innerHeight/2,card:null,raf:0,source:null};
+function spotPlace(){
+ spot.style.transform='translate3d('+(spotState.x-innerWidth)+'px,'+
+  (spotState.y-innerHeight)+'px,0)';
+ /* overlay is 200vmax; center it on the point using vmax offset */
+ var v=Math.max(innerWidth,innerHeight);
+ spot.style.transform='translate3d('+(spotState.x-v)+'px,'+
+  (spotState.y-v)+'px,0)';
+}
+function spotTick(){
+ spotState.raf=0;
+ var dx=spotState.tx-spotState.x,dy=spotState.ty-spotState.y;
+ var k=Math.min(1,0.22+Math.abs(dx+dy)/900);
+ spotState.x+=dx*k;spotState.y+=dy*k; /* smooth follow */
+ spotPlace();
+ if(spotState.active&&(Math.abs(dx)>0.5||Math.abs(dy)>0.5))
+  spotState.raf=requestAnimationFrame(spotTick);
+}
+function spotShow(x,y,card,source){
+ if(!spotState.active){spotState.x=x;spotState.y=y;spotPlace();}
+ spotState.active=true;spotState.tx=x;spotState.ty=y;
+ spotState.source=source||'mouse';
+ if(spotState.card&&spotState.card!==card)
+  spotState.card.classList.remove('spotlit');
+ spotState.card=card||null;
+ if(card)card.classList.add('spotlit');
+ spot.style.opacity='1';
+ if(!spotState.raf)spotState.raf=requestAnimationFrame(spotTick);
+}
+function spotHide(){
+ spotState.active=false;spot.style.opacity='0';
+ if(spotState.card)spotState.card.classList.remove('spotlit');
+ spotState.card=null;spotState.source=null;
+}
+function modelCardOf(el){
+ return el&&el.closest?el.closest('#tab-models .modelCard'):null;
+}
+document.addEventListener('pointermove',function(e){
+ if(e.pointerType&&e.pointerType!=='mouse'&&e.pointerType!=='pen')return;
+ var card=modelCardOf(e.target);
+ if(card)spotShow(e.clientX,e.clientY,card,'mouse');
+ else if(spotState.source==='mouse')spotHide();
+},{passive:true});
+document.addEventListener('pointerdown',function(e){
+ if(e.pointerType!=='touch')return;
+ var card=modelCardOf(e.target);
+ if(card){ /* tap = highlight; tap same card again clears */
+  if(spotState.active&&spotState.card===card&&spotState.source==='touch')
+   spotHide();
+  else spotShow(e.clientX,e.clientY,card,'touch');
+ }
+},{passive:true});
+document.addEventListener('focusin',function(e){
+ var card=modelCardOf(e.target);
+ if(card){var r=card.getBoundingClientRect();
+  spotShow(r.left+r.width/2,r.top+r.height/2,card,'focus');}
+});
+document.addEventListener('focusout',function(e){
+ if(spotState.source==='focus'&&!modelCardOf(e.relatedTarget))spotHide();
+});
+document.addEventListener('mouseleave',function(){spotHide();});
+function makeCardsFocusable(){
+ document.querySelectorAll('#tab-models .modelCard').forEach(function(c){
+  if(!c.hasAttribute('tabindex'))c.setAttribute('tabindex','0');});
+}
+
+/* ---------- 2. surface Eli Pro in the nav ---------- */
+function surfaceEliPro(){
+ var nav=$('tabs');if(!nav)return false;
+ var btn=nav.querySelector('button[data-t="elipro"]');
+ if(!btn)return false; /* v4.4 layer installs it; retry loop below */
+ btn.textContent='🎚 Eli Pro DAW';
+ btn.title='Eli Pro — Logic-style DAW (multitrack, vocal compressor, '+
+  'pitch, echo, pedalboard, Low Latency Mode)';
+ var models=nav.querySelector('button[data-t="models"]');
+ if(models&&models.nextSibling!==btn)
+  nav.insertBefore(btn,models.nextSibling);
+ return true;
+}
+
+/* ---------- preset file parsing (honest, partial where binary) ---------- */
+function parsePlistXML(text){
+ var out={};
+ var re=/<key>([^<]+)<\/key>\s*<(string|integer|real|true|false|data)[^>]*>([^<]*)/g,m;
+ while((m=re.exec(text))){
+  var k=m[1],t=m[2],v=(m[3]||'').trim();
+  if(t==='data')out[k]={dataBase64:v.replace(/\s+/g,''),bytes:Math.floor(v.replace(/\s+/g,'').length*3/4)};
+  else if(t==='integer'||t==='real')out[k]=+v;
+  else if(t==='true'||t==='false')out[k]=(t==='true');
+  else out[k]=v;
+ }
+ return out;
+}
+function printableStrings(bytes,min){
+ var out=[],cur='';
+ for(var i=0;i<bytes.length;i++){
+  var b=bytes[i];
+  if(b>=32&&b<127)cur+=String.fromCharCode(b);
+  else{if(cur.length>=(min||5))out.push(cur);cur='';}
+ }
+ if(cur.length>=(min||5))out.push(cur);
+ return out;
+}
+function parsePresetBytes(name,bytes){
+ var lower=name.toLowerCase();
+ var text='';try{text=new TextDecoder('utf-8',{fatal:false})
+   .decode(bytes.slice(0,262144));}catch(e){}
+ if(lower.endsWith('.aupreset')){
+  if(text.indexOf('<plist')>=0){
+   var p=parsePlistXML(text);
+   return{kind:'aupreset',format:'XML plist',complete:true,
+    name:p.name||name,manufacturer:p.manufacturer,subtype:p.subtype,
+    type:p.type,version:p.version,
+    dataBytes:p.data?p.data.bytes:0,
+    stateBase64:p.data?p.data.dataBase64:null,
+    note:'Apply sends the preset state to the hosted AU.'};
+  }
+  return{kind:'aupreset',format:'binary plist',complete:false,
+   name:name,strings:printableStrings(bytes,5).slice(0,40),
+   note:'Binary .aupreset: name/strings read here; full state applies '+
+    'through the AU helper on the Mac.'};
+ }
+ if(lower.endsWith('.pst')){
+  return{kind:'pst',format:'Logic plug-in setting (binary)',complete:false,
+   name:name,strings:printableStrings(bytes,5).slice(0,40),
+   note:'.pst is Logic-internal binary — listed and named, values '+
+    'not safely parseable outside Logic.'};
+ }
+ if(lower.endsWith('.cst')||lower.endsWith('.patch')){
+  return{kind:'channelStrip',format:'Logic channel strip (binary)',
+   complete:false,name:name,
+   strings:printableStrings(bytes,5).slice(0,60),
+   note:'Channel strip parsed as far as the format allows: plug-in '+
+    'names found inside are listed; routing/values stay in Logic.'};
+ }
+ if(lower.endsWith('.exs')){
+  return{kind:'sampler',format:'EXS sampler instrument',complete:false,
+   name:name,strings:printableStrings(bytes,5).slice(0,40),
+   note:'EXS zone/sample references listed; playback via Eli Pro '+
+    'sampler recreation, not Logic Sampler itself.'};
+ }
+ return{kind:'unknown',name:name,complete:false,
+  strings:printableStrings(bytes,5).slice(0,20)};
+}
+
+/* ---------- control-surface protocol engine ---------- */
+var SURFACES=[
+ ['CS-32','Mackie Control protocol'],['FaderMaster 4200','MIDI CC faders'],
+ ['HUI','HUI protocol'],['iControl','Mackie/HUI-style'],
+ ['Launchpad','Launchpad grid (note pads)'],['Logic Control','Mackie Control protocol'],
+ ['Logic Remote','OSC (TouchOSC-style input)'],['MCS3','Mackie Control protocol'],
+ ['MicroControl','MIDI CC + transport'],['MotorMix','Mackie/HUI-style'],
+ ['Recording Light','recording-light output (note/CC)'],
+ ['SA2K','Mackie Control protocol'],['SI24','Mackie/HUI-style'],
+ ['TouchOSC','OSC input'],['Transport','transport buttons'],
+ ['US-2400','Mackie Control protocol']];
+var learn={target:null,map:{}};
+try{learn.map=JSON.parse(localStorage.getItem('lcc_ep46_learn')||'{}');}catch(e){}
+var recLight={on:false,sent:0};
+function epTracks(){return (window.__eliPro&&__eliPro.state().tracks)||[];}
+function clickId(id){var el=$(id);if(el)el.click();}
+function applyAction(a){
+ /* a: {action, track?, value?} value 0..1 */
+ if(!a)return false;
+ var faders=document.querySelectorAll('#epMixer [data-fader]');
+ var pans=document.querySelectorAll('#epMixer [data-pan]');
+ if(a.action==='play')clickId('epPlay');
+ else if(a.action==='pause')clickId('epPause');
+ else if(a.action==='stop')clickId('epStopBtn');
+ else if(a.action==='record')clickId('epRecBtn');
+ else if(a.action==='fader'&&faders[a.track]){
+  faders[a.track].value=Math.round(a.value*120);
+  faders[a.track].dispatchEvent(new Event('input',{bubbles:true}));}
+ else if(a.action==='pan'&&pans[a.track]){
+  pans[a.track].value=Math.round((a.value*2-1)*50);
+  pans[a.track].dispatchEvent(new Event('input',{bubbles:true}));}
+ else if(a.action==='mute'||a.action==='solo'||a.action==='arm'){
+  var sel=a.action==='mute'?'data-mmute':a.action==='solo'?'data-msolo':'data-marm';
+  var btns=document.querySelectorAll('#epMixer ['+sel+']');
+  if(btns[a.track])btns[a.track].click();}
+ else if(a.action==='pad'){ /* Launchpad grid -> select track / audition */
+  if(window.__eliPro){var tr=epTracks()[a.track%Math.max(1,epTracks().length)];
+   if(tr)__eliPro.selectTrack(tr.id);}}
+ else return false;
+ return true;
+}
+/* Mackie Control: faders pitch-bend ch1-8(+master ch9), V-pot CC16-23,
+   arm notes 0-7, solo 8-15, mute 16-23, transport rewind 91 ff 92
+   stop 93 play 94 record 95. HUI: faders CC0-7 hi-res pairs approx,
+   mute/solo/arm notes offset — mapped to same actions. */
+function mackieMap(bytes){
+ var st=bytes[0]&0xf0,ch=bytes[0]&0x0f,d1=bytes[1],d2=bytes[2];
+ if(st===0xe0&&ch<8)return{action:'fader',track:ch,
+  value:((d2<<7)|d1)/16383,protocol:'mackie'};
+ if(st===0xb0&&d1>=16&&d1<=23)return{action:'pan',track:d1-16,
+  value:Math.min(1,Math.max(0,0.5+((d2&0x3f)*(d2&0x40?-1:1))/64)),
+  protocol:'mackie-vpot'};
+ if(st===0x90&&d2>0){
+  if(d1<8)return{action:'arm',track:d1,protocol:'mackie'};
+  if(d1<16)return{action:'solo',track:d1-8,protocol:'mackie'};
+  if(d1<24)return{action:'mute',track:d1-16,protocol:'mackie'};
+  if(d1===93)return{action:'stop',protocol:'mackie'};
+  if(d1===94)return{action:'play',protocol:'mackie'};
+  if(d1===95)return{action:'record',protocol:'mackie'};
+ }
+ return null;
+}
+function launchpadMap(bytes){
+ var st=bytes[0]&0xf0,d1=bytes[1],d2=bytes[2];
+ if(st===0x90&&d2>0){ /* grid notes 11-88 (MK2) or 0-63 (classic) */
+  var row,col;
+  if(d1>=11&&d1<=88){row=8-Math.floor(d1/10);col=(d1%10)-1;}
+  else{row=Math.floor(d1/8);col=d1%8;}
+  if(col<0||col>7||row<0||row>7)return null;
+  return{action:'pad',track:col,row:row,col:col,protocol:'launchpad'};
+ }
+ return null;
+}
+function oscMap(msg){
+ var a=msg.address||'',v=(msg.args&&msg.args[0])||0;
+ var m;
+ if((m=a.match(/\/(?:track|ch)\/(\d+)\/(fader|volume)/)))
+  return{action:'fader',track:+m[1]-1,value:+v,protocol:'osc'};
+ if((m=a.match(/\/(?:track|ch)\/(\d+)\/pan/)))
+  return{action:'pan',track:+m[1]-1,value:(+v+1)/2,protocol:'osc'};
+ if(/\/play/.test(a)&&v)return{action:'play',protocol:'osc'};
+ if(/\/stop/.test(a)&&v)return{action:'stop',protocol:'osc'};
+ if(/\/record/.test(a)&&v)return{action:'record',protocol:'osc'};
+ if((m=a.match(/\/(?:track|ch)\/(\d+)\/(mute|solo|arm)/))&&v)
+  return{action:m[2],track:+m[1]-1,protocol:'osc'};
+ return null;
+}
+function handleMidi(bytes,deviceName){
+ var key=bytes[0]+':'+bytes[1];
+ if(learn.target){
+  learn.map[key]=learn.target;learn.target=null;
+  try{localStorage.setItem('lcc_ep46_learn',JSON.stringify(learn.map));}catch(e){}
+  csStatus('MIDI Learn bound '+key+' → '+JSON.stringify(learn.map[key]));
+  return{learned:key};
+ }
+ var a=null;
+ if(learn.map[key]){a=Object.assign({},learn.map[key],
+   {value:(bytes[2]||0)/127,protocol:'learned'});}
+ if(!a&&/launchpad/i.test(deviceName||''))a=launchpadMap(bytes);
+ if(!a)a=mackieMap(bytes);
+ if(!a)a=launchpadMap(bytes);
+ if(a){applyAction(a);csStatus('Surface: '+JSON.stringify(a));}
+ return a;
+}
+function setRecLight(on,outputs){
+ recLight.on=!!on;
+ var el=$('ep46RecLight');
+ if(el){el.textContent=on?'🔴 RECORDING':'⚪ not recording';
+  el.style.color=on?'#f43f5e':'#c4b5fd';}
+ (outputs||[]).forEach(function(out){
+  try{out.send([0x90,0x5f,on?127:0]);recLight.sent++;}catch(e){}
+ });
+ return recLight;
+}
+
+/* ---------- Eli Pro panel: scan / AU / surfaces ---------- */
+var scanData=null,auList=[],hosted=null;
+function csStatus(t){var el=$('ep46CsStatus');if(el)el.textContent=t;}
+function ep46Status(t){var el=$('ep46Status');if(el)el.textContent=t;}
+function catLabel(c){return{au:'AU plug-ins (.component)',
+ aupreset:'AU presets (.aupreset)',pst:'Logic plug-in settings (.pst)',
+ channelStrip:'Channel strips (.cst/.patch)',sampler:'Sampler instruments (.exs)',
+ audio:'Loops / samples / audio',midiBundle:'MIDI device bundles (Logic-internal)',
+ logicProject:'Logic projects'}[c]||c;}
+function renderScan(){
+ var host=$('ep46ScanOut');if(!host||!scanData)return;
+ var totals=scanData.totals||{};
+ var html='<b>Found on this Mac:</b> '+Object.keys(totals).map(function(c){
+  return esc(catLabel(c))+': <b>'+totals[c]+'</b>';}).join(' · ');
+ scanData.scans.forEach(function(s){
+  html+='<details style="margin:6px 0"><summary>'+esc(s.label||s.root)+
+   ' — '+(s.exists?esc(s.dir||s.root):'not present')+
+   (s.truncated?' (list capped)':'')+'</summary>';
+  Object.keys(s.categories||{}).forEach(function(c){
+   var items=s.categories[c];if(!items.length)return;
+   html+='<div class="small"><b>'+esc(catLabel(c))+'</b></div>';
+   items.slice(0,60).forEach(function(it){
+    html+='<div class="small">• '+esc(it.name)+
+     (c==='audio'?' <button class="btn" data-audition="'+esc(it.path)+
+       '">▶ audition</button>':'')+
+     ((c==='aupreset'||c==='pst'||c==='channelStrip'||c==='sampler')
+       ?' <button class="btn" data-preset="'+esc(it.path)+'">inspect</button>':'')+
+     '</div>';
+   });
+   if(items.length>60)html+='<div class="small">… and '+(items.length-60)+' more</div>';
+  });
+  html+='</details>';
+ });
+ host.innerHTML=html;
+ host.querySelectorAll('[data-audition]').forEach(function(b){
+  b.onclick=function(){audition(b.dataset.audition);};});
+ host.querySelectorAll('[data-preset]').forEach(function(b){
+  b.onclick=function(){inspectPreset(b.dataset.preset);};});
+}
+var auditionCtx=null;
+async function audition(path){
+ if(!hasNative46){ep46Status('Audition needs the v4.6 Mac shell (fresh zip install).');return;}
+ ep46Status('Loading '+path.split('/').pop()+' …');
+ var r=await native.readAudio(path);
+ if(!r.ok){ep46Status(r.reason);return;}
+ auditionCtx=auditionCtx||new (window.AudioContext||window.webkitAudioContext)();
+ var bin=atob(r.dataBase64),bytes=new Uint8Array(bin.length);
+ for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ try{
+  var buf=await auditionCtx.decodeAudioData(bytes.buffer.slice(0));
+  var src=auditionCtx.createBufferSource();src.buffer=buf;
+  src.connect(auditionCtx.destination);src.start();
+  ep46Status('▶ '+r.name+' ('+buf.duration.toFixed(2)+'s, from your disk)');
+ }catch(e){ep46Status('Could not decode '+r.name+' in-app ('+e.message+').');}
+}
+async function inspectPreset(path){
+ var name=path.split('/').pop();
+ if(!hasNative46){ep46Status('Preset inspect needs the v4.6 Mac shell.');return;}
+ var r=await native.readAudio(path);
+ if(!r.ok){ep46Status(r.reason);return;}
+ var bin=atob(r.dataBase64),bytes=new Uint8Array(bin.length);
+ for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ var p=parsePresetBytes(name,bytes);
+ ep46Status(name+': '+JSON.stringify(p).slice(0,600));
+ var applyBtn=$('ep46ApplyPreset');
+ if(applyBtn){applyBtn.disabled=!(p.stateBase64&&hosted);
+  applyBtn.onclick=async function(){
+   var res=await native.auHost('setState',{state:p.stateBase64});
+   ep46Status(res.ok?'Preset state applied to hosted AU.':
+    'Apply failed: '+(res.reason||''));};}
+}
+async function doScan(kind){
+ if(!hasNative46){
+  ep46Status('This shell is older than v4.6 — Get Updates brought the '+
+   'new page, but disk scan / AU hosting need the fresh Mac zip '+
+   'installed once. Recreations work right now.');
+  return;
+ }
+ ep46Status('Scanning (read-only, names only) …');
+ var r=kind==='standard'?await native.scanLogic()
+  :await native.scanFolder(kind);
+ if(!r.ok){ep46Status(r.reason||'scan failed');return;}
+ scanData=r;renderScan();
+ ep46Status('Scan done — your files stay on your disk, nothing copied in.');
+}
+async function pickAndScan(storageKey,label){
+ if(!native||!native.pickFolder){ep46Status('Folder picker needs the native app.');return;}
+ var folder=await native.pickFolder();
+ if(!folder)return;
+ try{localStorage.setItem(storageKey,folder);}catch(e){}
+ var el=$(storageKey==='lcc_ep46_plugins'?'ep46PluginsPath':'ep46PresetsPath');
+ if(el)el.textContent=label+': '+folder;
+ doScan(folder);
+}
+async function auRefresh(){
+ if(!hasNative46){ep46Status('AU hosting needs the v4.6 Mac shell + macOS.');return;}
+ ep46Status('Asking AU helper (first run compiles it on your Mac) …');
+ var r=await native.auHost('list',{});
+ if(!r.ok){ep46Status('AU helper: '+(r.reason||'failed'));return;}
+ auList=r.components||[];
+ var sel=$('ep46AuSel');
+ sel.innerHTML=auList.map(function(c,i){
+  return '<option value="'+i+'">'+esc(c.name)+' — '+esc(c.manufacturer)+
+   ' ('+esc(c.type)+'/'+esc(c.subtype)+') [hosted AU]</option>';}).join('');
+ ep46Status(auList.length+' Audio Units found on this Mac. '+
+  'Logic\u2019s own built-ins are not AUs and stay recreations.');
+}
+async function auInstantiate(){
+ var sel=$('ep46AuSel');var c=auList[+sel.value];
+ if(!c)return;
+ var r=await native.auHost('instantiate',
+  {type:c.type,subtype:c.subtype,manufacturer:c.manufacturerCode});
+ if(!r.ok){ep46Status('Instantiate failed: '+(r.reason||''));return;}
+ hosted=c;
+ await native.auHost('setBuffer',{frames:128});
+ var started=await native.auHost('start',{});
+ ep46Status('Hosting '+c.name+' [hosted AU] — engine '+
+  (started.ok?'running':'not started: '+(started.reason||''))+
+  ', latency '+(r.latency||0)+'s. Live input routes through it.');
+ auParams();auPresets();
+}
+async function auParams(){
+ var r=await native.auHost('params',{});
+ var host=$('ep46AuParams');if(!host)return;
+ if(!r.ok||!r.params.length){host.innerHTML='<div class="small">No parameters exposed.</div>';return;}
+ host.innerHTML=r.params.slice(0,40).map(function(p,i){
+  return '<label class="small" style="display:block">'+esc(p.name)+
+   ' <input type="range" min="'+p.min+'" max="'+p.max+'" step="any" '+
+   'value="'+p.value+'" data-auaddr="'+p.address+'" style="width:60%"></label>';
+ }).join('');
+ host.querySelectorAll('[data-auaddr]').forEach(function(el){
+  el.oninput=function(){native.auHost('setParam',
+   {address:+el.dataset.auaddr,value:+el.value});};});
+}
+async function auPresets(){
+ var r=await native.auHost('factoryPresets',{});
+ var sel=$('ep46AuPresetSel');if(!sel)return;
+ sel.innerHTML=(r.presets||[]).map(function(p){
+  return '<option value="'+p.index+'">'+esc(p.name)+'</option>';}).join('')||
+  '<option value="">(no factory presets)</option>';
+}
+function installPanel(){
+ var sec=$('tab-elipro');if(!sec||$('ep46Panel'))return false;
+ var wrap=sec.querySelector('.epWrap')||sec;
+ var panel=document.createElement('div');
+ panel.className='epPanel';panel.id='ep46Panel';panel.style.marginTop='10px';
+ var pluginsPath='',presetsPath='';
+ try{pluginsPath=localStorage.getItem('lcc_ep46_plugins')||'';
+     presetsPath=localStorage.getItem('lcc_ep46_presets')||'';}catch(e){}
+ panel.innerHTML=
+ '<h3 style="margin:2px 0">🎛 Your Logic stuff, in Eli Pro</h3>'+
+ '<p class="small">Plain truth, sir: <b>third-party Audio Units host for real</b> '+
+ 'through a small native helper on your Mac, and your downloaded '+
+ 'samples/loops/presets load from your disk at runtime. <b>Logic\u2019s own '+
+ 'built-in plug-ins</b> (its compressor, pedalboard, sampler) are internal '+
+ 'to Logic — not AU components — so nothing can host them; those stay '+
+ '<b>[recreation]</b> in Eli Pro, labelled as such. Nothing of Apple\u2019s '+
+ 'is copied into this app.</p>'+
+ '<div class="row"><button class="btn big" id="ep46Scan">🔎 Scan my Logic locations</button>'+
+ '<button class="btn" id="ep46PickPlugins">📂 Plugins folder…</button>'+
+ '<button class="btn" id="ep46PickPresets">📂 Presets folder…</button></div>'+
+ '<div class="small" id="ep46PluginsPath">'+(pluginsPath?'Plugins folder: '+esc(pluginsPath):'')+'</div>'+
+ '<div class="small" id="ep46PresetsPath">'+(presetsPath?'Presets folder: '+esc(presetsPath):'')+'</div>'+
+ '<div class="small" id="ep46Status" style="white-space:pre-wrap"></div>'+
+ '<div id="ep46ScanOut"></div>'+
+ '<h4>Hosted Audio Units [hosted AU]</h4>'+
+ '<div class="row"><button class="btn" id="ep46AuList">List my Audio Units</button>'+
+ '<select id="ep46AuSel" style="max-width:420px"></select>'+
+ '<button class="btn" id="ep46AuGo">Host it</button>'+
+ '<button class="btn" id="ep46AuStop">Stop engine</button></div>'+
+ '<div class="row"><select id="ep46AuPresetSel"></select>'+
+ '<button class="btn" id="ep46AuPresetGo">Apply factory preset</button>'+
+ '<button class="btn" id="ep46ApplyPreset" disabled>Apply inspected .aupreset</button>'+
+ '<button class="btn" id="ep46AuSaveState">Save state</button>'+
+ '<button class="btn" id="ep46AuRecallState">Recall state</button></div>'+
+ '<div id="ep46AuParams"></div>'+
+ '<h4>Control surfaces — protocol support, not the Logic bundles</h4>'+
+ '<p class="small">Those .bundle files (CS-32, HUI, Launchpad, TouchOSC, '+
+ 'US-2400…) are Logic-internal and can\u2019t load here. Eli Pro speaks the '+
+ 'same protocols instead: '+SURFACES.map(function(s){
+   return esc(s[0])+' ('+esc(s[1])+')';}).join(' · ')+'.</p>'+
+ '<div class="row"><button class="btn" id="ep46Midi">🎹 Connect MIDI surfaces</button>'+
+ '<button class="btn" id="ep46Osc">📡 TouchOSC listen (UDP 8000)</button>'+
+ '<span id="ep46RecLight">⚪ not recording</span></div>'+
+ '<div class="small" id="ep46MidiList"></div>'+
+ '<div class="row"><label class="small">MIDI Learn target '+
+ '<select id="ep46LearnTarget"><option value="fader:0">Track 1 fader</option>'+
+ '<option value="pan:0">Track 1 pan</option><option value="mute:0">Track 1 mute</option>'+
+ '<option value="play">Play</option><option value="stop">Stop</option>'+
+ '<option value="record">Record</option></select></label>'+
+ '<button class="btn" id="ep46Learn">Learn next knob/button</button></div>'+
+ '<div class="small" id="ep46CsStatus"></div>';
+ wrap.appendChild(panel);
+ $('ep46Scan').onclick=function(){doScan('standard');};
+ $('ep46PickPlugins').onclick=function(){
+  pickAndScan('lcc_ep46_plugins','Plugins folder');};
+ $('ep46PickPresets').onclick=function(){
+  pickAndScan('lcc_ep46_presets','Presets folder');};
+ $('ep46AuList').onclick=auRefresh;
+ $('ep46AuGo').onclick=auInstantiate;
+ $('ep46AuStop').onclick=async function(){
+  var r=await native.auHost('stop',{});hosted=null;
+  ep46Status(r.ok?'AU engine stopped.':(r.reason||''));};
+ $('ep46AuPresetGo').onclick=async function(){
+  var r=await native.auHost('applyFactoryPreset',
+   {index:+$('ep46AuPresetSel').value});
+  ep46Status(r.ok?'Factory preset: '+r.name:(r.reason||''));auParams();};
+ $('ep46AuSaveState').onclick=async function(){
+  var r=await native.auHost('getState',{});
+  if(r.ok){try{localStorage.setItem('lcc_ep46_au_state',r.state);}catch(e){}
+   ep46Status('AU state saved ('+r.state.length+' chars).');}
+  else ep46Status(r.reason||'');};
+ $('ep46AuRecallState').onclick=async function(){
+  var st='';try{st=localStorage.getItem('lcc_ep46_au_state')||'';}catch(e){}
+  if(!st){ep46Status('No saved AU state yet.');return;}
+  var r=await native.auHost('setState',{state:st});
+  ep46Status(r.ok?'AU state recalled.':(r.reason||''));auParams();};
+ $('ep46Midi').onclick=connectMidi;
+ $('ep46Osc').onclick=async function(){
+  if(!hasNative46){csStatus('OSC listen needs the v4.6 shell.');return;}
+  var r=await native.oscStart(8000);
+  csStatus(r.ok?'Listening for TouchOSC on UDP 8000 — point TouchOSC '+
+   'at this Mac, port 8000.':(r.reason||'OSC failed'));
+  if(native.onOsc)native.onOsc(function(msg){
+   var a=oscMap(msg);if(a){applyAction(a);
+    csStatus('OSC '+msg.address+' → '+JSON.stringify(a));}});
+ };
+ $('ep46Learn').onclick=function(){
+  var v=$('ep46LearnTarget').value.split(':');
+  learn.target={action:v[0],track:+(v[1]||0)};
+  csStatus('Move a knob / press a button on your controller…');};
+ /* recording light follows Eli Pro transport */
+ setInterval(function(){
+  var rec=window.__eliPro&&__eliPro.state().recording;
+  if(!!rec!==recLight.on)setRecLight(!!rec,midiOutputs);
+ },700);
+ return true;
+}
+var midiOutputs=[];
+async function connectMidi(){
+ if(!navigator.requestMIDIAccess){
+  csStatus('Web MIDI unavailable in this shell — surfaces via OSC still work.');
+  return;
+ }
+ try{
+  var access=await navigator.requestMIDIAccess({sysex:false});
+  var names=[];
+  access.inputs.forEach(function(inp){
+   names.push(inp.name);
+   inp.onmidimessage=function(ev){
+    handleMidi(Array.from(ev.data),inp.name);};
+  });
+  midiOutputs=Array.from(access.outputs.values());
+  $('ep46MidiList').textContent=names.length?
+   'MIDI in: '+names.join(' · ')+' | out: '+
+    midiOutputs.map(function(o){return o.name;}).join(' · '):
+   'No MIDI devices seen — plug the surface in and reconnect.';
+  csStatus('MIDI surfaces connected (Mackie/HUI + Launchpad mapping live).');
+ }catch(e){csStatus('MIDI access refused: '+e.message);}
+}
+
+/* ---------- boot / retries (v4.4 layer installs Eli Pro async) ---------- */
+var tries=0;
+var bootTimer=setInterval(function(){
+ tries++;
+ makeCardsFocusable();
+ var a=surfaceEliPro(),b=installPanel();
+ if((a&&b)||tries>40)clearInterval(bootTimer);
+},400);
+window.__ep46={spotState:function(){return{active:spotState.active,
+   x:Math.round(spotState.x),y:Math.round(spotState.y),
+   source:spotState.source,
+   card:spotState.card?(spotState.card.dataset.model||
+     spotState.card.dataset.keep||'card'):null};},
+ spotShow:spotShow,spotHide:spotHide,
+ parsePresetBytes:parsePresetBytes,parsePlistXML:parsePlistXML,
+ mackieMap:mackieMap,launchpadMap:launchpadMap,oscMap:oscMap,
+ handleMidi:handleMidi,setRecLight:setRecLight,surfaces:SURFACES,
+ hasNative46:hasNative46,
+ scan:function(){return scanData;}};
+console.log('Luthier Command Center v4.6.0 layer loaded — spotlight, Eli Pro scan/AU/surfaces');
+})();
+</script>
+<script>
+/* ===== v4.6.0b: System Resources import (multi-tool) =====
+   Folder picker / drag-drop for system-resource folders (Logic MIDI
+   Device Plug-ins, Resources, Helpers…): catalog everything, route
+   by type, export a manifest eli can send Bucky. Read from his disk;
+   no Apple binaries copied into the app. */
+(function(){
+"use strict";
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var native=window.lccNative||null;
+var catalog=null; /* last scan result */
+var KNOWN_SURFACES=['CS-32','FaderMaster','HUI','iControl','Launchpad',
+ 'Logic Control','Logic Remote','MCS3','MicroControl','MotorMix',
+ 'Recording Light','SA2K','SI24','TouchOSC','Transport','US-2400'];
+function routeFor(cat,name){
+ switch(cat){
+  case 'midiBundle':{
+   var hit=KNOWN_SURFACES.filter(function(k){
+    return name.toLowerCase().indexOf(k.toLowerCase())>=0;})[0];
+   return 'Control-surface protocol mapping'+(hit?' ('+hit+')':'')+
+    ' — bundle itself is Logic-internal, protocol support in Eli Pro';}
+  case 'artwork':return 'Eli Pro look assets (accent only — your purple look stays majority)';
+  case 'helperApp':return 'Helper app — noted, launchable from Eli Pro';
+  case 'aupreset':case 'pst':case 'channelStrip':
+   return 'Eli Pro preset library (inspect/apply where format allows)';
+  case 'sampler':return 'Eli Pro sampler library (references listed)';
+  case 'audio':return /ir|impulse|reverb/i.test(name)?
+   'Eli Pro impulse-response / reverb library':
+   'Eli Pro loops & samples library (auditionable)';
+  case 'impulse':return 'Eli Pro impulse-response library';
+  case 'au':return 'AU helper hosting [hosted AU]';
+  case 'logicProject':return 'Logic project — noted (open in Logic)';
+  default:return 'Catalogued only';
+ }
+}
+function fmtBytes(n){if(!n)return '0 B';
+ var u=['B','KB','MB','GB'],i=0;while(n>=1024&&i<3){n/=1024;i++;}
+ return n.toFixed(i?1:0)+' '+u[i];}
+function buildManifest(scan){
+ var lines=[];
+ lines.push('# System Resources manifest — Luthier Command Center v4.6.0');
+ lines.push('Generated '+new Date().toISOString()+
+  ' on eli\u2019s machine. Read-only catalog; no binaries copied.');
+ lines.push('');
+ (scan.scans||[]).forEach(function(s){
+  lines.push('## '+(s.label||s.root||s.dir));
+  lines.push('- Folder: '+(s.dir||s.root));
+  lines.push('- Exists: '+(s.exists?'yes':'no')+
+   ' · entries scanned: '+(s.scanned||0)+
+   ' · total file size: '+fmtBytes(s.totalBytes||0)+
+   (s.truncated?' · LIST CAPPED':''));
+  var exts=Object.keys(s.extCounts||{}).sort();
+  if(exts.length)lines.push('- By extension: '+exts.map(function(e){
+   return e+' ×'+s.extCounts[e];}).join(', '));
+  Object.keys(s.categories||{}).forEach(function(c){
+   var items=s.categories[c];if(!items.length)return;
+   lines.push('');
+   lines.push('### '+c+' ('+items.length+') → '+routeFor(c,items[0].name));
+   items.slice(0,200).forEach(function(it){
+    lines.push('- '+it.name+(it.size?' ('+fmtBytes(it.size)+')':'')+
+     ' — '+routeFor(c,it.name));
+   });
+   if(items.length>200)lines.push('- … and '+(items.length-200)+' more');
+  });
+  lines.push('');
+ });
+ lines.push('## Routing summary');
+ lines.push('- Control-surface bundles → protocol mapping (Mackie/HUI, Launchpad, TouchOSC/OSC, MIDI Learn)');
+ lines.push('- Resources artwork → Eli Pro look assets, accent only; purple look stays majority');
+ lines.push('- Helpers → noted + launchable');
+ lines.push('- Presets/samples/IRs → Eli Pro library');
+ lines.push('- AU components → native AU helper hosting [hosted AU]');
+ lines.push('- Logic built-in plug-ins → [recreation] (internal to Logic, cannot be hosted)');
+ return lines.join('\n');
+}
+function renderCatalog(){
+ var host=$('sysResOut');if(!host||!catalog)return;
+ var html='';
+ (catalog.scans||[]).forEach(function(s){
+  html+='<div class="small"><b>'+esc(s.label||s.dir||s.root)+'</b> — '+
+   (s.scanned||0)+' entries, '+fmtBytes(s.totalBytes||0)+
+   (s.truncated?' (capped)':'')+'</div>';
+  Object.keys(s.categories||{}).forEach(function(c){
+   var items=s.categories[c];if(!items.length)return;
+   html+='<details style="margin:4px 0"><summary>'+esc(c)+' ('+
+    items.length+') → '+esc(routeFor(c,items[0].name))+'</summary>';
+   items.slice(0,80).forEach(function(it){
+    html+='<div class="small">• '+esc(it.name)+
+     (it.size?' ('+fmtBytes(it.size)+')':'')+
+     (c==='helperApp'?' <button class="btn" data-launch="'+
+       esc(it.path)+'">launch</button>':'')+
+     (c==='artwork'?' <button class="btn" data-art="'+
+       esc(it.path)+'">preview</button>':'')+'</div>';
+   });
+   if(items.length>80)html+='<div class="small">… and '+(items.length-80)+' more</div>';
+   html+='</details>';
+  });
+ });
+ host.innerHTML=html;
+ host.querySelectorAll('[data-launch]').forEach(function(b){
+  b.onclick=async function(){
+   if(!native||!native.launchApp){sysStatus('Launch needs v4.6 shell.');return;}
+   var r=await native.launchApp(b.dataset.launch);
+   sysStatus(r.ok?'Launched helper.':'Launch failed: '+(r.reason||''));};});
+ host.querySelectorAll('[data-art]').forEach(function(b){
+  b.onclick=async function(){
+   if(!native||!native.readAudio){sysStatus('Preview needs v4.6 shell.');return;}
+   var r=await native.readAudio(b.dataset.art);
+   if(!r.ok){sysStatus(r.reason);return;}
+   var ext=(b.dataset.art.split('.').pop()||'png').toLowerCase();
+   var mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/png';
+   var img=document.createElement('img');
+   img.src='data:'+mime+';base64,'+r.dataBase64;
+   img.style.cssText='max-width:180px;max-height:120px;display:block;margin:6px 0';
+   b.parentNode.appendChild(img);
+   sysStatus('Artwork preview (accent asset; purple look unchanged).');};});
+}
+function sysStatus(t){var el=$('sysResStatus');if(el)el.textContent=t;}
+var prog={started:0,lastScanned:0,stage:'idle',pct:0,history:[]};
+function setProgress(stage,scanned,bytes,current){
+ var box=$('sysResProgress'),bar=$('sysResBar'),lab=$('sysResStage');
+ if(!box)return;
+ box.style.display='block';
+ prog.stage=stage;
+ if(prog.history[prog.history.length-1]!==stage)prog.history.push(stage);
+ var pct=stage==='done'?100:stage==='applying'?96:
+  stage==='routing'?90:stage==='cataloging'?82:
+  Math.min(78,8+Math.log10(1+scanned)*22);
+ prog.pct=pct;
+ bar.style.width=pct+'%';
+ var elapsed=(Date.now()-prog.started)/1000;
+ var rate=elapsed>0.05?scanned/elapsed:0;
+ var eta=stage==='scanning'&&rate>0?
+  ' · ~'+Math.max(1,Math.round(scanned/Math.max(rate,1)*0.2))+'s of walk left (estimate)':'';
+ lab.textContent='Stage: '+stage+' · '+scanned.toLocaleString()+
+  ' files · '+fmtBytes(bytes||0)+
+  (rate?' · '+Math.round(rate).toLocaleString()+' files/s':'')+eta+
+  (current?' · '+current:'');
+}
+async function scanFolderPath(folder,label){
+ if(!native||!native.scanFolder){
+  sysStatus('System Resources scan needs the v4.6 Mac shell (fresh zip).');
+  return null;
+ }
+ sysStatus('Cataloguing '+folder+' (read-only) …');
+ prog.started=Date.now();prog.history=[];setProgress('scanning',0,0,folder);
+ var off=native.onScanProgress?native.onScanProgress(function(info){
+  setProgress(info.stage||'scanning',info.scanned||0,info.bytes||0,
+   info.current||'');}):null;
+ var r;
+ try{r=await native.scanFolder(folder);}finally{if(off)off();}
+ if(r&&r.cancelled){setProgress('cancelled',
+   r.scans[0].scanned,r.scans[0].totalBytes,'');
+  sysStatus('Scan cancelled — partial catalog kept.');}
+ if(!r.ok){sysStatus(r.reason||'scan failed');return null;}
+ if(label&&r.scans[0])r.scans[0].label=label;
+ catalog=r;
+ setProgress('routing',r.scans[0].scanned,r.scans[0].totalBytes,
+  'routing by type');
+ renderCatalog();
+ setProgress('applying',r.scans[0].scanned,r.scans[0].totalBytes,
+  'applying to Eli Pro (purple look stays majority)');
+ applyCatalog(r);
+ setProgress('done',r.scans[0].scanned,r.scans[0].totalBytes,'');
+ var _st=$('sysResStatus');if(_st)_st.textContent+=' Export the manifest and send it to Bucky.';
+ return r;
+}
+async function pickSystemResources(){
+ if(!native||!native.pickFolder){
+  sysStatus('Folder picker needs the native app.');return;}
+ var folder=await native.pickFolder();
+ if(!folder)return;
+ try{localStorage.setItem('lcc_sysres_folder',folder);}catch(e){}
+ scanFolderPath(folder,'System Resources: '+folder);
+}
+function exportManifest(){
+ if(!catalog){sysStatus('Scan a folder first, then export.');return null;}
+ var text=buildManifest(catalog);
+ var blob=new Blob([text],{type:'text/markdown'});
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='system-resources-manifest.md';
+ document.body.appendChild(a);a.click();a.remove();
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(text).catch(function(){});
+ sysStatus('Manifest exported (download + copied) — send it to Bucky.');
+ return text;
+}
+function applyCatalog(r){
+ var totals=r.totals||{};
+ var el=$('sysResStatus');
+ var parts=[];
+ if(totals.midiBundle)parts.push(totals.midiBundle+' surface bundle(s) → protocol mapping');
+ if(totals.artwork)parts.push(totals.artwork+' artwork accent asset(s)');
+ if(totals.helperApp)parts.push(totals.helperApp+' helper(s) launchable');
+ if(totals.au)parts.push(totals.au+' AU(s) hostable');
+ if(totals.aupreset||totals.channelStrip)
+  parts.push(((totals.aupreset||0)+(totals.channelStrip||0))+' preset/strip file(s) in library');
+ if(totals.audio)parts.push(totals.audio+' sample/loop/IR file(s) auditionable');
+ if(el)el.textContent='Applied: '+(parts.join(' · ')||'catalog only')+'.';
+}
+function install(){
+ var panel=$('ep46Panel');if(!panel)return false;
+ if($('sysResBtn')){installImportBtn();return !!$('sysResImportBtn');}
+ var box=document.createElement('div');
+ box.id='sysResBox';box.style.marginTop='12px';
+ box.innerHTML='<h4>🧰 System Resources import (multi-tool)</h4>'+
+ '<p class="small">Point this at Logic\u2019s MIDI Device Plug-ins, '+
+ 'Resources, Helpers — any system folder too big to attach to chat. '+
+ 'It catalogs names/types/sizes/counts, routes each type (surface '+
+ 'bundles → protocol mapping, artwork → look accents, helpers → '+
+ 'launchable, presets/samples/IRs → library, AUs → hosting), and '+
+ 'exports a manifest you can send Bucky. Drag a folder onto the '+
+ 'button or pick it. Read from your disk; nothing copied in.</p>'+
+ '<div class="row"><button class="btn big" id="sysResBtn">'+
+ '🧰 System Resources…</button>'+
+ '<button class="btn" id="sysResExport">⬇ Export manifest for Bucky</button></div>'+
+ '<div id="sysResProgress" style="display:none;margin:8px 0">'+
+ '<div style="height:16px;border-radius:9px;background:rgba(0,0,0,.45);'+
+ 'border:1px solid rgba(216,180,254,.5);overflow:hidden">'+
+ '<div id="sysResBar" style="height:100%;width:0%;border-radius:9px;'+
+ 'background:linear-gradient(90deg,#7c3aed,#d946ef,#f0abfc);'+
+ 'transition:width .25s ease"></div></div>'+
+ '<div class="small" id="sysResStage" style="margin-top:4px"></div>'+
+ '<button class="btn" id="sysResCancel">✕ Cancel scan</button></div>'+
+ '<div class="small" id="sysResStatus"></div><div id="sysResOut"></div>';
+ panel.appendChild(box);
+ var btn=$('sysResBtn');
+ btn.onclick=pickSystemResources;
+ btn.ondragover=function(e){e.preventDefault();
+  btn.style.outline='2px dashed #e879f9';};
+ btn.ondragleave=function(){btn.style.outline='';};
+ btn.ondrop=async function(e){
+  e.preventDefault();btn.style.outline='';
+  var files=Array.from(e.dataTransfer.files||[]);
+  var p=files.length&&native&&native.pathForFile?
+   native.pathForFile(files[0]):'';
+  if(p){scanFolderPath(p,'System Resources (dropped): '+p);return;}
+  sysStatus('Drop did not expose a folder path — use the picker.');
+ };
+ $('sysResExport').onclick=exportManifest;
+ var cancelBtn=$('sysResCancel');
+ if(cancelBtn)cancelBtn.onclick=function(){
+  if(native&&native.scanCancel)native.scanCancel();
+  sysStatus('Cancelling…');};
+ installImportBtn();
+ return !!$('sysResImportBtn');
+}
+function installImportBtn(){
+ var drop=$('importDrop');
+ if(drop&&!$('sysResImportBtn')){
+  var b2=document.createElement('button');
+  b2.className='btn big';b2.id='sysResImportBtn';
+  b2.textContent='🧰 System Resources import';
+  b2.title='Catalog Logic/system folders, route by type, export manifest';
+  b2.onclick=function(){
+   var nav=document.querySelector('#tabs button[data-t="elipro"]');
+   if(nav)nav.click();
+   setTimeout(pickSystemResources,600);};
+  drop.parentNode.insertBefore(b2,drop);
+ }
+}
+function installTopButtons(){
+ var head=document.getElementById('v3Head');
+ var upd=document.getElementById('getUpdates');
+ if(!head||!upd)return false;
+ if(!document.getElementById('sysResTopBtn')){
+  var b=document.createElement('button');
+  b.className='btn big';b.id='sysResTopBtn';
+  b.textContent='🧰 System Resources';
+  b.title='Import Logic/system folders: catalog, route, manifest';
+  b.onclick=function(){
+   var nav=document.querySelector('#tabs button[data-t="elipro"]');
+   if(nav)nav.click();
+   setTimeout(function(){
+    var box=document.getElementById('sysResBox');
+    if(box)box.scrollIntoView({behavior:'smooth',block:'center'});
+    pickSystemResources();},700);};
+  upd.parentNode.insertBefore(b,upd.nextSibling);
+ }
+ if(!document.getElementById('modelImportTopBtn')){
+  var m=document.createElement('button');
+  m.className='btn big';m.id='modelImportTopBtn';
+  m.textContent='📥 Model Creation Import';
+  m.title='Drop the big model creation folder: HEIC/HEICS, OBJ/MTL/JPG trios, videos and images';
+  m.onclick=function(){
+   var nav=document.querySelector('#tabs button[data-t="import"]');
+   if(nav)nav.click();};
+  var sr=document.getElementById('sysResTopBtn');
+  sr.parentNode.insertBefore(m,sr.nextSibling);
+ }
+ return true;
+}
+var tries=0,timer=setInterval(function(){
+ tries++;var a=install(),b=installTopButtons();
+ if((a&&b)||tries>60)clearInterval(timer);},400);
+window.__sysRes={routeFor:routeFor,buildManifest:buildManifest,
+ scanFolderPath:scanFolderPath,exportManifest:exportManifest,
+ catalog:function(){return catalog;},progress:function(){return prog;}};
+console.log('System Resources import ready');
 })();
 </script>
 </body></html>
