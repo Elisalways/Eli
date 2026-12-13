@@ -1,6 +1,6 @@
 {
-  "version": "4.3.0",
+  "version": "4.5.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "7deb8940c70dd557b93fa51e7194a0f32a45f0b27084daa37d9109d0da147707",
-  "notes": "v4.3.0: Import section now supports HEIC and HEICS (HEIF) \u2014 iPhone photos and bursts decode in-app on Mac and Windows via bundled libheif (local wasm, no CDN, loaded lazily on first HEIC import). Single HEIC becomes a photo guide item; HEICS sequences split into one selectable item per frame in the merge list; multi-image HEIC splits per image. Decoded 8-bit, guides capped at 2560px longest side; HDR gain maps/10-bit not preserved. Everything from v4.2.0 unchanged."
+  "sha256": "b4fd57721457667a6cc9146a98667f21c6b736f65828427a64879c6f76c839b1",
+  "notes": "v4.5.0: Import takes the whole 'model creation' folder \u2014 drag it (or one random-named guitar folder) in: recursive folder drop + folder picker, each set's '3D model.obj/.mtl/.jpg' trio paired by basename inside its folder (MTL map_Kd resolved to the dropped JPEG, same-named sets stay distinct), 'videos and images' subfolder media auto-attached to that set, texture-preview assignment to Epi Clipper / JT-EL Custom / Ibanez Gio / new model, loose media suggested by colour match + fuzzy filename tags (geo/gi/GIO, clipper/epi, jtel/quontom) with one-tap confirm, never silently attached. HEIC/HEICS decode in-app. Large folders: files processed one at a time with progress + cancel, OBJ parsed in a worker, preview textures downsampled, photos/videos lazy \u2014 built for multi-GB drops. Bubble page-switch: random cascade (not a wall), preset-capped count, bubble sound (mute respected). Models & Keep cards: spotlight top-right + slowly rotating 3D guitar, shared renderer/sprite cache, pauses off-screen, Mac Power preset caps fps. Includes v4.4 (fretboard close-ups, Eli Pro)."
 }
