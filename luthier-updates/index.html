@@ -9301,7 +9301,7 @@ function fireReload(opts){
   c.style.display='block';
   fireSound();
   var parts=[],embers=[],smoke=[];
-  var start=performance.now(),dur=1180,front=0;
+  var start=performance.now(),dur=1420,front=0;
   function spawn(n,baseY){
     for(var i=0;i<n;i++){
       parts.push({x:Math.random()*W,y:baseY+Math.random()*30,
@@ -9327,8 +9327,8 @@ function fireReload(opts){
     if(front<H){
       var wash=g.createLinearGradient(0,front-120,0,H);
       wash.addColorStop(0,'rgba(69,10,10,0)');
-      wash.addColorStop(0.45,'rgba(124,45,18,0.42)');
-      wash.addColorStop(1,'rgba(67,20,7,0.78)');
+      wash.addColorStop(0.45,'rgba(154,52,18,0.62)');
+      wash.addColorStop(1,'rgba(67,20,7,0.92)');
       g.fillStyle=wash;g.fillRect(0,Math.max(0,front-120),W,H-front+120);
     }
     /* smoke layer */
@@ -9387,6 +9387,10 @@ function fireReload(opts){
       location.reload();
     }
   }
+  for(var pi=0;pi<260;pi++)parts.push({x:Math.random()*W,
+    y:H-Math.random()*H*0.55,vx:(Math.random()-0.5)*1.7,
+    vy:-(2.6+Math.random()*5.4),r:18+Math.random()*46,life:1,
+    decay:0.005+Math.random()*0.009,seed:Math.random()*100});
   requestAnimationFrame(frame);
   return true;
 }

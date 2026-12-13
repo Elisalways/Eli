@@ -1,6 +1,6 @@
 {
   "version": "4.2.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "e4f53428f630ebd1406b62470dd8c5d2f014ea9802f8791185292099f0b009bb",
+  "sha256": "8a8a1b4ecb7f8172cd456e750e299d2e4fd0d98005188f2dd2adb9b6a1cd03bf",
   "notes": "v4.2.0: fire reload restored (pull-down + header button, layered flame front/embers/smoke, bubble reveal after reload), SpongeBob-style bubble curtain transition on tab switches with synthesized bubble sound (procedural recreation, no ripped assets/samples), synth expanded to 30 modules (keyboard CV/gate, ring mod, wavefolder, bitcrush, phaser, flanger, tremolo, harmonizer, sampler/loop, sequencer/arp, CV attenuverter/slew, mixer, EQ, compressor, stylus ribbon, lo-fi toy piano; more osc waves/LFO shapes/envelope curves), patch-bay demo mode (animated step-by-step patching with explanations, interrupt anytime), synth themes (purple glass, classic synth hardware, eurorack black, vintage cream), piano keyboard at bottom playing the loaded guitar model through the patch, BMO lo-fi tools (reactive face, stylus ribbon, toy piano, metronome, tuner), Guitar Controls is now the full 3D scene (orbit/zoom/pan, no 2D frame), new Live Input/Live Output section (interface picker, low-latency monitoring, model processing chain, tuner/meter, pitch/power/strum-position estimate driving the 3D guitar, record take). Real-interface latency depends on driver; strum position is an estimate from brightness."
 }
