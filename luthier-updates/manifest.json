@@ -1,6 +1,6 @@
 {
-  "version": "3.5.0",
+  "version": "3.6.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "cce84035021936111c47d7abd96c09a18d2eacd712b12d8deca605880183fabe",
-  "notes": "Physical 3D overhaul: realistic guitars matched to eli videos, every component touchable — twist knobs in a circle, drag bridge/tripod bolt to bend pitch with spring return, drag hand onto bridge or tripod bolt, pluck strings by dragging across them, bronze top 3 acoustic strings + silver low 3 electric strings with different tone/decay on every model, flip 5-way/toggles, hold kill. Exported tester file gets it all."
+  "sha256": "a09375e64037618b78431afa58206b36877006cf18689e153530360061c51122",
+  "notes": "Models rebuilt FROM eli's videos: Epi/Gio/FA fronts are literal video stills warped onto traced silhouettes (stickers, soundhole, pickups match), Quontom acoustic silhouette + mahogany tint (no video frame). Every switch/knob/button manipulable incl contact-mic knob, tuners, pickup height. Solid guitar by default, back shows back only, inside + accurate labeled wiring only with X-ray ON. Physics way more visible: labeled energy flow, velocity trails + cm/s, resonance rings + Hz. Shareable file fixed: static guitar fallback if JS blocked, open in Safari/Chrome not file preview."
 }
