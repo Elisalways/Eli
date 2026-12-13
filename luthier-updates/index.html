@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v3.8.0 — eli · Providence</title>
+<title>Luthier Command Center v3.9.0 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -169,7 +169,7 @@ body.v3-mobile #v3Head{margin-left:0;justify-content:flex-start}
 
 
 <style id="v34-style">
-/* ===== v3.8.0 visual polish: richer glass, type, motion ===== */
+/* ===== v3.9.0 visual polish: richer glass, type, motion ===== */
 :root{--ink:#f6f0ff;--mut:#c4aee8}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:.01em}
@@ -223,11 +223,11 @@ canvas{border-radius:16px}
   <pre>[ ok ] loading purpleheart modules
 [ ok ] wiring bench ready
 [ ok ] eli — Providence, RI
-[ ok ] v3.8.0 local bundle — calibrated models + synth</pre>
+[ ok ] v3.9.0 local bundle — calibrated models + synth</pre>
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v3.8.0</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v3.9.0</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -605,7 +605,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v3.8.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v3.9.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -1417,7 +1417,7 @@ if(!hasNativeFiles){
  $('macStatus').textContent='Everything saves inside the app on this machine (builds, bench, settings, session) and survives updates. Project-folder saving to real files needs the native file-access update — until then use the download buttons below for file copies.';
  $('sysInfo').innerHTML='<b>CPU threads:</b> '+(navigator.hardwareConcurrency||'?')+
   (navigator.deviceMemory?'<br><b>Memory reported:</b> ~'+navigator.deviceMemory+' GB (browser cap)':'')+
-  '<br><b>App:</b> Luthier Command Center v3.8.0, local bundle, GPU rendering on.';
+  '<br><b>App:</b> Luthier Command Center v3.9.0, local bundle, GPU rendering on.';
  const download=(name,text)=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
@@ -2593,7 +2593,7 @@ function parseBuild(text){
 }
 root.LCC3={MODELS:MODELS,KEEP:KEEP,PICKUPS:PICKUPS,POSITIONS:POSITIONS,
  norm:norm,tokens:tokens,lev:lev,fuzzyScore:fuzzyScore,bestMatch:bestMatch,
- matchModel:matchModel,parseBuild:parseBuild,version:'3.8.0'};
+ matchModel:matchModel,parseBuild:parseBuild,version:'3.9.0'};
 })(typeof window!=='undefined'?window:globalThis);
 
 </script>
@@ -3445,7 +3445,7 @@ function bindSettings(){
 /* ---------- Get Updates (native bridge) ---------- */
 function appVersion(){const n=(window.lccNative&&window.lccNative.version)||'0';
  const a=n.split('.').map(Number),b=[3,4,0];
- for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '3.8.0';}
+ for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '3.9.0';}
  return n;}
 function setUpdateUI(text){
  if($('updateStatus'))$('updateStatus').textContent=text;
@@ -4347,7 +4347,7 @@ function init(){
   if(taps>=3){taps=0;if(typeof openAdmin==='function')openAdmin();}};
  /* reload fire */
  setTimeout(()=>fireBurst(innerWidth/2,innerHeight*0.7,64),450);
- console.log('Luthier Command Center v3.8.0 local bundle loaded');
+ console.log('Luthier Command Center v3.9.0 local bundle loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
 else init();
@@ -4357,7 +4357,7 @@ window.LCC3UI={loadModel,unloadModel,playModel,synthNote,switchTab,getUpdates,op
 
 </script>
 <script>
-/* ===== v3.8.0 Export / Test (physical 3D overhaul): dedicated 3D physics tester + one-file share =====
+/* ===== v3.9.0 Export / Test (physical 3D overhaul): dedicated 3D physics tester + one-file share =====
    The tester runtime below is a single self-contained function. The
    in-app preview and the exported share file run the EXACT same code:
    preview = iframe srcdoc of the exported file. No external deps, so
@@ -4442,7 +4442,11 @@ document.title=M.name+" — 3D tester · eli, Providence RI";
 var state={vol:8,tone:8,pos:3,kill:false,split:false,diode:false,xray:false,swirl:true,
  hand:35,magnet:55,height:55,bridge:45,pluck:55,amp:"clean",bpm:92,chain:[],
  bend:0,bendVel:0,handMode:"bridge",handXY:[-0.98,-0.22],contact:7,tune:0,
- stringTypes:["electric","electric","electric","acoustic","acoustic","acoustic"]};
+ stringTypes:["electric","electric","electric","acoustic","acoustic","acoustic"],
+ pickupX:null,finish:null,stickers:true};
+if(M.state){["vol","tone","pos","split","diode","xray","hand","magnet","height",
+ "bridge","pluck","amp","contact","pickupX","finish","stickers"].forEach(function(k){
+  if(M.state[k]!=null)state[k]=M.state[k];});}
 var NAMED=M.pedals||[],DEFAULTS=M.pedalDefaults||{},COLORS=M.pedalColors||{};
 var V=M.voice||{};
 /* ---------- layout ---------- */
@@ -4511,10 +4515,12 @@ function physCtl(id,label,hint){return '<div class="ctl"><label>'+label+' <span 
 
 /* ---------- 3D canvas ---------- */
 var canvas=$("stage"),g=canvas.getContext("2d");
-var view={rx:-0.26,ry:-0.20,zoom:1.05,auto:true};
+var view={rx:-0.26,ry:-0.20,zoom:1.05,auto:true,vx:0,vy:0};
 var bursts=[],raf=null,lastT=0,components=[],stringSegs=[],hoverId=null;
 function resize(){var r=canvas.getBoundingClientRect();
- var dpr=Math.min(window.devicePixelRatio||1,innerWidth<700?1.6:2);
+ var base=window.devicePixelRatio||1;
+ var dpr=M.baked?Math.min(base,innerWidth<700?1.6:2)
+  :Math.min(3,Math.max(base,innerWidth<700?1.8:2.5)); /* HQ supersample on Mac */
  canvas.width=Math.max(320,Math.round(r.width*dpr));
  canvas.height=Math.max(260,Math.round(r.height*dpr));}
 addEventListener("resize",function(){resize();draw(performance.now())});
@@ -4585,8 +4591,19 @@ function label(p,text,color){var q=proj(p);g.fillStyle=color||"#e9d5ff";
  g.font="600 "+Math.max(10,canvas.width/66)+"px -apple-system,sans-serif";
  g.textAlign="center";g.shadowColor="rgba(0,0,0,.8)";g.shadowBlur=4;
  g.fillText(text,q[0],q[1]);g.shadowBlur=0;}
-var PICKUPS3D=[{x:-0.78,label:"bridge pickup — tap select, drag up/down height"},{x:-0.52,label:"middle pickup — tap select, drag height"},{x:-0.30,label:"neck pickup — tap select, drag height"}];
-var BRIDGE_X=M.look==="gio"?-1.02:-0.98,SOUNDHOLE_X=-0.52;
+var BRIDGE_X=M.look==="gio"?-1.02:-0.98,SOUNDHOLE_X=-0.46,NUT_X=1.85;
+/* inch-accurate: Gio 25.5" scale, acoustics 25.4"; 12th fret = halfway
+   nut->bridge; fret n at scale*(1-2^(-n/12)) from nut (luthier math) */
+var SCALE_IN=M.look==="gio"?25.5:25.4;
+var UNIT_IN=SCALE_IN/(NUT_X-BRIDGE_X);
+function fretX(f){return NUT_X-(NUT_X-BRIDGE_X)*(1-Math.pow(2,-f/12));}
+function mmFromBridge(x){return Math.round((x-BRIDGE_X)*UNIT_IN*25.4);}
+var PICKUP_MM=[42,96,152]; /* measured center distances from saddle */
+var PICKUPS3D=PICKUP_MM.map(function(mm,i){return{
+ x:BRIDGE_X+mm/25.4/UNIT_IN,
+ label:["bridge","middle","neck"][i]+" pickup — drag along body (mm readout), up/down height"};});
+if(state.pickupX)state.pickupX.forEach(function(x,i){
+ if(PICKUPS3D[i]&&typeof x==="number")PICKUPS3D[i].x=x;});
 function draw(now){
  components=[];stringSegs=[];
  var W=canvas.width,H=canvas.height,U=unit();
@@ -4631,10 +4648,15 @@ function draw(now){
  /* back + side walls with shading */
  poly(outline,-depth,sun?"#2a1206":"#0b0b0f","rgba(0,0,0,.6)",2);
  outline.forEach(function(p,i){var n=outline[(i+1)%outline.length];
-  var lit=0.35+0.65*Math.max(0,p[1]);
-  line([p[0],p[1],-depth],[p[0],p[1],depth],
-   sun?"rgba(124,45,18,"+(0.35+lit*0.5)+")":"rgba(70,70,84,"+(0.3+lit*0.55)+")",
-   Math.max(2,U*0.012));});
+  var lit=0.30+0.70*Math.max(0,(p[1]+n[1])/2+0.4);
+  var A=proj([p[0],p[1],-depth]),B=proj([n[0],n[1],-depth]),
+      C=proj([n[0],n[1],depth]),D=proj([p[0],p[1],depth]);
+  g.fillStyle=sun?"rgba(69,26,3,"+(0.55+lit*0.4)+")"
+   :"rgba(24,24,32,"+(0.65+lit*0.35)+")";
+  g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);
+  g.lineTo(C[0],C[1]);g.lineTo(D[0],D[1]);g.closePath();g.fill();
+  line([p[0],p[1],depth],[n[0],n[1],depth],
+   "rgba(255,255,255,"+(0.10+lit*0.22)+")",Math.max(1.4,U*0.008));});
  /* front: realistic finish gradient, clipped grain + gloss */
  smoothPath(outline,depth,M.look==="gio");
  var c0=proj([-0.72,0,depth]);
@@ -4650,6 +4672,8 @@ function draw(now){
  else{fg=g.createRadialGradient(c0[0],c0[1],U*0.1,c0[0],c0[1],U*1.2);
   fg.addColorStop(0,"rgba(168,85,247,.55)");fg.addColorStop(1,"rgba(76,29,149,.35)");}
  g.globalAlpha=state.xray&&M.look?0.55:1;g.fillStyle=fg;g.fill();g.globalAlpha=1;
+ if(state.finish){smoothPath(outline,depth,M.look==="gio");
+  g.globalAlpha=0.55;g.fillStyle=state.finish;g.fill();g.globalAlpha=1;}
  g.save();smoothPath(outline,depth,M.look==="gio");g.clip();
  /* wood grain */
  g.lineWidth=Math.max(1,U*0.004);
@@ -4687,7 +4711,7 @@ function draw(now){
   g.lineWidth=Math.max(1.4,U*0.008);g.stroke();});
  var dz=depth+0.02;
  /* ---- per-model details from eli's videos ---- */
- if(M.look==="gio"){
+ if(M.look==="gio"&&state.stickers){
   /* anchor, upper bass horn — drawn vector, white outline */
   (function(){var ax=-0.12,ay=0.29;
    line([ax,ay+0.11,dz],[ax,ay-0.09,dz],"#f8fafc",3.4);
@@ -4760,7 +4784,7 @@ function draw(now){
   line([SOUNDHOLE_X-0.16,0.20,dz+0.02],[SOUNDHOLE_X-0.10,0.10,dz+0.03],"#dc2626",2);
   line([SOUNDHOLE_X+0.16,-0.19,dz+0.02],[SOUNDHOLE_X+0.10,-0.09,dz+0.03],"#111827",2);
  }
- if(M.look==="epi"){
+ if(M.look==="epi"&&state.stickers){
   /* red tongue sticker, upper bout */
   ell(-0.28,0.40,0.082,0.054,dz,"#dc2626","#f8fafc",2.4);
   ell(-0.28,0.345,0.048,0.060,dz+0.004,"#ef4444","#f8fafc",2);
@@ -4785,14 +4809,14 @@ function draw(now){
  var hs=M.look==="gio"?[[1.85,0.085],[2.02,0.13],[2.34,0.10],[2.42,-0.02],[2.18,-0.13],[1.85,-0.085]]:
   [[1.85,0.09],[2.08,0.14],[2.30,0.11],[2.34,0],[2.30,-0.11],[2.08,-0.14],[1.85,-0.09]];
  polySharp(hs,nz,M.look==="gio"?"#0a0a0c":sun?"#3a1c08":"#17171c","rgba(245,230,200,.7)",2);
- for(var f=1;f<=21;f++){var fx=1.85-Math.pow(0.9439,f)*2.05;
-  if(fx<0.06)break;
+ for(var f=1;f<=24;f++){var fx=fretX(f);
+  if(fx<0.02)break;
   var hw2=0.098+(fx/1.85)*0.035;
   line([fx,hw2,nz+0.008],[fx,-hw2,nz+0.008],"rgba(231,229,228,.75)",
    Math.max(1.2,U*0.006));}
  /* inlays: sharkfin Gio, dots others */
  [3,5,7,9,12,15,17].forEach(function(fr){
-  var x1=1.85-Math.pow(0.9439,fr)*2.05,x2=1.85-Math.pow(0.9439,fr-1)*2.05;
+  var x1=fretX(fr),x2=fretX(fr-1);
   var xm=(x1+x2)/2;if(xm<0.1)return;
   if(M.look==="gio")poly([[xm-0.045,0.085],[xm+0.05,0.02],[xm-0.045,-0.085]],
    nz+0.01,"rgba(248,240,216,.92)");
@@ -4806,7 +4830,7 @@ function draw(now){
   line([0.05,by,nz+0.004],[1.84,by*0.72,nz+0.004],
    "rgba(0,0,0,.18)",Math.max(0.8,U*0.003));}
  [3,5,7,9,12,15,17].forEach(function(fr){
-  var sx=1.85-Math.pow(0.9439,fr)*2.05;if(sx<0.12)return;
+  var sx=fretX(fr);if(sx<0.12)return;
   dot([sx,0.128,nz+0.006],Math.max(1.8,U*0.008),"#f8f0d8");});
  label([2.08,0.015,nz+0.03],M.look==="gio"?"Ibanez Gio":"eli",
   M.look==="gio"?"#f8fafc":"#f5e6c8");
@@ -4908,6 +4932,7 @@ function draw(now){
   PICKUPS3D.forEach(function(p,i){
    var on=(i===active)||state.pos===2||state.pos===4;
    var cream=M.look==="gio";
+   rr(p.x-0.012,-0.014,0.078,0.258,depth+0.030,"rgba(0,0,0,.55)");
    if(i===1&&cream){ /* middle DiMarzio blade: cream rails */
     rr(p.x,0,0.055,0.24,depth+0.05,on?"#f8f0d8":"#e7dcc0","#78716c",1.8);
     [-0.028,0.028].forEach(function(off){
@@ -4954,8 +4979,10 @@ function draw(now){
    kg.addColorStop(1,"#000");}
   else{kg.addColorStop(0,"#e9d5ff");kg.addColorStop(0.55,"#7c3aed");
    kg.addColorStop(1,"#2e1065");}
-  g.fillStyle="rgba(0,0,0,.45)";g.beginPath();
-  g.arc(q[0]+3,q[1]+5,kr,0,7);g.fill();
+  g.fillStyle="rgba(0,0,0,.5)";g.beginPath();
+  g.ellipse(q[0]+3,q[1]+kr*0.42,kr,kr*0.82,0,0,7);g.fill();
+  g.fillStyle="#0a0a0c";g.beginPath();
+  g.ellipse(q[0],q[1]+kr*0.30,kr,kr*0.86,0,0,Math.PI);g.fill();
   g.fillStyle=kg;g.beginPath();g.arc(q[0],q[1],kr,0,7);g.fill();
   g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=1.6;g.stroke();
   for(var kn=0;kn<18;kn++){var ka=kn/18*Math.PI*2;
@@ -4975,6 +5002,8 @@ function draw(now){
   g.fillStyle="rgba(0,0,0,.5)";g.beginPath();g.arc(kq[0]+3,kq[1]+6,krr,0,7);g.fill();
   g.fillStyle=kgr;g.beginPath();g.arc(kq[0],kq[1],krr,0,7);g.fill();
   g.strokeStyle="#27272a";g.lineWidth=2.4;g.stroke();
+  g.fillStyle="rgba(255,255,255,.75)";g.beginPath();
+  g.ellipse(kq[0]-krr*0.34,kq[1]-krr*0.42,krr*0.30,krr*0.16,-0.6,0,7);g.fill();
   /* red / green clipping LEDs beside the arcade button */
   [[-1.31,-0.45,"#ef4444"],[-1.09,-0.45,"#22c55e"],[-1.31,-0.59,"#22c55e"],[-1.09,-0.59,"#ef4444"]].forEach(function(L){
    var lq=proj([L[0],L[1],depth+0.06]);
@@ -5076,14 +5105,14 @@ function draw(now){
   if(burst){var age=(now-burst.t0)/1000;
    amp=0.055*Math.exp(-age*1.15)*(0.5+state.magnet/130)*(1-state.hand/260);}
   g.beginPath();
-  for(var px=0;px<=44;px++){var u=px/44,x=BRIDGE_X+u*(1.85-BRIDGE_X);
+  for(var px=0;px<=44;px++){var u=px/44,x=BRIDGE_X+u*(NUT_X-BRIDGE_X);
    var mode=Math.sin(Math.PI*u)*Math.sin(t*freq*0.55+si)
      +0.45*Math.sin(2*Math.PI*u)*Math.sin(t*freq*1.1)
      +0.22*Math.sin(3*Math.PI*u)*Math.sin(t*freq*1.65);
    var wob=(state.magnet/100)*(state.height/100)*0.020*Math.sin(t*9+u*14)*
      Math.exp(-Math.pow(u-0.24,2)*22);
    var q2=proj([x,y*(1-u*0.35)+mode*amp+wob+state.bend*0.012*(1-u),
-     depth+0.10+lift*(1-u)+Math.abs(mode)*amp*0.4]);
+     depth+0.10*(1-u*0.55)+lift*(1-u)+Math.abs(mode)*amp*0.4]);
    if(px===0)var segA=q2;if(px===44)stringSegs.push({string:si,a:segA,b:q2});
    px?g.lineTo(q2[0],q2[1]):g.moveTo(q2[0],q2[1]);}
   var hue=280-si*38;
@@ -5094,6 +5123,10 @@ function draw(now){
   else{ /* low 3: electric nickel */
    g.strokeStyle="rgba(226,232,240,.96)";g.lineWidth=3.1-si*0.35;g.globalAlpha=0.96;}
   g.stroke();g.globalAlpha=1;g.setLineDash([]);
+  var nutY=y*0.65,tnx=1.96+(si%3)*0.13,tny=si<3?0.145:-0.145;
+  line([NUT_X,nutY,depth*0.62+0.035],[tnx,tny,depth*0.62+0.02],
+   si>=3?"rgba(217,146,52,.9)":"rgba(226,232,240,.9)",1.8);
+  dot([NUT_X,nutY,depth*0.62+0.04],2.2,"#111827");
  }
  label([0.85,0.28,depth],"electric (low 3) →","#e2e8f0");
  label([0.85,-0.28,depth],"acoustic (high 3) →","#fbbf24");
@@ -5140,8 +5173,12 @@ function loop(now){
   state.bend+=state.bendVel*dt;
   if(Math.abs(state.bend)<0.002&&Math.abs(state.bendVel)<0.01){
    state.bend=0;state.bendVel=0;}}
+ if(!drag&&(Math.abs(view.vx)>0.0004||Math.abs(view.vy)>0.0004)){
+  view.ry+=view.vy;view.rx=Math.max(-1.25,Math.min(1.25,view.rx+view.vx));
+  view.vx*=0.94;view.vy*=0.94;}
  draw(now);
- if(bursts.length||(state.swirl&&view.auto)||state.bend!==0||grab)
+ if(bursts.length||(state.swirl&&view.auto)||state.bend!==0||grab
+  ||Math.abs(view.vx)>0.0004||Math.abs(view.vy)>0.0004)
   raf=requestAnimationFrame(loop);
  else raf=null;}
 function kick(){if(!raf)raf=requestAnimationFrame(loop);}
@@ -5189,7 +5226,10 @@ canvas.addEventListener("pointerdown",function(e){
  if(hit){
   grab={id:hit.id,x:e.clientX,y:e.clientY,pt:pt,comp:hit,
    startBend:state.bend,startVol:state.vol,startTone:state.tone,
-   lastAngle:Math.atan2(pt[1]-hit.y,pt[0]-hit.x),moved:0,startClientY:e.clientY};
+   lastAngle:Math.atan2(pt[1]-hit.y,pt[0]-hit.x),moved:0,startClientY:e.clientY,
+   startClientX:e.clientX,
+   startPickupX:hit.id.indexOf("pickup")===0&&PICKUPS3D[parseInt(hit.id.slice(6),10)]
+    ?PICKUPS3D[parseInt(hit.id.slice(6),10)].x:null};
   if(hit.id==="kill"){state.kill=true;$("killBtn").classList.add("on");}
   if(hit.id.indexOf("toggle:")===0){
    var k=hit.id.slice(7);state[k]=!state[k];syncControlUI();play();}
@@ -5226,7 +5266,7 @@ canvas.addEventListener("pointermove",function(e){
   }else if(grab.id==="bridge"||grab.id==="bolt"){
    /* drag down = bend down, drag up = bend up (semitones) */
    var totalDy=e.clientY-grab.startClientY;
-   state.bend=Math.max(-2.4,Math.min(2.4,grab.startBend-totalDy/55));
+   state.bend=Math.max(-2.4,Math.min(2.4,grab.startBend-totalDy/Math.max(38,unit()*0.078)));
    state.bendVel=0;readout();
   }else if(grab.id==="hand"){
    /* drag hand; snap to bridge / tripod bolt */
@@ -5243,8 +5283,17 @@ canvas.addEventListener("pointermove",function(e){
     state.handMode=state.handXY[1]<-0.28?"bolt":"bridge";}
    syncControlUI();
   }else if(grab.id.indexOf("pickup")===0){
+   var pIdx=parseInt(grab.id.slice(6),10);
+   if(PICKUPS3D[pIdx]){
+    var lo=BRIDGE_X+0.09,hi=0.02;
+    if(pIdx>0)lo=Math.max(lo,PICKUPS3D[pIdx-1].x+0.13);
+    if(pIdx<2)hi=Math.min(hi,PICKUPS3D[pIdx+1].x-0.13);
+    PICKUPS3D[pIdx].x=Math.max(lo,Math.min(hi,
+     (grab.startPickupX!=null?grab.startPickupX:PICKUPS3D[pIdx].x)
+     +(e.clientX-grab.startClientX)/unit()));
+    state.pickupX=PICKUPS3D.map(function(q){return q.x;});}
    state.height=Math.max(0,Math.min(100,55-(e.clientY-grab.startClientY)/2));
-   syncControlUI();
+   syncControlUI();readout();
   }else if(grab.id.indexOf("tuner")===0){
    state.tune=Math.max(-100,Math.min(100,-(e.clientY-grab.startClientY)*1.2));
    readout();
@@ -5261,7 +5310,8 @@ canvas.addEventListener("pointermove",function(e){
   }
   grab.x=e.clientX;grab.y=e.clientY;kick();return;}
  if(!drag)return;
- view.ry+=(e.clientX-drag.x)*0.008;view.rx+=(e.clientY-drag.y)*0.006;
+ view.vy=(e.clientX-drag.x)*0.008;view.vx=(e.clientY-drag.y)*0.006;
+ view.ry+=view.vy;view.rx+=view.vx;
  view.rx=Math.max(-1.25,Math.min(1.25,view.rx));
  drag={x:e.clientX,y:e.clientY};kick();});
 function endGrab(e){
@@ -5361,7 +5411,9 @@ function buildChain(a,input){
   af.frequency.value=state.amp==="highgain"?4200:5600;connect(af);}
  return head;}
 function physFactors(){
- var bright=0.55+state.pluck/100*0.75+(state.height-50)/220+(state.magnet-50)/300;
+ var actP=PICKUPS3D[[0,0,1,2,2][state.pos-1]]||PICKUPS3D[1];
+ var bright=0.55+state.pluck/100*0.75+(state.height-50)/220+(state.magnet-50)/300
+  +(0.55-(actP.x-BRIDGE_X))*0.35;
  var sustain=0.65+state.bridge/100*0.55-state.hand/100*0.30;
  var wobble=(state.magnet/100)*(state.height/100)*0.7+state.hand/100*0.55;
  var output=0.7+state.height/100*0.55;
@@ -5476,6 +5528,8 @@ function readout(){var pf=physFactors();
   " · velocity "+Math.round(38+state.pluck*0.9+Math.abs(state.bend)*22)+" cm/s"+
   " · resonance "+((V.body||[110])[0])+" Hz body / "+((V.body||[110,165])[1]||165)+" Hz top"+
   " · contact mic "+state.contact.toFixed(1)+" · tune "+Math.round(state.tune)+" cents"+
+  " · scale "+SCALE_IN+"\" · pickups "+PICKUPS3D.map(function(q){
+    return mmFromBridge(q.x)+"mm";}).join("/")+" from bridge"+
   " · high 3 acoustic / low 3 electric strings"+
   " — modeled approximation, calibrated to this guitar.";}
 function syncLabels(){
@@ -5602,7 +5656,7 @@ $("pedalQ").addEventListener("keydown",function(e){if(e.key==="Enter")addPedal()
 if(matchMedia("(prefers-reduced-motion: reduce)").matches){
  state.swirl=false;view.auto=false;$("swirlBtn").classList.remove("on");}
 resize();syncLabels();renderBoard();kick();
-window.__tester={state:state,play:play,draw:draw,addPedal:addPedal,burst:burst,
+window.__tester={state:state,play:play,draw:draw,addPedal:addPedal,burst:burst,sync:syncControlUI,
  view:view,model:M,playString:playString,setHandMode:setHandMode,
  components:function(){return components;},
  stringSegs:function(){return stringSegs;},
@@ -5627,7 +5681,7 @@ function testerData(model){
  return{look,name:model.name||'Untitled guitar',tag:model.tag||v.tag||'',
   wood:model.wood||'',pickups:model.pickups||'',switches:model.switches||'',
   knobs:model.knobs||'',notes:model.notes||v.desc||'',photo,
-  wiring:model.wiring||[],
+  wiring:model.wiring||[],baked:!!model._baked,state:model._state||null,
   voice:{cutoff:v.cutoff,highpass:v.highpass,lowShelf:v.lowShelf,peak:v.peak,
    highShelf:v.highShelf,decay:v.decay,attack:v.attack,grit:v.grit,
    harmonics:v.harmonics,body:v.body,bodyGain:v.bodyGain,contact:v.contact,
@@ -5746,7 +5800,14 @@ function etFind(){
 $('etSearchBtn').onclick=etFind;
 $('etSearch').addEventListener('keydown',e=>{if(e.key==='Enter')etFind();});
 async function etExport(toProject){
- const m=etModel(),html=buildTesterFile(m),name=fileNameFor(m);
+ const m=Object.assign({},etModel());
+ try{const t=$('etFrame').contentWindow.__tester;
+  if(t){const st=t.state;m._baked=true;
+   m._state={vol:st.vol,tone:st.tone,pos:st.pos,split:st.split,diode:st.diode,
+    xray:st.xray,hand:st.hand,magnet:st.magnet,height:st.height,
+    bridge:st.bridge,pluck:st.pluck,amp:st.amp,contact:st.contact,
+    pickupX:st.pickupX,finish:st.finish,stickers:st.stickers};}}catch(e){}
+ const html=buildTesterFile(m),name=fileNameFor(m);
  const status=t=>{if($('etStatus'))$('etStatus').textContent=t;};
  try{
   if(toProject&&window.lccNative&&typeof window.lccNative.projectWrite==='function'){
@@ -5786,7 +5847,7 @@ console.log('Export/Test 3D tester loaded');
 </script>
 
 <script>
-/* v3.8.0 main stage: modeled guitar (drawn geometry/materials/components,
+/* v3.9.0 main stage: modeled guitar (drawn geometry/materials/components,
    no photo texture) + neck; knobs twistable */
 (function(){
 "use strict";
@@ -5925,6 +5986,175 @@ function scan(){
 }
 scan();setTimeout(scan,800);setTimeout(scan,2500);
 console.log('Physics orbit views loaded');
+})();
+</script>
+<script>
+/* v3.9.0 Patch into Bucky: in-window voice/text assistant. No window
+   swap, no layout change — glowing orb overlay, commands apply live. */
+(function(){
+"use strict";
+var css=document.createElement('style');
+css.textContent=
+'#patchBtn{position:fixed;top:14px;right:14px;z-index:9998;display:flex;align-items:center;gap:9px;'
++'padding:11px 18px;border-radius:999px;border:1px solid rgba(232,121,249,.75);cursor:pointer;'
++'background:linear-gradient(145deg,rgba(88,44,160,.92),rgba(34,16,77,.94));color:#fff;'
++'font:700 15px -apple-system,sans-serif;box-shadow:0 10px 34px rgba(0,0,0,.55),0 0 22px rgba(217,70,239,.45)}'
++'#patchBtn .orb{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e879f9 45%,#7c3aed);'
++'box-shadow:0 0 14px #e879f9;animation:patchPulse 2.2s ease-in-out infinite}'
++'@keyframes patchPulse{0%,100%{transform:scale(1);box-shadow:0 0 10px #e879f9}50%{transform:scale(1.28);box-shadow:0 0 26px #f0abfc}}'
++'#patchPanel{position:fixed;top:70px;right:14px;z-index:9999;width:min(380px,92vw);display:none;'
++'border-radius:22px;padding:18px;color:#f6f0ff;border:1px solid rgba(232,121,249,.6);'
++'background:linear-gradient(155deg,rgba(64,28,128,.96),rgba(22,9,48,.97));backdrop-filter:blur(16px);'
++'box-shadow:0 26px 70px rgba(0,0,0,.65),0 0 44px rgba(168,85,247,.5);font-family:-apple-system,sans-serif}'
++'#patchPanel.open{display:block}'
++'#patchOrb{width:74px;height:74px;margin:4px auto 10px;border-radius:50%;position:relative;'
++'background:radial-gradient(circle at 36% 30%,#fff,#f0abfc 34%,#a855f7 62%,#4c1d95);'
++'box-shadow:0 0 34px rgba(232,121,249,.85),inset 0 0 22px rgba(255,255,255,.5);animation:patchPulse 2.2s ease-in-out infinite}'
++'#patchOrb:before,#patchOrb:after{content:"";position:absolute;inset:-13px;border-radius:50%;'
++'border:2px solid rgba(240,171,252,.55);animation:patchRing 2.2s ease-out infinite}'
++'#patchOrb:after{animation-delay:1.1s}'
++'@keyframes patchRing{0%{transform:scale(.78);opacity:.9}100%{transform:scale(1.35);opacity:0}}'
++'#patchPanel.listening #patchOrb{animation-duration:.8s;box-shadow:0 0 52px rgba(74,222,128,.95)}'
++'#patchPanel.speaking #patchOrb{animation-duration:.55s;box-shadow:0 0 52px rgba(56,189,248,.95)}'
++'#patchState{text-align:center;font-weight:800;letter-spacing:.04em;color:#f0abfc}'
++'#patchLog{max-height:190px;overflow:auto;font-size:14px;line-height:1.5;margin:12px 0}'
++'#patchLog .me{color:#fde68a}#patchLog .bucky{color:#e9d5ff}'
++'#patchRow{display:flex;gap:8px}#patchText{flex:1;padding:12px;border-radius:13px;border:1px solid #7c3aed;'
++'background:#190b30;color:#fff;font-size:15px;min-width:0}'
++'.patchBtn2{padding:12px 15px;border-radius:13px;border:1px solid rgba(232,121,249,.6);cursor:pointer;'
++'background:linear-gradient(90deg,#7c3aed,#d946ef);color:#fff;font-weight:800}'
++'.patchBtn2.alt{background:rgba(88,44,160,.6)}'
++'#patchHint{font-size:12px;color:#c4b5fd;margin-top:10px;line-height:1.55}';
+document.head.appendChild(css);
+var btn=document.createElement('button');btn.id='patchBtn';btn.type='button';
+btn.innerHTML='<span class="orb"></span>Patch into Bucky';
+btn.setAttribute('aria-label','Patch into Bucky — voice assistant in this window');
+document.body.appendChild(btn);
+var panel=document.createElement('div');panel.id='patchPanel';
+panel.innerHTML='<div id="patchOrb"></div><div id="patchState">Bucky patched in, sir</div>'
++'<div id="patchLog"></div><div id="patchRow">'
++'<input id="patchText" placeholder="Tell me what to make or change…" aria-label="Command for Bucky">'
++'<button class="patchBtn2" id="patchMic" type="button" aria-label="Talk">🎙</button>'
++'<button class="patchBtn2" id="patchSend" type="button">Send</button></div>'
++'<div id="patchHint">Stays in this window. Try: “load the Gio”, “volume 6”, “bridge pickup”, '
++'“add a Big Muff”, “x-ray on”, “make it purple”, “stickers off”, “magnet 80”, “hear it”. '
++'Commands apply instantly; bigger design asks go to the local AI here in-window.</div>';
+document.body.appendChild(panel);
+var logEl=panel.querySelector('#patchLog'),stateEl=panel.querySelector('#patchState');
+function log(who,text){var d=document.createElement('div');d.className=who;
+ d.textContent=(who==='me'?'You: ':'Bucky: ')+text;logEl.appendChild(d);
+ logEl.scrollTop=logEl.scrollHeight;}
+function setState(cls,text){panel.className='open'+(cls?' '+cls:'');
+ stateEl.textContent=text;}
+function speak(text){
+ try{if(!window.speechSynthesis)return;
+  var u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=0.96;u.pitch=0.82;
+  var vs=speechSynthesis.getVoices().filter(function(v){return /^en[-_]GB/i.test(v.lang);});
+  var male=vs.filter(function(v){return /male|daniel|george|arthur|brian/i.test(v.name);})[0];
+  if(male||vs[0])u.voice=male||vs[0];
+  u.onstart=function(){setState('speaking','Bucky speaking, sir');};
+  u.onend=function(){setState('','Bucky patched in, sir');};
+  speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+function reply(text){log('bucky',text);speak(text);return text;}
+function tester(){try{var f=document.getElementById('etFrame');
+ return f&&f.contentWindow&&f.contentWindow.__tester;}catch(e){return null;}}
+function ensureTester(modelId){
+ var tab=document.querySelector('#tabs button[data-t="exporttest"]');
+ if(tab)tab.click();
+ if(modelId){var sel=document.getElementById('etPick');
+  if(sel){sel.value='voice:'+modelId;
+   sel.dispatchEvent(new Event('change'));}}
+ return tester();}
+var COLORS={purple:'#7c3aed',pink:'#ec4899',red:'#dc2626',blue:'#2563eb',
+ green:'#16a34a',black:'#111116',white:'#f8fafc',gold:'#d97706',
+ orange:'#ea580c',teal:'#0d9488',sunburst:null,original:null,stock:null};
+function numAfter(q,words){var m=q.match(new RegExp('(?:'+words+')\\D{0,12}(\\d+(?:\\.\\d+)?)'));
+ return m?parseFloat(m[1]):null;}
+async function command(raw){
+ var q=String(raw||'').toLowerCase().trim();if(!q)return'';
+ log('me',raw);
+ var t=tester(),done=[];
+ var model=/\b(gio|ibanez)\b/.test(q)?'gio':/\b(epi|clipper)\b/.test(q)?'epi'
+  :/\b(fender|fa)\b/.test(q)?'fa':/\b(quontom|jtel|jay turser)\b/.test(q)?'quontom':null;
+ if(model&&(/(load|open|show|switch|make|build|design)/.test(q)||q.split(' ').length<=3)){
+  if(window.LCC3UI&&LCC3UI.loadModel)LCC3UI.loadModel(model,{silent:true});
+  t=ensureTester(model);done.push('loaded the '+model.toUpperCase());}
+ if(!t&&(/(volume|tone|pickup|pedal|x-?ray|hear|play|magnet|sticker|finish|color|colour)/.test(q)))
+  t=ensureTester(model);
+ if(t){var st=t.state;
+  var v=numAfter(q,'volume|vol');if(v!=null){st.vol=Math.max(0,Math.min(10,v));done.push('volume '+st.vol);}
+  var tn=numAfter(q,'tone');if(tn!=null){st.tone=Math.max(0,Math.min(10,tn));done.push('tone '+st.tone);}
+  var ct=numAfter(q,'contact');if(ct!=null){st.contact=Math.max(0,Math.min(10,ct));done.push('contact mic '+st.contact);}
+  ['magnet','height','bridge','hand','pluck'].forEach(function(k){
+   var n=numAfter(q,k);if(n!=null){st[k]=Math.max(0,Math.min(100,n));done.push(k+' '+st[k]);}});
+  if(/bridge pickup/.test(q)){st.pos=1;done.push('bridge pickup');}
+  else if(/neck pickup/.test(q)){st.pos=5;done.push('neck pickup');}
+  else if(/middle pickup/.test(q)){st.pos=3;done.push('middle pickup');}
+  var pos=numAfter(q,'position|pos');if(pos!=null&&pos>=1&&pos<=5){st.pos=Math.round(pos);done.push('position '+st.pos);}
+  var onOff=function(kw){var m=q.match(new RegExp(kw+'[^,;]{0,16}\\b(off|on)\\b'));
+   return m?m[1]==='on':true;};
+  if(/coil split|split/.test(q)){st.split=onOff('split');done.push('coil split '+(st.split?'on':'off'));}
+  if(/diode|clip/.test(q)){st.diode=onOff('(?:diode|clip)');done.push('diode clip '+(st.diode?'on':'off'));}
+  if(/x-?ray|wiring|inside/.test(q)){st.xray=onOff('(?:x-?ray|wiring|inside)');done.push('X-ray '+(st.xray?'on':'off'));}
+  if(/sticker/.test(q)){st.stickers=onOff('stickers?');done.push('stickers '+(st.stickers?'on':'off'));}
+  if(/hand.*bolt/.test(q)){t.setHandMode('bolt');done.push('hand on tripod bolt');}
+  else if(/hand.*bridge/.test(q)){t.setHandMode('bridge');done.push('hand on bridge');}
+  else if(/hand off/.test(q)){t.setHandMode('off');done.push('hand off');}
+  Object.keys(COLORS).forEach(function(c){
+   if(new RegExp('\\b'+c+'\\b').test(q)&&/(make|paint|finish|color|colour|turn)/.test(q)){
+    st.finish=COLORS[c];done.push(c==='original'||c==='stock'||c==='sunburst'
+     ?'original finish':'finish '+c);}});
+  var pedal=q.match(/(?:add|plug in|put on)\s+(?:a\s+|the\s+)?(.+?)(?:\s+pedal)?$/);
+  if(pedal&&!/pickup|sticker/.test(q)){try{t.addPedal(pedal[1]);done.push('added '+pedal[1]);}catch(e){}}
+  if(/bend up/.test(q)){st.bendVel=3.2;done.push('bending up');}
+  if(/bend down/.test(q)){st.bendVel=-3.2;done.push('bending down');}
+  if(t.sync)t.sync();if(t.draw)t.draw(performance.now());
+  if(/(hear|play|strum|sound)/.test(q)&&!/pedal/.test(q)){t.play();done.push('playing it');}
+ }
+ if(done.length)return reply('Very good, sir — '+done.join(', ')+'.');
+ /* bigger design ask: local AI in-window, never a window swap */
+ if(window.lccNative&&typeof window.lccNative.aiAsk==='function'){
+  setState('listening','Thinking, sir…');
+  try{var ctx=window.LCC3UI&&LCC3UI.buildAiContext
+    ?LCC3UI.buildAiContext(raw):raw;
+   var r=await window.lccNative.aiAsk(ctx);
+   setState('','Bucky patched in, sir');
+   return reply(String((r&&(r.text||r.answer||r.message))||r||'Done, sir.').slice(0,600));
+  }catch(e){setState('','Bucky patched in, sir');}}
+ return reply('I can load a model, set knobs and physics, flip pickups and toggles, '
+  +'add pedals, change finish and stickers, and play it, sir. '
+  +'For a bigger design, download the local AI in the AI tab and I shall think it through here.');
+}
+var rec=null;
+function listen(){
+ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){reply('No speech recognition in this window, sir — type it and I shall apply it.');return;}
+ try{rec=new SR();rec.lang='en-US';rec.interimResults=false;
+  rec.onstart=function(){setState('listening','Listening, sir…');};
+  rec.onresult=function(e){var text=e.results[0][0].transcript;
+   panel.querySelector('#patchText').value=text;command(text);};
+  rec.onerror=function(){setState('','Bucky patched in, sir');
+   reply('I did not catch that, sir — type it or tap the mic again.');};
+  rec.onend=function(){if(panel.className.indexOf('speaking')<0)
+   setState('','Bucky patched in, sir');};
+  rec.start();}catch(e){reply('Microphone unavailable, sir — type it instead.');}}
+btn.onclick=function(){
+ var open=panel.classList.contains('open');
+ if(open){panel.classList.remove('open');
+  try{speechSynthesis.cancel();if(rec)rec.stop();}catch(e){}return;}
+ panel.classList.add('open');setState('','Bucky patched in, sir');
+ if(!logEl.children.length)reply('Patched in, sir. Tell me what to make or change.');
+ panel.querySelector('#patchText').focus();};
+panel.querySelector('#patchSend').onclick=function(){
+ var inp=panel.querySelector('#patchText');var v=inp.value;inp.value='';command(v);};
+panel.querySelector('#patchText').addEventListener('keydown',function(e){
+ if(e.key==='Enter'){var v=this.value;this.value='';command(v);}});
+panel.querySelector('#patchMic').onclick=listen;
+window.LCCPatch={command:command,
+ open:function(){if(!panel.classList.contains('open'))btn.click();},
+ close:function(){if(panel.classList.contains('open'))btn.click();},
+ isOpen:function(){return panel.classList.contains('open');}};
+console.log('Patch into Bucky loaded');
 })();
 </script>
 </body></html>

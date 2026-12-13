@@ -1,6 +1,6 @@
 {
-  "version": "3.8.0",
+  "version": "3.9.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "5c4632126175ec4982187171072ef1353ca924f7fc5265afa996cb5cef227036",
-  "notes": "Modeled guitars rebuilt per eli Dec 12: photo-texture cover REMOVED entirely (no video stills, no background pixels). Traced body/neck/headstock geometry, drawn materials (black gloss Gio, amber sunburst Epi, mahogany Quontom, black cutaway FA), drawn components in place (cream HSH+blade, soundhole humbucker+single, chrome trem, tripod bolt bass side, knobs, arcade kill+LEDs, green PCB switch, toggles) and vector stickers (anchor, triangles, OBEY, pink Nicky's Music, monster-eye, tongue, Jumpman, 401). Bronze acoustic high 3 treble / silver electric low 3 bass. Solid/X-ray wiring, physics, all controls manipulable, exported file standalone."
+  "sha256": "27c32cf746ecdaeea574aaf29bf753d6d78a408d85a58f49946b42a56791b9e1",
+  "notes": "Full rebuild Dec 12: Patch into Bucky top-right glowing in-window voice/text assistant (no window swap, Jarvis replies, commands apply live, local AI for bigger asks). Measured geometry: 25.5in Gio / 25.4in acoustic scale, fret spacing by luthier math (12th halfway nut-bridge), strings through nut slots to tuners, pickups at measured 42/96/152mm from bridge and drag-along-body alterable with mm readout + sound change. Real 3D depth: extruded side walls, cylindrical knobs, raised pickups, arcade dome, weighty rotation inertia. HQ supersampled render on Mac; export bakes current state into lightweight standalone tester. Modeled guitars, no photo texture."
 }
