@@ -1,6 +1,6 @@
 {
-  "version": "3.6.0",
+  "version": "3.7.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "a09375e64037618b78431afa58206b36877006cf18689e153530360061c51122",
-  "notes": "Models rebuilt FROM eli's videos: Epi/Gio/FA fronts are literal video stills warped onto traced silhouettes (stickers, soundhole, pickups match), Quontom acoustic silhouette + mahogany tint (no video frame). Every switch/knob/button manipulable incl contact-mic knob, tuners, pickup height. Solid guitar by default, back shows back only, inside + accurate labeled wiring only with X-ray ON. Physics way more visible: labeled energy flow, velocity trails + cm/s, resonance rings + Hz. Shareable file fixed: static guitar fallback if JS blocked, open in Safari/Chrome not file preview."
+  "sha256": "764c9c75abc2378685e0e6a301f0cec4256c594bc30685d53214d5b486a93915",
+  "notes": "Gio/Epi/FA placement audit from eli's Dec 12 closeup videos: textures re-warped by traced landmarks (anchor/triangles bass side, monster-eye/controls treble, OBEY + pink Nicky's Music at butt, tongue/pickguard/stickers on Epi, soundhole+bridge aligned). Tripod bolt moved to bass-side end of bridge where eli's finger is in the video. String order fixed: low 3 electric bass side, high 3 acoustic treble side. Knobs/kill/switch/jack at traced control-cluster positions, smaller translucent drawn pickups over photo, back view blue+black knobs + DISSOFF. All controls manipulable, solid/X-ray, physics, share file standalone."
 }
