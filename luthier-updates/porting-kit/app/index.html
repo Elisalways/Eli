@@ -31,7 +31,7 @@ details.advanced{opacity:.85}summary{cursor:pointer;font-weight:700;padding:8px 
 .badge{background:#22c55e;color:#052e12;border-radius:99px;padding:3px 10px;font-weight:800}</style></head><body>
 <header><h1>🪟→🍎 Windows to Mac Porting Kit</h1>
 <div>Drop a Windows <b>.exe / installer / app folder</b> you own. Get the right route + build a double-clickable Mac app.</div>
-<span class="badge" id="versionBadge">v1.9.1</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus" aria-live="polite"></span><div>🍎 <b>This browser window IS the PortKit app</b> — PortKit.app stays running in your Dock (dot underneath) while this is open. Closing this tab does not stop PortKit; quit it from the Dock icon.</div><div><b>Click ⬇️ Get Updates on BOTH machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. Same Wi-Fi = auto-trusted, remembered forever.</div></header>
+<span class="badge" id="versionBadge">v1.10.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus" aria-live="polite"></span><div>🍎 <b>This browser window IS the PortKit app</b> — PortKit.app stays running in your Dock (dot underneath) while this is open. Closing this tab does not stop PortKit; quit it from the Dock icon.</div><div><b>Click ⬇️ Get Updates on BOTH machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. Same Wi-Fi = auto-trusted, remembered forever.</div></header>
 <main>
 <section class="card" id="torrentFlow"><h2>🍎🧲 Build Mac app FIRST, then torrent it — full-speed uTorrent</h2>
 <p><b>Windows FIRST builds the finished Mac app</b> — whole game folder copied inside
@@ -225,7 +225,7 @@ async function analyze(files){
  let routes="";
  if(stop.size)routes+=`<div class="route">⛔ <b>Stop:</b> ${esc([...stop].join("; "))}</div>`;
  if(src.length)routes+=`<div class="route">🏆 <b>Native rebuild (best, if you have source):</b> ${esc(src.join("/"))} exports a real macOS build.</div>`;
- routes+=`<div class="route">🍷 <b>Wine</b> (free, THE route for your Intel 2013 Mac Pro): Gcenx/Homebrew, native x86_64, DXVK-macOS/MoltenVK for D3D11. GPTK/D3DMetal is Apple Silicon only — not offered.</div>`;
+ routes+=`<div class="route">🍷 <b>Wine</b> (free, THE route for your Intel 2013 Mac Pro): bundled inside the built app — no Homebrew, no Xcode, nothing to install on the Mac. Native x86_64, DXVK-macOS/MoltenVK for D3D11. GPTK/D3DMetal is Apple Silicon only — not offered.</div>`;
  routes+=`<div class="route">🪟 <b>Fallback:</b> Boot Camp (Intel Mac Pro, real Windows, full speed).</div>`;
  $("out").innerHTML=`<h3>${main?esc(main.name)+" · "+esc(main.arch)+" · "+main.bits+"-bit":"No main .exe found"}</h3>
  <p>Detected: <b>${esc([...markers].join(", ")||"nothing specific")}</b> · ${rows.length} binaries among all files</p>
@@ -252,7 +252,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.9.1";
+const KIT_VERSION="1.10.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -600,7 +600,7 @@ async function pollConnection(){if(!location.protocol.startsWith("http"))return;
    $("sendStatus").textContent=doneQ.detail;}
  }catch(e){}}
 
-/* v1.9.1 torrent mode */
+/* v1.10.0 torrent mode */
 let torrentJob=null;
 $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
  try{

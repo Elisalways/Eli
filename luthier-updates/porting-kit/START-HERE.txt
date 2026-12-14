@@ -1,4 +1,4 @@
-FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.9.1
+FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.10.0
 Standalone app on BOTH Windows and macOS. Install once each side.
 
 THE WHOLE FLOW (eli, Dec 14)
@@ -50,9 +50,11 @@ INSTALL (once)
        (first time right-click → Open if Gatekeeper asks).
   Windows: double-click PortKit-Windows.bat.
   Needs Python 3 (Mac built-in; Windows python.org, "Add to PATH").
-  Purple badge shows v1.9.1. Wine (Mac, once): Gcenx build or
-  brew install --cask wine-stable. Without Wine the wrapper still
-  builds and tells you plainly; it auto-launches once Wine exists.
+  Purple badge shows v1.10.0. NO Wine/Homebrew/Xcode install on the
+  Mac — Wine + DXVK + redists are bundled inside each built game app.
+  Game app already downloaded but "cannot be opened" / access
+  privileges / Wine not installed? Double-click Fix-My-Game.command —
+  repairs it in place, no re-torrent.
 
 ANALYZE / BUILD MANUALLY (optional)
   Drop .exe/folder in the app, or:
@@ -63,19 +65,19 @@ ANALYZE / BUILD MANUALLY (optional)
   Profiles carry hardware (64 GB/16 GB budget/D700 6 GB) + accessibility
   + runtime settings. Wrapper logs: ~/Library/Logs/<App>.log
 
-GET UPDATES (no zips, no token) — v1.9.1 fresh-fetch fix
+GET UPDATES (no zips, no token) — v1.10.0 fresh-fetch fix
   ⬇️ Get Updates downloads + sha256-verifies everything first, replaces,
   then RESTARTS PortKit itself and reloads the page. Badge must show the
   NEW version. (Before 1.5.0 the old server kept running in memory, so
   the Mac stuck at v1.0.1 darwin and pairing/send never appeared.)
-  UPDATE SERVES TOO OLD? v1.9.1 fetches via GitHub API + ms cache-bust, bypassing the raw CDN 5-min cache. STUCK ON OLD VERSION? Install this zip once: drag PortKit.app to
+  UPDATE SERVES TOO OLD? v1.10.0 fetches via GitHub API + ms cache-bust, bypassing the raw CDN 5-min cache. STUCK ON OLD VERSION? Install this zip once: drag PortKit.app to
   Applications (Replace), open it — the new launcher kills any stale
   old server automatically. Same on Windows: PortKit-Windows.bat.
   Then Get Updates on BOTH. Zip is backup after that.
 
 EXACT STEPS (one flow, nothing else)
   1. Both machines: open PortKit, tap ⬇️ Get Updates, wait for badge
-     v1.9.1. Header should turn 🟢 Connected (Accept once first time).
+     v1.10.0. Header should turn 🟢 Connected (Accept once first time).
   2. Windows: 📁 Pick WHOLE game folder -> preview lists .exe + every
      file/folder/size -> tick "I checked the list".
   3. Tap 📤 Queue whole folder. It sends itself. Mac popup Accept
@@ -87,7 +89,7 @@ RULES
   Wine/redistributables are NOT bundled — official sources / the
   installers already inside your game folder only.
 
-v1.9.1 SPEED — DO NOT CANCEL A LIVE TRANSFER
+v1.10.0 SPEED — DO NOT CANCEL A LIVE TRANSFER
   6 files in parallel (largest first) in BOTH phases: browser queueing
   and LAN send. 16 MiB chunks, keep-alive connections, rolling ETA.
   Update during a transfer: files download, restart DEFERS until chunks
@@ -100,7 +102,7 @@ v1.9.1 SPEED — DO NOT CANCEL A LIVE TRANSFER
   parallel speed for the rest. Never cancel/re-queue: that restarts
   staging from a new queue.
 
-v1.9.1 ETHERNET — cable plugged in but still slow?
+v1.10.0 ETHERNET — cable plugged in but still slow?
   PortKit + BOOST now enumerate EVERY network interface and prefer
   wired: discovery broadcasts from Ethernet first, peers dedupe to the
   wired route, header shows 🔌 Ethernet (wired) + speed + IPs, and
@@ -114,13 +116,13 @@ v1.9.1 ETHERNET — cable plugged in but still slow?
   reopen PortKit both sides / drag the folder onto Boost-Windows.bat
   again — it resumes from .part offsets, nothing re-sends.
 
-v1.9.1 FAST STREAMING — MB/s on the wire, no data loss
+v1.10.0 FAST STREAMING — MB/s on the wire, no data loss
 Receiver streams straight to .part (no whole-chunk RAM buffer), HTTP/1.1
 keep-alive, 4 MiB socket buffers, TCP_NODELAY, async verify. BOOST v1.3.0
 streams whole files, hashes in background, 12 parallel. A live transfer
 is never restarted: update defers until quiet, resume from .part.
 
-v1.9.1 BUILD MAC APP FIRST, THEN TORRENT IT (Eli correction, Dec 14)
+v1.10.0 BUILD MAC APP FIRST, THEN TORRENT IT (Eli correction, Dec 14)
   NOT raw-folder-then-build-on-Mac. Windows FIRST builds the finished
   Mac app, THEN torrents that package:
   Windows: drag the WHOLE game folder onto Torrent-Windows.bat (or
@@ -135,9 +137,9 @@ v1.9.1 BUILD MAC APP FIRST, THEN TORRENT IT (Eli correction, Dec 14)
   opens uTorrent/qBittorrent SEEDING it.
   Mac: paste magnet into uTorrent/qBittorrent (or open .torrent), save
   to Downloads/PortKit-Incoming, wait 100%, double-click
-  'Launch <Game>.command' in the downloaded <Game>-Mac folder (or drag
-  <Game>.app to Applications). Ready-made app launches — Mac builds
-  nothing. Wine installed once. Trackerless DHT+PEX+Local Peer
+  '<Game>.app.zip' to unzip (zip keeps the executable permission that
+  torrents strip), then double-click the .app. First launch sets up
+  bundled Wine + prefix + redists itself. Nothing to install. Trackerless DHT+PEX+Local Peer
   Discovery, port 6881 both sides, firewall allow, Windows seeding
   until Mac 100%. Force Recheck resumes missing pieces only.
   Privacy: anyone with the magnet can download the app. Share only
@@ -145,5 +147,5 @@ v1.9.1 BUILD MAC APP FIRST, THEN TORRENT IT (Eli correction, Dec 14)
   CLI: python portkit.py torrent "C:\Games\MyGame" [--no-seed]
        (--raw-folder = old v1.8 raw torrent, not the Mac-app flow)
 
-v1.9.1 SPEED: binaries-only head scan (assets stat-only), 8 parallel
+v1.10.0 SPEED: binaries-only head scan (assets stat-only), 8 parallel
 copies + 16 MiB buffers, parallel piece hashing, throttled progress.

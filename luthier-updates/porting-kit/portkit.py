@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.9.1
+"""Forever Repairs — Windows to Mac Porting Kit v1.10.0
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
 Boot Camp fallback), and build a double-clickable macOS .app wrapper.
 GPTK/D3DMetal is Apple Silicon only — NOT offered, it cannot run here.
 
-No DRM bypass. No bundled Wine binaries — you install
-those yourself from their official sources; the wrapper only calls them.
+No DRM bypass. v1.10.0: Wine + DXVK-macOS + VC++ redists are BUNDLED
+inside the built .app (fetched once at build time, cached). NO Homebrew,
+NO Xcode, NO system Wine needed on the Mac. If the build machine was
+offline, first launch downloads the same pinned Wine itself.
 Usage:
   portkit.py analyze <path> [--json]
   portkit.py build <exe-or-folder> --name "My App" [--route wine]
@@ -532,8 +534,8 @@ def routes_for(info, files):
     if stop:
         routes.append(("windows-only", "STOP: " + "; ".join(sorted(set(stop)))))
     routes.append(("wine",
-        "Wine (free, THE route for the Intel 2013 Mac Pro): Gcenx macOS builds / "
-        "Homebrew wine-stable, native x86_64. Great for older/2D apps and "
+        "Wine (free, THE route for the Intel 2013 Mac Pro): Gcenx macOS build, "
+        "bundled inside the built app, native x86_64, nothing to install. Great for older/2D apps and "
         + (", ".join(dx) if dx else "DirectX") +
         " via WineD3D; DXVK-macOS can help D3D11 (MoltenVK under it). "
         "GPTK/D3DMetal is Apple Silicon only — not offered, cannot run on this Mac."))
@@ -579,51 +581,240 @@ def check_runtimes():
             "target": "Intel 2013 Mac Pro (x86_64) — Wine route only",
             "hardware": MAC_PRO, "accessibility": ACCESSIBILITY_DEFAULTS}
 
+# ---- v1.10.0 bundled runtime (Eli: app "cannot be opened", Launch.command
+# access-privileges error, Wine not installed, Homebrew installer refused
+# his Intel Mac). Root causes: (1) launcher demanded system Wine,
+# (2) torrent stripped +x from BOTH the .app executable and Launch.command.
+# Fix: Wine/DXVK/redists ride INSIDE the .app; the torrent carries the app
+# as a .zip (zip stores Unix modes, torrent does not) so +x survives.
+WINE_RUNTIME = {"name": "wine-stable", "version": "11.0_1",
+    "filename": "wine-stable-11.0_1-osx64.tar.xz",
+    "url": "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.0_1/wine-stable-11.0_1-osx64.tar.xz",
+    "source": "Gcenx/macOS_Wine_builds (official WineHQ macOS packages), x86_64"}
+DXVK_API = "https://api.github.com/repos/Gcenx/DXVK-macOS/releases/latest"
+VC_REDIST_URLS = {"vc_redist.x64.exe": "https://aka.ms/vs/17/release/vc_redist.x64.exe",
+                  "vc_redist.x86.exe": "https://aka.ms/vs/17/release/vc_redist.x86.exe"}
+
+def _runtime_cache_dir():
+    d = Path(os.environ.get("PORTKIT_RUNTIME_CACHE") or
+             Path.home() / "Downloads" / "PortKit-Runtime")
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+def _download_cached(url, filename, min_bytes, progress=None, label=""):
+    """Download once, cache forever (Windows build machine). Returns Path
+    or None (offline) — never raises: the Mac launcher can fetch the same
+    pinned file on first launch instead."""
+    dest = _runtime_cache_dir() / filename
+    if dest.is_file() and dest.stat().st_size >= min_bytes:
+        return dest
+    if os.environ.get("PORTKIT_SKIP_RUNTIME"):
+        return None
+    import urllib.request
+    part = dest.with_suffix(dest.suffix + ".part")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "PortKit/1.10.0"})
+        done = 0
+        with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as fh:
+            total = int(r.headers.get("Content-Length") or 0)
+            while True:
+                chunk = r.read(1024 * 1024)
+                if not chunk:
+                    break
+                fh.write(chunk); done += len(chunk)
+                if progress and total:
+                    progress({"stage": "bundling-runtime", "percent": 100.0 * done / total,
+                              "done_bytes": done, "total_bytes": total,
+                              "current": label or filename, "speed_Bs": 0, "eta_s": 0})
+        if done < min_bytes:
+            part.unlink(missing_ok=True)
+            return None
+        part.replace(dest)
+        return dest
+    except Exception:
+        part.unlink(missing_ok=True)
+        return None
+
+def fetch_bundled_runtime(want_dxvk=True, want_vc=(), progress=None):
+    """Fetch (cached) Wine tarball + DXVK-macOS archive + VC++ redists to
+    embed in the .app. Any piece may be None if offline; launcher covers."""
+    out = {"wine": _download_cached(WINE_RUNTIME["url"], WINE_RUNTIME["filename"],
+                                    50 * 1024**2, progress, "Wine " + WINE_RUNTIME["version"]),
+           "dxvk": None, "vc": {}}
+    if want_dxvk and not os.environ.get("PORTKIT_SKIP_RUNTIME"):
+        try:
+            import urllib.request
+            req = urllib.request.Request(DXVK_API, headers={
+                "User-Agent": "PortKit/1.10.0", "Accept": "application/vnd.github+json"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                rel = json.loads(r.read())
+            for a in rel.get("assets", []):
+                n = a.get("name", "")
+                if re.search(r"dxvk.*\.(tar\.gz|tar\.xz|tgz)$", n, re.I) and "builtin" not in n.lower():
+                    out["dxvk"] = _download_cached(a["browser_download_url"], n,
+                                                   200 * 1024, progress, "DXVK-macOS")
+                    break
+        except Exception:
+            out["dxvk"] = None
+    for fn in want_vc:
+        if fn in VC_REDIST_URLS:
+            got = _download_cached(VC_REDIST_URLS[fn], fn, 1024**2, progress, fn)
+            if got:
+                out["vc"][fn] = got
+    return out
+
+def zip_app_preserving_modes(app, zip_path, progress=None):
+    """Zip the .app with Unix modes stored (create_system=3) so the
+    launcher executable stays +x through torrent + unzip. ZIP_STORED:
+    game data barely compresses; stored is fast and disk-predictable."""
+    import zipfile
+    app, zip_path = Path(app), Path(zip_path)
+    entries = []
+    for dirpath, dirnames, filenames in os.walk(app):
+        dirnames.sort(key=str.lower)
+        for d in dirnames:
+            entries.append((Path(dirpath) / d, True))
+        for fn in sorted(filenames, key=str.lower):
+            entries.append((Path(dirpath) / fn, False))
+    total = sum(f.stat().st_size for f, is_dir in entries if not is_dir)
+    done = 0
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_STORED, allowZip64=True) as z:
+        for f, is_dir in entries:
+            arc = str(f.relative_to(app.parent)).replace("\\", "/")
+            mode = 0o755 if is_dir else (0o755 if os.access(f, os.X_OK) else 0o644)
+            if f.parent.name == "MacOS" and not is_dir:
+                mode = 0o755
+            info = zipfile.ZipInfo(arc + ("/" if is_dir else ""))
+            info.create_system = 3
+            info.external_attr = (mode & 0xFFFF) << 16
+            info.compress_type = zipfile.ZIP_STORED
+            if is_dir:
+                z.writestr(info, b"")
+            else:
+                with open(f, "rb") as fh, z.open(info, "w", force_zip64=True) as zh:
+                    while True:
+                        chunk = fh.read(16 * 1024**2)
+                        if not chunk:
+                            break
+                        zh.write(chunk); done += len(chunk)
+                        if progress:
+                            progress({"stage": "archiving-app",
+                                      "percent": 100.0 * done / total if total else 100.0,
+                                      "done_bytes": done, "total_bytes": total,
+                                      "current": arc, "speed_Bs": 0, "eta_s": 0})
+    with zipfile.ZipFile(zip_path) as z:
+        bad = [i.filename for i in z.infolist()
+               if "/Contents/MacOS/" in i.filename and not i.is_dir()
+               and not ((i.external_attr >> 16) & 0o111)]
+        if bad:
+            raise ValueError("archive verify failed: executable bit missing on " + ", ".join(bad))
+        count = len(z.infolist())
+    return {"zip_path": str(zip_path), "entries": count, "bytes": zip_path.stat().st_size}
+
+
 LAUNCHER = r"""#!/bin/bash
-# Forever Repairs wrapper — game files live INSIDE this .app
-# (Contents/Resources/game). Calls YOUR installed Wine; bundles no Wine.
+# Forever Repairs wrapper v1.10.0 — game + Wine + DXVK + redists live
+# INSIDE this .app. No Homebrew, no Xcode, no system Wine. First launch
+# extracts the bundled Wine, creates the prefix, installs redists.
 set -u
 APP_DIR="$(cd "$(dirname "$0")/../Resources" && pwd)"
 source "$APP_DIR/config.sh"
-# v1.9.1 portable: resolve exe/redists relative to the .app, never a
-# Windows absolute path, so the torrented app runs wherever it lands.
 WIN_EXE="$APP_DIR/game/$WIN_EXE_REL"
-LOG="$HOME/Library/Logs/${APP_NAME}.log"
+LOG="$HOME/Library/Logs/${APP_NAME}-portkit.log"
 mkdir -p "$(dirname "$LOG")" "$PREFIX"
 exec >>"$LOG" 2>&1
-echo "=== $(date) $APP_NAME route=$ROUTE arch=$(uname -m) exe=$WIN_EXE ==="
+echo "=== $(date) $APP_NAME v1.10.0 arch=$(uname -m) exe=$WIN_EXE ==="
+fail() {
+  echo "PORTKIT ERROR: $1"
+  osascript -e "display alert \"$APP_NAME could not start\" message \"$1\n\nLog: $LOG\"" 2>/dev/null || true
+  open -a Console "$LOG" 2>/dev/null || true
+  exit 1
+}
+notify() { osascript -e "display notification \"$1\" with title \"$APP_NAME\"" 2>/dev/null || true; echo "$1"; }
+[ -f "$WIN_EXE" ] || fail "Game file missing inside the app: $WIN_EXE_REL. Re-download the app zip and unzip it again."
 export WINEPREFIX="$PREFIX"
 export WINEDEBUG="${WINEDEBUG:--all}"
-[ "${DXVK:-0}" = "1" ] && export WINEDLLOVERRIDES="d3d11,d3d10core,dxgi=n,b"
+RUNTIME_HOME="$HOME/Library/Application Support/PortKit/runtime"
+WINE_HOME="$RUNTIME_HOME/wine-stable-${WINE_VERSION:-11.0_1}"
+find_wine() {
+  for c in "$WINE_HOME"/*/Contents/Resources/wine/bin/wine64 \
+           "$WINE_HOME"/*/Contents/Resources/wine/bin/wine \
+           "$WINE_HOME"/wine/bin/wine64 "$WINE_HOME"/wine/bin/wine \
+           "/Applications/Wine Stable.app/Contents/Resources/wine/bin/wine64"; do
+    [ -x "$c" ] && { echo "$c"; return 0; }
+  done
+  command -v wine64 || command -v wine || true
+}
+WINE_BIN="$(find_wine)"
+if [ -z "$WINE_BIN" ]; then
+  notify "First launch: setting up bundled Wine (one time)…"
+  mkdir -p "$WINE_HOME"
+  TARBALL=""
+  for t in "$APP_DIR/runtime/"wine-stable-*.tar.xz; do [ -f "$t" ] && TARBALL="$t"; done
+  if [ -z "$TARBALL" ]; then
+    TARBALL="$RUNTIME_HOME/${WINE_TARBALL:-wine-stable-11.0_1-osx64.tar.xz}"
+    mkdir -p "$RUNTIME_HOME"
+    echo "No bundled Wine tarball (build machine was offline) — downloading pinned Wine: $WINE_URL"
+    curl -fL --progress-bar -o "$TARBALL.part" "$WINE_URL" || fail "Could not download Wine. Check Wi-Fi, then reopen $APP_NAME. No Homebrew/Xcode needed."
+    mv "$TARBALL.part" "$TARBALL"
+  fi
+  echo "Extracting Wine from $TARBALL"
+  tar -xJf "$TARBALL" -C "$WINE_HOME" || fail "Bundled Wine archive would not extract. Log has details."
+  chmod -R u+rwX "$WINE_HOME" 2>/dev/null || true
+  xattr -dr com.apple.quarantine "$WINE_HOME" 2>/dev/null || true
+  WINE_BIN="$(find_wine)"
+  [ -n "$WINE_BIN" ] || fail "Wine extracted but wine64 binary not found under $WINE_HOME."
+fi
+echo "Wine: $WINE_BIN"
+chmod +x "$WINE_BIN" 2>/dev/null || true
+cd "$(dirname "$WIN_EXE")" || fail "Game folder missing inside the app."
+if [ ! -f "$PREFIX/.portkit-init-v2" ]; then
+  notify "First launch: creating Wine prefix + installing DirectX/redists…"
+  "$WINE_BIN" wineboot --init || fail "Wine prefix creation failed (wineboot). See log."
+  "$WINE_BIN" reg add 'HKCU\Software\Wine\Direct3D' /v VideoMemorySize /t REG_SZ /d "${VRAM_MB:-6144}" /f || true
+  "$WINE_BIN" reg add 'HKCU\Software\Wine\DirectInput' /v MouseWarpOverride /t REG_SZ /d "${MOUSE_WARP:-disable}" /f || true
+  if [ -f "$APP_DIR/redists.txt" ]; then
+    while IFS='|' read -r REDIST REDIST_ARGS; do
+      [ -n "$REDIST" ] && [ -f "$APP_DIR/game/$REDIST" ] && { echo "Redist: $REDIST"; "$WINE_BIN" "$APP_DIR/game/$REDIST" $REDIST_ARGS || echo "redist $REDIST exited $? (continuing)"; }
+    done < "$APP_DIR/redists.txt"
+  fi
+  for r in "$APP_DIR/redists/"*.exe; do
+    [ -f "$r" ] && { echo "Bundled redist: $r"; "$WINE_BIN" "$r" /install /quiet /norestart || echo "redist $r exited $? (continuing)"; }
+  done
+  DXVK_TAR=""
+  for t in "$APP_DIR/runtime/"*dxvk*.tar.gz "$APP_DIR/runtime/"*dxvk*.tar.xz "$APP_DIR/runtime/"*DXVK*.tar.gz; do
+    [ -f "$t" ] && DXVK_TAR="$t"
+  done
+  MOLTEN="$(find "$WINE_HOME" -name 'libMoltenVK.dylib' 2>/dev/null | head -1)"
+  if [ "${DXVK:-0}" = "1" ] && [ -n "$DXVK_TAR" ] && [ -n "$MOLTEN" ]; then
+    echo "Installing DXVK-macOS from $DXVK_TAR (MoltenVK: $MOLTEN)"
+    DXVK_TMP="$PREFIX/dxvk-extract"; mkdir -p "$DXVK_TMP"
+    tar -xf "$DXVK_TAR" -C "$DXVK_TMP" 2>/dev/null || echo "DXVK extract failed — using WineD3D"
+    for dll in d3d11.dll d3d10core.dll; do
+      src="$(find "$DXVK_TMP" -path '*x64*' -name "$dll" 2>/dev/null | head -1)"
+      [ -n "$src" ] && cp "$src" "$PREFIX/drive_c/windows/system32/$dll" && echo "DXVK $dll -> system32"
+      src32="$(find "$DXVK_TMP" -path '*x32*' -name "$dll" 2>/dev/null | head -1)"
+      [ -n "$src32" ] && [ -d "$PREFIX/drive_c/windows/syswow64" ] && cp "$src32" "$PREFIX/drive_c/windows/syswow64/$dll"
+    done
+    [ -f "$PREFIX/drive_c/windows/system32/d3d11.dll" ] && echo "DXVK" > "$PREFIX/.portkit-dxvk"
+  else
+    echo "DXVK not enabled/bundled (DXVK=${DXVK:-0} tar=${DXVK_TAR:-none} molten=${MOLTEN:-none}) — WineD3D route."
+  fi
+  [ -n "${INSTALLER_REL:-}" ] && "$WINE_BIN" "$APP_DIR/game/$INSTALLER_REL" ${INSTALLER_ARGS:-}
+  touch "$PREFIX/.portkit-init-v2"
+  notify "Setup done — launching $APP_NAME"
+fi
+[ -f "$PREFIX/.portkit-dxvk" ] && export WINEDLLOVERRIDES="d3d11,d3d10core=n,b"
 [ -n "${MOLTENVK:-}" ] && export VK_ICD_FILENAMES="$MOLTENVK"
-cd "$(dirname "$WIN_EXE")" 2>/dev/null || true
-case "$ROUTE" in
-  wine)
-    WINE_BIN="$(command -v wine64 || command -v wine || echo /Applications/Wine\ Stable.app/Contents/Resources/wine/bin/wine64)"
-    [ -x "$WINE_BIN" ] || { osascript -e 'display alert "Wine not installed" message "Install Wine (Gcenx build or brew install --cask wine-stable), then reopen this app."'; exit 1; }
-    if [ ! -f "$PREFIX/.portkit-init" ]; then
-      "$WINE_BIN" wineboot --init
-      "$WINE_BIN" reg add 'HKCU\Software\Wine\Direct3D' /v VideoMemorySize /t REG_SZ /d "${VRAM_MB:-6144}" /f || true
-      "$WINE_BIN" reg add 'HKCU\Software\Wine\DirectInput' /v MouseWarpOverride /t REG_SZ /d "${MOUSE_WARP:-disable}" /f || true
-      # bundled redistributables shipped inside the game folder (boot deps),
-      # paths relative to Contents/Resources/game
-      if [ -f "$APP_DIR/redists.txt" ]; then
-        while IFS='|' read -r REDIST REDIST_ARGS; do
-          [ -n "$REDIST" ] && [ -f "$APP_DIR/game/$REDIST" ] && "$WINE_BIN" "$APP_DIR/game/$REDIST" $REDIST_ARGS || true
-        done < "$APP_DIR/redists.txt"
-      fi
-      [ -n "${INSTALLER_REL:-}" ] && "$WINE_BIN" "$APP_DIR/game/$INSTALLER_REL" ${INSTALLER_ARGS:-}
-      touch "$PREFIX/.portkit-init"
-    fi
-    exec "$WINE_BIN" "$WIN_EXE" ${APP_ARGS:-} ;;
-  *) osascript -e 'display alert "Unknown route" message "Edit Contents/Resources/config.sh"'; exit 1 ;;
-esac
+echo "Launching: $WINE_BIN $WIN_EXE ${APP_ARGS:-}"
+exec "$WINE_BIN" "$WIN_EXE" ${APP_ARGS:-}
 """
+
 
 def _shq(v):
     return str(v).replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$").replace("`", "\\`")
 
-def build_mac_app_package(target, name=None, profile=None, out_dir=None, progress=None):
+def build_mac_app_package(target, name=None, profile=None, out_dir=None, progress=None, archive=False):
     """v1.9.1 (Eli correction): build the FINISHED Mac app FIRST, on
     Windows. Copies the WHOLE game folder (every file, empty folders,
     DirectX/redistributable installers included) into
@@ -761,6 +952,9 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'APP_ARGS="{_shq(inp.get("args", ""))}"',
            f'VRAM_MB="{hw["vram_mb"]}"', f'RAM_BUDGET_GB="{hw["ram_budget_gb"]}"',
            f'MOUSE_WARP="{acc["mouse_warp"]}"', f'WINDOWED="{1 if acc["windowed"] else 0}"',
+           f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
+           f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
+           f'WINE_URL="{WINE_RUNTIME["url"]}"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -772,6 +966,33 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
         "\n\nDetected: " + (", ".join(e["runtime"] for e in rt["runtimes"]) or "none") +
         f"\nMac Pro: {hw['ram_budget_gb']} GB RAM budget of {hw['ram_total_gb']} GB, "
         f"{hw['gpu']} {hw['vram_mb']} MB VRAM.\n")
+
+    # v1.10.0: bundle Wine + DXVK + VC++ redists INSIDE the app so the
+    # Mac needs nothing installed. Cached on the build machine; if the
+    # fetch fails (offline) the launcher downloads pinned Wine itself.
+    runtime_info = {"wine_bundled": False, "dxvk_bundled": False, "vc_bundled": [],
+                    "wine_version": WINE_RUNTIME["version"], "wine_url": WINE_RUNTIME["url"]}
+    if profile.get("bundle_runtime", True):
+        want_vc = []
+        if any("Visual C++ 2015" in e["runtime"] for e in rt["runtimes"]) and not redist_lines:
+            want_vc = ["vc_redist.x64.exe", "vc_redist.x86.exe"]
+        fetched = fetch_bundled_runtime(want_dxvk=bool(g.get("dxvk")), want_vc=want_vc,
+                                        progress=progress)
+        rt_dir = res / "runtime"; rt_dir.mkdir(exist_ok=True)
+        if fetched.get("wine"):
+            shutil.copy2(fetched["wine"], rt_dir / WINE_RUNTIME["filename"])
+            runtime_info["wine_bundled"] = True
+            runtime_info["wine_bytes"] = fetched["wine"].stat().st_size
+        if fetched.get("dxvk"):
+            shutil.copy2(fetched["dxvk"], rt_dir / fetched["dxvk"].name)
+            runtime_info["dxvk_bundled"] = True
+            runtime_info["dxvk_file"] = fetched["dxvk"].name
+        if fetched.get("vc"):
+            vc_dir = res / "redists"; vc_dir.mkdir(exist_ok=True)
+            for fn, fp in fetched["vc"].items():
+                shutil.copy2(fp, vc_dir / fn)
+                runtime_info["vc_bundled"].append(fn)
+    (res / "runtime.json").write_text(json.dumps(runtime_info, indent=2))
     launcher = macos / app_name
     launcher.write_text(LAUNCHER); launcher.chmod(0o755)
     plist = {"CFBundleName": app_name, "CFBundleDisplayName": app_name,
@@ -789,29 +1010,53 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
                 "file_count": len(manifest_files), "total_bytes": total,
                 "runtimes": [e["runtime"] for e in rt["runtimes"]],
                 "directx": rt["directx"], "bundled_redists": redist_lines,
-                "files": manifest_files}
+                "runtime": runtime_info, "files": manifest_files}
     (res / "portkit-manifest.json").write_text(json.dumps(manifest, indent=2))
-    # One-click launcher: torrents strip the Unix +x bit, so restore it.
+    # v1.10.0: torrent strips +x, so the app travels as a .zip (modes
+    # stored inside). Launch.command (for after unzip / LAN copies)
+    # unzips if needed, restores +x, strips quarantine, opens the app.
     launch = pkg / f"Launch {app_name}.command"
     launch.write_text("#!/bin/bash\n"
-        f'# {app_name} — finished Mac app built on Windows by PortKit v{VERSION}.\n'
+        f'# {app_name} — finished Mac app built by PortKit v{VERSION}. Wine is bundled inside; nothing to install.\n'
         'cd "$(dirname "$0")"\n'
+        f'if [ ! -d "{app_name}.app" ] && [ -f "{app_name}.app.zip" ]; then ditto -x -k "{app_name}.app.zip" .; fi\n'
         f'chmod +x "{app_name}.app/Contents/MacOS/{app_name}"\n'
+        f'xattr -dr com.apple.quarantine "{app_name}.app" 2>/dev/null || true\n'
         f'open "{app_name}.app"\n')
     launch.chmod(0o755)
     (pkg / "READ-ME-FIRST.txt").write_text(
         f"{app_name} — FINISHED Mac app (built on Windows by PortKit v{VERSION}, torrented ready-made).\n"
-        f"1. Wait for uTorrent/qBittorrent to reach 100%.\n"
-        f"2. Double-click 'Launch {app_name}.command' — or drag {app_name}.app to Applications and open it.\n"
-        "3. First launch sets up the Wine prefix + bundled DirectX/redistributables. "
-        "Wine must be installed once (Gcenx build or brew install --cask wine-stable).\n"
+        "Wine + DXVK + redistributables are BUNDLED inside the app. "
+        "No Homebrew, no Xcode, nothing to install on the Mac.\n"
+        "1. Wait for uTorrent/qBittorrent to reach 100%.\n"
+        f"2. Double-click '{app_name}.app.zip' to unzip it (this keeps the app executable — "
+        "torrents strip that permission, zips don't).\n"
+        f"3. Double-click {app_name}.app (or drag it to Applications first).\n"
+        "4. First launch sets up bundled Wine + prefix + DirectX/redists automatically "
+        "(a minute or two; watch for the notification). After that it just opens.\n"
         f"Game files: {len(manifest_files)} files, {total} bytes, inside {app_name}.app/Contents/Resources/game.\n"
-        "Deps plan: Contents/Resources/INSTALL-PLAN.txt. Logs: ~/Library/Logs/" + app_name + ".log\n")
+        f"Wine bundled: {runtime_info['wine_bundled']} · DXVK bundled: {runtime_info['dxvk_bundled']} · "
+        f"VC++ bundled: {', '.join(runtime_info['vc_bundled']) or 'in game folder / not needed'}.\n"
+        "If anything fails, the app shows the error and opens its log: "
+        "~/Library/Logs/" + app_name + "-portkit.log\n")
+    archive_info = None
+    if archive:
+        app_bytes = sum(f.stat().st_size for f in app.rglob("*") if f.is_file())
+        free = shutil.disk_usage(pkg).free
+        if free < app_bytes + 100 * 1024**2:
+            raise ValueError(
+                f"not enough disk space to archive the app: need ~{(app_bytes + 100*1024**2)/1024**3:.1f} GB free, "
+                f"have {free/1024**3:.1f} GB. Free space, then rebuild — nothing was torrented.")
+        archive_info = zip_app_preserving_modes(app, pkg / (app_name + ".app.zip"),
+                                                progress=progress)
+        shutil.rmtree(app)
     if progress:
         progress({"stage": "building-mac-app", "percent": 100.0, "done_bytes": total,
                   "total_bytes": total, "current": app_name + ".app built + verified",
                   "speed_Bs": 0, "eta_s": 0})
-    return {"package_dir": str(pkg), "app_path": str(app), "app_name": app_name,
+    return {"package_dir": str(pkg),
+            "app_path": archive_info["zip_path"] if archive_info else str(app),
+            "archive": archive_info, "runtime": runtime_info, "app_name": app_name,
             "exe_rel": exe_rel, "file_count": len(manifest_files), "total_bytes": total,
             "size_text": _fmt_size(total) if "_fmt_size" in globals() else str(total),
             "runtimes": manifest["runtimes"], "directx": rt["directx"],
@@ -966,7 +1211,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.9.1"
+VERSION = "1.10.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1086,6 +1331,8 @@ def do_update(manifest_url=UPDATE_MANIFEST):
             (dest.with_suffix(dest.suffix + ".bak")).write_bytes(dest.read_bytes())
         tmp = dest.with_suffix(dest.suffix + ".tmp")
         tmp.write_bytes(data); tmp.replace(dest)
+        if dest.suffix in (".command", ".sh", ".py"):
+            dest.chmod(0o755)  # updates must not strip the executable bit
         steps.append(f"updated {f['path']}")
     return {"updated": True, "version": manifest.get("version"),
             "steps": steps, "notes": manifest.get("notes", ""),
@@ -2122,7 +2369,7 @@ def create_mac_app_torrent(target, out=None, name=None, profile=None,
         if progress:
             progress({**ev, "phase": "1/2 Building Mac app on Windows"})
     built = build_mac_app_package(target, name=name, profile=profile,
-                                  out_dir=app_out_dir, progress=build_prog)
+                                  out_dir=app_out_dir, progress=build_prog, archive=True)
     def hash_prog(ev):
         if progress:
             progress({**ev, "phase": "2/2 Hashing finished Mac app torrent",
@@ -2132,9 +2379,9 @@ def create_mac_app_torrent(target, out=None, name=None, profile=None,
     r["built_app"] = built
     r["mac_instructions"] = (
         "Mac: paste magnet into uTorrent/qBittorrent, save to Downloads/PortKit-Incoming, "
-        "wait 100%, then double-click 'Launch " + built["app_name"] + ".command' inside the "
-        "downloaded " + built["app_name"] + "-Mac folder (or drag the .app to Applications). "
-        "Ready-made app — no building on the Mac. Wine installed once.")
+        "wait 100%, then double-click '" + built["app_name"] + ".app.zip' to unzip, "
+        "then double-click the .app. Wine/DXVK/redists are bundled inside — "
+        "no Homebrew, no Xcode, nothing to install. First launch sets itself up.")
     if seed:
         r["seed"] = seed_torrent(r["torrent_path"], r["save_parent"])
     return r
@@ -2550,7 +2797,7 @@ def auto_build_and_launch(offer, incoming=None, out_dir=None, launcher=None,
             status.update(state="built-wine-missing",
                           detail=f"✅ Deps verified + built {app}. Wine isn't installed "
                                  "on this Mac yet — install it once (Gcenx build or "
-                                 "brew install --cask wine-stable), then this app "
+                                 "reopen this app (Wine is bundled inside it), then this app "
                                  "launches by double-click and future transfers "
                                  "auto-launch. Boot deps: " +
                                  (", ".join(status["runtimes"]) or "none detected"))

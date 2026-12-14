@@ -1,31 +1,41 @@
 {
-  "version": "1.9.1",
-  "notes": "PortKit v1.9.1 SPEED + E2E: build Mac app first then torrent it, now fast \u2014 binaries-only head scan, 8 parallel copies 16MiB buffers, parallel piece hashing/verify, throttled progress. 429-file synthetic: scan 16.9s->0.14s, build 20.7s->6.0s. E2E 16/16 + unit 96/96. Badge v1.9.1.",
+  "version": "1.10.0",
+  "notes": "PortKit v1.10.0 BUNDLED WINE: Wine+DXVK+VC++ redists inside built .app, NO Homebrew/Xcode/system Wine. Torrent carries <Game>.app.zip so executable bit survives (fixes cannot-be-opened/access-privileges). First launch extracts Wine, creates prefix, installs redists, clear log+alert on error. Fix-My-Game.command repairs already-downloaded app in place, no re-torrent. Tests 101 PASS.",
   "files": [
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.9.1",
-      "sha256": "d05231b1ba628dfe3eec5afd57d272020d58eed30790312cdcc8406de203bf0b"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.10.0",
+      "sha256": "636bb84d1749f04cf8501a1fbe19cd033bdc8e887c90ea497fc95d7bf3e32bcb"
     },
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.9.1",
-      "sha256": "600dc124f27480460097b529f514b93919aa340ca5387b69f3336234217f64bb"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.10.0",
+      "sha256": "a560d4ddf5654c52b2cd043a2de4b5e962852e8d901e07c7fa626695e84cc677"
+    },
+    {
+      "path": "Fix-My-Game.py",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Fix-My-Game.py?v=1.10.0",
+      "sha256": "bb5f280960ada3a45fa185533bc5e8632342537308f14ea3d420e4efcc3caece"
+    },
+    {
+      "path": "Fix-My-Game.command",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Fix-My-Game.command?v=1.10.0",
+      "sha256": "e99c53c5fc22d330fee78d6f2dad5449f0df7a5f08f7c56c6f50bf480dea298e"
     },
     {
       "path": "Torrent-Windows.bat",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Windows.bat?v=1.9.1",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Windows.bat?v=1.10.0",
       "sha256": "f87a081b82d6041f360ac75395fbfaa65c0d196cf89f9023f75cf382f37d95a9"
     },
     {
       "path": "Torrent-Mac.command",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Mac.command?v=1.9.1",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Mac.command?v=1.10.0",
       "sha256": "74f887069cd83c418c6a2d00da35241a06fc7b283c8f4466f522e8d61cf8e79d"
     },
     {
       "path": "START-HERE.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.9.1",
-      "sha256": "5b0ad266eda4415a6f5b6f82ac2d77d690c48095cc6090957371dd44edf1a604"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.10.0",
+      "sha256": "508225e6ab54678fc962db33a46c6560b98d38542a3a8a2f0f07f1763645e365"
     }
   ]
 }
