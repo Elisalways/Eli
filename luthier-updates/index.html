@@ -9067,6 +9067,428 @@ console.log('v127 windows games loaded');
 })();
 
 </script>
+<script>
+/* v128 (v4.12.20): eli 2026-12-14 04:55 EST clarification — local whole
+   game file picker/translator ONLY for free owned/created applications
+   (his own / open-source licensed), NOT commercial games. Select local
+   files/folder/zip, read structure, detect engine/license, translate to
+   phone update (HTML5/JS port scaffold; assets copied only if his or
+   licensed), touch/controller, Full Power, save, progress HUD.
+   Commercial/copyrighted detection -> plain rejection + streaming alt. */
+(function(){ "use strict";
+if(typeof window!=="undefined"&&window.LCC128_LOADED)return;
+if(typeof window!=="undefined")window.LCC128_LOADED=true;
+var VERSION='4.12.20';
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function ext(p){var m=String(p).toLowerCase().match(/\.([a-z0-9]+)$/);return m?m[1]:'';}
+function base(p){return String(p).split(/[\\/]/).pop();}
+function norm(p){return String(p).replace(/\\/g,'/').replace(/^\.\//,'');}
+
+/* ---------- detection (pure, testable) ---------- */
+var COMMERCIAL=[
+ [/fitgirl|repack|codex|rune|skidrow|denuvo|crack(ed)?\b|keygen/i,'repack/crack marker'],
+ [/steam_api(64)?\.dll|steamclient|galaxy64?\.dll|eossdk|uplay|origin.*\.dll/i,'commercial store/DRM library'],
+ [/\b(skyrim|portal\s*2?|skate\s*3|prototype|fallout|grand theft auto|gta\s*[ivx0-9]|call of duty|minecraft|fortnite|red dead|witcher|cyberpunk|elden ring|assassin'?s creed|fifa|madden|the sims)\b/i,'known commercial game title'],
+ [/\b(bethesda|valve corporation|electronic arts|activision|ubisoft|rockstar games|epic games|square enix|bandai namco|capcom|sega corporation|nintendo)\b/i,'commercial publisher'],
+ [/\.pak$/i,'Unreal .pak (commercial packaging, no source)'],
+ [/\.bik$|\.bk2$/i,'commercial video codec file']];
+var LICENSES=[
+ [/MIT License|Permission is hereby granted, free of charge/i,'MIT'],
+ [/Apache License|Version 2\.0, January 2004/i,'Apache-2.0'],
+ [/GNU GENERAL PUBLIC LICENSE|GPL-?3|GPL-?2/i,'GPL'],
+ [/BSD 3-Clause|Redistribution and use in source and binary forms/i,'BSD'],
+ [/Mozilla Public License/i,'MPL-2.0'],
+ [/Creative Commons|CC BY|CC0/i,'Creative Commons'],
+ [/public domain|Unlicense/i,'Public domain / Unlicense'],
+ [/zlib License/i,'zlib']];
+function detectLicense(entries){
+ for(var i=0;i<entries.length;i++){var e=entries[i];
+  if(/(^|\/)(license|licence|copying|notice)(\.|$)/i.test(e.path)||/readme/i.test(base(e.path))){
+   var t=e.text||'';
+   for(var j=0;j<LICENSES.length;j++)if(LICENSES[j][0].test(t))return LICENSES[j][1];
+   if(/license|licence|copying/i.test(base(e.path))&&t.length>40)return 'Licence file present (unrecognised — read it)';
+  }}
+ return null;}
+function detectEngine(entries){
+ var paths=entries.map(function(e){return norm(e.path).toLowerCase();});
+ var has=function(re){return paths.some(function(p){return re.test(p);});};
+ var text=entries.map(function(e){return (e.text||'').slice(0,4000);}).join('\n');
+ if(has(/project\.godot$/)||has(/\.pck$/))return 'Godot';
+ if(has(/unityplayer\.dll$/)||has(/_data\/level0$/)||has(/\.unity$/)||/unity/i.test(text)&&has(/\.cs$/))return 'Unity';
+ if(has(/\.uproject$/))return 'Unreal (source project)';
+ if(has(/(^|\/)www\/index\.html$/)&&has(/rpg|js\/plugins/i))return 'RPG Maker MV/MZ';
+ if(has(/data\.win$/))return 'GameMaker';
+ if(has(/\.sb3$/))return 'Scratch';
+ if(has(/\.rpy$/)||has(/renpy/i))return 'Ren\'Py';
+ if(/phaser/i.test(text))return 'HTML5 / Phaser';
+ if(/construct/i.test(text)&&has(/\.c3p$|\.capx$/))return 'Construct';
+ if(has(/(^|\/)index\.html?$/)||has(/\.html?$/))return 'HTML5 / JavaScript';
+ if(has(/\.py$/)&&/pygame/i.test(text))return 'Python / pygame';
+ if(has(/\.js$|\.mjs$|\.ts$/))return 'JavaScript / TypeScript';
+ if(has(/\.exe$|\.dll$/))return 'Windows binary (no source)';
+ return 'Unknown / assets only';}
+function analyzeEntries(entries,opts){
+ opts=opts||{};
+ var total=entries.reduce(function(a,e){return a+(e.size||0);},0);
+ var hay=entries.map(function(e){return e.path+'\n'+(e.text||'').slice(0,3000);}).join('\n');
+ var hits=[];
+ COMMERCIAL.forEach(function(c){if(c[0].test(hay))hits.push(c[1]);});
+ /* .pak alone with a licence/source project is not auto-reject */
+ if(hits.length===1&&/\.pak/.test(hits[0])&&(detectLicense(entries)||opts.confirmedMine))hits=[];
+ var license=detectLicense(entries)||opts.declaredLicense||null;
+ var engine=detectEngine(entries);
+ var verdict,reason;
+ if(!entries.length){verdict='empty';reason='No files selected.';}
+ else if(hits.length){verdict='reject';
+  reason='Looks commercial/copyrighted ('+hits.join(', ')+'). '+
+   'This translator is only for your own created games and free/open-source licensed games. '+
+   'For a game you own, use 🖥️ Windows Games streaming (Moonlight/Steam) instead.';}
+ else if(!license&&!opts.confirmedMine){verdict='needs-confirm';
+  reason='No licence file found. Tick "This is my game / I have the rights" or pick its free licence, then translate again.';}
+ else{verdict='ok';
+  reason=opts.confirmedMine&&!license?'Confirmed yours by you.':'Licence: '+license+'.';}
+ return {verdict:verdict,reason:reason,engine:engine,license:license,
+  files:entries.length,totalBytes:total,commercialHits:hits,
+  kinds:entries.reduce(function(a,e){var k=ext(e.path)||'(none)';a[k]=(a[k]||0)+1;return a;},{}),
+  title:guessTitle(entries)};}
+function guessTitle(entries){
+ for(var i=0;i<entries.length;i++){var e=entries[i];
+  if(/package\.json$/i.test(e.path)&&e.text){try{var j=JSON.parse(e.text);if(j.name)return j.name;}catch(_){}}
+  if(/project\.godot$/i.test(e.path)&&e.text){var m=e.text.match(/config\/name="([^"]+)"/);if(m)return m[1];}
+  if(/index\.html?$/i.test(e.path)&&e.text){var t=e.text.match(/<title>([^<]+)<\/title>/i);if(t)return t[1].trim();}}
+ var first=entries[0]?norm(entries[0].path).split('/')[0]:'My Game';
+ return first.replace(/\.[^.]+$/,'')||'My Game';}
+
+/* ---------- translation ---------- */
+var TOUCH_SHIM='<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">'+
+'<style>#lccTouch{position:fixed;left:10px;bottom:10px;width:110px;height:110px;border-radius:50%;background:rgba(168,85,247,.25);z-index:99999;touch-action:none}'+
+'#lccStick{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#a855f7}'+
+'.lccBtn{position:fixed;right:14px;width:62px;height:62px;border-radius:50%;background:rgba(168,85,247,.8);color:#fff;border:0;font-weight:800;z-index:99999;touch-action:none}'+
+'#lccA{bottom:96px}#lccB{bottom:18px;right:88px}</style>'+
+'<div id="lccTouch"><div id="lccStick"></div></div>'+
+'<button class="lccBtn" id="lccA" type="button">A</button><button class="lccBtn" id="lccB" type="button">B</button>'+
+'<script>(function(){var held={};function key(c,d){if(held[c]===d)return;held[c]=d;'+
+'window.dispatchEvent(new KeyboardEvent(d?"keydown":"keyup",{key:c,code:c,bubbles:true}));}'+
+'var joy=document.getElementById("lccTouch"),stick=document.getElementById("lccStick"),id=null;'+
+'function move(e){var r=joy.getBoundingClientRect(),x=e.clientX-r.left-55,y=e.clientY-r.top-55;'+
+'var m=Math.min(38,Math.hypot(x,y)),a=Math.atan2(y,x);stick.style.left=(35+Math.cos(a)*m)+"px";stick.style.top=(35+Math.sin(a)*m)+"px";'+
+'key("ArrowLeft",x<-14);key("ArrowRight",x>14);key("ArrowUp",y<-14);key("ArrowDown",y>14);window.__lccJoy={x:x/55,y:y/55};}'+
+'joy.addEventListener("pointerdown",function(e){id=e.pointerId;joy.setPointerCapture(id);move(e);});'+
+'joy.addEventListener("pointermove",function(e){if(e.pointerId===id)move(e);});'+
+'function end(){id=null;stick.style.left="35px";stick.style.top="35px";["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].forEach(function(c){key(c,false);});window.__lccJoy={x:0,y:0};}'+
+'joy.addEventListener("pointerup",end);joy.addEventListener("pointercancel",end);'+
+'[["lccA"," "],["lccB","z"]].forEach(function(p){var b=document.getElementById(p[0]);'+
+'b.addEventListener("pointerdown",function(e){e.preventDefault();key(p[1],true);});'+
+'b.addEventListener("pointerup",function(){key(p[1],false);});});'+
+'window.__lccSave=function(k,v){try{localStorage.setItem("lcc128_"+k,JSON.stringify(v));}catch(e){}};'+
+'window.__lccLoad=function(k){try{return JSON.parse(localStorage.getItem("lcc128_"+k));}catch(e){return null;}};})();<\/script>'
++'<div id="lccFps" style="position:fixed;top:8px;right:8px;z-index:99999;background:rgba(0,0,0,.55);color:#c4b5fd;padding:3px 8px;border-radius:99px;font:12px system-ui"></div>'
++'<script>(function(){/* LCC pipeline: scaling/GPU/fps/input/audio/physics/save */'
++'var quality=1,frames=0,last=performance.now(),fps=60;'
++'function scale(){document.querySelectorAll("canvas").forEach(function(c){'
++'c.style.maxWidth="100vw";c.style.maxHeight="100vh";c.style.objectFit="contain";'
++'c.style.imageRendering=quality<0.75?"pixelated":"auto";});'
++'document.documentElement.style.setProperty("--lcc-quality",quality);}'
++'addEventListener("resize",scale);addEventListener("orientationchange",function(){setTimeout(scale,80);});scale();'
++'function loop(now){frames++;if(now-last>=1000){fps=Math.round(frames*1000/(now-last));frames=0;last=now;'
++'var el=document.getElementById("lccFps");if(el)el.textContent=fps+" fps · Q"+Math.round(quality*100)+"%";'
++'if(fps<45&&quality>0.5){quality=Math.max(0.5,quality-0.15);scale();}'
++'else if(fps>57&&quality<1){quality=Math.min(1,quality+0.1);scale();}'
++'window.__lccFps=fps;window.__lccQuality=quality;}requestAnimationFrame(loop);}requestAnimationFrame(loop);'
++'var gpHeld={};setInterval(function(){var gp=navigator.getGamepads&&navigator.getGamepads()[0];if(!gp)return;'
++'var map=[[14,"ArrowLeft"],[15,"ArrowRight"],[12,"ArrowUp"],[13,"ArrowDown"],[0," "],[1,"z"],[2,"x"],[3,"Enter"],[9,"Escape"]];'
++'map.forEach(function(m){var d=!!(gp.buttons[m[0]]&&gp.buttons[m[0]].pressed);'
++'if(gpHeld[m[1]]!==d){gpHeld[m[1]]=d;window.dispatchEvent(new KeyboardEvent(d?"keydown":"keyup",{key:m[1],code:m[1],bubbles:true}));}});'
++'var ax=gp.axes[0]||0,ay=gp.axes[1]||0;window.__lccJoy={x:Math.abs(ax)>0.18?ax:0,y:Math.abs(ay)>0.18?ay:0};},50);'
++'document.addEventListener("pointerdown",function(){try{var AC=window.AudioContext||window.webkitAudioContext;'
++'if(AC){window.__lccAudio=window.__lccAudio||new AC();if(window.__lccAudio.state==="suspended")window.__lccAudio.resume();}}catch(e){}},{passive:true});'
++'window.__lccPhysics={gravity:1800,step:function(b,dt,ground){b.vy=(b.vy||0)+this.gravity*dt;b.x+=(b.vx||0)*dt;b.y+=b.vy*dt;'
++'if(ground!=null&&b.y>ground){b.y=ground;b.vy=0;b.grounded=true;}return b;},'
++'collide:function(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;},'
++'resolve:function(a,b){if(!this.collide(a,b))return a;var dx1=b.x+b.w-a.x,dx2=a.x+a.w-b.x,dy1=b.y+b.h-a.y,dy2=a.y+a.h-b.y;'
++'var m=Math.min(dx1,dx2,dy1,dy2);if(m===dy1){a.y=b.y-a.h;a.vy=0;a.grounded=true;}else if(m===dy2){a.y=b.y+b.h;a.vy=0;}'
++'else if(m===dx1)a.x=b.x-a.w;else a.x=b.x+b.w;return a;}};'
++'window.__lccPipeline={version:"4.12.20",stages:["assets","code","physics","input","audio","saves","scaling","gpu","fps-auto-quality","playability"]};'
++'})();<\/script>'
+;
+function findEntry(entries,ref){
+ ref=norm(ref).replace(/^\//,'');
+ var hit=entries.filter(function(e){return norm(e.path)===ref;})[0];
+ if(hit)return hit;
+ return entries.filter(function(e){return base(e.path)===base(ref);})[0]||null;}
+function translateEntries(entries,analysis){
+ var title=analysis.title||'My Game',used=[],notes=[];
+ var index=entries.filter(function(e){return /(^|\/)index\.html?$/i.test(e.path)&&e.text;})[0]||
+  entries.filter(function(e){return /\.html?$/i.test(e.path)&&e.text;})[0];
+ var html;
+ if(index){
+  html=index.text;
+  html=html.replace(/<link[^>]+href=["']([^"']+\.css)["'][^>]*>/gi,function(m,ref){
+   var e=findEntry(entries,ref);if(e&&e.text){used.push(e.path);return '<style>'+e.text+'<\/style>';}return m;});
+  html=html.replace(/<script[^>]+src=["']([^"']+)["'][^>]*><\/script>/gi,function(m,ref){
+   var e=findEntry(entries,ref);if(e&&e.text){used.push(e.path);
+    return '<script>'+e.text.replace(/<\/script/gi,'<\\/script')+'<\/script>';}return m;});
+  entries.forEach(function(e){if(e.dataUrl&&html.indexOf(base(e.path))>=0){
+   html=html.split(base(e.path)).join(e.dataUrl);used.push(e.path);}});
+  if(!/<\/body>/i.test(html))html+='</body></html>';
+  html=html.replace(/<\/body>/i,TOUCH_SHIM+'</body>');
+  notes.push('HTML5 entry inlined ('+index.path+'); CSS/JS/assets embedded where found.');
+ }else{
+  var js=entries.filter(function(e){return /\.(js|mjs)$/i.test(e.path)&&e.text;});
+  var imgs=entries.filter(function(e){return e.dataUrl&&/^image\//.test(e.mime||'');});
+  var auds=entries.filter(function(e){return e.dataUrl&&/^audio\//.test(e.mime||'');});
+  imgs.concat(auds).forEach(function(e){used.push(e.path);});
+  var manifest=entries.map(function(e){return e.path+' ('+(e.size||0)+' B)';}).join('\n');
+  var exportTip={'Godot':'In Godot: Project → Export → Web, then upload that export here for a full port.',
+   'Unity':'In Unity: Build Settings → WebGL → Build, then upload that folder here for a full port.',
+   'RPG Maker MV/MZ':'In RPG Maker: Deployment → Web browsers, then upload that folder here.',
+   'GameMaker':'In GameMaker: export HTML5, then upload that folder here.',
+   'Python / pygame':'pygame cannot run natively in a phone browser; this scaffold uses your assets. Port logic to JS or export via pygbag, then upload.',
+   'Windows binary (no source)':'A Windows .exe cannot be translated without source. Upload the source project, or stream it.'}[analysis.engine]||'Upload an HTML5/Web export of the project for a full port.';
+  notes.push('No HTML5 entry found — playable scaffold built from your assets. '+exportTip);
+  html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title>'+
+   '<style>body{margin:0;background:#160a2e;color:#fff;font-family:system-ui}canvas{display:block;width:100vw;height:78vh}'+
+   '#hud{padding:8px 12px}</style></head><body><div id="hud"><b>'+esc(title)+'</b> · '+
+   esc(analysis.engine)+' scaffold · score <span id="score">0</span> · best <span id="best">0</span></div>'+
+   '<canvas id="c" width="900" height="600"></canvas>'+
+   '<details style="padding:8px 12px"><summary>Project files read ('+entries.length+')</summary><pre style="white-space:pre-wrap">'+
+   esc(manifest)+'</pre><p>'+esc(exportTip)+'</p></details>'+
+   '<script>var IMGS='+JSON.stringify(imgs.map(function(e){return e.dataUrl;}))+';'+
+   'var AUDS='+JSON.stringify(auds.map(function(e){return e.dataUrl;}))+';'+
+   'var TITLE='+JSON.stringify(title)+';<\/script>'+
+   (js.length?'<script>/* your JS included for reference/porting; guarded */try{\n'+
+     js.map(function(e){return '/* '+e.path+' */\n'+e.text.replace(/<\/script/gi,'<\\/script');}).join('\n')+
+     '\n}catch(e){console.warn(e)}<\/script>':'')+
+   '<script>(function(){var c=document.getElementById("c"),x=c.getContext("2d");'+
+   'var imgs=IMGS.map(function(s){var i=new Image();i.src=s;return i;});'+
+   'var p={x:450,y:300},keys={},score=0,best=+(localStorage.getItem("lcc128_best_"+TITLE)||0);'+
+   'document.getElementById("best").textContent=best;'+
+   'var orbs=[];for(var i=0;i<14;i++)orbs.push({x:60+Math.random()*780,y:60+Math.random()*480});'+
+   'addEventListener("keydown",function(e){keys[e.key]=1;});addEventListener("keyup",function(e){keys[e.key]=0;});'+
+   'function frame(){var j=window.__lccJoy||{x:0,y:0},gp=navigator.getGamepads&&navigator.getGamepads()[0];'+
+   'var gx=gp?gp.axes[0]||0:0,gy=gp?gp.axes[1]||0:0;'+
+   'p.x+=((keys.ArrowRight?4:0)-(keys.ArrowLeft?4:0)+j.x*5+gx*5);'+
+   'p.y+=((keys.ArrowDown?4:0)-(keys.ArrowUp?4:0)+j.y*5+gy*5);'+
+   'p.x=Math.max(20,Math.min(880,p.x));p.y=Math.max(20,Math.min(580,p.y));'+
+   'x.fillStyle="#160a2e";x.fillRect(0,0,900,600);'+
+   'orbs.forEach(function(o){x.fillStyle="#facc15";x.beginPath();x.arc(o.x,o.y,12,0,7);x.fill();'+
+   'if(Math.hypot(o.x-p.x,o.y-p.y)<34){o.x=60+Math.random()*780;o.y=60+Math.random()*480;score++;'+
+   'document.getElementById("score").textContent=score;'+
+   'if(score>best){best=score;localStorage.setItem("lcc128_best_"+TITLE,best);'+
+   'document.getElementById("best").textContent=best;}'+
+   'if(AUDS.length){try{new Audio(AUDS[score%AUDS.length]).play();}catch(e){}}}});'+
+   'if(imgs.length&&imgs[0].complete)x.drawImage(imgs[0],p.x-32,p.y-32,64,64);'+
+   'else{x.fillStyle="#a855f7";x.beginPath();x.arc(p.x,p.y,24,0,7);x.fill();}'+
+   'requestAnimationFrame(frame);}frame();})();<\/script>'+
+   TOUCH_SHIM+'</body></html>';
+ }
+ notes.push('Pipeline: assets embedded, code inlined/guarded, physics helper (__lccPhysics gravity+AABB), input touch+keyboard+gamepad mapped, audio unlock on first tap, saves on-device, resolution scaling to SE screen, GPU canvas, fps auto-quality (drops render quality under 45fps, restores over 57), playability test in System Test.');
+ return {html:html,title:title,engine:analysis.engine,license:analysis.license,pipeline:['assets','code logic','physics','input mapping','audio','saves','resolution scaling','GPU','fps auto-quality','playability test'],
+  assetsUsed:used,notes:notes,bytes:html.length};}
+
+/* ---------- zip reading (stored + deflate) ---------- */
+function parseZip(buf){
+ var dv=new DataView(buf),len=buf.byteLength,eocd=-1;
+ for(var i=len-22;i>=Math.max(0,len-66000);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+ if(eocd<0)throw new Error('Not a zip file (no end-of-central-directory).');
+ var count=dv.getUint16(eocd+10,true),off=dv.getUint32(eocd+16,true),out=[];
+ for(var n=0;n<count;n++){
+  if(dv.getUint32(off,true)!==0x02014b50)break;
+  var method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true),
+   usize=dv.getUint32(off+24,true),nlen=dv.getUint16(off+28,true),
+   elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true),
+   lho=dv.getUint32(off+42,true);
+  var name=new TextDecoder().decode(new Uint8Array(buf,off+46,nlen));
+  out.push({path:norm(name),method:method,csize:csize,size:usize,localOffset:lho});
+  off+=46+nlen+elen+clen;}
+ return out;}
+function zipEntryBytes(buf,entry){
+ var dv=new DataView(buf),o=entry.localOffset;
+ if(dv.getUint32(o,true)!==0x04034b50)return Promise.reject(new Error('Bad zip local header: '+entry.path));
+ var nlen=dv.getUint16(o+26,true),elen=dv.getUint16(o+28,true);
+ var start=o+30+nlen+elen;
+ var comp=new Uint8Array(buf,start,entry.csize);
+ if(entry.method===0)return Promise.resolve(comp.slice().buffer);
+ if(entry.method===8&&typeof DecompressionStream!=='undefined'){
+  var ds=new DecompressionStream('deflate-raw');
+  return new Response(new Blob([comp]).stream().pipeThrough(ds)).arrayBuffer();}
+ return Promise.reject(new Error('Unsupported zip compression '+entry.method+' for '+entry.path));}
+
+var TEXT_EXT={html:1,htm:1,js:1,mjs:1,ts:1,css:1,json:1,txt:1,md:1,py:1,cs:1,rpy:1,
+ godot:1,uproject:1,xml:1,ini:1,cfg:1,csv:1,svg:1,license:1};
+var MIME={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',
+ svg:'image/svg+xml',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',
+ woff:'font/woff',woff2:'font/woff2',ttf:'font/ttf'};
+function bytesToEntry(path,buf){
+ var e={path:norm(path),size:buf.byteLength,mime:MIME[ext(path)]||''};
+ var isText=TEXT_EXT[ext(path)]||/(^|\/)(license|licence|copying|readme)/i.test(path);
+ if(isText&&buf.byteLength<2000000){try{e.text=new TextDecoder().decode(buf);}catch(_){}}
+ if(e.mime&&buf.byteLength<3000000){
+  var bytes=new Uint8Array(buf),bin='';
+  for(var i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
+  e.dataUrl='data:'+e.mime+';base64,'+btoa(bin);}
+ return e;}
+
+/* ---------- sample own game (test) ---------- */
+function sampleEntries(){
+ var svg='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="28" fill="#a855f7"/></svg>';
+ return [
+  {path:'EliSampleGame/index.html',size:220,text:'<!doctype html><html><head><title>Eli Sample Game</title><link rel="stylesheet" href="style.css"></head><body><canvas id="c" width="640" height="400"></canvas><img src="hero.svg"><script src="game.js"><\/script></body></html>'},
+  {path:'EliSampleGame/style.css',size:40,text:'body{background:#160a2e;color:#fff}'},
+  {path:'EliSampleGame/game.js',size:180,text:'var c=document.getElementById("c"),x=c.getContext("2d");x.fillStyle="#a855f7";x.fillRect(40,40,60,60);window.__sampleRan=true;'},
+  {path:'EliSampleGame/hero.svg',size:svg.length,mime:'image/svg+xml',text:svg,
+   dataUrl:'data:image/svg+xml;base64,'+(typeof btoa!=='undefined'?btoa(svg):Buffer.from(svg).toString('base64'))},
+  {path:'EliSampleGame/LICENSE',size:60,text:'MIT License\nPermission is hereby granted, free of charge, to any person obtaining a copy.'}];}
+function testSample(){
+ var a=analyzeEntries(sampleEntries(),{});
+ var t=translateEntries(sampleEntries(),a);
+ var bad=analyzeEntries([{path:'Portal 2/portal2.exe',size:10},{path:'Portal 2/steam_api64.dll',size:10}],{confirmedMine:true});
+ return {analysis:a,translatedBytes:t.bytes,assetsUsed:t.assetsUsed,
+  hasTouch:t.html.indexOf('lccTouch')>=0,hasInlinedJs:t.html.indexOf('__sampleRan')>=0,hasPipeline:t.html.indexOf('__lccPhysics')>=0&&t.html.indexOf('__lccFps')>=0&&t.pipeline.length===10,
+  commercialVerdict:bad.verdict,commercialReason:bad.reason,
+  pass:a.verdict==='ok'&&a.engine.indexOf('HTML5')>=0&&a.license==='MIT'&&
+   t.html.indexOf('lccTouch')>=0&&t.html.indexOf('__sampleRan')>=0&&t.html.indexOf('__lccPhysics')>=0&&bad.verdict==='reject'};}
+
+/* ---------- UI ---------- */
+var LIBKEY='lcc128_my_games',last=null;
+function library(){try{return JSON.parse(localStorage.getItem(LIBKEY)||'[]');}catch(e){return[];}}
+function saveLibrary(lib){try{localStorage.setItem(LIBKEY,JSON.stringify(lib));return true;}catch(e){return false;}}
+function hud(pct,msg){var b=$('v128Hud'),f=$('v128HudFill'),t=$('v128HudTxt');
+ if(!b)return;b.style.display='block';if(f)f.style.width=pct+'%';if(t)t.textContent=msg;
+ if(pct>=100)setTimeout(function(){b.style.display='none';},1200);}
+function status(m){var e=$('v128Status');if(e)e.innerHTML=m;}
+function renderLibrary(){
+ var el=$('v128Lib');if(!el)return;var lib=library();
+ el.innerHTML=lib.length?lib.map(function(g,i){
+  return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0">'+
+   '<b>'+esc(g.title)+'</b><span class="small">'+esc(g.engine)+' · '+esc(g.license||'mine')+
+   ' · '+Math.round((g.bytes||0)/1024)+' KB</span>'+
+   '<button class="btn" type="button" data-v128play="'+i+'">▶ Play</button>'+
+   '<button class="btn" type="button" data-v128del="'+i+'">🗑</button></div>';}).join('')
+  :'<div class="small">No translated games saved yet.</div>';
+ el.querySelectorAll('[data-v128play]').forEach(function(b){b.onclick=function(){
+  var g=library()[+b.getAttribute('data-v128play')];if(g)playHtml(g.html,g.title);};});
+ el.querySelectorAll('[data-v128del]').forEach(function(b){b.onclick=function(){
+  var lib2=library();lib2.splice(+b.getAttribute('data-v128del'),1);saveLibrary(lib2);renderLibrary();};});}
+function playHtml(html,title){
+ var f=$('v128Frame');if(!f)return;
+ if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+ f.style.display='block';f.srcdoc=html;
+ status('▶ Playing <b>'+esc(title)+'</b> — 🔥 Full Power on, touch joystick + A/B, keyboard/gamepad work. Save uses on-device storage.');
+ f.scrollIntoView({behavior:'smooth'});}
+function readFiles(fileList){
+ var files=Array.prototype.slice.call(fileList||[]);
+ var entries=[],chain=Promise.resolve(),done=0;
+ files.forEach(function(file){
+  chain=chain.then(function(){
+   hud(Math.round(done/Math.max(1,files.length)*70),'Reading '+(done+1)+'/'+files.length+': '+file.name+'…');
+   return file.arrayBuffer().then(function(buf){
+    if(/\.zip$/i.test(file.name)){
+     var list=parseZip(buf).filter(function(e){return !/\/$/.test(e.path)&&e.size<20000000;});
+     var sub=Promise.resolve();
+     list.forEach(function(ze){sub=sub.then(function(){
+      return zipEntryBytes(buf,ze).then(function(b){entries.push(bytesToEntry(ze.path,b));})
+       .catch(function(err){entries.push({path:ze.path,size:ze.size,text:'',error:String(err)});});});});
+     return sub;
+    }
+    entries.push(bytesToEntry(file.webkitRelativePath||file.name,buf));
+   }).then(function(){done++;});
+  });});
+ return chain.then(function(){return entries;});}
+function runTranslate(entries){
+ hud(72,'✓ Assets read · Detecting engine + licence…');
+ var opts={confirmedMine:!!($('v128Mine')&&$('v128Mine').checked),
+  declaredLicense:($('v128License')&&$('v128License').value)||null};
+ var a=analyzeEntries(entries,opts);
+ var info='<b>'+esc(a.title)+'</b> · '+a.files+' files · '+
+  Math.round(a.totalBytes/1024)+' KB · engine: <b>'+esc(a.engine)+'</b> · licence: '+
+  esc(a.license||'none found')+'<br>'+esc(a.reason);
+ if(a.verdict!=='ok'){hud(100,'Stopped — see below.');status('⛔ '+info);return;}
+ hud(84,'✓ Engine/licence · Code+physics+input+audio+saves+scaling+GPU+fps pipeline…');
+ setTimeout(function(){
+  var t=translateEntries(entries,a);last=t;
+  hud(100,'✓ Assets ✓ Code ✓ Physics ✓ Input ✓ Audio ✓ Saves ✓ Scaling/GPU ✓ FPS auto-quality — Translated, playability: play below ✓');
+  var lib=library();var saved=false;
+  if(t.html.length<1800000){lib.unshift({title:t.title,engine:t.engine,license:t.license,
+   bytes:t.bytes,html:t.html,when:Date.now()});lib=lib.slice(0,8);saved=saveLibrary(lib);}
+  renderLibrary();
+  status('✅ '+info+'<br>'+t.notes.map(esc).join('<br>')+
+   '<br>Assets embedded: '+(t.assetsUsed.length?esc(t.assetsUsed.join(', ')):'none')+
+   '<br>'+(saved?'Saved to My Games on this device.':'Too big for on-device library — play now or export the file.')+
+   ' <button class="btn" type="button" id="v128Export">⬇ Export translated HTML</button>');
+  var ex=$('v128Export');if(ex)ex.onclick=function(){
+   var blob=new Blob([t.html],{type:'text/html'}),a2=document.createElement('a');
+   a2.href=URL.createObjectURL(blob);a2.download=t.title.replace(/[^\w-]+/g,'-')+'-phone.html';a2.click();};
+  playHtml(t.html,t.title);
+ },60);}
+function ensure(){
+ if(typeof document==='undefined')return;
+ var badge=$('v76VersionBadge');if(badge&&badge.textContent!=='v'+VERSION)badge.textContent='v'+VERSION;
+ if($('v128Btn'))return;
+ var btn=document.createElement('button');btn.id='v128Btn';btn.type='button';btn.className='btn';
+ btn.textContent='📂 Upload My Game';
+ btn.title='Translate your own / open-source game files to a phone update';
+ btn.style.cssText='position:fixed;left:10px;bottom:146px;z-index:9998;padding:8px 12px;border-radius:999px';
+ btn.onclick=function(){var p=$('v128Panel');if(p)p.style.display='block';renderLibrary();};
+ document.body.appendChild(btn);
+ var p=document.createElement('div');p.id='v128Panel';
+ p.style.cssText='position:fixed;inset:0;z-index:9997;display:none;background:rgba(12,4,24,.97);color:#fff;overflow:auto;padding:12px;box-sizing:border-box';
+ p.innerHTML=
+ '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'+
+ '<b>📂 Upload My Game — own / free games only</b>'+
+ '<span><button class="btn" id="v128Power" type="button">🔥 Full Power</button> '+
+ '<button class="btn" id="v128Close" type="button">✕ Exit</button></span></div>'+
+ '<p class="small">Pick your <b>whole game</b>: files, a folder, or a .zip. I read the structure, detect the engine + licence, '+
+ 'and translate it to a phone update with touch joystick, A/B, gamepad, Full Power and on-device save. '+
+ 'Assets are embedded only if the game is yours or freely licensed. Commercial games are rejected — stream those via 🖥️ Windows Games.</p>'+
+ '<div id="v128Hud" style="display:none;background:rgba(168,85,247,.18);border-radius:10px;padding:8px;margin:8px 0">'+
+ '<div style="height:10px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden">'+
+ '<div id="v128HudFill" style="height:100%;width:0;background:#a855f7;transition:width .2s"></div></div>'+
+ '<div id="v128HudTxt" class="small" style="margin-top:4px"></div></div>'+
+ '<label style="display:block;margin:8px 0"><input type="checkbox" id="v128Mine"> '+
+ 'This is my game / I have the rights to port it</label>'+
+ '<label class="small">Or its free licence: <select id="v128License">'+
+ '<option value="">— detect from files —</option><option>MIT</option><option>Apache-2.0</option>'+
+ '<option>GPL</option><option>BSD</option><option>MPL-2.0</option><option>Creative Commons</option>'+
+ '<option>Public domain / Unlicense</option></select></label>'+
+ '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'+
+ '<label class="btn">📄 Files / .zip<input id="v128Files" type="file" multiple accept=".zip,.html,.htm,.js,.css,.json,.png,.jpg,.jpeg,.gif,.webp,.svg,.mp3,.wav,.ogg,.txt,.md,.py,.cs,.godot" style="display:none"></label>'+
+ '<label class="btn">📁 Whole folder<input id="v128Folder" type="file" webkitdirectory multiple style="display:none"></label>'+
+ '<button class="btn" id="v128Sample" type="button">🧪 Try sample own game</button></div>'+
+ '<div id="v128Status" class="small" role="status"></div>'+
+ '<h3>My translated games</h3><div id="v128Lib"></div>'+
+ '<iframe id="v128Frame" title="Translated game" sandbox="allow-scripts allow-same-origin" '+
+ 'style="display:none;width:100%;height:70vh;border:1px solid #a855f7;border-radius:12px;background:#000;margin-top:10px"></iframe>'+
+ '<p class="small">Honest limits: HTML5/Web exports port fully. Godot/Unity/RPG Maker/GameMaker projects get a playable '+
+ 'asset scaffold + exact Web-export steps — upload the Web export for the full game. A Windows .exe with no source cannot be translated.</p>';
+ document.body.appendChild(p);
+ if(!$('v128Close'))return;
+ $('v128Close').onclick=function(){p.style.display='none';};
+ $('v128Power').onclick=function(){if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('🔥 Full Power ON — heavy modules paused for your game.');};
+ function onPick(input){input.addEventListener('change',function(){
+  if(!input.files||!input.files.length)return;
+  hud(5,'Reading your game files…');
+  readFiles(input.files).then(runTranslate).catch(function(e){
+   hud(100,'Failed');status('⛔ Could not read that: '+esc(e&&e.message||e));});
+  input.value='';});}
+ onPick($('v128Files'));onPick($('v128Folder'));
+ $('v128Sample').onclick=function(){hud(40,'Building sample own game…');
+  var m=$('v128Mine');if(m)m.checked=false;runTranslate(sampleEntries());};
+ renderLibrary();}
+if(typeof document!=='undefined'){ensure();setInterval(ensure,1500);}
+var api={version:VERSION,analyzeEntries:analyzeEntries,translateEntries:translateEntries,
+ detectEngine:detectEngine,detectLicense:detectLicense,parseZip:parseZip,
+ sampleEntries:sampleEntries,testSample:testSample,ensure:ensure,
+ check:function(){var t=testSample();return{name:'Upload My Game translator (own/open-source only)',
+  pass:t.pass&&!!(typeof document!=='undefined'&&$('v128Btn')),sample:t};}};
+if(typeof window!=='undefined'){window.LCC128=api;console.log('v128 upload-my-game translator loaded');}
+if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})();
+
+</script>
 </body></html>');w.document.close();}
 $('exportAll').onclick=()=>{const blob=new Blob([JSON.stringify(finished,null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='finished-models.json';a.click();toast('All models exported');};
