@@ -11,21 +11,25 @@ pre{white-space:pre-wrap;background:#0d051f;padding:12px;border-radius:10px}
 .route{border:1px solid #7c3aed;border-radius:12px;padding:12px;margin:8px 0}
 .spin{display:inline-block;width:16px;height:16px;border:3px solid #7c3aed;border-top-color:#22c55e;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
-#progWrap{display:none;margin:12px 0}#progTrack{height:22px;background:#120826;border:1px solid #a855f7;border-radius:99px;overflow:hidden}
-#progBar{height:100%;width:0;background:linear-gradient(90deg,#a855f7,#22c55e);transition:width .15s}
+#progWrap{display:none;margin:12px 0}
+#offerModal{display:none;position:fixed;inset:0;background:rgba(10,4,28,.78);z-index:50;align-items:center;justify-content:center}
+#offerCard{background:#24104d;border:2px solid #a855f7;border-radius:20px;padding:26px;max-width:440px;width:90%;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+#offerCard h2{margin:6px 0}#offerCard button{font-size:17px;margin:6px;padding:13px 26px}
+#declineBtn{background:#3b1470}
+.peer{border:1px solid #7c3aed;border-radius:12px;padding:10px;margin:6px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}
 #progMeta{font-size:15px;margin:6px 0}#progFile{color:#c4b5fd;font-size:13px;word-break:break-all}
 #stages{list-style:none;padding:0;margin:8px 0;display:grid;gap:3px;font-size:14px}
 #stages li{opacity:.45}#stages li.on{opacity:1;font-weight:700}#stages li.done{opacity:1;color:#86efac}
 .badge{background:#22c55e;color:#052e12;border-radius:99px;padding:3px 10px;font-weight:800}</style></head><body>
 <header><h1>🪟→🍎 Windows to Mac Porting Kit</h1>
 <div>Drop a Windows <b>.exe / installer / app folder</b> you own. Get the right route + build a double-clickable Mac app.</div>
-<span class="badge" id="versionBadge">v1.1.0</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus"></span></header>
+<span class="badge" id="versionBadge">v1.2.0</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus"></span></header>
 <main>
 <section class="card"><div id="drop">Drag the Windows <b>.exe, installer, or whole app folder</b> here</div>
 <p><label class="btn">📁 Pick folder <input id="pickFolder" type="file" webkitdirectory multiple hidden></label>
 <label class="btn">📄 Pick .exe/.msi <input id="pickFiles" type="file" multiple hidden></label></p>
 <div id="progWrap"><div id="progMeta"><span class="spin"></span> <span id="progText">Starting…</span></div>
-<div id="progTrack"><div id="progBar"></div></div><div id="progFile"></div>
+<div id="progFile"></div>
 <ul id="stages"></ul><button id="cancelBtn" type="button">✕ Cancel analysis</button></div>
 <div id="out"><p>Nothing analyzed yet.</p></div></section>
 <section class="card"><h2>Build the Mac app wrapper</h2>
@@ -34,32 +38,47 @@ pre{white-space:pre-wrap;background:#0d051f;padding:12px;border-radius:10px}
 <p>Routes: <b>wine</b> (free) · <b>crossover</b> (paid, easiest) · <b>gptk</b> (Apple Silicon D3D11/12 games).
 Wrapper lands in ~/Applications, double-click to run. It calls your installed runtime — nothing bundled, nothing redistributed.</p></section>
 <section class="card"><h2>🔄 Sync Windows ↔ Mac</h2>
-<p>Profiles, settings and package list sync between your Windows and Mac copies — install once each side, no re-download zips.
-<b>GitHub:</b> token (Contents read/write on Elisalways/Eli, this session only) push/pull.
-<b>Drive:</b> Export sync file into your Google Drive folder on one machine, Import it on the other.</p>
+<p><b>LAN is the default and fastest</b> — same Wi-Fi, auto-discovery below, heavy packages travel over LAN.
+GitHub / Tailscale / Drive stay as fallbacks. Bluetooth is nearby discovery/confirmation only (too slow for packages).</p>
+<div id="nearby"><p id="selfInfo">This machine: …</p>
+<button id="findPeers" type="button">📡 Find nearby PortKits (LAN + Bluetooth)</button>
+<div id="peers"></div><div id="btInfo"></div></div>
 <div id="syncOpts" style="display:grid;gap:8px;margin:10px 0">
 <label>Mode <select id="syncMode"><option value="manual">Manual (buttons below)</option>
 <option value="auto">Auto sync</option><option value="pause">⏸ Paused</option></select></label>
 <label>Direction <select id="syncDir"><option value="both">Both ways ⇄</option>
 <option value="push">Windows → Mac (push only)</option><option value="pull">Mac → Windows (pull only)</option></select></label>
-<label>Channel <select id="syncChannel"><option value="github">GitHub</option>
-<option value="lan">LAN (same Wi-Fi, peer address)</option><option value="tailscale">Tailscale (peer address)</option>
+<label>Channel <select id="syncChannel"><option value="lan" selected>LAN — fastest, default (same Wi-Fi, auto-discovery)</option>
+<option value="tailscale">Tailscale (peer address)</option><option value="github">GitHub</option>
 <option value="drive">Google Drive (export/import file)</option></select></label>
-<label id="peerRow" style="display:none">Other machine <input id="syncPeer" placeholder="192.168.1.50 or 100.x.x.x (Tailscale)" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:9px;width:55%"></label>
+<label id="peerRow">Other machine <input id="syncPeer" placeholder="picked from nearby list, or 192.168.1.50" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:9px;width:55%">
+ pairing code <input id="peerCode" placeholder="6-digit code shown on other machine" maxlength="6" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:9px;width:180px"></label>
 <div>Sync what:
 <label><input type="checkbox" id="scopePackages" checked> 📦 Packages</label>
 <label><input type="checkbox" id="scopeConfigs" checked> ⚙️ Configs/profiles</label>
 <label><input type="checkbox" id="scopeSaves" checked> 💾 Saves/notes</label></div>
 <div id="syncState">Sync: manual · both ways · GitHub</div>
 <div id="transfers"></div></div>
-<div id="barWrap" style="height:14px;background:#120826;border:1px solid #7c3aed;border-radius:99px;overflow:hidden"><div id="bar" style="height:100%;width:0;background:linear-gradient(90deg,#a855f7,#22c55e);transition:width .25s"></div></div>
 <p class="row" style="display:flex;gap:10px;flex-wrap:wrap">
 <input id="ghToken" type="password" placeholder="GitHub token (optional)" style="flex:1;background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:10px">
 <button id="syncPush" type="button">⬆️ Push sync</button>
 <button id="syncPull" type="button">⬇️ Pull sync</button>
 <button id="syncExport" type="button">💾 Export sync file (Drive)</button>
 <label class="btn">📂 Import sync file<input id="syncImport" type="file" accept=".json" hidden></label></p>
-<pre id="syncLog">Not synced yet.</pre></section>
+<pre id="syncLog">Not synced yet.</pre>
+<h3>📦 Send a package to the other machine (AirDrop-style)</h3>
+<p>Pick the game/app files, tap Send — the other machine gets an <b>Accept / Decline</b> popup
+(sender, package, size). On Accept the files transfer over <b>LAN</b> with status text (% · MB · speed · ETA).
+No files picked = sends your sync package instead. Received files land in <b>Downloads/PortKit-Incoming</b>.</p>
+<p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+<label class="btn">📁 Pick package files<input id="sendFiles" type="file" multiple hidden></label>
+<input id="sendName" placeholder="Package / game name" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:10px">
+<button id="sendBtn" type="button">📤 Send to other machine</button></p>
+<div id="sendStatus"></div><div id="incoming"></div></section>
+<div id="offerModal"><div id="offerCard"><div style="font-size:44px">📥</div>
+<h2 id="offerTitle">Incoming package</h2><p id="offerBody"></p>
+<button id="acceptBtn" type="button">✅ Accept</button><button id="declineBtn" type="button">✕ Decline</button>
+</div></div>
 <section class="card"><h2>Your two Macs</h2>
 <p><b>2013 Mac Pro (Intel, FirePro D700):</b> Wine/CrossOver native x86_64, Boot Camp = real Windows full speed.
 Game Porting Toolkit does <b>not</b> work (Apple Silicon only). Best: D3D9 / older D3D11, office apps, 2D.</p>
@@ -84,7 +103,7 @@ const MARKERS=[[/UnityPlayer|UnityEngine/i,"Unity"],[/UnrealEngine|UE[45]Game/i,
 const STOP=[[/EasyAntiCheat|BattlEye|Vanguard/i,"kernel anti-cheat — Wine/GPTK won't work; Boot Camp/VM/Windows"],
 [/denuvo/i,"Denuvo DRM — no bypass; licensed copy on Windows/Boot Camp"],
 [/fitgirl|skidrow|keygen/i,"repack/crack marker — own legitimate apps only"]];
-/* v1.1.0 live progress: bar + % + files + current file + speed/ETA + stages.
+/* v1.2.0 live status TEXT only (no bar): spinner + ⏳ badge + % + files + current + speed/ETA + stages.
    Get Updates runs separately and never reloads mid-analysis. */
 let analyzing=false, cancelAnalyze=false, pendingReload=false;
 const STAGES=["Counting files","Scanning binaries","Detecting engine / DirectX","Building routes"];
@@ -94,14 +113,12 @@ function showProgress(stageIdx,done,total,current,t0){
  const eta=speed&&total>done?Math.ceil((total-done)/speed):0;
  $("progWrap").style.display="block";
  setWorkBadge("⏳ "+STAGES[stageIdx]+" "+pct.toFixed(0)+"%",pct);
- $("progBar").style.width=pct.toFixed(1)+"%";
  $("progText").textContent=STAGES[stageIdx]+" — "+pct.toFixed(1)+"% · "+done+"/"+(total||"?")+" files · "
   +speed.toFixed(1)+" files/s"+(eta?" · ETA "+eta+"s":"")+" · "+el.toFixed(0)+"s elapsed";
  $("progFile").textContent=current?"Now: "+current:"";
  $("stages").innerHTML=STAGES.map((n,i)=>
   `<li class="${i<stageIdx?"done":i===stageIdx?"on":""}">${i<stageIdx?"✅":i===stageIdx?"⏳":"⬜"} ${n}</li>`).join("");}
 function endProgress(msg){ setWorkBadge("");
- $("progBar").style.width="100%";
  $("progText").textContent=msg;
  $("stages").innerHTML=STAGES.map(n=>`<li class="done">✅ ${n}</li>`).join("");
  $("cancelBtn").style.display="none";
@@ -123,7 +140,7 @@ async function analyze(files){
   if(cancelAnalyze){analyzing=false;endProgress("✕ Analysis cancelled at "+i+"/"+total+" files.");
    $("out").innerHTML="<p>Cancelled — drop the folder again to restart.</p>";return;}
   showProgress(1,i,total,f.webkitRelativePath||f.name,t0);
-  if(i%3===0)await yieldUI();  /* let the bar actually paint on big folders */
+  if(i%3===0)await yieldUI();  /* let the status text actually paint on big folders */
   if(!/\.(exe|msi|dll)$/i.test(f.name)){continue;}
   const buf=await f.slice(0,1048576).arrayBuffer();
   const text=new TextDecoder("latin1").decode(buf);
@@ -166,10 +183,9 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.1.0";
+const KIT_VERSION="1.2.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
-function setBar(p){$("bar").style.width=Math.round(p*100)+"%";}
 function syncLog(t){$("syncLog").textContent=t;}
 function localSync(){try{return JSON.parse(localStorage.getItem("portkitSync")||"{}");}catch(e){return{};}}
 function saveLocalSync(o){o.syncedAt=new Date().toISOString();
@@ -177,20 +193,20 @@ function saveLocalSync(o){o.syncedAt=new Date().toISOString();
  if(location.protocol.startsWith("http"))
   fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).catch(()=>{});
  return o;}
-$("updateBtn").onclick=async()=>{const st=$("updateStatus");setBar(0.15);
+$("updateBtn").onclick=async()=>{const st=$("updateStatus");setWorkBadge("⏳ Checking updates…",0);
  st.textContent="Checking update channel…";
  try{
   if(location.protocol.startsWith("http")){
    const r=await fetch("/api/update",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
-   const j=await r.json();setBar(1);
+   const j=await r.json();setWorkBadge("");
    if(j.error)throw new Error(j.error);
    st.textContent=j.message+(j.steps?" · "+j.steps.join(" · "):"");
    if(j.updated&&analyzing){pendingReload=true;st.textContent+=" · analysis still running — reload waits until it finishes, nothing interrupted.";}else if(j.updated)setTimeout(()=>location.reload(),1200);
   }else{
-   const m=await (await fetch(MANIFEST+"?t="+Date.now())).json();setBar(1);
+   const m=await (await fetch(MANIFEST+"?t="+Date.now())).json();setWorkBadge("");
    st.textContent=m.version===KIT_VERSION?"Already latest v"+KIT_VERSION
     :"v"+m.version+" available — launch via PortKit app (server) to auto-update in place, no zip.";
-  }}catch(e){setBar(0);st.textContent="❌ Update check failed: "+e.message;}};
+  }}catch(e){setWorkBadge("");st.textContent="❌ Update check failed: "+e.message;}};
 async function gh(path,token,method,body){
  const r=await fetch("https://api.github.com/repos/Elisalways/Eli/contents/"+path,
   {method:method||"GET",headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json",
@@ -202,30 +218,30 @@ const b64=s=>btoa(unescape(encodeURIComponent(s)));
 const unb64=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
 $("syncPush").onclick=async()=>{const t=$("ghToken").value.trim();
  if(!t){syncLog("Paste a GitHub token, or use Export sync file (Drive).");return;}
- try{setBar(0.3);const data=saveLocalSync(localSync());
+ try{setWorkBadge("⏳ Pushing sync…",0);const data=saveLocalSync(localSync());
   const existing=await gh(SYNC_PATH,t);
   await gh(SYNC_PATH,t,"PUT",{message:"PortKit sync "+data.syncedAt,
    content:b64(JSON.stringify(data,null,2)),...(existing?{sha:existing.sha}:{})});
-  setBar(1);syncLog("✅ Pushed sync to GitHub. On the other machine: Pull sync.");}
- catch(e){setBar(0);syncLog("❌ "+e.message);}};
+  setWorkBadge("");syncLog("✅ Pushed sync to GitHub. On the other machine: Pull sync.");}
+ catch(e){setWorkBadge("");syncLog("❌ "+e.message);}};
 $("syncPull").onclick=async()=>{const t=$("ghToken").value.trim();
- try{setBar(0.3);let data;
+ try{setWorkBadge("⏳ Pulling sync…",0);let data;
   if(t){const f=await gh(SYNC_PATH,t);if(!f)throw new Error("No sync pushed yet — Push from the other machine first.");
    data=JSON.parse(unb64(f.content));}
   else{const r=await fetch("https://raw.githubusercontent.com/Elisalways/Eli/main/"+SYNC_PATH+"?t="+Date.now());
    if(!r.ok)throw new Error("No sync on channel yet — Push from the other machine first.");
    data=await r.json();}
-  saveLocalSync(data);setBar(1);
+  saveLocalSync(data);setWorkBadge("");
   syncLog("✅ Pulled sync from "+(data.fromPlatform||"?")+" · "+(data.syncedAt||"")+
    "\nProfiles: "+Object.keys(data.profiles||{}).join(", "));}
- catch(e){setBar(0);syncLog("❌ "+e.message);}};
+ catch(e){setWorkBadge("");syncLog("❌ "+e.message);}};
 $("syncExport").onclick=()=>{const data=saveLocalSync(localSync());
  const a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
  a.download="portkit-sync.json";a.click();
  syncLog("💾 Saved portkit-sync.json — put it in Google Drive, Import on the other machine.");};
 $("syncImport").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
- try{const data=JSON.parse(await f.text());saveLocalSync(data);setBar(1);
+ try{const data=JSON.parse(await f.text());saveLocalSync(data);
   syncLog("✅ Imported sync from "+(data.fromPlatform||"?")+" · "+(data.syncedAt||""));}
  catch(err){syncLog("❌ Not a sync file: "+err.message);}};
 if(location.protocol.startsWith("http"))
@@ -251,18 +267,20 @@ function setWorkBadge(label,pct){
 
 /* v1.1.0 sync options: mode/direction/scope/channel + per-transfer progress */
 const SYNC_KEY="portkitSyncOpts";
-function syncOpts(){try{return Object.assign({mode:"manual",dir:"both",channel:"github",
- peer:"",packages:true,configs:true,saves:true},JSON.parse(localStorage.getItem(SYNC_KEY)||"{}"));}
- catch(e){return{mode:"manual",dir:"both",channel:"github",peer:"",packages:true,configs:true,saves:true};}}
+function syncOpts(){try{const o=Object.assign({mode:"manual",dir:"both",channel:"lan",
+ peer:"",peerCode:"",packages:true,configs:true,saves:true},JSON.parse(localStorage.getItem(SYNC_KEY)||"{}"));
+ if(!o.v12){o.channel="lan";o.v12=1;localStorage.setItem(SYNC_KEY,JSON.stringify(o));} /* v1.2.0: LAN fastest = default */
+ return o;}
+ catch(e){return{mode:"manual",dir:"both",channel:"lan",peer:"",peerCode:"",packages:true,configs:true,saves:true};}}
 function saveSyncOpts(){const o={mode:$("syncMode").value,dir:$("syncDir").value,
- channel:$("syncChannel").value,peer:$("syncPeer").value.trim(),
+ channel:$("syncChannel").value,peer:$("syncPeer").value.trim(),peerCode:$("peerCode").value.trim(),v12:1,
  packages:$("scopePackages").checked,configs:$("scopeConfigs").checked,saves:$("scopeSaves").checked};
  localStorage.setItem(SYNC_KEY,JSON.stringify(o));renderSyncState(o);return o;}
 function renderSyncState(o){o=o||syncOpts();
  $("peerRow").style.display=(o.channel==="lan"||o.channel==="tailscale")?"":"none";
  $("syncState").textContent="Sync: "+(o.mode==="pause"?"⏸ PAUSED":o.mode==="auto"?"🔄 Auto (every 5 min)":"Manual")
   +" · "+({both:"both ways ⇄",push:"Windows → Mac",pull:"Mac → Windows"}[o.dir])
-  +" · "+({github:"GitHub",lan:"LAN",tailscale:"Tailscale",drive:"Google Drive file"}[o.channel])
+  +" · "+({github:"GitHub",lan:"LAN (fastest, default)",tailscale:"Tailscale",drive:"Google Drive file"}[o.channel])
   +" · "+[o.packages&&"packages",o.configs&&"configs",o.saves&&"saves"].filter(Boolean).join("+");}
 function scopedSync(data,o){const out={syncedAt:data.syncedAt,fromPlatform:data.fromPlatform};
  if(o.configs){out.profiles=data.profiles||{};out.settings=data.settings||{};}
@@ -271,12 +289,9 @@ function scopedSync(data,o){const out={syncedAt:data.syncedAt,fromPlatform:data.
 let transferSeq=0;
 function transferRow(label){const id="tr"+(++transferSeq);
  const d=document.createElement("div");d.id=id;d.style.margin="6px 0";
- d.innerHTML=`<div>${esc(label)} — <span class="tpct">0%</span> <span class="tstat">starting…</span></div>
- <div style="height:12px;background:#120826;border:1px solid #7c3aed;border-radius:99px;overflow:hidden">
- <div class="tbar" style="height:100%;width:0;background:linear-gradient(90deg,#a855f7,#22c55e);transition:width .2s"></div></div>`;
+ d.innerHTML=`<div><span class="spin"></span> ${esc(label)} — <span class="tpct">0%</span> <span class="tstat">starting…</span></div>`;
  $("transfers").prepend(d);
- return{pct(p,stat){d.querySelector(".tbar").style.width=p+"%";
-   d.querySelector(".tpct").textContent=p+"%";if(stat)d.querySelector(".tstat").textContent=stat;
+ return{pct(p,stat){d.querySelector(".tpct").textContent=p+"%";if(stat)d.querySelector(".tstat").textContent=stat;
    setWorkBadge("⏳ Sync "+p+"%",p);},
   done(stat){this.pct(100,stat||"✅ done");setWorkBadge("");},
   fail(e){d.querySelector(".tstat").textContent="❌ "+e;setWorkBadge("");}};}
@@ -286,12 +301,14 @@ async function peerSync(o){
  const base="http://"+host+(host.includes(":")?"":":8791");
  if(o.dir!=="pull"){const t=transferRow("⬆️ Push → "+host+" ("+o.channel+")");
   try{t.pct(30,"connecting…");
-   const r=await fetch(base+"/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},
+   const r=await fetch(base+"/api/sync",{method:"POST",headers:{"Content-Type":"application/json","X-PortKit-Code":o.peerCode||""},
     body:JSON.stringify(scopedSync(saveLocalSync(localSync()),o))});
+   if(r.status===401)throw new Error("pairing code wrong/missing — type the 6-digit code shown in PortKit on the other machine");
    t.pct(80,"sending…");if(!r.ok)throw new Error("peer HTTP "+r.status);t.done();}
   catch(e){t.fail(e.message+" — is PortKit open on the other machine?");throw e;}}
  if(o.dir!=="push"){const t=transferRow("⬇️ Pull ← "+host+" ("+o.channel+")");
-  try{t.pct(30,"connecting…");const r=await fetch(base+"/api/sync");
+  try{t.pct(30,"connecting…");const r=await fetch(base+"/api/sync",{headers:{"X-PortKit-Code":o.peerCode||""}});
+   if(r.status===401)throw new Error("pairing code wrong/missing — type the 6-digit code shown in PortKit on the other machine");
    t.pct(70,"receiving…");if(!r.ok)throw new Error("peer HTTP "+r.status);
    saveLocalSync(scopedSync(await r.json(),o));t.done();}
   catch(e){t.fail(e.message);throw e;}}}
@@ -308,13 +325,101 @@ async function runSync(manual){
    t.done();}
   syncLog("✅ Sync finished "+new Date().toLocaleTimeString()+" · "+o.channel+" · "+o.dir);
  }catch(e){syncLog("❌ Sync: "+e.message);}}
-["syncMode","syncDir","syncChannel","syncPeer","scopePackages","scopeConfigs","scopeSaves"]
+["syncMode","syncDir","syncChannel","syncPeer","peerCode","scopePackages","scopeConfigs","scopeSaves"]
  .forEach(id=>{$(id).addEventListener("change",saveSyncOpts);});
 (function initSyncOpts(){const o=syncOpts();
  $("syncMode").value=o.mode;$("syncDir").value=o.dir;$("syncChannel").value=o.channel;
- $("syncPeer").value=o.peer;$("scopePackages").checked=o.packages;
+ $("syncPeer").value=o.peer;$("peerCode").value=o.peerCode||"";$("scopePackages").checked=o.packages;
  $("scopeConfigs").checked=o.configs;$("scopeSaves").checked=o.saves;renderSyncState(o);
  const b=document.createElement("button");b.type="button";b.textContent="🔄 Sync now (options above)";
  b.onclick=()=>runSync(true);$("syncOpts").appendChild(b);
  setInterval(()=>{if(syncOpts().mode==="auto")runSync(false);},5*60*1000);})();
+
+/* v1.2.0 nearby discovery (LAN fastest + Bluetooth aid), AirDrop-style
+   send/accept over LAN, status TEXT only — no visual bar anywhere. */
+const fmtSize=n=>{n=+n||0;for(const u of["B","KB","MB","GB"]){if(n<1024||u==="GB")return u==="B"?n+" B":n.toFixed(1)+" "+u;n/=1024;}};
+let selfInfo=null;
+async function loadSelf(){if(!location.protocol.startsWith("http")){$("selfInfo").textContent="Open via the PortKit app (server) for LAN discovery, pairing code and Accept popups.";return;}
+ try{selfInfo=await (await fetch("/api/self")).json();
+  $("selfInfo").innerHTML="This machine: <b>"+esc(selfInfo.name)+"</b> · LAN <b>"+esc(selfInfo.address)
+   +"</b> · pairing code <b style='font-size:20px'>"+esc(selfInfo.pairing_code)+"</b> (type it on the other machine)"
+   +"<br>Bonjour/mDNS: "+esc(selfInfo.mdns)+" · received files → "+esc(selfInfo.incoming);}catch(e){}}
+async function findPeers(){const box=$("peers"),bt=$("btInfo");
+ if(!location.protocol.startsWith("http")){box.textContent="Discovery needs the PortKit app server running on both machines.";return;}
+ box.innerHTML="<span class='spin'></span> ⏳ Searching LAN (UDP broadcast + Bonjour)…";
+ bt.innerHTML="<span class='spin'></span> ⏳ Checking Bluetooth…";
+ try{const d=await (await fetch("/api/discovery")).json();
+  if(!d.peers.length)box.innerHTML="No other PortKit found on this Wi-Fi yet — open PortKit on the other machine (same Wi-Fi), then tap Find again. You can also type its LAN address below.";
+  else box.innerHTML=d.peers.map((p,i)=>`<div class="peer"><span>🖥️ <b>${esc(p.name)}</b> · ${esc(p.platform)} · v${esc(p.version)} · ${esc(p.address)}</span><button type="button" data-peer="${esc(p.address)}">Use this machine</button></div>`).join("");
+  box.querySelectorAll("[data-peer]").forEach(b=>b.onclick=()=>{$("syncPeer").value=b.dataset.peer;
+   $("syncChannel").value="lan";saveSyncOpts();syncLog("📡 Target set: "+b.dataset.peer+" (LAN). Type its pairing code, then Sync now or Send package.");});
+ }catch(e){box.textContent="❌ LAN discovery failed: "+e.message;}
+ try{const b=await (await fetch("/api/bluetooth")).json();
+  bt.innerHTML="🔵 Bluetooth ("+esc(b.tool||"no tool")+"): "
+   +(b.devices&&b.devices.length?b.devices.map(x=>esc(x.name)).join(", "):esc(b.message||"no paired/nearby devices listed"))
+   +"<br><small>"+esc(b.note)+"</small>";}catch(e){bt.textContent="🔵 Bluetooth check failed: "+e.message;}}
+$("findPeers").onclick=findPeers;
+function peerBase(){const o=saveSyncOpts();const host=(o.peer||"").replace(/^https?:\/\//,"").replace(/\/.*$/,"");
+ if(!host)throw new Error("Find nearby PortKits first (or type the other machine's LAN address).");
+ return "http://"+host+(host.includes(":")?"":":8791");}
+$("sendBtn").onclick=async()=>{const st=$("sendStatus");
+ try{const base=peerBase();
+  let files=[...$("sendFiles").files];
+  if(!files.length){const blob=new Blob([JSON.stringify(saveLocalSync(localSync()),null,2)],{type:"application/json"});
+   files=[new File([blob],"portkit-sync.json")];}
+  const total=files.reduce((a,f)=>a+f.size,0);
+  const pkg=$("sendName").value.trim()||(files.length===1?files[0].name.replace(/\.[^.]+$/,""):files.length+" files");
+  st.innerHTML="<span class='spin'></span> ⏳ Asking "+esc(base)+" to accept “"+esc(pkg)+"” ("+fmtSize(total)+")…";
+  setWorkBadge("⏳ Waiting for Accept…",0);
+  const offer=await (await fetch(base+"/api/offer",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({sender:(selfInfo&&selfInfo.name)||navigator.platform,platform:navigator.platform,
+    package:pkg,size:total,files:files.map(f=>({name:f.name,size:f.size}))})})).json();
+  if(offer.error)throw new Error(offer.error);
+  let state="pending";const t0=Date.now();
+  while(state==="pending"&&Date.now()-t0<180000){await new Promise(r=>setTimeout(r,1500));
+   const s=await (await fetch(base+"/api/offer/status?id="+offer.id+"&token="+offer.token)).json();
+   state=s.state;st.innerHTML="<span class='spin'></span> ⏳ Waiting for Accept on the other machine… ("+Math.round((Date.now()-t0)/1000)+"s)";}
+  if(state!=="accepted")throw new Error(state==="declined"?"Declined on the other machine.":"No answer ("+state+") — ask again.");
+  let sentBefore=0;const started=performance.now();
+  for(const f of files){await new Promise((res,rej)=>{const x=new XMLHttpRequest();
+    x.open("POST",base+"/api/transfer/"+offer.id+"?token="+offer.token+"&name="+encodeURIComponent(f.name));
+    x.upload.onprogress=e=>{if(!e.lengthComputable)return;const done=sentBefore+e.loaded;
+     const pct=total?100*done/total:100,el=Math.max((performance.now()-started)/1000,0.001),sp=done/el;
+     const eta=sp?(total-done)/sp:0;
+     st.innerHTML="<span class='spin'></span> ⏳ Sending "+esc(f.name)+" over LAN — "+pct.toFixed(1)+"% · "
+      +fmtSize(done)+" / "+fmtSize(total)+" · "+fmtSize(sp)+"/s · ETA "+eta.toFixed(0)+"s";
+     setWorkBadge("⏳ Sending "+pct.toFixed(0)+"%",pct);};
+    x.onload=()=>x.status<300?res():rej(new Error("transfer HTTP "+x.status+" "+x.responseText));
+    x.onerror=()=>rej(new Error("LAN transfer failed — same Wi-Fi? PortKit open there?"));x.send(f);});
+   sentBefore+=f.size;}
+  await fetch(base+"/api/offer/complete",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({id:offer.id,token:offer.token})});
+  st.textContent="✅ Sent “"+pkg+"” ("+fmtSize(total)+") over LAN in "+((performance.now()-started)/1000).toFixed(1)+"s — it's in Downloads/PortKit-Incoming on the other machine.";
+  setWorkBadge("");
+ }catch(e){st.textContent="❌ "+e.message;setWorkBadge("");}};
+let shownOffer=null;
+async function pollOffers(){if(!location.protocol.startsWith("http"))return;
+ try{const d=await (await fetch("/api/offers")).json();
+  const pending=d.offers.find(o=>o.state==="pending");
+  if(pending&&shownOffer!==pending.id){shownOffer=pending.id;
+   $("offerTitle").textContent=pending.sender+" wants to send you a package";
+   $("offerBody").innerHTML="📦 <b>"+esc(pending.package)+"</b> · "+esc(pending.size_text)+" · "
+    +pending.files.length+" file(s)<br>"+pending.files.slice(0,6).map(f=>esc(f.name)+" ("+fmtSize(f.size)+")").join("<br>")
+    +"<br>Transfers over LAN into Downloads/PortKit-Incoming.";
+   $("offerModal").style.display="flex";setWorkBadge("⏳ Incoming package — Accept?",0);}
+  if(!pending&&shownOffer){shownOffer=null;$("offerModal").style.display="none";}
+  const active=(d.transfers||[]).filter(t=>t.state==="receiving");
+  $("incoming").innerHTML=(d.transfers||[]).slice(-3).map(t=>"<div>"+esc(t.status||t.state)+"</div>").join("");
+  if(active.length)setWorkBadge("⏳ Receiving "+Math.round(active[0].percent||0)+"%",active[0].percent||0);
+  else if(!pending&&!analyzing)setWorkBadge("");
+ }catch(e){}}
+async function answerOffer(accept){if(!shownOffer)return;const id=shownOffer;shownOffer=null;
+ $("offerModal").style.display="none";
+ await fetch("/api/offer/answer",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({id,accept})}).catch(()=>{});
+ $("incoming").innerHTML=accept?"✅ Accepted — receiving over LAN, status text here…":"✕ Declined.";
+ setWorkBadge(accept?"⏳ Receiving…":"",0);}
+$("acceptBtn").onclick=()=>answerOffer(true);
+$("declineBtn").onclick=()=>answerOffer(false);
+loadSelf();findPeers();setInterval(pollOffers,2000);pollOffers();
 </script></body></html>
