@@ -1,6 +1,6 @@
 {
- "version": "4.12.20",
- "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.20",
- "sha256": "e9ee3d2e76b91b08ba6547c60b966f1437d8fd0f431777fc750af9c74bb1528c",
- "notes": "v4.12.20 Upload My Game translator (eli 2026-12-14 04:55): local whole game picker ONLY for free owned/created + open-source licensed games, not commercial. Select files/folder/.zip (stored+deflate), read structure, detect engine (HTML5/Phaser/Godot/Unity/Unreal source/RPG Maker/GameMaker/Construct/RenPy/Scratch/pygame/JS) + licence (MIT/Apache/GPL/BSD/MPL/CC/public domain), ownership confirm. Full pipeline: assets embedded only if his/licensed, code inlined/guarded, physics helper gravity+AABB, input touch joystick+A/B+keyboard+gamepad mapped, audio unlock, saves on-device, resolution scaling SE, GPU canvas, fps meter + auto-quality (drop under 45fps, restore over 57), Full Power, progress checklist HUD, My Games library, export translated HTML, sample own game test. Commercial/copyrighted detection (repack/DRM/known titles/publishers) rejected plainly + Moonlight/Steam streaming alternative. Honest limits: HTML5/Web exports port fully; Godot/Unity/RPG Maker/GameMaker get playable asset scaffold + exact Web-export steps; Windows .exe no source cannot translate."
+ "version": "4.12.21",
+ "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.21",
+ "sha256": "cd0b425b0851ac88c3402ef98d773144980f825e2093d23dba76311db6841ac9",
+ "notes": "v4.12.21 Windows Game Uploader receiver (eli 2026-12-14 05:00): proper hardware acceleration as needed; new game upload app is JUST for Windows (separate zip). Windows app selects local own/free game files/folder/zip, analyzes engine/license/assets/code/physics/input/audio/saves, translates with WebGPU>WebGL2>GPU Canvas runtime, FPS auto-quality, Full Power, progress checklist, packages .lccgame.json, publishes to luthier-updates/games/ or downloads package. Phone: Windows Games Inbox import package / refresh published index / hardware-accelerated play. Commercial detection rejected. Sample game test pass, commercial reject pass."
 }
