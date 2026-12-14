@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.12.11 — eli · Providence</title>
+<title>Luthier Command Center v4.12.12 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -237,7 +237,7 @@ canvas{border-radius:16px}
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.11</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.12</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.12.11 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.12.12 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -47718,7 +47718,7 @@ console.log('v116 logic auto-find HUD loaded');
 (function(){
 "use strict";
 if(window.LCC117_LOADED)return;window.LCC117_LOADED=true;
-var VERSION='4.12.11';
+var VERSION='4.12.12';
 function $(id){return document.getElementById(id);}
 function toast(m){try{if(window.__toast)__toast(m);}catch(e){}
  var t=$('v117Toast');if(!t){t=document.createElement('div');
@@ -48146,7 +48146,7 @@ console.log('v117 lag/fire/compact/one-Repair loaded');
 (function(){
 "use strict";
 if(window.LCC118_LOADED)return;window.LCC118_LOADED=true;
-var VERSION='4.12.11';
+var VERSION='4.12.12';
 function $(id){return document.getElementById(id);}
 /* badge: older layers restamp 4.12.9 — keep ours */
 function stampBadge(){
@@ -48653,7 +48653,7 @@ console.log('v119 play-along search loaded');
 
 </script>
 <script>
-/* v4.12.11 OM-84 everywhere + Mac/iOS/Watch parity.
+/* v4.12.12 OM-84 everywhere + Mac/iOS/Watch parity.
    Shared OM-84 spec: identical constants drive Mac + iOS (this bundle)
    and the Watch native OmnichordView.swift. Original synthesis, no
    Suzuki samples. iOS runs this exact bundle (WKWebView + Get Updates),
@@ -48661,7 +48661,7 @@ console.log('v119 play-along search loaded');
    same OM-84 options/notes, plus YouTube/Games/Synth/Weird MIDI/Tuner/
    Metronome/Chords/Sustainiac/Repair/Trades; hardware limits labelled. */
 (function(){
-window.OM84_SPEC={version:'4.12.11',
+window.OM84_SPEC={version:'4.12.12',
  roots:['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],
  kinds:['maj','min','7','maj7','min7','aug','dim'],
  intervals:{maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],
@@ -48690,7 +48690,7 @@ function parityCard(){
  var d=document.createElement('section');d.id='om84Parity';
  d.style.cssText='margin:18px;padding:16px;border:1px solid #7c3aed;'+
   'border-radius:14px;background:rgba(59,26,110,.35);color:inherit';
- d.innerHTML='<h2>🎹 Omnichord OM-84 everywhere + parity (v4.12.11)</h2>'+
+ d.innerHTML='<h2>🎹 Omnichord OM-84 everywhere + parity (v4.12.12)</h2>'+
  '<p><b>Same OM-84 on Mac, iPhone and Watch:</b> 36 chord buttons, combos '+
  '= 84 chords (maj7/m7/aug/dim), 13-strip SonicStrings strumplate, '+
  'Voice 1 vibrato + Voice 2, sustain, chord/keyboard/rhythm volumes, '+
@@ -48724,7 +48724,7 @@ console.log('v1211 OM-84 parity loaded');
 })();
 </script>
 <script>
-/* v4.12.11 Mirror: Sunshine (Mac host) + Moonlight (iPhone client) +
+/* v4.12.12 Mirror: Sunshine (Mac host) + Moonlight (iPhone client) +
    Tailscale (anywhere). Official links only, no binaries bundled
    (Moonlight iOS is GPL-3.0; Sunshine GPL-3.0 — link, don't bundle).
    LAN near-zero lag; remote depends on connection. Watch relay via
@@ -48815,6 +48815,56 @@ window.LCC_MIRROR={presets:PRESETS,
  check:function(){return{name:'Mirror Moonlight/Tailscale',
   pass:!!document.getElementById('mirrorPanel')};}};
 console.log('v1211 mirror loaded');
+})();
+</script>
+<script>
+/* v4.12.12 Ask Alfred: second-assistant route. iOS/Watch App Intent +
+   Siri phrase "Ask Alfred in Luthier Command Center", Watch page +
+   complication, Mac panel here. Plain limit: does NOT replace Siri
+   system-wide; Alfred voice runs in Muse app. */
+(function(){
+function card(){
+ if(document.getElementById('askAlfredPanel'))return;
+ var d=document.createElement('section');d.id='askAlfredPanel';
+ d.style.cssText='margin:18px;padding:16px;border:1px solid #7c3aed;'+
+  'border-radius:14px;background:rgba(59,26,110,.35);color:inherit';
+ d.innerHTML='<h2>🎙️ Ask Alfred</h2>'+
+ '<p><b>iPhone/Watch:</b> "Hey Siri, Ask Alfred in Luthier Command '+
+ 'Center" — also in Shortcuts (assign to Action Button where the '+
+ 'phone has one; iPhone SE 2: Siri phrase / Home Screen shortcut / '+
+ 'long-press app icon). Watch: Ask Alfred page (dictate) + add the '+
+ 'app complication in the Watch app on iPhone.</p>'+
+ '<p><b>Mac:</b> use Patch into Alfred / voice button in this app, '+
+ 'or the Hey Alfred menu-bar orb.</p>'+
+ '<p><b>Plain limit:</b> this does not replace Siri and cannot '+
+ 'intercept "Hey Siri" itself — Apple does not allow that. It opens '+
+ 'Command Center to Alfred; Alfred voice itself runs in the Muse app.</p>'+
+ '<label>Question <input id="askAlfredQ" style="min-width:260px" '+
+ 'placeholder="Ask Alfred…"></label> '+
+ '<button id="askAlfredGo" type="button">Ask Alfred</button>'+
+ '<div id="askAlfredStatus" role="status"></div>';
+ document.body.appendChild(d);
+ var st=d.querySelector('#askAlfredStatus');
+ d.querySelector('#askAlfredGo').addEventListener('click',function(){
+  var q=d.querySelector('#askAlfredQ').value.trim();
+  st.textContent=q?('Opening Alfred panel with: "'+q+'" — tap Patch '+
+   'into Alfred / voice button to talk.'): 'Tap Patch into Alfred / voice button to talk.';
+  var b=document.querySelector('[id*="patch" i],[class*="patch" i]');
+  if(b)b.scrollIntoView({behavior:'smooth'});
+ });
+ window.addEventListener('luthier-watch-action',function(e){
+  if(e.detail&&e.detail.action==='askAlfred'){
+   d.scrollIntoView({behavior:'smooth'});
+   if(e.detail.question)d.querySelector('#askAlfredQ').value=e.detail.question;
+   st.textContent='Ask Alfred from Watch'+(e.detail.question?
+    ': "'+e.detail.question+'"':'')+' — tap Patch into Alfred to talk.';
+  }});
+}
+if(document.readyState==='loading')
+ document.addEventListener('DOMContentLoaded',card);else card();
+window.LCC_ALFRED={check:function(){return{name:'Ask Alfred',
+ pass:!!document.getElementById('askAlfredPanel')};}};
+console.log('v1212 ask alfred loaded');
 })();
 </script>
 </body></html>

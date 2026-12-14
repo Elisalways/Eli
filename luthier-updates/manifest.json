@@ -1,6 +1,6 @@
 {
- "version": "4.12.11",
- "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.11",
- "sha256": "7e8012847b77c637f7048c9b657d3fcfbf9e4d1e16134835bee243e3f355c8a6",
- "notes": "v4.12.11: Omnichord OM-84 everywhere + Mac/iOS/Watch parity + Mirror. Shared OM84_SPEC (36 chord buttons, combos=84 chords, 13-strip SonicStrings, Voice1 vibrato/Voice2, sustain, 10 rhythms step-for-step, walking Auto Bass, melody, transpose, tuning, 51-chord memory; original synthesis, no Suzuki samples) drives Mac + iOS (identical bundle, WKWebView + same Get Updates) and native Watch OmnichordView. iOS includes all v4.12.10 Mac updates: fire gone, compact controls, one Repair, Controls toggle, auto Fix My Models progress, Design Lab switchable woods, real-scan/CC data, Logic HUD, Rick, ribbon, visualizer, strum/calibration, Play-Along windows, Export fog, hum silence. Mirror panel: Sunshine host + Moonlight iPhone + Tailscale anywhere, official links only, presets Quality/Balanced/Fast/Anywhere, host + latency check, pairing steps; Watch Mirror relay via iPhone (368x448 crop, Crown zoom, status). Limits labelled: no 70GB Logic on phone/watch (offline pack), Watch cannot decode YouTube/capture Moonlight video, LAN near-zero lag, remote depends."
+ "version": "4.12.12",
+ "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.12",
+ "sha256": "f4ea3b6656cf3d14d65d4c132f4ac4f209becc7c34564d4d436aa092a57b643c",
+ "notes": "v4.12.12: Ask Alfred + OM-84 everywhere + parity + Mirror. Ask Alfred App Intent/Shortcuts on iOS (Siri phrase 'Ask Alfred in Luthier Command Center', Action Button where present, SE2 via Siri/Home Screen/long-press), Watch Ask Alfred page + complication, Mac Ask Alfred panel; plainly does not replace Siri. Plus v4.12.11: shared OM84_SPEC Mac/iOS/Watch, iOS identical bundle with all Mac updates, Mirror Sunshine+Moonlight+Tailscale panel + Watch relay. Limits labelled in-app."
 }
