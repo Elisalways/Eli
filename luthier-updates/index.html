@@ -7809,6 +7809,337 @@ console.log('v123 system test loaded');
 })();
 </script>
 
+<script>
+/* v124 (v4.12.17): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+   Cannot port copyrighted Skyrim/assets/code/music. Original
+   open-world RPG instead: Emberfall Realms — no Bethesda assets,
+   names or music. Full-power mode: pauses heavy app modules,
+   max quality/fps, keyboard + touch joystick + gamepad, save. */
+(function(){ "use strict";
+if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
+var VERSION='4.12.17';
+function $(id){return document.getElementById(id);}
+var SAVEKEY='lcc124_emberfall_save';
+var W=2400,H=2400; /* world size */
+function rnd(seed){var s=seed;return function(){s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
+var R=rnd(20261214);
+var trees=[],rocks=[],npcs=[],foes=[],loot=[];
+for(var i=0;i<260;i++)trees.push({x:R()*W,y:R()*H,r:14+R()*22,hue:90+R()*60});
+for(var i=0;i<90;i++)rocks.push({x:R()*W,y:R()*H,r:8+R()*18});
+var NPC_NAMES=['Mira the Smith','Old Bram','Sella','Fenwick','Aunt Yara','Tobias'];
+NPC_NAMES.forEach(function(n,i){npcs.push({name:n,x:300+R()*1800,y:300+R()*1800,
+ line:['Fine day for the road, traveller.','Emberfall glows brighter at dusk.',
+ 'Mind the wolves past the pines.','I hear a lute in the wind…',
+ 'Trade fair, walk far.','The old tower watches us all.'][i]});});
+for(var i=0;i<14;i++)foes.push({x:R()*W,y:R()*H,hp:30,maxhp:30,atk:6,spd:55+R()*40});
+for(var i=0;i<24;i++)loot.push({x:R()*W,y:R()*H,taken:false,
+ kind:['gold','potion','gem','herb'][i%4]});
+var P=null,running=false,raf=0,last=0,keys={},joy={x:0,y:0,on:false};
+var fullPower=false,pausedEls=[];
+function newGame(){return {x:W/2,y:H/2,hp:100,maxhp:100,level:1,xp:0,
+ gold:25,potions:2,quest:0,kills:0,day:0.35,angle:-Math.PI/2};}
+function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P));}catch(e){}
+ status('💾 Saved — level '+P.level+', '+P.gold+' gold');}
+function load(){try{var s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');
+ if(s&&typeof s.x==='number'){P=s;return true;}}catch(e){}P=newGame();return false;}
+var QUESTS=['Talk to anyone in Emberfall (walk up + E / Talk)',
+ 'Gather 3 loot sparkles','Defeat 2 wild foes (Space / Attack)',
+ 'Reach level 2','Explore: visit a corner of the map'];
+function status(m){var el=$('v124Status');if(el)el.textContent=m;}
+function ensureUI(){
+ if($('v124Panel'))return;
+ var panel=document.createElement('div');panel.id='v124Panel';
+ panel.style.cssText='position:fixed;inset:0;z-index:9999;display:none;'+
+  'background:#0b0618;color:#f1eaff;font-family:inherit';
+ panel.innerHTML=
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px;flex-wrap:wrap"><b>⚔️ Emberfall Realms</b>'+
+ '<span class="small" style="opacity:.8">Original open-world RPG — not '+
+ 'Skyrim, no Bethesda assets/music/code.</span>'+
+ '<span><button class="btn" id="v124Power" type="button">🔥 Full Power: OFF</button> '+
+ '<button class="btn" id="v124Save" type="button">💾 Save</button> '+
+ '<button class="btn" id="v124Close" type="button">✕ Exit Game</button></span></div>'+
+ '<div id="v124Hud" class="small" style="padding:0 12px"></div>'+
+ '<canvas id="v124Canvas" style="display:block;width:100%;'+
+ 'height:calc(100% - 150px);touch-action:none"></canvas>'+
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px"><div id="v124Joy" style="width:96px;height:96px;'+
+ 'border-radius:50%;background:rgba(168,85,247,.2);position:relative;'+
+ 'touch-action:none"><div id="v124Stick" style="width:40px;height:40px;'+
+ 'border-radius:50%;background:#a855f7;position:absolute;left:28px;top:28px">'+
+ '</div></div><div id="v124Status" class="small" role="status" '+
+ 'style="flex:1;text-align:center">WASD/arrows move · Shift run · '+
+ 'Space attack · E talk/loot · gamepad supported</div>'+
+ '<div style="display:flex;gap:6px"><button class="btn" id="v124Talk" '+
+ 'type="button">💬 Talk</button><button class="btn" id="v124Atk" '+
+ 'type="button">⚔️ Attack</button><button class="btn" id="v124Pot" '+
+ 'type="button">🧪 Potion</button></div></div>';
+ document.body.appendChild(panel);
+ var btn=document.createElement('button');btn.id='v124Btn';btn.type='button';
+ btn.className='btn';btn.textContent='⚔️ Game';
+ btn.title='Emberfall Realms — original open-world RPG, full-power mode';
+ btn.style.cssText='position:fixed;left:10px;bottom:14px;z-index:9998;'+
+  'padding:8px 12px;border-radius:999px';
+ btn.onclick=openGame;document.body.appendChild(btn);
+ $('v124Close').onclick=closeGame;
+ $('v124Save').onclick=save;
+ $('v124Power').onclick=function(){setFullPower(!fullPower);};
+ $('v124Atk').onclick=attack;$('v124Talk').onclick=interact;
+ $('v124Pot').onclick=function(){if(P.potions>0&&P.hp<P.maxhp){
+   P.potions--;P.hp=Math.min(P.maxhp,P.hp+40);status('🧪 +40 HP');}};
+ var joyEl=$('v124Joy');
+ function joyMove(e){var r=joyEl.getBoundingClientRect();
+  var dx=(e.clientX-(r.left+r.width/2))/(r.width/2),
+      dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+  var m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+  joy.x=dx;joy.y=dy;joy.on=true;
+  $('v124Stick').style.left=(28+dx*28)+'px';
+  $('v124Stick').style.top=(28+dy*28)+'px';}
+ joyEl.addEventListener('pointerdown',function(e){
+  joyEl.setPointerCapture(e.pointerId);joyMove(e);});
+ joyEl.addEventListener('pointermove',function(e){if(joy.on)joyMove(e);});
+ ['pointerup','pointercancel'].forEach(function(ev){
+  joyEl.addEventListener(ev,function(){joy={x:0,y:0,on:false};
+   $('v124Stick').style.left='28px';$('v124Stick').style.top='28px';});});
+}
+function setFullPower(on){
+ fullPower=on;
+ var b=$('v124Power');if(b)b.textContent='🔥 Full Power: '+(on?'ON':'OFF');
+ if(on){ /* pause heavy app modules: rain/bubbles/spotlight/3D canvases */
+  pausedEls=[];
+  document.querySelectorAll('canvas').forEach(function(c){
+   if(c.id==='v124Canvas')return;
+   if(c.style.display!=='none'){pausedEls.push(c);
+    c.dataset.v124disp=c.style.display;c.style.display='none';}});
+  try{if(window.LCC121&&LCC121.setLowPower)LCC121.setLowPower(false,'game');}catch(e){}
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen');}catch(e){}
+  status('🔥 Full Power ON — other heavy modules paused, max quality/fps');
+ }else{
+  pausedEls.forEach(function(c){c.style.display=c.dataset.v124disp||'';});
+  pausedEls=[];status('Full Power OFF — app modules restored');}
+ resize();
+}
+function resize(){var c=$('v124Canvas');if(!c)return;
+ var dpr=fullPower?Math.min(2,window.devicePixelRatio||1):1;
+ c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;}
+window.addEventListener('resize',resize);
+window.addEventListener('keydown',function(e){
+ if(!running)return;keys[e.key.toLowerCase()]=true;
+ if(e.key===' ') {e.preventDefault();attack();}
+ if(e.key.toLowerCase()==='e')interact();});
+window.addEventListener('keyup',function(e){
+ keys[e.key.toLowerCase()]=false;});
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function gainXp(n){P.xp+=n;
+ while(P.xp>=P.level*60){P.xp-=P.level*60;P.level++;
+  P.maxhp+=20;P.hp=P.maxhp;status('⭐ Level '+P.level+'!');}}
+function attack(){
+ var best=null,bd=90;
+ foes.forEach(function(f){var d=dist(P,f);if(d<bd){bd=d;best=f;}});
+ if(!best){status('⚔️ Swing — no foe in range');return;}
+ best.hp-=14+Math.random()*10;
+ if(best.hp<=0){P.kills++;gainXp(30);P.gold+=8;
+  status('💀 Foe defeated! +30 XP, +8 gold');
+  best.x=R()*W;best.y=R()*H;best.hp=best.maxhp=30+P.level*5;
+  if(P.quest===2&&P.kills>=2){P.quest++;gainXp(20);}}
+ else status('⚔️ Hit! Foe HP '+Math.ceil(best.hp));}
+function interact(){
+ var done=false;
+ npcs.forEach(function(n){if(!done&&dist(P,n)<80){
+  status('💬 '+n.name+': “'+n.line+'”');done=true;
+  if(P.quest===0){P.quest++;gainXp(15);}}});
+ if(done)return;
+ loot.forEach(function(l){if(!done&&!l.taken&&dist(P,l)<55){
+  l.taken=true;done=true;
+  if(l.kind==='gold')P.gold+=12;
+  if(l.kind==='potion')P.potions++;
+  if(l.kind==='gem')P.gold+=30;
+  if(l.kind==='herb')P.hp=Math.min(P.maxhp,P.hp+15);
+  status('✨ Loot: '+l.kind);gainXp(8);
+  var got=loot.filter(function(x){return x.taken;}).length;
+  if(P.quest===1&&got>=3){P.quest++;gainXp(20);}}});
+ if(!done)status('Nothing here — explore Emberfall');}
+function step(dt){
+ var mx=joy.x,my=joy.y;
+ if(keys['a']||keys['arrowleft'])mx-=1;
+ if(keys['d']||keys['arrowright'])mx+=1;
+ if(keys['w']||keys['arrowup'])my-=1;
+ if(keys['s']||keys['arrowdown'])my+=1;
+ try{var gp=navigator.getGamepads&&navigator.getGamepads()[0];
+  if(gp){if(Math.abs(gp.axes[0])>0.2)mx+=gp.axes[0];
+   if(Math.abs(gp.axes[1])>0.2)my+=gp.axes[1];
+   if(gp.buttons[0]&&gp.buttons[0].pressed)attack();
+   if(gp.buttons[2]&&gp.buttons[2].pressed)interact();}}catch(e){}
+ var m=Math.hypot(mx,my),spd=(keys['shift']?330:210);
+ if(m>0.1){P.x+=mx/m*Math.min(1,m)*spd*dt;
+  P.y+=my/m*Math.min(1,m)*spd*dt;P.angle=Math.atan2(my,mx);}
+ P.x=Math.max(20,Math.min(W-20,P.x));
+ P.y=Math.max(20,Math.min(H-20,P.y));
+ P.day=(P.day+dt/240)%1;
+ foes.forEach(function(f){var d=dist(P,f);
+  if(d<260&&d>42){f.x+=(P.x-f.x)/d*f.spd*dt;f.y+=(P.y-f.y)/d*f.spd*dt;}
+  if(d<=46&&Math.random()<dt*0.7){P.hp-=f.atk;
+   status('🩸 Foe hits you! HP '+Math.max(0,Math.ceil(P.hp)));
+   if(P.hp<=0){P.hp=P.maxhp;P.x=W/2;P.y=H/2;P.gold=Math.max(0,P.gold-10);
+    status('💀 You wake at Emberfall centre (-10 gold)');}}});
+ if(P.quest===3&&P.level>=2)P.quest++;
+ if(P.quest===4&&(P.x<150||P.y<150||P.x>W-150||P.y>H-150)){
+  P.quest++;gainXp(40);status('🏆 All quests complete — free roam!');}
+}
+function draw(){
+ var c=$('v124Canvas'),ctx=c.getContext('2d');
+ var vw=c.width,vh=c.height,camX=P.x-vw/2,camY=P.y-vh/2;
+ var day=Math.sin(P.day*Math.PI*2)*0.5+0.5;
+ ctx.fillStyle='rgb('+(24+day*40|0)+','+(52+day*70|0)+','+(30+day*36|0)+')';
+ ctx.fillRect(0,0,vw,vh);
+ /* ground grid + paths */
+ ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;
+ for(var gx=-(camX%120);gx<vw;gx+=120){ctx.beginPath();
+  ctx.moveTo(gx,0);ctx.lineTo(gx,vh);ctx.stroke();}
+ for(var gy=-(camY%120);gy<vh;gy+=120){ctx.beginPath();
+  ctx.moveTo(0,gy);ctx.lineTo(vw,gy);ctx.stroke();}
+ function dot(x,y,r,fill){ctx.fillStyle=fill;ctx.beginPath();
+  ctx.arc(x-camX,y-camY,r,0,7);ctx.fill();}
+ rocks.forEach(function(r){dot(r.x,r.y,r.r,'#6b7280');});
+ loot.forEach(function(l){if(!l.taken)
+  dot(l.x,l.y,7,'#fbbf24');});
+ trees.forEach(function(t){dot(t.x,t.y,t.r,
+  'hsl('+t.hue+',55%,'+(22+day*18)+'%)');
+  dot(t.x,t.y,t.r*0.55,'hsl('+t.hue+',60%,'+(30+day*20)+'%)');});
+ /* tower landmark */
+ ctx.fillStyle='#4b3a6b';ctx.fillRect(W/2-36-camX,180-camY,72,150);
+ ctx.fillStyle='#a855f7';ctx.beginPath();
+ ctx.moveTo(W/2-46-camX,180-camY);ctx.lineTo(W/2-camX,110-camY);
+ ctx.lineTo(W/2+46-camX,180-camY);ctx.fill();
+ npcs.forEach(function(n){dot(n.x,n.y,13,'#38bdf8');
+  ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';
+  ctx.fillText(n.name,n.x-camX,n.y-camY-20);});
+ foes.forEach(function(f){dot(f.x,f.y,15,'#ef4444');
+  ctx.fillStyle='#111';ctx.fillRect(f.x-16-camX,f.y-26-camY,32,5);
+  ctx.fillStyle='#22c55e';
+  ctx.fillRect(f.x-16-camX,f.y-26-camY,32*Math.max(0,f.hp/f.maxhp),5);});
+ /* player */
+ dot(P.x,P.y,16,'#f59e0b');dot(P.x,P.y,10,'#fde68a');
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();
+ ctx.moveTo(P.x-camX,P.y-camY);
+ ctx.lineTo(P.x-camX+Math.cos(P.angle)*30,P.y-camY+Math.sin(P.angle)*30);
+ ctx.stroke();
+ /* night tint */
+ if(day<0.45){ctx.fillStyle='rgba(10,6,40,'+(0.45-day)*0.9+')';
+  ctx.fillRect(0,0,vw,vh);}
+ /* minimap */
+ var mw=120,mh=120,mx0=vw-mw-10,my0=10;
+ ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(mx0,my0,mw,mh);
+ ctx.fillStyle='#f59e0b';
+ ctx.fillRect(mx0+P.x/W*mw-2,my0+P.y/H*mh-2,4,4);
+ ctx.fillStyle='#38bdf8';
+ npcs.forEach(function(n){ctx.fillRect(mx0+n.x/W*mw-1,my0+n.y/H*mh-1,3,3);});
+ var hud=$('v124Hud');
+ if(hud)hud.innerHTML='❤️ '+Math.ceil(P.hp)+'/'+P.maxhp+
+  ' · ⭐ Lv '+P.level+' ('+P.xp+' XP) · 🪙 '+P.gold+
+  ' · 🧪 '+P.potions+' · 💀 '+P.kills+
+  ' · 📜 '+(QUESTS[P.quest]||'Free roam')+
+  (fullPower?' · 🔥 FULL POWER':'');
+}
+function loop(ts){if(!running)return;
+ var dt=Math.min(0.05,(ts-last)/1000||0.016);last=ts;
+ step(dt);draw();raf=requestAnimationFrame(loop);}
+function openGame(){ensureUI();if(!P)load();
+ $('v124Panel').style.display='block';running=true;last=performance.now();
+ resize();raf=requestAnimationFrame(loop);
+ status('⚔️ Emberfall Realms — original RPG. Quest: '+
+  (QUESTS[P.quest]||'Free roam'));}
+function closeGame(){running=false;cancelAnimationFrame(raf);
+ if(fullPower)setFullPower(false);
+ save();$('v124Panel').style.display='none';}
+ensureUI();setInterval(ensureUI,2000);
+function stamp(){var v=$('v3Version');if(v)v.textContent='v'+VERSION;}
+stamp();setInterval(stamp,2000);
+window.LCC124={version:VERSION,open:openGame,close:closeGame,
+ setFullPower:setFullPower,save:save,state:function(){return P;},
+ check:function(){return{name:'Emberfall Realms original RPG + full power',
+  pass:!!$('v124Btn')};}};
+console.log('v124 Emberfall Realms original RPG loaded');
+})();
+</script>
+
+<script>
+/* v125 (v4.12.17): eli owns Skyrim on Steam. Streaming launcher for
+   HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
+   assets/code/music bundled. Original Emberfall RPG = offline
+   fallback. Full-power mode reuses v124. */
+(function(){ "use strict";
+if(window.LCC125_LOADED)return; window.LCC125_LOADED=true;
+function $(id){return document.getElementById(id);}
+var HOSTKEY='lcc125_stream_host';
+function ensure(){
+ var panel=$('v124Panel');if(!panel||$('v125Box'))return;
+ var host='';try{host=localStorage.getItem(HOSTKEY)||'';}catch(e){}
+ var box=document.createElement('div');box.id='v125Box';
+ box.style.cssText='margin:0 12px 8px;padding:10px;border-radius:12px;'+
+  'background:rgba(168,85,247,.14);border:1px solid rgba(168,85,247,.45)';
+ box.innerHTML='<b>🎮 Play your owned Skyrim (streaming)</b>'+
+ '<p class="small" style="margin:6px 0">No port and nothing bundled — '+
+ 'this streams <b>your Steam copy</b> from your Mac/PC host via '+
+ 'Sunshine + Moonlight, full-power mode, controller/touch overlay in '+
+ 'Moonlight. Emberfall Realms below is the offline fallback.</p>'+
+ '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+
+ '<input id="v125Host" placeholder="Host name / LAN or Tailscale IP" '+
+ 'value="'+host.replace(/"/g,'&quot;')+'" style="flex:1;min-width:180px;'+
+ 'padding:8px;border-radius:8px;border:1px solid rgba(168,85,247,.5);'+
+ 'background:rgba(0,0,0,.35);color:#f1eaff">'+
+ '<button class="btn" id="v125Launch" type="button">▶ Launch Moonlight</button>'+
+ '<button class="btn" id="v125Steam" type="button">Steam</button>'+
+ '<button class="btn" id="v125Power" type="button">🔥 Full Power</button></div>'+
+ '<details class="small" style="margin-top:8px"><summary>Setup (once)</summary>'+
+ '<ol style="margin:6px 0 0 18px;line-height:1.55">'+
+ '<li><b>Host Mac/PC</b> (where Steam + Skyrim live): install Sunshine '+
+ '(github.com/LizardByte/Sunshine), open https://localhost:47990, set '+
+ 'username/password, add application <b>Steam Big Picture</b> or '+
+ '<b>Skyrim Special Edition</b> (steam://rungameid/489830).</li>'+
+ '<li><b>iPhone:</b> install Moonlight (App Store), same Wi-Fi first time, '+
+ 'tap your host, enter the PIN Sunshine shows.</li>'+
+ '<li><b>Away from home:</b> Tailscale on host + iPhone, use the '+
+ 'Tailscale name/IP in the box above.</li>'+
+ '<li><b>Controls:</b> Bluetooth controller pairs to iPhone; or '+
+ 'Moonlight touch overlay (swipe from left in Moonlight → on-screen '+
+ 'controls). Quality: 1080p60 home Wi-Fi, 720p60 away.</li>'+
+ '<li>Tap <b>🔥 Full Power</b> here first — pauses heavy app modules '+
+ 'so streaming gets the phone.</li></ol></details>'+
+ '<div id="v125Status" class="small" role="status" style="margin-top:6px"></div>';
+ var hud=$('v124Hud');
+ if(hud&&hud.nextSibling)panel.insertBefore(box,hud.nextSibling);
+ else panel.appendChild(box);
+ function status(m){var el=$('v125Status');if(el)el.textContent=m;}
+ $('v125Host').addEventListener('change',function(){
+  try{localStorage.setItem(HOSTKEY,this.value.trim());}catch(e){}
+  status('Host saved: '+(this.value.trim()||'(none)'));});
+ $('v125Launch').onclick=function(){
+  var h=$('v125Host').value.trim();
+  try{localStorage.setItem(HOSTKEY,h);}catch(e){}
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('Opening Moonlight'+(h?' — pick host '+h:'')+
+   ', then Steam / Skyrim. If nothing opens, install Moonlight from the App Store.');
+  /* Moonlight iOS URL scheme; harmless if app absent */
+  location.href='moonlight://';
+  setTimeout(function(){window.open(
+   'https://apps.apple.com/app/moonlight-game-streaming/id1000551566',
+   '_blank');},1600);};
+ $('v125Steam').onclick=function(){
+  status('Opening Steam… Skyrim Special Edition = steam://rungameid/489830 on the host.');
+  location.href='steam://rungameid/489830';};
+ $('v125Power').onclick=function(){
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('🔥 Full Power ON — heavy modules paused for streaming/game.');};
+}
+ensure();setInterval(ensure,1500);
+window.LCC125={ensure:ensure,
+ check:function(){return{name:'Owned Skyrim streaming launcher (Moonlight/Steam)',
+  pass:!!$('v125Box')};}};
+console.log('v125 owned-game streaming launcher loaded');
+})();
+</script>
+
 </body></html>');w.document.close();}
 $('exportAll').onclick=()=>{const blob=new Blob([JSON.stringify(finished,null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='finished-models.json';a.click();toast('All models exported');};
@@ -14928,6 +15259,337 @@ console.log('v123 system test loaded');
 })();
 </script>
 
+<script>
+/* v124 (v4.12.17): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+   Cannot port copyrighted Skyrim/assets/code/music. Original
+   open-world RPG instead: Emberfall Realms — no Bethesda assets,
+   names or music. Full-power mode: pauses heavy app modules,
+   max quality/fps, keyboard + touch joystick + gamepad, save. */
+(function(){ "use strict";
+if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
+var VERSION='4.12.17';
+function $(id){return document.getElementById(id);}
+var SAVEKEY='lcc124_emberfall_save';
+var W=2400,H=2400; /* world size */
+function rnd(seed){var s=seed;return function(){s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
+var R=rnd(20261214);
+var trees=[],rocks=[],npcs=[],foes=[],loot=[];
+for(var i=0;i<260;i++)trees.push({x:R()*W,y:R()*H,r:14+R()*22,hue:90+R()*60});
+for(var i=0;i<90;i++)rocks.push({x:R()*W,y:R()*H,r:8+R()*18});
+var NPC_NAMES=['Mira the Smith','Old Bram','Sella','Fenwick','Aunt Yara','Tobias'];
+NPC_NAMES.forEach(function(n,i){npcs.push({name:n,x:300+R()*1800,y:300+R()*1800,
+ line:['Fine day for the road, traveller.','Emberfall glows brighter at dusk.',
+ 'Mind the wolves past the pines.','I hear a lute in the wind…',
+ 'Trade fair, walk far.','The old tower watches us all.'][i]});});
+for(var i=0;i<14;i++)foes.push({x:R()*W,y:R()*H,hp:30,maxhp:30,atk:6,spd:55+R()*40});
+for(var i=0;i<24;i++)loot.push({x:R()*W,y:R()*H,taken:false,
+ kind:['gold','potion','gem','herb'][i%4]});
+var P=null,running=false,raf=0,last=0,keys={},joy={x:0,y:0,on:false};
+var fullPower=false,pausedEls=[];
+function newGame(){return {x:W/2,y:H/2,hp:100,maxhp:100,level:1,xp:0,
+ gold:25,potions:2,quest:0,kills:0,day:0.35,angle:-Math.PI/2};}
+function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P));}catch(e){}
+ status('💾 Saved — level '+P.level+', '+P.gold+' gold');}
+function load(){try{var s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');
+ if(s&&typeof s.x==='number'){P=s;return true;}}catch(e){}P=newGame();return false;}
+var QUESTS=['Talk to anyone in Emberfall (walk up + E / Talk)',
+ 'Gather 3 loot sparkles','Defeat 2 wild foes (Space / Attack)',
+ 'Reach level 2','Explore: visit a corner of the map'];
+function status(m){var el=$('v124Status');if(el)el.textContent=m;}
+function ensureUI(){
+ if($('v124Panel'))return;
+ var panel=document.createElement('div');panel.id='v124Panel';
+ panel.style.cssText='position:fixed;inset:0;z-index:9999;display:none;'+
+  'background:#0b0618;color:#f1eaff;font-family:inherit';
+ panel.innerHTML=
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px;flex-wrap:wrap"><b>⚔️ Emberfall Realms</b>'+
+ '<span class="small" style="opacity:.8">Original open-world RPG — not '+
+ 'Skyrim, no Bethesda assets/music/code.</span>'+
+ '<span><button class="btn" id="v124Power" type="button">🔥 Full Power: OFF</button> '+
+ '<button class="btn" id="v124Save" type="button">💾 Save</button> '+
+ '<button class="btn" id="v124Close" type="button">✕ Exit Game</button></span></div>'+
+ '<div id="v124Hud" class="small" style="padding:0 12px"></div>'+
+ '<canvas id="v124Canvas" style="display:block;width:100%;'+
+ 'height:calc(100% - 150px);touch-action:none"></canvas>'+
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px"><div id="v124Joy" style="width:96px;height:96px;'+
+ 'border-radius:50%;background:rgba(168,85,247,.2);position:relative;'+
+ 'touch-action:none"><div id="v124Stick" style="width:40px;height:40px;'+
+ 'border-radius:50%;background:#a855f7;position:absolute;left:28px;top:28px">'+
+ '</div></div><div id="v124Status" class="small" role="status" '+
+ 'style="flex:1;text-align:center">WASD/arrows move · Shift run · '+
+ 'Space attack · E talk/loot · gamepad supported</div>'+
+ '<div style="display:flex;gap:6px"><button class="btn" id="v124Talk" '+
+ 'type="button">💬 Talk</button><button class="btn" id="v124Atk" '+
+ 'type="button">⚔️ Attack</button><button class="btn" id="v124Pot" '+
+ 'type="button">🧪 Potion</button></div></div>';
+ document.body.appendChild(panel);
+ var btn=document.createElement('button');btn.id='v124Btn';btn.type='button';
+ btn.className='btn';btn.textContent='⚔️ Game';
+ btn.title='Emberfall Realms — original open-world RPG, full-power mode';
+ btn.style.cssText='position:fixed;left:10px;bottom:14px;z-index:9998;'+
+  'padding:8px 12px;border-radius:999px';
+ btn.onclick=openGame;document.body.appendChild(btn);
+ $('v124Close').onclick=closeGame;
+ $('v124Save').onclick=save;
+ $('v124Power').onclick=function(){setFullPower(!fullPower);};
+ $('v124Atk').onclick=attack;$('v124Talk').onclick=interact;
+ $('v124Pot').onclick=function(){if(P.potions>0&&P.hp<P.maxhp){
+   P.potions--;P.hp=Math.min(P.maxhp,P.hp+40);status('🧪 +40 HP');}};
+ var joyEl=$('v124Joy');
+ function joyMove(e){var r=joyEl.getBoundingClientRect();
+  var dx=(e.clientX-(r.left+r.width/2))/(r.width/2),
+      dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+  var m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+  joy.x=dx;joy.y=dy;joy.on=true;
+  $('v124Stick').style.left=(28+dx*28)+'px';
+  $('v124Stick').style.top=(28+dy*28)+'px';}
+ joyEl.addEventListener('pointerdown',function(e){
+  joyEl.setPointerCapture(e.pointerId);joyMove(e);});
+ joyEl.addEventListener('pointermove',function(e){if(joy.on)joyMove(e);});
+ ['pointerup','pointercancel'].forEach(function(ev){
+  joyEl.addEventListener(ev,function(){joy={x:0,y:0,on:false};
+   $('v124Stick').style.left='28px';$('v124Stick').style.top='28px';});});
+}
+function setFullPower(on){
+ fullPower=on;
+ var b=$('v124Power');if(b)b.textContent='🔥 Full Power: '+(on?'ON':'OFF');
+ if(on){ /* pause heavy app modules: rain/bubbles/spotlight/3D canvases */
+  pausedEls=[];
+  document.querySelectorAll('canvas').forEach(function(c){
+   if(c.id==='v124Canvas')return;
+   if(c.style.display!=='none'){pausedEls.push(c);
+    c.dataset.v124disp=c.style.display;c.style.display='none';}});
+  try{if(window.LCC121&&LCC121.setLowPower)LCC121.setLowPower(false,'game');}catch(e){}
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen');}catch(e){}
+  status('🔥 Full Power ON — other heavy modules paused, max quality/fps');
+ }else{
+  pausedEls.forEach(function(c){c.style.display=c.dataset.v124disp||'';});
+  pausedEls=[];status('Full Power OFF — app modules restored');}
+ resize();
+}
+function resize(){var c=$('v124Canvas');if(!c)return;
+ var dpr=fullPower?Math.min(2,window.devicePixelRatio||1):1;
+ c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;}
+window.addEventListener('resize',resize);
+window.addEventListener('keydown',function(e){
+ if(!running)return;keys[e.key.toLowerCase()]=true;
+ if(e.key===' ') {e.preventDefault();attack();}
+ if(e.key.toLowerCase()==='e')interact();});
+window.addEventListener('keyup',function(e){
+ keys[e.key.toLowerCase()]=false;});
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function gainXp(n){P.xp+=n;
+ while(P.xp>=P.level*60){P.xp-=P.level*60;P.level++;
+  P.maxhp+=20;P.hp=P.maxhp;status('⭐ Level '+P.level+'!');}}
+function attack(){
+ var best=null,bd=90;
+ foes.forEach(function(f){var d=dist(P,f);if(d<bd){bd=d;best=f;}});
+ if(!best){status('⚔️ Swing — no foe in range');return;}
+ best.hp-=14+Math.random()*10;
+ if(best.hp<=0){P.kills++;gainXp(30);P.gold+=8;
+  status('💀 Foe defeated! +30 XP, +8 gold');
+  best.x=R()*W;best.y=R()*H;best.hp=best.maxhp=30+P.level*5;
+  if(P.quest===2&&P.kills>=2){P.quest++;gainXp(20);}}
+ else status('⚔️ Hit! Foe HP '+Math.ceil(best.hp));}
+function interact(){
+ var done=false;
+ npcs.forEach(function(n){if(!done&&dist(P,n)<80){
+  status('💬 '+n.name+': “'+n.line+'”');done=true;
+  if(P.quest===0){P.quest++;gainXp(15);}}});
+ if(done)return;
+ loot.forEach(function(l){if(!done&&!l.taken&&dist(P,l)<55){
+  l.taken=true;done=true;
+  if(l.kind==='gold')P.gold+=12;
+  if(l.kind==='potion')P.potions++;
+  if(l.kind==='gem')P.gold+=30;
+  if(l.kind==='herb')P.hp=Math.min(P.maxhp,P.hp+15);
+  status('✨ Loot: '+l.kind);gainXp(8);
+  var got=loot.filter(function(x){return x.taken;}).length;
+  if(P.quest===1&&got>=3){P.quest++;gainXp(20);}}});
+ if(!done)status('Nothing here — explore Emberfall');}
+function step(dt){
+ var mx=joy.x,my=joy.y;
+ if(keys['a']||keys['arrowleft'])mx-=1;
+ if(keys['d']||keys['arrowright'])mx+=1;
+ if(keys['w']||keys['arrowup'])my-=1;
+ if(keys['s']||keys['arrowdown'])my+=1;
+ try{var gp=navigator.getGamepads&&navigator.getGamepads()[0];
+  if(gp){if(Math.abs(gp.axes[0])>0.2)mx+=gp.axes[0];
+   if(Math.abs(gp.axes[1])>0.2)my+=gp.axes[1];
+   if(gp.buttons[0]&&gp.buttons[0].pressed)attack();
+   if(gp.buttons[2]&&gp.buttons[2].pressed)interact();}}catch(e){}
+ var m=Math.hypot(mx,my),spd=(keys['shift']?330:210);
+ if(m>0.1){P.x+=mx/m*Math.min(1,m)*spd*dt;
+  P.y+=my/m*Math.min(1,m)*spd*dt;P.angle=Math.atan2(my,mx);}
+ P.x=Math.max(20,Math.min(W-20,P.x));
+ P.y=Math.max(20,Math.min(H-20,P.y));
+ P.day=(P.day+dt/240)%1;
+ foes.forEach(function(f){var d=dist(P,f);
+  if(d<260&&d>42){f.x+=(P.x-f.x)/d*f.spd*dt;f.y+=(P.y-f.y)/d*f.spd*dt;}
+  if(d<=46&&Math.random()<dt*0.7){P.hp-=f.atk;
+   status('🩸 Foe hits you! HP '+Math.max(0,Math.ceil(P.hp)));
+   if(P.hp<=0){P.hp=P.maxhp;P.x=W/2;P.y=H/2;P.gold=Math.max(0,P.gold-10);
+    status('💀 You wake at Emberfall centre (-10 gold)');}}});
+ if(P.quest===3&&P.level>=2)P.quest++;
+ if(P.quest===4&&(P.x<150||P.y<150||P.x>W-150||P.y>H-150)){
+  P.quest++;gainXp(40);status('🏆 All quests complete — free roam!');}
+}
+function draw(){
+ var c=$('v124Canvas'),ctx=c.getContext('2d');
+ var vw=c.width,vh=c.height,camX=P.x-vw/2,camY=P.y-vh/2;
+ var day=Math.sin(P.day*Math.PI*2)*0.5+0.5;
+ ctx.fillStyle='rgb('+(24+day*40|0)+','+(52+day*70|0)+','+(30+day*36|0)+')';
+ ctx.fillRect(0,0,vw,vh);
+ /* ground grid + paths */
+ ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;
+ for(var gx=-(camX%120);gx<vw;gx+=120){ctx.beginPath();
+  ctx.moveTo(gx,0);ctx.lineTo(gx,vh);ctx.stroke();}
+ for(var gy=-(camY%120);gy<vh;gy+=120){ctx.beginPath();
+  ctx.moveTo(0,gy);ctx.lineTo(vw,gy);ctx.stroke();}
+ function dot(x,y,r,fill){ctx.fillStyle=fill;ctx.beginPath();
+  ctx.arc(x-camX,y-camY,r,0,7);ctx.fill();}
+ rocks.forEach(function(r){dot(r.x,r.y,r.r,'#6b7280');});
+ loot.forEach(function(l){if(!l.taken)
+  dot(l.x,l.y,7,'#fbbf24');});
+ trees.forEach(function(t){dot(t.x,t.y,t.r,
+  'hsl('+t.hue+',55%,'+(22+day*18)+'%)');
+  dot(t.x,t.y,t.r*0.55,'hsl('+t.hue+',60%,'+(30+day*20)+'%)');});
+ /* tower landmark */
+ ctx.fillStyle='#4b3a6b';ctx.fillRect(W/2-36-camX,180-camY,72,150);
+ ctx.fillStyle='#a855f7';ctx.beginPath();
+ ctx.moveTo(W/2-46-camX,180-camY);ctx.lineTo(W/2-camX,110-camY);
+ ctx.lineTo(W/2+46-camX,180-camY);ctx.fill();
+ npcs.forEach(function(n){dot(n.x,n.y,13,'#38bdf8');
+  ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';
+  ctx.fillText(n.name,n.x-camX,n.y-camY-20);});
+ foes.forEach(function(f){dot(f.x,f.y,15,'#ef4444');
+  ctx.fillStyle='#111';ctx.fillRect(f.x-16-camX,f.y-26-camY,32,5);
+  ctx.fillStyle='#22c55e';
+  ctx.fillRect(f.x-16-camX,f.y-26-camY,32*Math.max(0,f.hp/f.maxhp),5);});
+ /* player */
+ dot(P.x,P.y,16,'#f59e0b');dot(P.x,P.y,10,'#fde68a');
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();
+ ctx.moveTo(P.x-camX,P.y-camY);
+ ctx.lineTo(P.x-camX+Math.cos(P.angle)*30,P.y-camY+Math.sin(P.angle)*30);
+ ctx.stroke();
+ /* night tint */
+ if(day<0.45){ctx.fillStyle='rgba(10,6,40,'+(0.45-day)*0.9+')';
+  ctx.fillRect(0,0,vw,vh);}
+ /* minimap */
+ var mw=120,mh=120,mx0=vw-mw-10,my0=10;
+ ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(mx0,my0,mw,mh);
+ ctx.fillStyle='#f59e0b';
+ ctx.fillRect(mx0+P.x/W*mw-2,my0+P.y/H*mh-2,4,4);
+ ctx.fillStyle='#38bdf8';
+ npcs.forEach(function(n){ctx.fillRect(mx0+n.x/W*mw-1,my0+n.y/H*mh-1,3,3);});
+ var hud=$('v124Hud');
+ if(hud)hud.innerHTML='❤️ '+Math.ceil(P.hp)+'/'+P.maxhp+
+  ' · ⭐ Lv '+P.level+' ('+P.xp+' XP) · 🪙 '+P.gold+
+  ' · 🧪 '+P.potions+' · 💀 '+P.kills+
+  ' · 📜 '+(QUESTS[P.quest]||'Free roam')+
+  (fullPower?' · 🔥 FULL POWER':'');
+}
+function loop(ts){if(!running)return;
+ var dt=Math.min(0.05,(ts-last)/1000||0.016);last=ts;
+ step(dt);draw();raf=requestAnimationFrame(loop);}
+function openGame(){ensureUI();if(!P)load();
+ $('v124Panel').style.display='block';running=true;last=performance.now();
+ resize();raf=requestAnimationFrame(loop);
+ status('⚔️ Emberfall Realms — original RPG. Quest: '+
+  (QUESTS[P.quest]||'Free roam'));}
+function closeGame(){running=false;cancelAnimationFrame(raf);
+ if(fullPower)setFullPower(false);
+ save();$('v124Panel').style.display='none';}
+ensureUI();setInterval(ensureUI,2000);
+function stamp(){var v=$('v3Version');if(v)v.textContent='v'+VERSION;}
+stamp();setInterval(stamp,2000);
+window.LCC124={version:VERSION,open:openGame,close:closeGame,
+ setFullPower:setFullPower,save:save,state:function(){return P;},
+ check:function(){return{name:'Emberfall Realms original RPG + full power',
+  pass:!!$('v124Btn')};}};
+console.log('v124 Emberfall Realms original RPG loaded');
+})();
+</script>
+
+<script>
+/* v125 (v4.12.17): eli owns Skyrim on Steam. Streaming launcher for
+   HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
+   assets/code/music bundled. Original Emberfall RPG = offline
+   fallback. Full-power mode reuses v124. */
+(function(){ "use strict";
+if(window.LCC125_LOADED)return; window.LCC125_LOADED=true;
+function $(id){return document.getElementById(id);}
+var HOSTKEY='lcc125_stream_host';
+function ensure(){
+ var panel=$('v124Panel');if(!panel||$('v125Box'))return;
+ var host='';try{host=localStorage.getItem(HOSTKEY)||'';}catch(e){}
+ var box=document.createElement('div');box.id='v125Box';
+ box.style.cssText='margin:0 12px 8px;padding:10px;border-radius:12px;'+
+  'background:rgba(168,85,247,.14);border:1px solid rgba(168,85,247,.45)';
+ box.innerHTML='<b>🎮 Play your owned Skyrim (streaming)</b>'+
+ '<p class="small" style="margin:6px 0">No port and nothing bundled — '+
+ 'this streams <b>your Steam copy</b> from your Mac/PC host via '+
+ 'Sunshine + Moonlight, full-power mode, controller/touch overlay in '+
+ 'Moonlight. Emberfall Realms below is the offline fallback.</p>'+
+ '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+
+ '<input id="v125Host" placeholder="Host name / LAN or Tailscale IP" '+
+ 'value="'+host.replace(/"/g,'&quot;')+'" style="flex:1;min-width:180px;'+
+ 'padding:8px;border-radius:8px;border:1px solid rgba(168,85,247,.5);'+
+ 'background:rgba(0,0,0,.35);color:#f1eaff">'+
+ '<button class="btn" id="v125Launch" type="button">▶ Launch Moonlight</button>'+
+ '<button class="btn" id="v125Steam" type="button">Steam</button>'+
+ '<button class="btn" id="v125Power" type="button">🔥 Full Power</button></div>'+
+ '<details class="small" style="margin-top:8px"><summary>Setup (once)</summary>'+
+ '<ol style="margin:6px 0 0 18px;line-height:1.55">'+
+ '<li><b>Host Mac/PC</b> (where Steam + Skyrim live): install Sunshine '+
+ '(github.com/LizardByte/Sunshine), open https://localhost:47990, set '+
+ 'username/password, add application <b>Steam Big Picture</b> or '+
+ '<b>Skyrim Special Edition</b> (steam://rungameid/489830).</li>'+
+ '<li><b>iPhone:</b> install Moonlight (App Store), same Wi-Fi first time, '+
+ 'tap your host, enter the PIN Sunshine shows.</li>'+
+ '<li><b>Away from home:</b> Tailscale on host + iPhone, use the '+
+ 'Tailscale name/IP in the box above.</li>'+
+ '<li><b>Controls:</b> Bluetooth controller pairs to iPhone; or '+
+ 'Moonlight touch overlay (swipe from left in Moonlight → on-screen '+
+ 'controls). Quality: 1080p60 home Wi-Fi, 720p60 away.</li>'+
+ '<li>Tap <b>🔥 Full Power</b> here first — pauses heavy app modules '+
+ 'so streaming gets the phone.</li></ol></details>'+
+ '<div id="v125Status" class="small" role="status" style="margin-top:6px"></div>';
+ var hud=$('v124Hud');
+ if(hud&&hud.nextSibling)panel.insertBefore(box,hud.nextSibling);
+ else panel.appendChild(box);
+ function status(m){var el=$('v125Status');if(el)el.textContent=m;}
+ $('v125Host').addEventListener('change',function(){
+  try{localStorage.setItem(HOSTKEY,this.value.trim());}catch(e){}
+  status('Host saved: '+(this.value.trim()||'(none)'));});
+ $('v125Launch').onclick=function(){
+  var h=$('v125Host').value.trim();
+  try{localStorage.setItem(HOSTKEY,h);}catch(e){}
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('Opening Moonlight'+(h?' — pick host '+h:'')+
+   ', then Steam / Skyrim. If nothing opens, install Moonlight from the App Store.');
+  /* Moonlight iOS URL scheme; harmless if app absent */
+  location.href='moonlight://';
+  setTimeout(function(){window.open(
+   'https://apps.apple.com/app/moonlight-game-streaming/id1000551566',
+   '_blank');},1600);};
+ $('v125Steam').onclick=function(){
+  status('Opening Steam… Skyrim Special Edition = steam://rungameid/489830 on the host.');
+  location.href='steam://rungameid/489830';};
+ $('v125Power').onclick=function(){
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('🔥 Full Power ON — heavy modules paused for streaming/game.');};
+}
+ensure();setInterval(ensure,1500);
+window.LCC125={ensure:ensure,
+ check:function(){return{name:'Owned Skyrim streaming launcher (Moonlight/Steam)',
+  pass:!!$('v125Box')};}};
+console.log('v125 owned-game streaming launcher loaded');
+})();
+</script>
+
 </body></html>';
  const p=await N.saveDialog({defaultName:(m.name||'guitar').replace(/[^\w-]+/g,'-')+'-tester.html',text:html});
  if(p)toast('Tester page saved — send that file to anyone');};
@@ -16237,6 +16899,337 @@ console.log('v123 system test loaded');
 })();
 </script>
 
+<script>
+/* v124 (v4.12.17): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+   Cannot port copyrighted Skyrim/assets/code/music. Original
+   open-world RPG instead: Emberfall Realms — no Bethesda assets,
+   names or music. Full-power mode: pauses heavy app modules,
+   max quality/fps, keyboard + touch joystick + gamepad, save. */
+(function(){ "use strict";
+if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
+var VERSION='4.12.17';
+function $(id){return document.getElementById(id);}
+var SAVEKEY='lcc124_emberfall_save';
+var W=2400,H=2400; /* world size */
+function rnd(seed){var s=seed;return function(){s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
+var R=rnd(20261214);
+var trees=[],rocks=[],npcs=[],foes=[],loot=[];
+for(var i=0;i<260;i++)trees.push({x:R()*W,y:R()*H,r:14+R()*22,hue:90+R()*60});
+for(var i=0;i<90;i++)rocks.push({x:R()*W,y:R()*H,r:8+R()*18});
+var NPC_NAMES=['Mira the Smith','Old Bram','Sella','Fenwick','Aunt Yara','Tobias'];
+NPC_NAMES.forEach(function(n,i){npcs.push({name:n,x:300+R()*1800,y:300+R()*1800,
+ line:['Fine day for the road, traveller.','Emberfall glows brighter at dusk.',
+ 'Mind the wolves past the pines.','I hear a lute in the wind…',
+ 'Trade fair, walk far.','The old tower watches us all.'][i]});});
+for(var i=0;i<14;i++)foes.push({x:R()*W,y:R()*H,hp:30,maxhp:30,atk:6,spd:55+R()*40});
+for(var i=0;i<24;i++)loot.push({x:R()*W,y:R()*H,taken:false,
+ kind:['gold','potion','gem','herb'][i%4]});
+var P=null,running=false,raf=0,last=0,keys={},joy={x:0,y:0,on:false};
+var fullPower=false,pausedEls=[];
+function newGame(){return {x:W/2,y:H/2,hp:100,maxhp:100,level:1,xp:0,
+ gold:25,potions:2,quest:0,kills:0,day:0.35,angle:-Math.PI/2};}
+function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P));}catch(e){}
+ status('💾 Saved — level '+P.level+', '+P.gold+' gold');}
+function load(){try{var s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');
+ if(s&&typeof s.x==='number'){P=s;return true;}}catch(e){}P=newGame();return false;}
+var QUESTS=['Talk to anyone in Emberfall (walk up + E / Talk)',
+ 'Gather 3 loot sparkles','Defeat 2 wild foes (Space / Attack)',
+ 'Reach level 2','Explore: visit a corner of the map'];
+function status(m){var el=$('v124Status');if(el)el.textContent=m;}
+function ensureUI(){
+ if($('v124Panel'))return;
+ var panel=document.createElement('div');panel.id='v124Panel';
+ panel.style.cssText='position:fixed;inset:0;z-index:9999;display:none;'+
+  'background:#0b0618;color:#f1eaff;font-family:inherit';
+ panel.innerHTML=
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px;flex-wrap:wrap"><b>⚔️ Emberfall Realms</b>'+
+ '<span class="small" style="opacity:.8">Original open-world RPG — not '+
+ 'Skyrim, no Bethesda assets/music/code.</span>'+
+ '<span><button class="btn" id="v124Power" type="button">🔥 Full Power: OFF</button> '+
+ '<button class="btn" id="v124Save" type="button">💾 Save</button> '+
+ '<button class="btn" id="v124Close" type="button">✕ Exit Game</button></span></div>'+
+ '<div id="v124Hud" class="small" style="padding:0 12px"></div>'+
+ '<canvas id="v124Canvas" style="display:block;width:100%;'+
+ 'height:calc(100% - 150px);touch-action:none"></canvas>'+
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px"><div id="v124Joy" style="width:96px;height:96px;'+
+ 'border-radius:50%;background:rgba(168,85,247,.2);position:relative;'+
+ 'touch-action:none"><div id="v124Stick" style="width:40px;height:40px;'+
+ 'border-radius:50%;background:#a855f7;position:absolute;left:28px;top:28px">'+
+ '</div></div><div id="v124Status" class="small" role="status" '+
+ 'style="flex:1;text-align:center">WASD/arrows move · Shift run · '+
+ 'Space attack · E talk/loot · gamepad supported</div>'+
+ '<div style="display:flex;gap:6px"><button class="btn" id="v124Talk" '+
+ 'type="button">💬 Talk</button><button class="btn" id="v124Atk" '+
+ 'type="button">⚔️ Attack</button><button class="btn" id="v124Pot" '+
+ 'type="button">🧪 Potion</button></div></div>';
+ document.body.appendChild(panel);
+ var btn=document.createElement('button');btn.id='v124Btn';btn.type='button';
+ btn.className='btn';btn.textContent='⚔️ Game';
+ btn.title='Emberfall Realms — original open-world RPG, full-power mode';
+ btn.style.cssText='position:fixed;left:10px;bottom:14px;z-index:9998;'+
+  'padding:8px 12px;border-radius:999px';
+ btn.onclick=openGame;document.body.appendChild(btn);
+ $('v124Close').onclick=closeGame;
+ $('v124Save').onclick=save;
+ $('v124Power').onclick=function(){setFullPower(!fullPower);};
+ $('v124Atk').onclick=attack;$('v124Talk').onclick=interact;
+ $('v124Pot').onclick=function(){if(P.potions>0&&P.hp<P.maxhp){
+   P.potions--;P.hp=Math.min(P.maxhp,P.hp+40);status('🧪 +40 HP');}};
+ var joyEl=$('v124Joy');
+ function joyMove(e){var r=joyEl.getBoundingClientRect();
+  var dx=(e.clientX-(r.left+r.width/2))/(r.width/2),
+      dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+  var m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+  joy.x=dx;joy.y=dy;joy.on=true;
+  $('v124Stick').style.left=(28+dx*28)+'px';
+  $('v124Stick').style.top=(28+dy*28)+'px';}
+ joyEl.addEventListener('pointerdown',function(e){
+  joyEl.setPointerCapture(e.pointerId);joyMove(e);});
+ joyEl.addEventListener('pointermove',function(e){if(joy.on)joyMove(e);});
+ ['pointerup','pointercancel'].forEach(function(ev){
+  joyEl.addEventListener(ev,function(){joy={x:0,y:0,on:false};
+   $('v124Stick').style.left='28px';$('v124Stick').style.top='28px';});});
+}
+function setFullPower(on){
+ fullPower=on;
+ var b=$('v124Power');if(b)b.textContent='🔥 Full Power: '+(on?'ON':'OFF');
+ if(on){ /* pause heavy app modules: rain/bubbles/spotlight/3D canvases */
+  pausedEls=[];
+  document.querySelectorAll('canvas').forEach(function(c){
+   if(c.id==='v124Canvas')return;
+   if(c.style.display!=='none'){pausedEls.push(c);
+    c.dataset.v124disp=c.style.display;c.style.display='none';}});
+  try{if(window.LCC121&&LCC121.setLowPower)LCC121.setLowPower(false,'game');}catch(e){}
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen');}catch(e){}
+  status('🔥 Full Power ON — other heavy modules paused, max quality/fps');
+ }else{
+  pausedEls.forEach(function(c){c.style.display=c.dataset.v124disp||'';});
+  pausedEls=[];status('Full Power OFF — app modules restored');}
+ resize();
+}
+function resize(){var c=$('v124Canvas');if(!c)return;
+ var dpr=fullPower?Math.min(2,window.devicePixelRatio||1):1;
+ c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;}
+window.addEventListener('resize',resize);
+window.addEventListener('keydown',function(e){
+ if(!running)return;keys[e.key.toLowerCase()]=true;
+ if(e.key===' ') {e.preventDefault();attack();}
+ if(e.key.toLowerCase()==='e')interact();});
+window.addEventListener('keyup',function(e){
+ keys[e.key.toLowerCase()]=false;});
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function gainXp(n){P.xp+=n;
+ while(P.xp>=P.level*60){P.xp-=P.level*60;P.level++;
+  P.maxhp+=20;P.hp=P.maxhp;status('⭐ Level '+P.level+'!');}}
+function attack(){
+ var best=null,bd=90;
+ foes.forEach(function(f){var d=dist(P,f);if(d<bd){bd=d;best=f;}});
+ if(!best){status('⚔️ Swing — no foe in range');return;}
+ best.hp-=14+Math.random()*10;
+ if(best.hp<=0){P.kills++;gainXp(30);P.gold+=8;
+  status('💀 Foe defeated! +30 XP, +8 gold');
+  best.x=R()*W;best.y=R()*H;best.hp=best.maxhp=30+P.level*5;
+  if(P.quest===2&&P.kills>=2){P.quest++;gainXp(20);}}
+ else status('⚔️ Hit! Foe HP '+Math.ceil(best.hp));}
+function interact(){
+ var done=false;
+ npcs.forEach(function(n){if(!done&&dist(P,n)<80){
+  status('💬 '+n.name+': “'+n.line+'”');done=true;
+  if(P.quest===0){P.quest++;gainXp(15);}}});
+ if(done)return;
+ loot.forEach(function(l){if(!done&&!l.taken&&dist(P,l)<55){
+  l.taken=true;done=true;
+  if(l.kind==='gold')P.gold+=12;
+  if(l.kind==='potion')P.potions++;
+  if(l.kind==='gem')P.gold+=30;
+  if(l.kind==='herb')P.hp=Math.min(P.maxhp,P.hp+15);
+  status('✨ Loot: '+l.kind);gainXp(8);
+  var got=loot.filter(function(x){return x.taken;}).length;
+  if(P.quest===1&&got>=3){P.quest++;gainXp(20);}}});
+ if(!done)status('Nothing here — explore Emberfall');}
+function step(dt){
+ var mx=joy.x,my=joy.y;
+ if(keys['a']||keys['arrowleft'])mx-=1;
+ if(keys['d']||keys['arrowright'])mx+=1;
+ if(keys['w']||keys['arrowup'])my-=1;
+ if(keys['s']||keys['arrowdown'])my+=1;
+ try{var gp=navigator.getGamepads&&navigator.getGamepads()[0];
+  if(gp){if(Math.abs(gp.axes[0])>0.2)mx+=gp.axes[0];
+   if(Math.abs(gp.axes[1])>0.2)my+=gp.axes[1];
+   if(gp.buttons[0]&&gp.buttons[0].pressed)attack();
+   if(gp.buttons[2]&&gp.buttons[2].pressed)interact();}}catch(e){}
+ var m=Math.hypot(mx,my),spd=(keys['shift']?330:210);
+ if(m>0.1){P.x+=mx/m*Math.min(1,m)*spd*dt;
+  P.y+=my/m*Math.min(1,m)*spd*dt;P.angle=Math.atan2(my,mx);}
+ P.x=Math.max(20,Math.min(W-20,P.x));
+ P.y=Math.max(20,Math.min(H-20,P.y));
+ P.day=(P.day+dt/240)%1;
+ foes.forEach(function(f){var d=dist(P,f);
+  if(d<260&&d>42){f.x+=(P.x-f.x)/d*f.spd*dt;f.y+=(P.y-f.y)/d*f.spd*dt;}
+  if(d<=46&&Math.random()<dt*0.7){P.hp-=f.atk;
+   status('🩸 Foe hits you! HP '+Math.max(0,Math.ceil(P.hp)));
+   if(P.hp<=0){P.hp=P.maxhp;P.x=W/2;P.y=H/2;P.gold=Math.max(0,P.gold-10);
+    status('💀 You wake at Emberfall centre (-10 gold)');}}});
+ if(P.quest===3&&P.level>=2)P.quest++;
+ if(P.quest===4&&(P.x<150||P.y<150||P.x>W-150||P.y>H-150)){
+  P.quest++;gainXp(40);status('🏆 All quests complete — free roam!');}
+}
+function draw(){
+ var c=$('v124Canvas'),ctx=c.getContext('2d');
+ var vw=c.width,vh=c.height,camX=P.x-vw/2,camY=P.y-vh/2;
+ var day=Math.sin(P.day*Math.PI*2)*0.5+0.5;
+ ctx.fillStyle='rgb('+(24+day*40|0)+','+(52+day*70|0)+','+(30+day*36|0)+')';
+ ctx.fillRect(0,0,vw,vh);
+ /* ground grid + paths */
+ ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;
+ for(var gx=-(camX%120);gx<vw;gx+=120){ctx.beginPath();
+  ctx.moveTo(gx,0);ctx.lineTo(gx,vh);ctx.stroke();}
+ for(var gy=-(camY%120);gy<vh;gy+=120){ctx.beginPath();
+  ctx.moveTo(0,gy);ctx.lineTo(vw,gy);ctx.stroke();}
+ function dot(x,y,r,fill){ctx.fillStyle=fill;ctx.beginPath();
+  ctx.arc(x-camX,y-camY,r,0,7);ctx.fill();}
+ rocks.forEach(function(r){dot(r.x,r.y,r.r,'#6b7280');});
+ loot.forEach(function(l){if(!l.taken)
+  dot(l.x,l.y,7,'#fbbf24');});
+ trees.forEach(function(t){dot(t.x,t.y,t.r,
+  'hsl('+t.hue+',55%,'+(22+day*18)+'%)');
+  dot(t.x,t.y,t.r*0.55,'hsl('+t.hue+',60%,'+(30+day*20)+'%)');});
+ /* tower landmark */
+ ctx.fillStyle='#4b3a6b';ctx.fillRect(W/2-36-camX,180-camY,72,150);
+ ctx.fillStyle='#a855f7';ctx.beginPath();
+ ctx.moveTo(W/2-46-camX,180-camY);ctx.lineTo(W/2-camX,110-camY);
+ ctx.lineTo(W/2+46-camX,180-camY);ctx.fill();
+ npcs.forEach(function(n){dot(n.x,n.y,13,'#38bdf8');
+  ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';
+  ctx.fillText(n.name,n.x-camX,n.y-camY-20);});
+ foes.forEach(function(f){dot(f.x,f.y,15,'#ef4444');
+  ctx.fillStyle='#111';ctx.fillRect(f.x-16-camX,f.y-26-camY,32,5);
+  ctx.fillStyle='#22c55e';
+  ctx.fillRect(f.x-16-camX,f.y-26-camY,32*Math.max(0,f.hp/f.maxhp),5);});
+ /* player */
+ dot(P.x,P.y,16,'#f59e0b');dot(P.x,P.y,10,'#fde68a');
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();
+ ctx.moveTo(P.x-camX,P.y-camY);
+ ctx.lineTo(P.x-camX+Math.cos(P.angle)*30,P.y-camY+Math.sin(P.angle)*30);
+ ctx.stroke();
+ /* night tint */
+ if(day<0.45){ctx.fillStyle='rgba(10,6,40,'+(0.45-day)*0.9+')';
+  ctx.fillRect(0,0,vw,vh);}
+ /* minimap */
+ var mw=120,mh=120,mx0=vw-mw-10,my0=10;
+ ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(mx0,my0,mw,mh);
+ ctx.fillStyle='#f59e0b';
+ ctx.fillRect(mx0+P.x/W*mw-2,my0+P.y/H*mh-2,4,4);
+ ctx.fillStyle='#38bdf8';
+ npcs.forEach(function(n){ctx.fillRect(mx0+n.x/W*mw-1,my0+n.y/H*mh-1,3,3);});
+ var hud=$('v124Hud');
+ if(hud)hud.innerHTML='❤️ '+Math.ceil(P.hp)+'/'+P.maxhp+
+  ' · ⭐ Lv '+P.level+' ('+P.xp+' XP) · 🪙 '+P.gold+
+  ' · 🧪 '+P.potions+' · 💀 '+P.kills+
+  ' · 📜 '+(QUESTS[P.quest]||'Free roam')+
+  (fullPower?' · 🔥 FULL POWER':'');
+}
+function loop(ts){if(!running)return;
+ var dt=Math.min(0.05,(ts-last)/1000||0.016);last=ts;
+ step(dt);draw();raf=requestAnimationFrame(loop);}
+function openGame(){ensureUI();if(!P)load();
+ $('v124Panel').style.display='block';running=true;last=performance.now();
+ resize();raf=requestAnimationFrame(loop);
+ status('⚔️ Emberfall Realms — original RPG. Quest: '+
+  (QUESTS[P.quest]||'Free roam'));}
+function closeGame(){running=false;cancelAnimationFrame(raf);
+ if(fullPower)setFullPower(false);
+ save();$('v124Panel').style.display='none';}
+ensureUI();setInterval(ensureUI,2000);
+function stamp(){var v=$('v3Version');if(v)v.textContent='v'+VERSION;}
+stamp();setInterval(stamp,2000);
+window.LCC124={version:VERSION,open:openGame,close:closeGame,
+ setFullPower:setFullPower,save:save,state:function(){return P;},
+ check:function(){return{name:'Emberfall Realms original RPG + full power',
+  pass:!!$('v124Btn')};}};
+console.log('v124 Emberfall Realms original RPG loaded');
+})();
+</script>
+
+<script>
+/* v125 (v4.12.17): eli owns Skyrim on Steam. Streaming launcher for
+   HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
+   assets/code/music bundled. Original Emberfall RPG = offline
+   fallback. Full-power mode reuses v124. */
+(function(){ "use strict";
+if(window.LCC125_LOADED)return; window.LCC125_LOADED=true;
+function $(id){return document.getElementById(id);}
+var HOSTKEY='lcc125_stream_host';
+function ensure(){
+ var panel=$('v124Panel');if(!panel||$('v125Box'))return;
+ var host='';try{host=localStorage.getItem(HOSTKEY)||'';}catch(e){}
+ var box=document.createElement('div');box.id='v125Box';
+ box.style.cssText='margin:0 12px 8px;padding:10px;border-radius:12px;'+
+  'background:rgba(168,85,247,.14);border:1px solid rgba(168,85,247,.45)';
+ box.innerHTML='<b>🎮 Play your owned Skyrim (streaming)</b>'+
+ '<p class="small" style="margin:6px 0">No port and nothing bundled — '+
+ 'this streams <b>your Steam copy</b> from your Mac/PC host via '+
+ 'Sunshine + Moonlight, full-power mode, controller/touch overlay in '+
+ 'Moonlight. Emberfall Realms below is the offline fallback.</p>'+
+ '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+
+ '<input id="v125Host" placeholder="Host name / LAN or Tailscale IP" '+
+ 'value="'+host.replace(/"/g,'&quot;')+'" style="flex:1;min-width:180px;'+
+ 'padding:8px;border-radius:8px;border:1px solid rgba(168,85,247,.5);'+
+ 'background:rgba(0,0,0,.35);color:#f1eaff">'+
+ '<button class="btn" id="v125Launch" type="button">▶ Launch Moonlight</button>'+
+ '<button class="btn" id="v125Steam" type="button">Steam</button>'+
+ '<button class="btn" id="v125Power" type="button">🔥 Full Power</button></div>'+
+ '<details class="small" style="margin-top:8px"><summary>Setup (once)</summary>'+
+ '<ol style="margin:6px 0 0 18px;line-height:1.55">'+
+ '<li><b>Host Mac/PC</b> (where Steam + Skyrim live): install Sunshine '+
+ '(github.com/LizardByte/Sunshine), open https://localhost:47990, set '+
+ 'username/password, add application <b>Steam Big Picture</b> or '+
+ '<b>Skyrim Special Edition</b> (steam://rungameid/489830).</li>'+
+ '<li><b>iPhone:</b> install Moonlight (App Store), same Wi-Fi first time, '+
+ 'tap your host, enter the PIN Sunshine shows.</li>'+
+ '<li><b>Away from home:</b> Tailscale on host + iPhone, use the '+
+ 'Tailscale name/IP in the box above.</li>'+
+ '<li><b>Controls:</b> Bluetooth controller pairs to iPhone; or '+
+ 'Moonlight touch overlay (swipe from left in Moonlight → on-screen '+
+ 'controls). Quality: 1080p60 home Wi-Fi, 720p60 away.</li>'+
+ '<li>Tap <b>🔥 Full Power</b> here first — pauses heavy app modules '+
+ 'so streaming gets the phone.</li></ol></details>'+
+ '<div id="v125Status" class="small" role="status" style="margin-top:6px"></div>';
+ var hud=$('v124Hud');
+ if(hud&&hud.nextSibling)panel.insertBefore(box,hud.nextSibling);
+ else panel.appendChild(box);
+ function status(m){var el=$('v125Status');if(el)el.textContent=m;}
+ $('v125Host').addEventListener('change',function(){
+  try{localStorage.setItem(HOSTKEY,this.value.trim());}catch(e){}
+  status('Host saved: '+(this.value.trim()||'(none)'));});
+ $('v125Launch').onclick=function(){
+  var h=$('v125Host').value.trim();
+  try{localStorage.setItem(HOSTKEY,h);}catch(e){}
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('Opening Moonlight'+(h?' — pick host '+h:'')+
+   ', then Steam / Skyrim. If nothing opens, install Moonlight from the App Store.');
+  /* Moonlight iOS URL scheme; harmless if app absent */
+  location.href='moonlight://';
+  setTimeout(function(){window.open(
+   'https://apps.apple.com/app/moonlight-game-streaming/id1000551566',
+   '_blank');},1600);};
+ $('v125Steam').onclick=function(){
+  status('Opening Steam… Skyrim Special Edition = steam://rungameid/489830 on the host.');
+  location.href='steam://rungameid/489830';};
+ $('v125Power').onclick=function(){
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('🔥 Full Power ON — heavy modules paused for streaming/game.');};
+}
+ensure();setInterval(ensure,1500);
+window.LCC125={ensure:ensure,
+ check:function(){return{name:'Owned Skyrim streaming launcher (Moonlight/Steam)',
+  pass:!!$('v125Box')};}};
+console.log('v125 owned-game streaming launcher loaded');
+})();
+</script>
+
 </body></html>';}
 window._testerHtml=testerHtml;
 /* upgrade native tester export button if present */
@@ -17269,6 +18262,337 @@ console.log('v123 system test loaded');
 })();
 </script>
 
+<script>
+/* v124 (v4.12.17): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+   Cannot port copyrighted Skyrim/assets/code/music. Original
+   open-world RPG instead: Emberfall Realms — no Bethesda assets,
+   names or music. Full-power mode: pauses heavy app modules,
+   max quality/fps, keyboard + touch joystick + gamepad, save. */
+(function(){ "use strict";
+if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
+var VERSION='4.12.17';
+function $(id){return document.getElementById(id);}
+var SAVEKEY='lcc124_emberfall_save';
+var W=2400,H=2400; /* world size */
+function rnd(seed){var s=seed;return function(){s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
+var R=rnd(20261214);
+var trees=[],rocks=[],npcs=[],foes=[],loot=[];
+for(var i=0;i<260;i++)trees.push({x:R()*W,y:R()*H,r:14+R()*22,hue:90+R()*60});
+for(var i=0;i<90;i++)rocks.push({x:R()*W,y:R()*H,r:8+R()*18});
+var NPC_NAMES=['Mira the Smith','Old Bram','Sella','Fenwick','Aunt Yara','Tobias'];
+NPC_NAMES.forEach(function(n,i){npcs.push({name:n,x:300+R()*1800,y:300+R()*1800,
+ line:['Fine day for the road, traveller.','Emberfall glows brighter at dusk.',
+ 'Mind the wolves past the pines.','I hear a lute in the wind…',
+ 'Trade fair, walk far.','The old tower watches us all.'][i]});});
+for(var i=0;i<14;i++)foes.push({x:R()*W,y:R()*H,hp:30,maxhp:30,atk:6,spd:55+R()*40});
+for(var i=0;i<24;i++)loot.push({x:R()*W,y:R()*H,taken:false,
+ kind:['gold','potion','gem','herb'][i%4]});
+var P=null,running=false,raf=0,last=0,keys={},joy={x:0,y:0,on:false};
+var fullPower=false,pausedEls=[];
+function newGame(){return {x:W/2,y:H/2,hp:100,maxhp:100,level:1,xp:0,
+ gold:25,potions:2,quest:0,kills:0,day:0.35,angle:-Math.PI/2};}
+function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P));}catch(e){}
+ status('💾 Saved — level '+P.level+', '+P.gold+' gold');}
+function load(){try{var s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');
+ if(s&&typeof s.x==='number'){P=s;return true;}}catch(e){}P=newGame();return false;}
+var QUESTS=['Talk to anyone in Emberfall (walk up + E / Talk)',
+ 'Gather 3 loot sparkles','Defeat 2 wild foes (Space / Attack)',
+ 'Reach level 2','Explore: visit a corner of the map'];
+function status(m){var el=$('v124Status');if(el)el.textContent=m;}
+function ensureUI(){
+ if($('v124Panel'))return;
+ var panel=document.createElement('div');panel.id='v124Panel';
+ panel.style.cssText='position:fixed;inset:0;z-index:9999;display:none;'+
+  'background:#0b0618;color:#f1eaff;font-family:inherit';
+ panel.innerHTML=
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px;flex-wrap:wrap"><b>⚔️ Emberfall Realms</b>'+
+ '<span class="small" style="opacity:.8">Original open-world RPG — not '+
+ 'Skyrim, no Bethesda assets/music/code.</span>'+
+ '<span><button class="btn" id="v124Power" type="button">🔥 Full Power: OFF</button> '+
+ '<button class="btn" id="v124Save" type="button">💾 Save</button> '+
+ '<button class="btn" id="v124Close" type="button">✕ Exit Game</button></span></div>'+
+ '<div id="v124Hud" class="small" style="padding:0 12px"></div>'+
+ '<canvas id="v124Canvas" style="display:block;width:100%;'+
+ 'height:calc(100% - 150px);touch-action:none"></canvas>'+
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px"><div id="v124Joy" style="width:96px;height:96px;'+
+ 'border-radius:50%;background:rgba(168,85,247,.2);position:relative;'+
+ 'touch-action:none"><div id="v124Stick" style="width:40px;height:40px;'+
+ 'border-radius:50%;background:#a855f7;position:absolute;left:28px;top:28px">'+
+ '</div></div><div id="v124Status" class="small" role="status" '+
+ 'style="flex:1;text-align:center">WASD/arrows move · Shift run · '+
+ 'Space attack · E talk/loot · gamepad supported</div>'+
+ '<div style="display:flex;gap:6px"><button class="btn" id="v124Talk" '+
+ 'type="button">💬 Talk</button><button class="btn" id="v124Atk" '+
+ 'type="button">⚔️ Attack</button><button class="btn" id="v124Pot" '+
+ 'type="button">🧪 Potion</button></div></div>';
+ document.body.appendChild(panel);
+ var btn=document.createElement('button');btn.id='v124Btn';btn.type='button';
+ btn.className='btn';btn.textContent='⚔️ Game';
+ btn.title='Emberfall Realms — original open-world RPG, full-power mode';
+ btn.style.cssText='position:fixed;left:10px;bottom:14px;z-index:9998;'+
+  'padding:8px 12px;border-radius:999px';
+ btn.onclick=openGame;document.body.appendChild(btn);
+ $('v124Close').onclick=closeGame;
+ $('v124Save').onclick=save;
+ $('v124Power').onclick=function(){setFullPower(!fullPower);};
+ $('v124Atk').onclick=attack;$('v124Talk').onclick=interact;
+ $('v124Pot').onclick=function(){if(P.potions>0&&P.hp<P.maxhp){
+   P.potions--;P.hp=Math.min(P.maxhp,P.hp+40);status('🧪 +40 HP');}};
+ var joyEl=$('v124Joy');
+ function joyMove(e){var r=joyEl.getBoundingClientRect();
+  var dx=(e.clientX-(r.left+r.width/2))/(r.width/2),
+      dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+  var m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+  joy.x=dx;joy.y=dy;joy.on=true;
+  $('v124Stick').style.left=(28+dx*28)+'px';
+  $('v124Stick').style.top=(28+dy*28)+'px';}
+ joyEl.addEventListener('pointerdown',function(e){
+  joyEl.setPointerCapture(e.pointerId);joyMove(e);});
+ joyEl.addEventListener('pointermove',function(e){if(joy.on)joyMove(e);});
+ ['pointerup','pointercancel'].forEach(function(ev){
+  joyEl.addEventListener(ev,function(){joy={x:0,y:0,on:false};
+   $('v124Stick').style.left='28px';$('v124Stick').style.top='28px';});});
+}
+function setFullPower(on){
+ fullPower=on;
+ var b=$('v124Power');if(b)b.textContent='🔥 Full Power: '+(on?'ON':'OFF');
+ if(on){ /* pause heavy app modules: rain/bubbles/spotlight/3D canvases */
+  pausedEls=[];
+  document.querySelectorAll('canvas').forEach(function(c){
+   if(c.id==='v124Canvas')return;
+   if(c.style.display!=='none'){pausedEls.push(c);
+    c.dataset.v124disp=c.style.display;c.style.display='none';}});
+  try{if(window.LCC121&&LCC121.setLowPower)LCC121.setLowPower(false,'game');}catch(e){}
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen');}catch(e){}
+  status('🔥 Full Power ON — other heavy modules paused, max quality/fps');
+ }else{
+  pausedEls.forEach(function(c){c.style.display=c.dataset.v124disp||'';});
+  pausedEls=[];status('Full Power OFF — app modules restored');}
+ resize();
+}
+function resize(){var c=$('v124Canvas');if(!c)return;
+ var dpr=fullPower?Math.min(2,window.devicePixelRatio||1):1;
+ c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;}
+window.addEventListener('resize',resize);
+window.addEventListener('keydown',function(e){
+ if(!running)return;keys[e.key.toLowerCase()]=true;
+ if(e.key===' ') {e.preventDefault();attack();}
+ if(e.key.toLowerCase()==='e')interact();});
+window.addEventListener('keyup',function(e){
+ keys[e.key.toLowerCase()]=false;});
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function gainXp(n){P.xp+=n;
+ while(P.xp>=P.level*60){P.xp-=P.level*60;P.level++;
+  P.maxhp+=20;P.hp=P.maxhp;status('⭐ Level '+P.level+'!');}}
+function attack(){
+ var best=null,bd=90;
+ foes.forEach(function(f){var d=dist(P,f);if(d<bd){bd=d;best=f;}});
+ if(!best){status('⚔️ Swing — no foe in range');return;}
+ best.hp-=14+Math.random()*10;
+ if(best.hp<=0){P.kills++;gainXp(30);P.gold+=8;
+  status('💀 Foe defeated! +30 XP, +8 gold');
+  best.x=R()*W;best.y=R()*H;best.hp=best.maxhp=30+P.level*5;
+  if(P.quest===2&&P.kills>=2){P.quest++;gainXp(20);}}
+ else status('⚔️ Hit! Foe HP '+Math.ceil(best.hp));}
+function interact(){
+ var done=false;
+ npcs.forEach(function(n){if(!done&&dist(P,n)<80){
+  status('💬 '+n.name+': “'+n.line+'”');done=true;
+  if(P.quest===0){P.quest++;gainXp(15);}}});
+ if(done)return;
+ loot.forEach(function(l){if(!done&&!l.taken&&dist(P,l)<55){
+  l.taken=true;done=true;
+  if(l.kind==='gold')P.gold+=12;
+  if(l.kind==='potion')P.potions++;
+  if(l.kind==='gem')P.gold+=30;
+  if(l.kind==='herb')P.hp=Math.min(P.maxhp,P.hp+15);
+  status('✨ Loot: '+l.kind);gainXp(8);
+  var got=loot.filter(function(x){return x.taken;}).length;
+  if(P.quest===1&&got>=3){P.quest++;gainXp(20);}}});
+ if(!done)status('Nothing here — explore Emberfall');}
+function step(dt){
+ var mx=joy.x,my=joy.y;
+ if(keys['a']||keys['arrowleft'])mx-=1;
+ if(keys['d']||keys['arrowright'])mx+=1;
+ if(keys['w']||keys['arrowup'])my-=1;
+ if(keys['s']||keys['arrowdown'])my+=1;
+ try{var gp=navigator.getGamepads&&navigator.getGamepads()[0];
+  if(gp){if(Math.abs(gp.axes[0])>0.2)mx+=gp.axes[0];
+   if(Math.abs(gp.axes[1])>0.2)my+=gp.axes[1];
+   if(gp.buttons[0]&&gp.buttons[0].pressed)attack();
+   if(gp.buttons[2]&&gp.buttons[2].pressed)interact();}}catch(e){}
+ var m=Math.hypot(mx,my),spd=(keys['shift']?330:210);
+ if(m>0.1){P.x+=mx/m*Math.min(1,m)*spd*dt;
+  P.y+=my/m*Math.min(1,m)*spd*dt;P.angle=Math.atan2(my,mx);}
+ P.x=Math.max(20,Math.min(W-20,P.x));
+ P.y=Math.max(20,Math.min(H-20,P.y));
+ P.day=(P.day+dt/240)%1;
+ foes.forEach(function(f){var d=dist(P,f);
+  if(d<260&&d>42){f.x+=(P.x-f.x)/d*f.spd*dt;f.y+=(P.y-f.y)/d*f.spd*dt;}
+  if(d<=46&&Math.random()<dt*0.7){P.hp-=f.atk;
+   status('🩸 Foe hits you! HP '+Math.max(0,Math.ceil(P.hp)));
+   if(P.hp<=0){P.hp=P.maxhp;P.x=W/2;P.y=H/2;P.gold=Math.max(0,P.gold-10);
+    status('💀 You wake at Emberfall centre (-10 gold)');}}});
+ if(P.quest===3&&P.level>=2)P.quest++;
+ if(P.quest===4&&(P.x<150||P.y<150||P.x>W-150||P.y>H-150)){
+  P.quest++;gainXp(40);status('🏆 All quests complete — free roam!');}
+}
+function draw(){
+ var c=$('v124Canvas'),ctx=c.getContext('2d');
+ var vw=c.width,vh=c.height,camX=P.x-vw/2,camY=P.y-vh/2;
+ var day=Math.sin(P.day*Math.PI*2)*0.5+0.5;
+ ctx.fillStyle='rgb('+(24+day*40|0)+','+(52+day*70|0)+','+(30+day*36|0)+')';
+ ctx.fillRect(0,0,vw,vh);
+ /* ground grid + paths */
+ ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;
+ for(var gx=-(camX%120);gx<vw;gx+=120){ctx.beginPath();
+  ctx.moveTo(gx,0);ctx.lineTo(gx,vh);ctx.stroke();}
+ for(var gy=-(camY%120);gy<vh;gy+=120){ctx.beginPath();
+  ctx.moveTo(0,gy);ctx.lineTo(vw,gy);ctx.stroke();}
+ function dot(x,y,r,fill){ctx.fillStyle=fill;ctx.beginPath();
+  ctx.arc(x-camX,y-camY,r,0,7);ctx.fill();}
+ rocks.forEach(function(r){dot(r.x,r.y,r.r,'#6b7280');});
+ loot.forEach(function(l){if(!l.taken)
+  dot(l.x,l.y,7,'#fbbf24');});
+ trees.forEach(function(t){dot(t.x,t.y,t.r,
+  'hsl('+t.hue+',55%,'+(22+day*18)+'%)');
+  dot(t.x,t.y,t.r*0.55,'hsl('+t.hue+',60%,'+(30+day*20)+'%)');});
+ /* tower landmark */
+ ctx.fillStyle='#4b3a6b';ctx.fillRect(W/2-36-camX,180-camY,72,150);
+ ctx.fillStyle='#a855f7';ctx.beginPath();
+ ctx.moveTo(W/2-46-camX,180-camY);ctx.lineTo(W/2-camX,110-camY);
+ ctx.lineTo(W/2+46-camX,180-camY);ctx.fill();
+ npcs.forEach(function(n){dot(n.x,n.y,13,'#38bdf8');
+  ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';
+  ctx.fillText(n.name,n.x-camX,n.y-camY-20);});
+ foes.forEach(function(f){dot(f.x,f.y,15,'#ef4444');
+  ctx.fillStyle='#111';ctx.fillRect(f.x-16-camX,f.y-26-camY,32,5);
+  ctx.fillStyle='#22c55e';
+  ctx.fillRect(f.x-16-camX,f.y-26-camY,32*Math.max(0,f.hp/f.maxhp),5);});
+ /* player */
+ dot(P.x,P.y,16,'#f59e0b');dot(P.x,P.y,10,'#fde68a');
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();
+ ctx.moveTo(P.x-camX,P.y-camY);
+ ctx.lineTo(P.x-camX+Math.cos(P.angle)*30,P.y-camY+Math.sin(P.angle)*30);
+ ctx.stroke();
+ /* night tint */
+ if(day<0.45){ctx.fillStyle='rgba(10,6,40,'+(0.45-day)*0.9+')';
+  ctx.fillRect(0,0,vw,vh);}
+ /* minimap */
+ var mw=120,mh=120,mx0=vw-mw-10,my0=10;
+ ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(mx0,my0,mw,mh);
+ ctx.fillStyle='#f59e0b';
+ ctx.fillRect(mx0+P.x/W*mw-2,my0+P.y/H*mh-2,4,4);
+ ctx.fillStyle='#38bdf8';
+ npcs.forEach(function(n){ctx.fillRect(mx0+n.x/W*mw-1,my0+n.y/H*mh-1,3,3);});
+ var hud=$('v124Hud');
+ if(hud)hud.innerHTML='❤️ '+Math.ceil(P.hp)+'/'+P.maxhp+
+  ' · ⭐ Lv '+P.level+' ('+P.xp+' XP) · 🪙 '+P.gold+
+  ' · 🧪 '+P.potions+' · 💀 '+P.kills+
+  ' · 📜 '+(QUESTS[P.quest]||'Free roam')+
+  (fullPower?' · 🔥 FULL POWER':'');
+}
+function loop(ts){if(!running)return;
+ var dt=Math.min(0.05,(ts-last)/1000||0.016);last=ts;
+ step(dt);draw();raf=requestAnimationFrame(loop);}
+function openGame(){ensureUI();if(!P)load();
+ $('v124Panel').style.display='block';running=true;last=performance.now();
+ resize();raf=requestAnimationFrame(loop);
+ status('⚔️ Emberfall Realms — original RPG. Quest: '+
+  (QUESTS[P.quest]||'Free roam'));}
+function closeGame(){running=false;cancelAnimationFrame(raf);
+ if(fullPower)setFullPower(false);
+ save();$('v124Panel').style.display='none';}
+ensureUI();setInterval(ensureUI,2000);
+function stamp(){var v=$('v3Version');if(v)v.textContent='v'+VERSION;}
+stamp();setInterval(stamp,2000);
+window.LCC124={version:VERSION,open:openGame,close:closeGame,
+ setFullPower:setFullPower,save:save,state:function(){return P;},
+ check:function(){return{name:'Emberfall Realms original RPG + full power',
+  pass:!!$('v124Btn')};}};
+console.log('v124 Emberfall Realms original RPG loaded');
+})();
+</script>
+
+<script>
+/* v125 (v4.12.17): eli owns Skyrim on Steam. Streaming launcher for
+   HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
+   assets/code/music bundled. Original Emberfall RPG = offline
+   fallback. Full-power mode reuses v124. */
+(function(){ "use strict";
+if(window.LCC125_LOADED)return; window.LCC125_LOADED=true;
+function $(id){return document.getElementById(id);}
+var HOSTKEY='lcc125_stream_host';
+function ensure(){
+ var panel=$('v124Panel');if(!panel||$('v125Box'))return;
+ var host='';try{host=localStorage.getItem(HOSTKEY)||'';}catch(e){}
+ var box=document.createElement('div');box.id='v125Box';
+ box.style.cssText='margin:0 12px 8px;padding:10px;border-radius:12px;'+
+  'background:rgba(168,85,247,.14);border:1px solid rgba(168,85,247,.45)';
+ box.innerHTML='<b>🎮 Play your owned Skyrim (streaming)</b>'+
+ '<p class="small" style="margin:6px 0">No port and nothing bundled — '+
+ 'this streams <b>your Steam copy</b> from your Mac/PC host via '+
+ 'Sunshine + Moonlight, full-power mode, controller/touch overlay in '+
+ 'Moonlight. Emberfall Realms below is the offline fallback.</p>'+
+ '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+
+ '<input id="v125Host" placeholder="Host name / LAN or Tailscale IP" '+
+ 'value="'+host.replace(/"/g,'&quot;')+'" style="flex:1;min-width:180px;'+
+ 'padding:8px;border-radius:8px;border:1px solid rgba(168,85,247,.5);'+
+ 'background:rgba(0,0,0,.35);color:#f1eaff">'+
+ '<button class="btn" id="v125Launch" type="button">▶ Launch Moonlight</button>'+
+ '<button class="btn" id="v125Steam" type="button">Steam</button>'+
+ '<button class="btn" id="v125Power" type="button">🔥 Full Power</button></div>'+
+ '<details class="small" style="margin-top:8px"><summary>Setup (once)</summary>'+
+ '<ol style="margin:6px 0 0 18px;line-height:1.55">'+
+ '<li><b>Host Mac/PC</b> (where Steam + Skyrim live): install Sunshine '+
+ '(github.com/LizardByte/Sunshine), open https://localhost:47990, set '+
+ 'username/password, add application <b>Steam Big Picture</b> or '+
+ '<b>Skyrim Special Edition</b> (steam://rungameid/489830).</li>'+
+ '<li><b>iPhone:</b> install Moonlight (App Store), same Wi-Fi first time, '+
+ 'tap your host, enter the PIN Sunshine shows.</li>'+
+ '<li><b>Away from home:</b> Tailscale on host + iPhone, use the '+
+ 'Tailscale name/IP in the box above.</li>'+
+ '<li><b>Controls:</b> Bluetooth controller pairs to iPhone; or '+
+ 'Moonlight touch overlay (swipe from left in Moonlight → on-screen '+
+ 'controls). Quality: 1080p60 home Wi-Fi, 720p60 away.</li>'+
+ '<li>Tap <b>🔥 Full Power</b> here first — pauses heavy app modules '+
+ 'so streaming gets the phone.</li></ol></details>'+
+ '<div id="v125Status" class="small" role="status" style="margin-top:6px"></div>';
+ var hud=$('v124Hud');
+ if(hud&&hud.nextSibling)panel.insertBefore(box,hud.nextSibling);
+ else panel.appendChild(box);
+ function status(m){var el=$('v125Status');if(el)el.textContent=m;}
+ $('v125Host').addEventListener('change',function(){
+  try{localStorage.setItem(HOSTKEY,this.value.trim());}catch(e){}
+  status('Host saved: '+(this.value.trim()||'(none)'));});
+ $('v125Launch').onclick=function(){
+  var h=$('v125Host').value.trim();
+  try{localStorage.setItem(HOSTKEY,h);}catch(e){}
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('Opening Moonlight'+(h?' — pick host '+h:'')+
+   ', then Steam / Skyrim. If nothing opens, install Moonlight from the App Store.');
+  /* Moonlight iOS URL scheme; harmless if app absent */
+  location.href='moonlight://';
+  setTimeout(function(){window.open(
+   'https://apps.apple.com/app/moonlight-game-streaming/id1000551566',
+   '_blank');},1600);};
+ $('v125Steam').onclick=function(){
+  status('Opening Steam… Skyrim Special Edition = steam://rungameid/489830 on the host.');
+  location.href='steam://rungameid/489830';};
+ $('v125Power').onclick=function(){
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('🔥 Full Power ON — heavy modules paused for streaming/game.');};
+}
+ensure();setInterval(ensure,1500);
+window.LCC125={ensure:ensure,
+ check:function(){return{name:'Owned Skyrim streaming launcher (Moonlight/Steam)',
+  pass:!!$('v125Box')};}};
+console.log('v125 owned-game streaming launcher loaded');
+})();
+</script>
+
 </body></html>',anim+'<script>'+`
 /* ===== v64: custom tuning presets (set-tuning / pre-tuning) =====
    Eli Dec 13 19:24 EST: he doesn't use the automatic tuner, he
@@ -18143,6 +19467,337 @@ window.LCC123={version:VERSION,run:runSystemTest,exportReport:exportReport,
  check:function(){return{name:'System Test + export file',
   pass:!!$('v123Box')||!!window.__lccLastSystemTest};}};
 console.log('v123 system test loaded');
+})();
+</script>
+
+<script>
+/* v124 (v4.12.17): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+   Cannot port copyrighted Skyrim/assets/code/music. Original
+   open-world RPG instead: Emberfall Realms — no Bethesda assets,
+   names or music. Full-power mode: pauses heavy app modules,
+   max quality/fps, keyboard + touch joystick + gamepad, save. */
+(function(){ "use strict";
+if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
+var VERSION='4.12.17';
+function $(id){return document.getElementById(id);}
+var SAVEKEY='lcc124_emberfall_save';
+var W=2400,H=2400; /* world size */
+function rnd(seed){var s=seed;return function(){s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
+var R=rnd(20261214);
+var trees=[],rocks=[],npcs=[],foes=[],loot=[];
+for(var i=0;i<260;i++)trees.push({x:R()*W,y:R()*H,r:14+R()*22,hue:90+R()*60});
+for(var i=0;i<90;i++)rocks.push({x:R()*W,y:R()*H,r:8+R()*18});
+var NPC_NAMES=['Mira the Smith','Old Bram','Sella','Fenwick','Aunt Yara','Tobias'];
+NPC_NAMES.forEach(function(n,i){npcs.push({name:n,x:300+R()*1800,y:300+R()*1800,
+ line:['Fine day for the road, traveller.','Emberfall glows brighter at dusk.',
+ 'Mind the wolves past the pines.','I hear a lute in the wind…',
+ 'Trade fair, walk far.','The old tower watches us all.'][i]});});
+for(var i=0;i<14;i++)foes.push({x:R()*W,y:R()*H,hp:30,maxhp:30,atk:6,spd:55+R()*40});
+for(var i=0;i<24;i++)loot.push({x:R()*W,y:R()*H,taken:false,
+ kind:['gold','potion','gem','herb'][i%4]});
+var P=null,running=false,raf=0,last=0,keys={},joy={x:0,y:0,on:false};
+var fullPower=false,pausedEls=[];
+function newGame(){return {x:W/2,y:H/2,hp:100,maxhp:100,level:1,xp:0,
+ gold:25,potions:2,quest:0,kills:0,day:0.35,angle:-Math.PI/2};}
+function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P));}catch(e){}
+ status('💾 Saved — level '+P.level+', '+P.gold+' gold');}
+function load(){try{var s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');
+ if(s&&typeof s.x==='number'){P=s;return true;}}catch(e){}P=newGame();return false;}
+var QUESTS=['Talk to anyone in Emberfall (walk up + E / Talk)',
+ 'Gather 3 loot sparkles','Defeat 2 wild foes (Space / Attack)',
+ 'Reach level 2','Explore: visit a corner of the map'];
+function status(m){var el=$('v124Status');if(el)el.textContent=m;}
+function ensureUI(){
+ if($('v124Panel'))return;
+ var panel=document.createElement('div');panel.id='v124Panel';
+ panel.style.cssText='position:fixed;inset:0;z-index:9999;display:none;'+
+  'background:#0b0618;color:#f1eaff;font-family:inherit';
+ panel.innerHTML=
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px;flex-wrap:wrap"><b>⚔️ Emberfall Realms</b>'+
+ '<span class="small" style="opacity:.8">Original open-world RPG — not '+
+ 'Skyrim, no Bethesda assets/music/code.</span>'+
+ '<span><button class="btn" id="v124Power" type="button">🔥 Full Power: OFF</button> '+
+ '<button class="btn" id="v124Save" type="button">💾 Save</button> '+
+ '<button class="btn" id="v124Close" type="button">✕ Exit Game</button></span></div>'+
+ '<div id="v124Hud" class="small" style="padding:0 12px"></div>'+
+ '<canvas id="v124Canvas" style="display:block;width:100%;'+
+ 'height:calc(100% - 150px);touch-action:none"></canvas>'+
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px"><div id="v124Joy" style="width:96px;height:96px;'+
+ 'border-radius:50%;background:rgba(168,85,247,.2);position:relative;'+
+ 'touch-action:none"><div id="v124Stick" style="width:40px;height:40px;'+
+ 'border-radius:50%;background:#a855f7;position:absolute;left:28px;top:28px">'+
+ '</div></div><div id="v124Status" class="small" role="status" '+
+ 'style="flex:1;text-align:center">WASD/arrows move · Shift run · '+
+ 'Space attack · E talk/loot · gamepad supported</div>'+
+ '<div style="display:flex;gap:6px"><button class="btn" id="v124Talk" '+
+ 'type="button">💬 Talk</button><button class="btn" id="v124Atk" '+
+ 'type="button">⚔️ Attack</button><button class="btn" id="v124Pot" '+
+ 'type="button">🧪 Potion</button></div></div>';
+ document.body.appendChild(panel);
+ var btn=document.createElement('button');btn.id='v124Btn';btn.type='button';
+ btn.className='btn';btn.textContent='⚔️ Game';
+ btn.title='Emberfall Realms — original open-world RPG, full-power mode';
+ btn.style.cssText='position:fixed;left:10px;bottom:14px;z-index:9998;'+
+  'padding:8px 12px;border-radius:999px';
+ btn.onclick=openGame;document.body.appendChild(btn);
+ $('v124Close').onclick=closeGame;
+ $('v124Save').onclick=save;
+ $('v124Power').onclick=function(){setFullPower(!fullPower);};
+ $('v124Atk').onclick=attack;$('v124Talk').onclick=interact;
+ $('v124Pot').onclick=function(){if(P.potions>0&&P.hp<P.maxhp){
+   P.potions--;P.hp=Math.min(P.maxhp,P.hp+40);status('🧪 +40 HP');}};
+ var joyEl=$('v124Joy');
+ function joyMove(e){var r=joyEl.getBoundingClientRect();
+  var dx=(e.clientX-(r.left+r.width/2))/(r.width/2),
+      dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+  var m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+  joy.x=dx;joy.y=dy;joy.on=true;
+  $('v124Stick').style.left=(28+dx*28)+'px';
+  $('v124Stick').style.top=(28+dy*28)+'px';}
+ joyEl.addEventListener('pointerdown',function(e){
+  joyEl.setPointerCapture(e.pointerId);joyMove(e);});
+ joyEl.addEventListener('pointermove',function(e){if(joy.on)joyMove(e);});
+ ['pointerup','pointercancel'].forEach(function(ev){
+  joyEl.addEventListener(ev,function(){joy={x:0,y:0,on:false};
+   $('v124Stick').style.left='28px';$('v124Stick').style.top='28px';});});
+}
+function setFullPower(on){
+ fullPower=on;
+ var b=$('v124Power');if(b)b.textContent='🔥 Full Power: '+(on?'ON':'OFF');
+ if(on){ /* pause heavy app modules: rain/bubbles/spotlight/3D canvases */
+  pausedEls=[];
+  document.querySelectorAll('canvas').forEach(function(c){
+   if(c.id==='v124Canvas')return;
+   if(c.style.display!=='none'){pausedEls.push(c);
+    c.dataset.v124disp=c.style.display;c.style.display='none';}});
+  try{if(window.LCC121&&LCC121.setLowPower)LCC121.setLowPower(false,'game');}catch(e){}
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen');}catch(e){}
+  status('🔥 Full Power ON — other heavy modules paused, max quality/fps');
+ }else{
+  pausedEls.forEach(function(c){c.style.display=c.dataset.v124disp||'';});
+  pausedEls=[];status('Full Power OFF — app modules restored');}
+ resize();
+}
+function resize(){var c=$('v124Canvas');if(!c)return;
+ var dpr=fullPower?Math.min(2,window.devicePixelRatio||1):1;
+ c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;}
+window.addEventListener('resize',resize);
+window.addEventListener('keydown',function(e){
+ if(!running)return;keys[e.key.toLowerCase()]=true;
+ if(e.key===' ') {e.preventDefault();attack();}
+ if(e.key.toLowerCase()==='e')interact();});
+window.addEventListener('keyup',function(e){
+ keys[e.key.toLowerCase()]=false;});
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function gainXp(n){P.xp+=n;
+ while(P.xp>=P.level*60){P.xp-=P.level*60;P.level++;
+  P.maxhp+=20;P.hp=P.maxhp;status('⭐ Level '+P.level+'!');}}
+function attack(){
+ var best=null,bd=90;
+ foes.forEach(function(f){var d=dist(P,f);if(d<bd){bd=d;best=f;}});
+ if(!best){status('⚔️ Swing — no foe in range');return;}
+ best.hp-=14+Math.random()*10;
+ if(best.hp<=0){P.kills++;gainXp(30);P.gold+=8;
+  status('💀 Foe defeated! +30 XP, +8 gold');
+  best.x=R()*W;best.y=R()*H;best.hp=best.maxhp=30+P.level*5;
+  if(P.quest===2&&P.kills>=2){P.quest++;gainXp(20);}}
+ else status('⚔️ Hit! Foe HP '+Math.ceil(best.hp));}
+function interact(){
+ var done=false;
+ npcs.forEach(function(n){if(!done&&dist(P,n)<80){
+  status('💬 '+n.name+': “'+n.line+'”');done=true;
+  if(P.quest===0){P.quest++;gainXp(15);}}});
+ if(done)return;
+ loot.forEach(function(l){if(!done&&!l.taken&&dist(P,l)<55){
+  l.taken=true;done=true;
+  if(l.kind==='gold')P.gold+=12;
+  if(l.kind==='potion')P.potions++;
+  if(l.kind==='gem')P.gold+=30;
+  if(l.kind==='herb')P.hp=Math.min(P.maxhp,P.hp+15);
+  status('✨ Loot: '+l.kind);gainXp(8);
+  var got=loot.filter(function(x){return x.taken;}).length;
+  if(P.quest===1&&got>=3){P.quest++;gainXp(20);}}});
+ if(!done)status('Nothing here — explore Emberfall');}
+function step(dt){
+ var mx=joy.x,my=joy.y;
+ if(keys['a']||keys['arrowleft'])mx-=1;
+ if(keys['d']||keys['arrowright'])mx+=1;
+ if(keys['w']||keys['arrowup'])my-=1;
+ if(keys['s']||keys['arrowdown'])my+=1;
+ try{var gp=navigator.getGamepads&&navigator.getGamepads()[0];
+  if(gp){if(Math.abs(gp.axes[0])>0.2)mx+=gp.axes[0];
+   if(Math.abs(gp.axes[1])>0.2)my+=gp.axes[1];
+   if(gp.buttons[0]&&gp.buttons[0].pressed)attack();
+   if(gp.buttons[2]&&gp.buttons[2].pressed)interact();}}catch(e){}
+ var m=Math.hypot(mx,my),spd=(keys['shift']?330:210);
+ if(m>0.1){P.x+=mx/m*Math.min(1,m)*spd*dt;
+  P.y+=my/m*Math.min(1,m)*spd*dt;P.angle=Math.atan2(my,mx);}
+ P.x=Math.max(20,Math.min(W-20,P.x));
+ P.y=Math.max(20,Math.min(H-20,P.y));
+ P.day=(P.day+dt/240)%1;
+ foes.forEach(function(f){var d=dist(P,f);
+  if(d<260&&d>42){f.x+=(P.x-f.x)/d*f.spd*dt;f.y+=(P.y-f.y)/d*f.spd*dt;}
+  if(d<=46&&Math.random()<dt*0.7){P.hp-=f.atk;
+   status('🩸 Foe hits you! HP '+Math.max(0,Math.ceil(P.hp)));
+   if(P.hp<=0){P.hp=P.maxhp;P.x=W/2;P.y=H/2;P.gold=Math.max(0,P.gold-10);
+    status('💀 You wake at Emberfall centre (-10 gold)');}}});
+ if(P.quest===3&&P.level>=2)P.quest++;
+ if(P.quest===4&&(P.x<150||P.y<150||P.x>W-150||P.y>H-150)){
+  P.quest++;gainXp(40);status('🏆 All quests complete — free roam!');}
+}
+function draw(){
+ var c=$('v124Canvas'),ctx=c.getContext('2d');
+ var vw=c.width,vh=c.height,camX=P.x-vw/2,camY=P.y-vh/2;
+ var day=Math.sin(P.day*Math.PI*2)*0.5+0.5;
+ ctx.fillStyle='rgb('+(24+day*40|0)+','+(52+day*70|0)+','+(30+day*36|0)+')';
+ ctx.fillRect(0,0,vw,vh);
+ /* ground grid + paths */
+ ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;
+ for(var gx=-(camX%120);gx<vw;gx+=120){ctx.beginPath();
+  ctx.moveTo(gx,0);ctx.lineTo(gx,vh);ctx.stroke();}
+ for(var gy=-(camY%120);gy<vh;gy+=120){ctx.beginPath();
+  ctx.moveTo(0,gy);ctx.lineTo(vw,gy);ctx.stroke();}
+ function dot(x,y,r,fill){ctx.fillStyle=fill;ctx.beginPath();
+  ctx.arc(x-camX,y-camY,r,0,7);ctx.fill();}
+ rocks.forEach(function(r){dot(r.x,r.y,r.r,'#6b7280');});
+ loot.forEach(function(l){if(!l.taken)
+  dot(l.x,l.y,7,'#fbbf24');});
+ trees.forEach(function(t){dot(t.x,t.y,t.r,
+  'hsl('+t.hue+',55%,'+(22+day*18)+'%)');
+  dot(t.x,t.y,t.r*0.55,'hsl('+t.hue+',60%,'+(30+day*20)+'%)');});
+ /* tower landmark */
+ ctx.fillStyle='#4b3a6b';ctx.fillRect(W/2-36-camX,180-camY,72,150);
+ ctx.fillStyle='#a855f7';ctx.beginPath();
+ ctx.moveTo(W/2-46-camX,180-camY);ctx.lineTo(W/2-camX,110-camY);
+ ctx.lineTo(W/2+46-camX,180-camY);ctx.fill();
+ npcs.forEach(function(n){dot(n.x,n.y,13,'#38bdf8');
+  ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';
+  ctx.fillText(n.name,n.x-camX,n.y-camY-20);});
+ foes.forEach(function(f){dot(f.x,f.y,15,'#ef4444');
+  ctx.fillStyle='#111';ctx.fillRect(f.x-16-camX,f.y-26-camY,32,5);
+  ctx.fillStyle='#22c55e';
+  ctx.fillRect(f.x-16-camX,f.y-26-camY,32*Math.max(0,f.hp/f.maxhp),5);});
+ /* player */
+ dot(P.x,P.y,16,'#f59e0b');dot(P.x,P.y,10,'#fde68a');
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();
+ ctx.moveTo(P.x-camX,P.y-camY);
+ ctx.lineTo(P.x-camX+Math.cos(P.angle)*30,P.y-camY+Math.sin(P.angle)*30);
+ ctx.stroke();
+ /* night tint */
+ if(day<0.45){ctx.fillStyle='rgba(10,6,40,'+(0.45-day)*0.9+')';
+  ctx.fillRect(0,0,vw,vh);}
+ /* minimap */
+ var mw=120,mh=120,mx0=vw-mw-10,my0=10;
+ ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(mx0,my0,mw,mh);
+ ctx.fillStyle='#f59e0b';
+ ctx.fillRect(mx0+P.x/W*mw-2,my0+P.y/H*mh-2,4,4);
+ ctx.fillStyle='#38bdf8';
+ npcs.forEach(function(n){ctx.fillRect(mx0+n.x/W*mw-1,my0+n.y/H*mh-1,3,3);});
+ var hud=$('v124Hud');
+ if(hud)hud.innerHTML='❤️ '+Math.ceil(P.hp)+'/'+P.maxhp+
+  ' · ⭐ Lv '+P.level+' ('+P.xp+' XP) · 🪙 '+P.gold+
+  ' · 🧪 '+P.potions+' · 💀 '+P.kills+
+  ' · 📜 '+(QUESTS[P.quest]||'Free roam')+
+  (fullPower?' · 🔥 FULL POWER':'');
+}
+function loop(ts){if(!running)return;
+ var dt=Math.min(0.05,(ts-last)/1000||0.016);last=ts;
+ step(dt);draw();raf=requestAnimationFrame(loop);}
+function openGame(){ensureUI();if(!P)load();
+ $('v124Panel').style.display='block';running=true;last=performance.now();
+ resize();raf=requestAnimationFrame(loop);
+ status('⚔️ Emberfall Realms — original RPG. Quest: '+
+  (QUESTS[P.quest]||'Free roam'));}
+function closeGame(){running=false;cancelAnimationFrame(raf);
+ if(fullPower)setFullPower(false);
+ save();$('v124Panel').style.display='none';}
+ensureUI();setInterval(ensureUI,2000);
+function stamp(){var v=$('v3Version');if(v)v.textContent='v'+VERSION;}
+stamp();setInterval(stamp,2000);
+window.LCC124={version:VERSION,open:openGame,close:closeGame,
+ setFullPower:setFullPower,save:save,state:function(){return P;},
+ check:function(){return{name:'Emberfall Realms original RPG + full power',
+  pass:!!$('v124Btn')};}};
+console.log('v124 Emberfall Realms original RPG loaded');
+})();
+</script>
+
+<script>
+/* v125 (v4.12.17): eli owns Skyrim on Steam. Streaming launcher for
+   HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
+   assets/code/music bundled. Original Emberfall RPG = offline
+   fallback. Full-power mode reuses v124. */
+(function(){ "use strict";
+if(window.LCC125_LOADED)return; window.LCC125_LOADED=true;
+function $(id){return document.getElementById(id);}
+var HOSTKEY='lcc125_stream_host';
+function ensure(){
+ var panel=$('v124Panel');if(!panel||$('v125Box'))return;
+ var host='';try{host=localStorage.getItem(HOSTKEY)||'';}catch(e){}
+ var box=document.createElement('div');box.id='v125Box';
+ box.style.cssText='margin:0 12px 8px;padding:10px;border-radius:12px;'+
+  'background:rgba(168,85,247,.14);border:1px solid rgba(168,85,247,.45)';
+ box.innerHTML='<b>🎮 Play your owned Skyrim (streaming)</b>'+
+ '<p class="small" style="margin:6px 0">No port and nothing bundled — '+
+ 'this streams <b>your Steam copy</b> from your Mac/PC host via '+
+ 'Sunshine + Moonlight, full-power mode, controller/touch overlay in '+
+ 'Moonlight. Emberfall Realms below is the offline fallback.</p>'+
+ '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+
+ '<input id="v125Host" placeholder="Host name / LAN or Tailscale IP" '+
+ 'value="'+host.replace(/"/g,'&quot;')+'" style="flex:1;min-width:180px;'+
+ 'padding:8px;border-radius:8px;border:1px solid rgba(168,85,247,.5);'+
+ 'background:rgba(0,0,0,.35);color:#f1eaff">'+
+ '<button class="btn" id="v125Launch" type="button">▶ Launch Moonlight</button>'+
+ '<button class="btn" id="v125Steam" type="button">Steam</button>'+
+ '<button class="btn" id="v125Power" type="button">🔥 Full Power</button></div>'+
+ '<details class="small" style="margin-top:8px"><summary>Setup (once)</summary>'+
+ '<ol style="margin:6px 0 0 18px;line-height:1.55">'+
+ '<li><b>Host Mac/PC</b> (where Steam + Skyrim live): install Sunshine '+
+ '(github.com/LizardByte/Sunshine), open https://localhost:47990, set '+
+ 'username/password, add application <b>Steam Big Picture</b> or '+
+ '<b>Skyrim Special Edition</b> (steam://rungameid/489830).</li>'+
+ '<li><b>iPhone:</b> install Moonlight (App Store), same Wi-Fi first time, '+
+ 'tap your host, enter the PIN Sunshine shows.</li>'+
+ '<li><b>Away from home:</b> Tailscale on host + iPhone, use the '+
+ 'Tailscale name/IP in the box above.</li>'+
+ '<li><b>Controls:</b> Bluetooth controller pairs to iPhone; or '+
+ 'Moonlight touch overlay (swipe from left in Moonlight → on-screen '+
+ 'controls). Quality: 1080p60 home Wi-Fi, 720p60 away.</li>'+
+ '<li>Tap <b>🔥 Full Power</b> here first — pauses heavy app modules '+
+ 'so streaming gets the phone.</li></ol></details>'+
+ '<div id="v125Status" class="small" role="status" style="margin-top:6px"></div>';
+ var hud=$('v124Hud');
+ if(hud&&hud.nextSibling)panel.insertBefore(box,hud.nextSibling);
+ else panel.appendChild(box);
+ function status(m){var el=$('v125Status');if(el)el.textContent=m;}
+ $('v125Host').addEventListener('change',function(){
+  try{localStorage.setItem(HOSTKEY,this.value.trim());}catch(e){}
+  status('Host saved: '+(this.value.trim()||'(none)'));});
+ $('v125Launch').onclick=function(){
+  var h=$('v125Host').value.trim();
+  try{localStorage.setItem(HOSTKEY,h);}catch(e){}
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('Opening Moonlight'+(h?' — pick host '+h:'')+
+   ', then Steam / Skyrim. If nothing opens, install Moonlight from the App Store.');
+  /* Moonlight iOS URL scheme; harmless if app absent */
+  location.href='moonlight://';
+  setTimeout(function(){window.open(
+   'https://apps.apple.com/app/moonlight-game-streaming/id1000551566',
+   '_blank');},1600);};
+ $('v125Steam').onclick=function(){
+  status('Opening Steam… Skyrim Special Edition = steam://rungameid/489830 on the host.');
+  location.href='steam://rungameid/489830';};
+ $('v125Power').onclick=function(){
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('🔥 Full Power ON — heavy modules paused for streaming/game.');};
+}
+ensure();setInterval(ensure,1500);
+window.LCC125={ensure:ensure,
+ check:function(){return{name:'Owned Skyrim streaming launcher (Moonlight/Steam)',
+  pass:!!$('v125Box')};}};
+console.log('v125 owned-game streaming launcher loaded');
 })();
 </script>
 
@@ -24159,6 +25814,337 @@ window.LCC123={version:VERSION,run:runSystemTest,exportReport:exportReport,
  check:function(){return{name:'System Test + export file',
   pass:!!$('v123Box')||!!window.__lccLastSystemTest};}};
 console.log('v123 system test loaded');
+})();
+</script>
+
+<script>
+/* v124 (v4.12.17): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+   Cannot port copyrighted Skyrim/assets/code/music. Original
+   open-world RPG instead: Emberfall Realms — no Bethesda assets,
+   names or music. Full-power mode: pauses heavy app modules,
+   max quality/fps, keyboard + touch joystick + gamepad, save. */
+(function(){ "use strict";
+if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
+var VERSION='4.12.17';
+function $(id){return document.getElementById(id);}
+var SAVEKEY='lcc124_emberfall_save';
+var W=2400,H=2400; /* world size */
+function rnd(seed){var s=seed;return function(){s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
+var R=rnd(20261214);
+var trees=[],rocks=[],npcs=[],foes=[],loot=[];
+for(var i=0;i<260;i++)trees.push({x:R()*W,y:R()*H,r:14+R()*22,hue:90+R()*60});
+for(var i=0;i<90;i++)rocks.push({x:R()*W,y:R()*H,r:8+R()*18});
+var NPC_NAMES=['Mira the Smith','Old Bram','Sella','Fenwick','Aunt Yara','Tobias'];
+NPC_NAMES.forEach(function(n,i){npcs.push({name:n,x:300+R()*1800,y:300+R()*1800,
+ line:['Fine day for the road, traveller.','Emberfall glows brighter at dusk.',
+ 'Mind the wolves past the pines.','I hear a lute in the wind…',
+ 'Trade fair, walk far.','The old tower watches us all.'][i]});});
+for(var i=0;i<14;i++)foes.push({x:R()*W,y:R()*H,hp:30,maxhp:30,atk:6,spd:55+R()*40});
+for(var i=0;i<24;i++)loot.push({x:R()*W,y:R()*H,taken:false,
+ kind:['gold','potion','gem','herb'][i%4]});
+var P=null,running=false,raf=0,last=0,keys={},joy={x:0,y:0,on:false};
+var fullPower=false,pausedEls=[];
+function newGame(){return {x:W/2,y:H/2,hp:100,maxhp:100,level:1,xp:0,
+ gold:25,potions:2,quest:0,kills:0,day:0.35,angle:-Math.PI/2};}
+function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P));}catch(e){}
+ status('💾 Saved — level '+P.level+', '+P.gold+' gold');}
+function load(){try{var s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');
+ if(s&&typeof s.x==='number'){P=s;return true;}}catch(e){}P=newGame();return false;}
+var QUESTS=['Talk to anyone in Emberfall (walk up + E / Talk)',
+ 'Gather 3 loot sparkles','Defeat 2 wild foes (Space / Attack)',
+ 'Reach level 2','Explore: visit a corner of the map'];
+function status(m){var el=$('v124Status');if(el)el.textContent=m;}
+function ensureUI(){
+ if($('v124Panel'))return;
+ var panel=document.createElement('div');panel.id='v124Panel';
+ panel.style.cssText='position:fixed;inset:0;z-index:9999;display:none;'+
+  'background:#0b0618;color:#f1eaff;font-family:inherit';
+ panel.innerHTML=
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px;flex-wrap:wrap"><b>⚔️ Emberfall Realms</b>'+
+ '<span class="small" style="opacity:.8">Original open-world RPG — not '+
+ 'Skyrim, no Bethesda assets/music/code.</span>'+
+ '<span><button class="btn" id="v124Power" type="button">🔥 Full Power: OFF</button> '+
+ '<button class="btn" id="v124Save" type="button">💾 Save</button> '+
+ '<button class="btn" id="v124Close" type="button">✕ Exit Game</button></span></div>'+
+ '<div id="v124Hud" class="small" style="padding:0 12px"></div>'+
+ '<canvas id="v124Canvas" style="display:block;width:100%;'+
+ 'height:calc(100% - 150px);touch-action:none"></canvas>'+
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px"><div id="v124Joy" style="width:96px;height:96px;'+
+ 'border-radius:50%;background:rgba(168,85,247,.2);position:relative;'+
+ 'touch-action:none"><div id="v124Stick" style="width:40px;height:40px;'+
+ 'border-radius:50%;background:#a855f7;position:absolute;left:28px;top:28px">'+
+ '</div></div><div id="v124Status" class="small" role="status" '+
+ 'style="flex:1;text-align:center">WASD/arrows move · Shift run · '+
+ 'Space attack · E talk/loot · gamepad supported</div>'+
+ '<div style="display:flex;gap:6px"><button class="btn" id="v124Talk" '+
+ 'type="button">💬 Talk</button><button class="btn" id="v124Atk" '+
+ 'type="button">⚔️ Attack</button><button class="btn" id="v124Pot" '+
+ 'type="button">🧪 Potion</button></div></div>';
+ document.body.appendChild(panel);
+ var btn=document.createElement('button');btn.id='v124Btn';btn.type='button';
+ btn.className='btn';btn.textContent='⚔️ Game';
+ btn.title='Emberfall Realms — original open-world RPG, full-power mode';
+ btn.style.cssText='position:fixed;left:10px;bottom:14px;z-index:9998;'+
+  'padding:8px 12px;border-radius:999px';
+ btn.onclick=openGame;document.body.appendChild(btn);
+ $('v124Close').onclick=closeGame;
+ $('v124Save').onclick=save;
+ $('v124Power').onclick=function(){setFullPower(!fullPower);};
+ $('v124Atk').onclick=attack;$('v124Talk').onclick=interact;
+ $('v124Pot').onclick=function(){if(P.potions>0&&P.hp<P.maxhp){
+   P.potions--;P.hp=Math.min(P.maxhp,P.hp+40);status('🧪 +40 HP');}};
+ var joyEl=$('v124Joy');
+ function joyMove(e){var r=joyEl.getBoundingClientRect();
+  var dx=(e.clientX-(r.left+r.width/2))/(r.width/2),
+      dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+  var m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+  joy.x=dx;joy.y=dy;joy.on=true;
+  $('v124Stick').style.left=(28+dx*28)+'px';
+  $('v124Stick').style.top=(28+dy*28)+'px';}
+ joyEl.addEventListener('pointerdown',function(e){
+  joyEl.setPointerCapture(e.pointerId);joyMove(e);});
+ joyEl.addEventListener('pointermove',function(e){if(joy.on)joyMove(e);});
+ ['pointerup','pointercancel'].forEach(function(ev){
+  joyEl.addEventListener(ev,function(){joy={x:0,y:0,on:false};
+   $('v124Stick').style.left='28px';$('v124Stick').style.top='28px';});});
+}
+function setFullPower(on){
+ fullPower=on;
+ var b=$('v124Power');if(b)b.textContent='🔥 Full Power: '+(on?'ON':'OFF');
+ if(on){ /* pause heavy app modules: rain/bubbles/spotlight/3D canvases */
+  pausedEls=[];
+  document.querySelectorAll('canvas').forEach(function(c){
+   if(c.id==='v124Canvas')return;
+   if(c.style.display!=='none'){pausedEls.push(c);
+    c.dataset.v124disp=c.style.display;c.style.display='none';}});
+  try{if(window.LCC121&&LCC121.setLowPower)LCC121.setLowPower(false,'game');}catch(e){}
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen');}catch(e){}
+  status('🔥 Full Power ON — other heavy modules paused, max quality/fps');
+ }else{
+  pausedEls.forEach(function(c){c.style.display=c.dataset.v124disp||'';});
+  pausedEls=[];status('Full Power OFF — app modules restored');}
+ resize();
+}
+function resize(){var c=$('v124Canvas');if(!c)return;
+ var dpr=fullPower?Math.min(2,window.devicePixelRatio||1):1;
+ c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;}
+window.addEventListener('resize',resize);
+window.addEventListener('keydown',function(e){
+ if(!running)return;keys[e.key.toLowerCase()]=true;
+ if(e.key===' ') {e.preventDefault();attack();}
+ if(e.key.toLowerCase()==='e')interact();});
+window.addEventListener('keyup',function(e){
+ keys[e.key.toLowerCase()]=false;});
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function gainXp(n){P.xp+=n;
+ while(P.xp>=P.level*60){P.xp-=P.level*60;P.level++;
+  P.maxhp+=20;P.hp=P.maxhp;status('⭐ Level '+P.level+'!');}}
+function attack(){
+ var best=null,bd=90;
+ foes.forEach(function(f){var d=dist(P,f);if(d<bd){bd=d;best=f;}});
+ if(!best){status('⚔️ Swing — no foe in range');return;}
+ best.hp-=14+Math.random()*10;
+ if(best.hp<=0){P.kills++;gainXp(30);P.gold+=8;
+  status('💀 Foe defeated! +30 XP, +8 gold');
+  best.x=R()*W;best.y=R()*H;best.hp=best.maxhp=30+P.level*5;
+  if(P.quest===2&&P.kills>=2){P.quest++;gainXp(20);}}
+ else status('⚔️ Hit! Foe HP '+Math.ceil(best.hp));}
+function interact(){
+ var done=false;
+ npcs.forEach(function(n){if(!done&&dist(P,n)<80){
+  status('💬 '+n.name+': “'+n.line+'”');done=true;
+  if(P.quest===0){P.quest++;gainXp(15);}}});
+ if(done)return;
+ loot.forEach(function(l){if(!done&&!l.taken&&dist(P,l)<55){
+  l.taken=true;done=true;
+  if(l.kind==='gold')P.gold+=12;
+  if(l.kind==='potion')P.potions++;
+  if(l.kind==='gem')P.gold+=30;
+  if(l.kind==='herb')P.hp=Math.min(P.maxhp,P.hp+15);
+  status('✨ Loot: '+l.kind);gainXp(8);
+  var got=loot.filter(function(x){return x.taken;}).length;
+  if(P.quest===1&&got>=3){P.quest++;gainXp(20);}}});
+ if(!done)status('Nothing here — explore Emberfall');}
+function step(dt){
+ var mx=joy.x,my=joy.y;
+ if(keys['a']||keys['arrowleft'])mx-=1;
+ if(keys['d']||keys['arrowright'])mx+=1;
+ if(keys['w']||keys['arrowup'])my-=1;
+ if(keys['s']||keys['arrowdown'])my+=1;
+ try{var gp=navigator.getGamepads&&navigator.getGamepads()[0];
+  if(gp){if(Math.abs(gp.axes[0])>0.2)mx+=gp.axes[0];
+   if(Math.abs(gp.axes[1])>0.2)my+=gp.axes[1];
+   if(gp.buttons[0]&&gp.buttons[0].pressed)attack();
+   if(gp.buttons[2]&&gp.buttons[2].pressed)interact();}}catch(e){}
+ var m=Math.hypot(mx,my),spd=(keys['shift']?330:210);
+ if(m>0.1){P.x+=mx/m*Math.min(1,m)*spd*dt;
+  P.y+=my/m*Math.min(1,m)*spd*dt;P.angle=Math.atan2(my,mx);}
+ P.x=Math.max(20,Math.min(W-20,P.x));
+ P.y=Math.max(20,Math.min(H-20,P.y));
+ P.day=(P.day+dt/240)%1;
+ foes.forEach(function(f){var d=dist(P,f);
+  if(d<260&&d>42){f.x+=(P.x-f.x)/d*f.spd*dt;f.y+=(P.y-f.y)/d*f.spd*dt;}
+  if(d<=46&&Math.random()<dt*0.7){P.hp-=f.atk;
+   status('🩸 Foe hits you! HP '+Math.max(0,Math.ceil(P.hp)));
+   if(P.hp<=0){P.hp=P.maxhp;P.x=W/2;P.y=H/2;P.gold=Math.max(0,P.gold-10);
+    status('💀 You wake at Emberfall centre (-10 gold)');}}});
+ if(P.quest===3&&P.level>=2)P.quest++;
+ if(P.quest===4&&(P.x<150||P.y<150||P.x>W-150||P.y>H-150)){
+  P.quest++;gainXp(40);status('🏆 All quests complete — free roam!');}
+}
+function draw(){
+ var c=$('v124Canvas'),ctx=c.getContext('2d');
+ var vw=c.width,vh=c.height,camX=P.x-vw/2,camY=P.y-vh/2;
+ var day=Math.sin(P.day*Math.PI*2)*0.5+0.5;
+ ctx.fillStyle='rgb('+(24+day*40|0)+','+(52+day*70|0)+','+(30+day*36|0)+')';
+ ctx.fillRect(0,0,vw,vh);
+ /* ground grid + paths */
+ ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;
+ for(var gx=-(camX%120);gx<vw;gx+=120){ctx.beginPath();
+  ctx.moveTo(gx,0);ctx.lineTo(gx,vh);ctx.stroke();}
+ for(var gy=-(camY%120);gy<vh;gy+=120){ctx.beginPath();
+  ctx.moveTo(0,gy);ctx.lineTo(vw,gy);ctx.stroke();}
+ function dot(x,y,r,fill){ctx.fillStyle=fill;ctx.beginPath();
+  ctx.arc(x-camX,y-camY,r,0,7);ctx.fill();}
+ rocks.forEach(function(r){dot(r.x,r.y,r.r,'#6b7280');});
+ loot.forEach(function(l){if(!l.taken)
+  dot(l.x,l.y,7,'#fbbf24');});
+ trees.forEach(function(t){dot(t.x,t.y,t.r,
+  'hsl('+t.hue+',55%,'+(22+day*18)+'%)');
+  dot(t.x,t.y,t.r*0.55,'hsl('+t.hue+',60%,'+(30+day*20)+'%)');});
+ /* tower landmark */
+ ctx.fillStyle='#4b3a6b';ctx.fillRect(W/2-36-camX,180-camY,72,150);
+ ctx.fillStyle='#a855f7';ctx.beginPath();
+ ctx.moveTo(W/2-46-camX,180-camY);ctx.lineTo(W/2-camX,110-camY);
+ ctx.lineTo(W/2+46-camX,180-camY);ctx.fill();
+ npcs.forEach(function(n){dot(n.x,n.y,13,'#38bdf8');
+  ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';
+  ctx.fillText(n.name,n.x-camX,n.y-camY-20);});
+ foes.forEach(function(f){dot(f.x,f.y,15,'#ef4444');
+  ctx.fillStyle='#111';ctx.fillRect(f.x-16-camX,f.y-26-camY,32,5);
+  ctx.fillStyle='#22c55e';
+  ctx.fillRect(f.x-16-camX,f.y-26-camY,32*Math.max(0,f.hp/f.maxhp),5);});
+ /* player */
+ dot(P.x,P.y,16,'#f59e0b');dot(P.x,P.y,10,'#fde68a');
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();
+ ctx.moveTo(P.x-camX,P.y-camY);
+ ctx.lineTo(P.x-camX+Math.cos(P.angle)*30,P.y-camY+Math.sin(P.angle)*30);
+ ctx.stroke();
+ /* night tint */
+ if(day<0.45){ctx.fillStyle='rgba(10,6,40,'+(0.45-day)*0.9+')';
+  ctx.fillRect(0,0,vw,vh);}
+ /* minimap */
+ var mw=120,mh=120,mx0=vw-mw-10,my0=10;
+ ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(mx0,my0,mw,mh);
+ ctx.fillStyle='#f59e0b';
+ ctx.fillRect(mx0+P.x/W*mw-2,my0+P.y/H*mh-2,4,4);
+ ctx.fillStyle='#38bdf8';
+ npcs.forEach(function(n){ctx.fillRect(mx0+n.x/W*mw-1,my0+n.y/H*mh-1,3,3);});
+ var hud=$('v124Hud');
+ if(hud)hud.innerHTML='❤️ '+Math.ceil(P.hp)+'/'+P.maxhp+
+  ' · ⭐ Lv '+P.level+' ('+P.xp+' XP) · 🪙 '+P.gold+
+  ' · 🧪 '+P.potions+' · 💀 '+P.kills+
+  ' · 📜 '+(QUESTS[P.quest]||'Free roam')+
+  (fullPower?' · 🔥 FULL POWER':'');
+}
+function loop(ts){if(!running)return;
+ var dt=Math.min(0.05,(ts-last)/1000||0.016);last=ts;
+ step(dt);draw();raf=requestAnimationFrame(loop);}
+function openGame(){ensureUI();if(!P)load();
+ $('v124Panel').style.display='block';running=true;last=performance.now();
+ resize();raf=requestAnimationFrame(loop);
+ status('⚔️ Emberfall Realms — original RPG. Quest: '+
+  (QUESTS[P.quest]||'Free roam'));}
+function closeGame(){running=false;cancelAnimationFrame(raf);
+ if(fullPower)setFullPower(false);
+ save();$('v124Panel').style.display='none';}
+ensureUI();setInterval(ensureUI,2000);
+function stamp(){var v=$('v3Version');if(v)v.textContent='v'+VERSION;}
+stamp();setInterval(stamp,2000);
+window.LCC124={version:VERSION,open:openGame,close:closeGame,
+ setFullPower:setFullPower,save:save,state:function(){return P;},
+ check:function(){return{name:'Emberfall Realms original RPG + full power',
+  pass:!!$('v124Btn')};}};
+console.log('v124 Emberfall Realms original RPG loaded');
+})();
+</script>
+
+<script>
+/* v125 (v4.12.17): eli owns Skyrim on Steam. Streaming launcher for
+   HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
+   assets/code/music bundled. Original Emberfall RPG = offline
+   fallback. Full-power mode reuses v124. */
+(function(){ "use strict";
+if(window.LCC125_LOADED)return; window.LCC125_LOADED=true;
+function $(id){return document.getElementById(id);}
+var HOSTKEY='lcc125_stream_host';
+function ensure(){
+ var panel=$('v124Panel');if(!panel||$('v125Box'))return;
+ var host='';try{host=localStorage.getItem(HOSTKEY)||'';}catch(e){}
+ var box=document.createElement('div');box.id='v125Box';
+ box.style.cssText='margin:0 12px 8px;padding:10px;border-radius:12px;'+
+  'background:rgba(168,85,247,.14);border:1px solid rgba(168,85,247,.45)';
+ box.innerHTML='<b>🎮 Play your owned Skyrim (streaming)</b>'+
+ '<p class="small" style="margin:6px 0">No port and nothing bundled — '+
+ 'this streams <b>your Steam copy</b> from your Mac/PC host via '+
+ 'Sunshine + Moonlight, full-power mode, controller/touch overlay in '+
+ 'Moonlight. Emberfall Realms below is the offline fallback.</p>'+
+ '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+
+ '<input id="v125Host" placeholder="Host name / LAN or Tailscale IP" '+
+ 'value="'+host.replace(/"/g,'&quot;')+'" style="flex:1;min-width:180px;'+
+ 'padding:8px;border-radius:8px;border:1px solid rgba(168,85,247,.5);'+
+ 'background:rgba(0,0,0,.35);color:#f1eaff">'+
+ '<button class="btn" id="v125Launch" type="button">▶ Launch Moonlight</button>'+
+ '<button class="btn" id="v125Steam" type="button">Steam</button>'+
+ '<button class="btn" id="v125Power" type="button">🔥 Full Power</button></div>'+
+ '<details class="small" style="margin-top:8px"><summary>Setup (once)</summary>'+
+ '<ol style="margin:6px 0 0 18px;line-height:1.55">'+
+ '<li><b>Host Mac/PC</b> (where Steam + Skyrim live): install Sunshine '+
+ '(github.com/LizardByte/Sunshine), open https://localhost:47990, set '+
+ 'username/password, add application <b>Steam Big Picture</b> or '+
+ '<b>Skyrim Special Edition</b> (steam://rungameid/489830).</li>'+
+ '<li><b>iPhone:</b> install Moonlight (App Store), same Wi-Fi first time, '+
+ 'tap your host, enter the PIN Sunshine shows.</li>'+
+ '<li><b>Away from home:</b> Tailscale on host + iPhone, use the '+
+ 'Tailscale name/IP in the box above.</li>'+
+ '<li><b>Controls:</b> Bluetooth controller pairs to iPhone; or '+
+ 'Moonlight touch overlay (swipe from left in Moonlight → on-screen '+
+ 'controls). Quality: 1080p60 home Wi-Fi, 720p60 away.</li>'+
+ '<li>Tap <b>🔥 Full Power</b> here first — pauses heavy app modules '+
+ 'so streaming gets the phone.</li></ol></details>'+
+ '<div id="v125Status" class="small" role="status" style="margin-top:6px"></div>';
+ var hud=$('v124Hud');
+ if(hud&&hud.nextSibling)panel.insertBefore(box,hud.nextSibling);
+ else panel.appendChild(box);
+ function status(m){var el=$('v125Status');if(el)el.textContent=m;}
+ $('v125Host').addEventListener('change',function(){
+  try{localStorage.setItem(HOSTKEY,this.value.trim());}catch(e){}
+  status('Host saved: '+(this.value.trim()||'(none)'));});
+ $('v125Launch').onclick=function(){
+  var h=$('v125Host').value.trim();
+  try{localStorage.setItem(HOSTKEY,h);}catch(e){}
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('Opening Moonlight'+(h?' — pick host '+h:'')+
+   ', then Steam / Skyrim. If nothing opens, install Moonlight from the App Store.');
+  /* Moonlight iOS URL scheme; harmless if app absent */
+  location.href='moonlight://';
+  setTimeout(function(){window.open(
+   'https://apps.apple.com/app/moonlight-game-streaming/id1000551566',
+   '_blank');},1600);};
+ $('v125Steam').onclick=function(){
+  status('Opening Steam… Skyrim Special Edition = steam://rungameid/489830 on the host.');
+  location.href='steam://rungameid/489830';};
+ $('v125Power').onclick=function(){
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('🔥 Full Power ON — heavy modules paused for streaming/game.');};
+}
+ensure();setInterval(ensure,1500);
+window.LCC125={ensure:ensure,
+ check:function(){return{name:'Owned Skyrim streaming launcher (Moonlight/Steam)',
+  pass:!!$('v125Box')};}};
+console.log('v125 owned-game streaming launcher loaded');
 })();
 </script>
 
@@ -53616,6 +55602,337 @@ window.LCC123={version:VERSION,run:runSystemTest,exportReport:exportReport,
  check:function(){return{name:'System Test + export file',
   pass:!!$('v123Box')||!!window.__lccLastSystemTest};}};
 console.log('v123 system test loaded');
+})();
+</script>
+
+<script>
+/* v124 (v4.12.17): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+   Cannot port copyrighted Skyrim/assets/code/music. Original
+   open-world RPG instead: Emberfall Realms — no Bethesda assets,
+   names or music. Full-power mode: pauses heavy app modules,
+   max quality/fps, keyboard + touch joystick + gamepad, save. */
+(function(){ "use strict";
+if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
+var VERSION='4.12.17';
+function $(id){return document.getElementById(id);}
+var SAVEKEY='lcc124_emberfall_save';
+var W=2400,H=2400; /* world size */
+function rnd(seed){var s=seed;return function(){s=(s*1103515245+12345)%2147483648;return s/2147483648;};}
+var R=rnd(20261214);
+var trees=[],rocks=[],npcs=[],foes=[],loot=[];
+for(var i=0;i<260;i++)trees.push({x:R()*W,y:R()*H,r:14+R()*22,hue:90+R()*60});
+for(var i=0;i<90;i++)rocks.push({x:R()*W,y:R()*H,r:8+R()*18});
+var NPC_NAMES=['Mira the Smith','Old Bram','Sella','Fenwick','Aunt Yara','Tobias'];
+NPC_NAMES.forEach(function(n,i){npcs.push({name:n,x:300+R()*1800,y:300+R()*1800,
+ line:['Fine day for the road, traveller.','Emberfall glows brighter at dusk.',
+ 'Mind the wolves past the pines.','I hear a lute in the wind…',
+ 'Trade fair, walk far.','The old tower watches us all.'][i]});});
+for(var i=0;i<14;i++)foes.push({x:R()*W,y:R()*H,hp:30,maxhp:30,atk:6,spd:55+R()*40});
+for(var i=0;i<24;i++)loot.push({x:R()*W,y:R()*H,taken:false,
+ kind:['gold','potion','gem','herb'][i%4]});
+var P=null,running=false,raf=0,last=0,keys={},joy={x:0,y:0,on:false};
+var fullPower=false,pausedEls=[];
+function newGame(){return {x:W/2,y:H/2,hp:100,maxhp:100,level:1,xp:0,
+ gold:25,potions:2,quest:0,kills:0,day:0.35,angle:-Math.PI/2};}
+function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P));}catch(e){}
+ status('💾 Saved — level '+P.level+', '+P.gold+' gold');}
+function load(){try{var s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');
+ if(s&&typeof s.x==='number'){P=s;return true;}}catch(e){}P=newGame();return false;}
+var QUESTS=['Talk to anyone in Emberfall (walk up + E / Talk)',
+ 'Gather 3 loot sparkles','Defeat 2 wild foes (Space / Attack)',
+ 'Reach level 2','Explore: visit a corner of the map'];
+function status(m){var el=$('v124Status');if(el)el.textContent=m;}
+function ensureUI(){
+ if($('v124Panel'))return;
+ var panel=document.createElement('div');panel.id='v124Panel';
+ panel.style.cssText='position:fixed;inset:0;z-index:9999;display:none;'+
+  'background:#0b0618;color:#f1eaff;font-family:inherit';
+ panel.innerHTML=
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px;flex-wrap:wrap"><b>⚔️ Emberfall Realms</b>'+
+ '<span class="small" style="opacity:.8">Original open-world RPG — not '+
+ 'Skyrim, no Bethesda assets/music/code.</span>'+
+ '<span><button class="btn" id="v124Power" type="button">🔥 Full Power: OFF</button> '+
+ '<button class="btn" id="v124Save" type="button">💾 Save</button> '+
+ '<button class="btn" id="v124Close" type="button">✕ Exit Game</button></span></div>'+
+ '<div id="v124Hud" class="small" style="padding:0 12px"></div>'+
+ '<canvas id="v124Canvas" style="display:block;width:100%;'+
+ 'height:calc(100% - 150px);touch-action:none"></canvas>'+
+ '<div style="display:flex;justify-content:space-between;align-items:center;'+
+ 'padding:8px 12px;gap:8px"><div id="v124Joy" style="width:96px;height:96px;'+
+ 'border-radius:50%;background:rgba(168,85,247,.2);position:relative;'+
+ 'touch-action:none"><div id="v124Stick" style="width:40px;height:40px;'+
+ 'border-radius:50%;background:#a855f7;position:absolute;left:28px;top:28px">'+
+ '</div></div><div id="v124Status" class="small" role="status" '+
+ 'style="flex:1;text-align:center">WASD/arrows move · Shift run · '+
+ 'Space attack · E talk/loot · gamepad supported</div>'+
+ '<div style="display:flex;gap:6px"><button class="btn" id="v124Talk" '+
+ 'type="button">💬 Talk</button><button class="btn" id="v124Atk" '+
+ 'type="button">⚔️ Attack</button><button class="btn" id="v124Pot" '+
+ 'type="button">🧪 Potion</button></div></div>';
+ document.body.appendChild(panel);
+ var btn=document.createElement('button');btn.id='v124Btn';btn.type='button';
+ btn.className='btn';btn.textContent='⚔️ Game';
+ btn.title='Emberfall Realms — original open-world RPG, full-power mode';
+ btn.style.cssText='position:fixed;left:10px;bottom:14px;z-index:9998;'+
+  'padding:8px 12px;border-radius:999px';
+ btn.onclick=openGame;document.body.appendChild(btn);
+ $('v124Close').onclick=closeGame;
+ $('v124Save').onclick=save;
+ $('v124Power').onclick=function(){setFullPower(!fullPower);};
+ $('v124Atk').onclick=attack;$('v124Talk').onclick=interact;
+ $('v124Pot').onclick=function(){if(P.potions>0&&P.hp<P.maxhp){
+   P.potions--;P.hp=Math.min(P.maxhp,P.hp+40);status('🧪 +40 HP');}};
+ var joyEl=$('v124Joy');
+ function joyMove(e){var r=joyEl.getBoundingClientRect();
+  var dx=(e.clientX-(r.left+r.width/2))/(r.width/2),
+      dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+  var m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+  joy.x=dx;joy.y=dy;joy.on=true;
+  $('v124Stick').style.left=(28+dx*28)+'px';
+  $('v124Stick').style.top=(28+dy*28)+'px';}
+ joyEl.addEventListener('pointerdown',function(e){
+  joyEl.setPointerCapture(e.pointerId);joyMove(e);});
+ joyEl.addEventListener('pointermove',function(e){if(joy.on)joyMove(e);});
+ ['pointerup','pointercancel'].forEach(function(ev){
+  joyEl.addEventListener(ev,function(){joy={x:0,y:0,on:false};
+   $('v124Stick').style.left='28px';$('v124Stick').style.top='28px';});});
+}
+function setFullPower(on){
+ fullPower=on;
+ var b=$('v124Power');if(b)b.textContent='🔥 Full Power: '+(on?'ON':'OFF');
+ if(on){ /* pause heavy app modules: rain/bubbles/spotlight/3D canvases */
+  pausedEls=[];
+  document.querySelectorAll('canvas').forEach(function(c){
+   if(c.id==='v124Canvas')return;
+   if(c.style.display!=='none'){pausedEls.push(c);
+    c.dataset.v124disp=c.style.display;c.style.display='none';}});
+  try{if(window.LCC121&&LCC121.setLowPower)LCC121.setLowPower(false,'game');}catch(e){}
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen');}catch(e){}
+  status('🔥 Full Power ON — other heavy modules paused, max quality/fps');
+ }else{
+  pausedEls.forEach(function(c){c.style.display=c.dataset.v124disp||'';});
+  pausedEls=[];status('Full Power OFF — app modules restored');}
+ resize();
+}
+function resize(){var c=$('v124Canvas');if(!c)return;
+ var dpr=fullPower?Math.min(2,window.devicePixelRatio||1):1;
+ c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;}
+window.addEventListener('resize',resize);
+window.addEventListener('keydown',function(e){
+ if(!running)return;keys[e.key.toLowerCase()]=true;
+ if(e.key===' ') {e.preventDefault();attack();}
+ if(e.key.toLowerCase()==='e')interact();});
+window.addEventListener('keyup',function(e){
+ keys[e.key.toLowerCase()]=false;});
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function gainXp(n){P.xp+=n;
+ while(P.xp>=P.level*60){P.xp-=P.level*60;P.level++;
+  P.maxhp+=20;P.hp=P.maxhp;status('⭐ Level '+P.level+'!');}}
+function attack(){
+ var best=null,bd=90;
+ foes.forEach(function(f){var d=dist(P,f);if(d<bd){bd=d;best=f;}});
+ if(!best){status('⚔️ Swing — no foe in range');return;}
+ best.hp-=14+Math.random()*10;
+ if(best.hp<=0){P.kills++;gainXp(30);P.gold+=8;
+  status('💀 Foe defeated! +30 XP, +8 gold');
+  best.x=R()*W;best.y=R()*H;best.hp=best.maxhp=30+P.level*5;
+  if(P.quest===2&&P.kills>=2){P.quest++;gainXp(20);}}
+ else status('⚔️ Hit! Foe HP '+Math.ceil(best.hp));}
+function interact(){
+ var done=false;
+ npcs.forEach(function(n){if(!done&&dist(P,n)<80){
+  status('💬 '+n.name+': “'+n.line+'”');done=true;
+  if(P.quest===0){P.quest++;gainXp(15);}}});
+ if(done)return;
+ loot.forEach(function(l){if(!done&&!l.taken&&dist(P,l)<55){
+  l.taken=true;done=true;
+  if(l.kind==='gold')P.gold+=12;
+  if(l.kind==='potion')P.potions++;
+  if(l.kind==='gem')P.gold+=30;
+  if(l.kind==='herb')P.hp=Math.min(P.maxhp,P.hp+15);
+  status('✨ Loot: '+l.kind);gainXp(8);
+  var got=loot.filter(function(x){return x.taken;}).length;
+  if(P.quest===1&&got>=3){P.quest++;gainXp(20);}}});
+ if(!done)status('Nothing here — explore Emberfall');}
+function step(dt){
+ var mx=joy.x,my=joy.y;
+ if(keys['a']||keys['arrowleft'])mx-=1;
+ if(keys['d']||keys['arrowright'])mx+=1;
+ if(keys['w']||keys['arrowup'])my-=1;
+ if(keys['s']||keys['arrowdown'])my+=1;
+ try{var gp=navigator.getGamepads&&navigator.getGamepads()[0];
+  if(gp){if(Math.abs(gp.axes[0])>0.2)mx+=gp.axes[0];
+   if(Math.abs(gp.axes[1])>0.2)my+=gp.axes[1];
+   if(gp.buttons[0]&&gp.buttons[0].pressed)attack();
+   if(gp.buttons[2]&&gp.buttons[2].pressed)interact();}}catch(e){}
+ var m=Math.hypot(mx,my),spd=(keys['shift']?330:210);
+ if(m>0.1){P.x+=mx/m*Math.min(1,m)*spd*dt;
+  P.y+=my/m*Math.min(1,m)*spd*dt;P.angle=Math.atan2(my,mx);}
+ P.x=Math.max(20,Math.min(W-20,P.x));
+ P.y=Math.max(20,Math.min(H-20,P.y));
+ P.day=(P.day+dt/240)%1;
+ foes.forEach(function(f){var d=dist(P,f);
+  if(d<260&&d>42){f.x+=(P.x-f.x)/d*f.spd*dt;f.y+=(P.y-f.y)/d*f.spd*dt;}
+  if(d<=46&&Math.random()<dt*0.7){P.hp-=f.atk;
+   status('🩸 Foe hits you! HP '+Math.max(0,Math.ceil(P.hp)));
+   if(P.hp<=0){P.hp=P.maxhp;P.x=W/2;P.y=H/2;P.gold=Math.max(0,P.gold-10);
+    status('💀 You wake at Emberfall centre (-10 gold)');}}});
+ if(P.quest===3&&P.level>=2)P.quest++;
+ if(P.quest===4&&(P.x<150||P.y<150||P.x>W-150||P.y>H-150)){
+  P.quest++;gainXp(40);status('🏆 All quests complete — free roam!');}
+}
+function draw(){
+ var c=$('v124Canvas'),ctx=c.getContext('2d');
+ var vw=c.width,vh=c.height,camX=P.x-vw/2,camY=P.y-vh/2;
+ var day=Math.sin(P.day*Math.PI*2)*0.5+0.5;
+ ctx.fillStyle='rgb('+(24+day*40|0)+','+(52+day*70|0)+','+(30+day*36|0)+')';
+ ctx.fillRect(0,0,vw,vh);
+ /* ground grid + paths */
+ ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;
+ for(var gx=-(camX%120);gx<vw;gx+=120){ctx.beginPath();
+  ctx.moveTo(gx,0);ctx.lineTo(gx,vh);ctx.stroke();}
+ for(var gy=-(camY%120);gy<vh;gy+=120){ctx.beginPath();
+  ctx.moveTo(0,gy);ctx.lineTo(vw,gy);ctx.stroke();}
+ function dot(x,y,r,fill){ctx.fillStyle=fill;ctx.beginPath();
+  ctx.arc(x-camX,y-camY,r,0,7);ctx.fill();}
+ rocks.forEach(function(r){dot(r.x,r.y,r.r,'#6b7280');});
+ loot.forEach(function(l){if(!l.taken)
+  dot(l.x,l.y,7,'#fbbf24');});
+ trees.forEach(function(t){dot(t.x,t.y,t.r,
+  'hsl('+t.hue+',55%,'+(22+day*18)+'%)');
+  dot(t.x,t.y,t.r*0.55,'hsl('+t.hue+',60%,'+(30+day*20)+'%)');});
+ /* tower landmark */
+ ctx.fillStyle='#4b3a6b';ctx.fillRect(W/2-36-camX,180-camY,72,150);
+ ctx.fillStyle='#a855f7';ctx.beginPath();
+ ctx.moveTo(W/2-46-camX,180-camY);ctx.lineTo(W/2-camX,110-camY);
+ ctx.lineTo(W/2+46-camX,180-camY);ctx.fill();
+ npcs.forEach(function(n){dot(n.x,n.y,13,'#38bdf8');
+  ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';
+  ctx.fillText(n.name,n.x-camX,n.y-camY-20);});
+ foes.forEach(function(f){dot(f.x,f.y,15,'#ef4444');
+  ctx.fillStyle='#111';ctx.fillRect(f.x-16-camX,f.y-26-camY,32,5);
+  ctx.fillStyle='#22c55e';
+  ctx.fillRect(f.x-16-camX,f.y-26-camY,32*Math.max(0,f.hp/f.maxhp),5);});
+ /* player */
+ dot(P.x,P.y,16,'#f59e0b');dot(P.x,P.y,10,'#fde68a');
+ ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();
+ ctx.moveTo(P.x-camX,P.y-camY);
+ ctx.lineTo(P.x-camX+Math.cos(P.angle)*30,P.y-camY+Math.sin(P.angle)*30);
+ ctx.stroke();
+ /* night tint */
+ if(day<0.45){ctx.fillStyle='rgba(10,6,40,'+(0.45-day)*0.9+')';
+  ctx.fillRect(0,0,vw,vh);}
+ /* minimap */
+ var mw=120,mh=120,mx0=vw-mw-10,my0=10;
+ ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(mx0,my0,mw,mh);
+ ctx.fillStyle='#f59e0b';
+ ctx.fillRect(mx0+P.x/W*mw-2,my0+P.y/H*mh-2,4,4);
+ ctx.fillStyle='#38bdf8';
+ npcs.forEach(function(n){ctx.fillRect(mx0+n.x/W*mw-1,my0+n.y/H*mh-1,3,3);});
+ var hud=$('v124Hud');
+ if(hud)hud.innerHTML='❤️ '+Math.ceil(P.hp)+'/'+P.maxhp+
+  ' · ⭐ Lv '+P.level+' ('+P.xp+' XP) · 🪙 '+P.gold+
+  ' · 🧪 '+P.potions+' · 💀 '+P.kills+
+  ' · 📜 '+(QUESTS[P.quest]||'Free roam')+
+  (fullPower?' · 🔥 FULL POWER':'');
+}
+function loop(ts){if(!running)return;
+ var dt=Math.min(0.05,(ts-last)/1000||0.016);last=ts;
+ step(dt);draw();raf=requestAnimationFrame(loop);}
+function openGame(){ensureUI();if(!P)load();
+ $('v124Panel').style.display='block';running=true;last=performance.now();
+ resize();raf=requestAnimationFrame(loop);
+ status('⚔️ Emberfall Realms — original RPG. Quest: '+
+  (QUESTS[P.quest]||'Free roam'));}
+function closeGame(){running=false;cancelAnimationFrame(raf);
+ if(fullPower)setFullPower(false);
+ save();$('v124Panel').style.display='none';}
+ensureUI();setInterval(ensureUI,2000);
+function stamp(){var v=$('v3Version');if(v)v.textContent='v'+VERSION;}
+stamp();setInterval(stamp,2000);
+window.LCC124={version:VERSION,open:openGame,close:closeGame,
+ setFullPower:setFullPower,save:save,state:function(){return P;},
+ check:function(){return{name:'Emberfall Realms original RPG + full power',
+  pass:!!$('v124Btn')};}};
+console.log('v124 Emberfall Realms original RPG loaded');
+})();
+</script>
+
+<script>
+/* v125 (v4.12.17): eli owns Skyrim on Steam. Streaming launcher for
+   HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
+   assets/code/music bundled. Original Emberfall RPG = offline
+   fallback. Full-power mode reuses v124. */
+(function(){ "use strict";
+if(window.LCC125_LOADED)return; window.LCC125_LOADED=true;
+function $(id){return document.getElementById(id);}
+var HOSTKEY='lcc125_stream_host';
+function ensure(){
+ var panel=$('v124Panel');if(!panel||$('v125Box'))return;
+ var host='';try{host=localStorage.getItem(HOSTKEY)||'';}catch(e){}
+ var box=document.createElement('div');box.id='v125Box';
+ box.style.cssText='margin:0 12px 8px;padding:10px;border-radius:12px;'+
+  'background:rgba(168,85,247,.14);border:1px solid rgba(168,85,247,.45)';
+ box.innerHTML='<b>🎮 Play your owned Skyrim (streaming)</b>'+
+ '<p class="small" style="margin:6px 0">No port and nothing bundled — '+
+ 'this streams <b>your Steam copy</b> from your Mac/PC host via '+
+ 'Sunshine + Moonlight, full-power mode, controller/touch overlay in '+
+ 'Moonlight. Emberfall Realms below is the offline fallback.</p>'+
+ '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+
+ '<input id="v125Host" placeholder="Host name / LAN or Tailscale IP" '+
+ 'value="'+host.replace(/"/g,'&quot;')+'" style="flex:1;min-width:180px;'+
+ 'padding:8px;border-radius:8px;border:1px solid rgba(168,85,247,.5);'+
+ 'background:rgba(0,0,0,.35);color:#f1eaff">'+
+ '<button class="btn" id="v125Launch" type="button">▶ Launch Moonlight</button>'+
+ '<button class="btn" id="v125Steam" type="button">Steam</button>'+
+ '<button class="btn" id="v125Power" type="button">🔥 Full Power</button></div>'+
+ '<details class="small" style="margin-top:8px"><summary>Setup (once)</summary>'+
+ '<ol style="margin:6px 0 0 18px;line-height:1.55">'+
+ '<li><b>Host Mac/PC</b> (where Steam + Skyrim live): install Sunshine '+
+ '(github.com/LizardByte/Sunshine), open https://localhost:47990, set '+
+ 'username/password, add application <b>Steam Big Picture</b> or '+
+ '<b>Skyrim Special Edition</b> (steam://rungameid/489830).</li>'+
+ '<li><b>iPhone:</b> install Moonlight (App Store), same Wi-Fi first time, '+
+ 'tap your host, enter the PIN Sunshine shows.</li>'+
+ '<li><b>Away from home:</b> Tailscale on host + iPhone, use the '+
+ 'Tailscale name/IP in the box above.</li>'+
+ '<li><b>Controls:</b> Bluetooth controller pairs to iPhone; or '+
+ 'Moonlight touch overlay (swipe from left in Moonlight → on-screen '+
+ 'controls). Quality: 1080p60 home Wi-Fi, 720p60 away.</li>'+
+ '<li>Tap <b>🔥 Full Power</b> here first — pauses heavy app modules '+
+ 'so streaming gets the phone.</li></ol></details>'+
+ '<div id="v125Status" class="small" role="status" style="margin-top:6px"></div>';
+ var hud=$('v124Hud');
+ if(hud&&hud.nextSibling)panel.insertBefore(box,hud.nextSibling);
+ else panel.appendChild(box);
+ function status(m){var el=$('v125Status');if(el)el.textContent=m;}
+ $('v125Host').addEventListener('change',function(){
+  try{localStorage.setItem(HOSTKEY,this.value.trim());}catch(e){}
+  status('Host saved: '+(this.value.trim()||'(none)'));});
+ $('v125Launch').onclick=function(){
+  var h=$('v125Host').value.trim();
+  try{localStorage.setItem(HOSTKEY,h);}catch(e){}
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('Opening Moonlight'+(h?' — pick host '+h:'')+
+   ', then Steam / Skyrim. If nothing opens, install Moonlight from the App Store.');
+  /* Moonlight iOS URL scheme; harmless if app absent */
+  location.href='moonlight://';
+  setTimeout(function(){window.open(
+   'https://apps.apple.com/app/moonlight-game-streaming/id1000551566',
+   '_blank');},1600);};
+ $('v125Steam').onclick=function(){
+  status('Opening Steam… Skyrim Special Edition = steam://rungameid/489830 on the host.');
+  location.href='steam://rungameid/489830';};
+ $('v125Power').onclick=function(){
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  status('🔥 Full Power ON — heavy modules paused for streaming/game.');};
+}
+ensure();setInterval(ensure,1500);
+window.LCC125={ensure:ensure,
+ check:function(){return{name:'Owned Skyrim streaming launcher (Moonlight/Steam)',
+  pass:!!$('v125Box')};}};
+console.log('v125 owned-game streaming launcher loaded');
 })();
 </script>
 
