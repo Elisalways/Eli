@@ -1,16 +1,16 @@
 {
-  "version": "1.6.0",
-  "notes": "PortKit v1.6.0 LAN auto-trust: pairing code/token/Accept REMOVED entirely. Same private Wi-Fi = auto-connect, auto-accept, remembered. Push/pull sync no code. Browser window IS the app; Mac PortKit.app stays in Dock (zip install once for launcher fix). Badge v1.6.0 darwin/win32. Get Updates both machines.",
+  "version": "1.6.1",
+  "notes": "PortKit v1.6.1 version-handshake fix: stored peers keep their version, unknown version is never 'old vNone', live /api/hello handshake, genuinely older LAN peer auto-updates itself (/api/peer-update), newer peer triggers self auto-update. No false old warning. Badge v1.6.1 darwin/win32. Get Updates both machines.",
   "files": [
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.6.0",
-      "sha256": "d9a5eccbb36fb01364651bb9eaf40344a27a260c99b7195c420dacc79d99dbc2"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.6.1",
+      "sha256": "fe07eec79c2304b2b3c789087cd51d793bfdabaeccbfde75264e8cbeb8975440"
     },
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.6.0",
-      "sha256": "26bdd73226d679ec36df304bd40252e7ec050056744621b70a1d31ce0d6926c1"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.6.1",
+      "sha256": "4a52ebf7fe19bf03cc2e54e81227270557bb9cc60f6982370fa88271d8d73c79"
     }
   ]
 }

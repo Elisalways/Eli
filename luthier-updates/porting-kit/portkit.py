@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.6.0
+"""Forever Repairs — Windows to Mac Porting Kit v1.6.1
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
 Boot Camp fallback), and build a double-clickable macOS .app wrapper.
@@ -631,7 +631,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -673,6 +673,15 @@ def _fetch(url):
 def _ver(v):
     try: return tuple(int(x) for x in str(v).split("."))
     except Exception: return (0,)
+def _valid_version(v):
+    """A real dotted version or None. v1.6.1 fix: unknown/missing/None is
+    UNKNOWN, never 'old' — stored peers used to lose their version, so
+    both machines falsely warned 'other machine is old vNone'."""
+    v=str(v or "").strip().lstrip("v")
+    return v if re.fullmatch(r"\d+(\.\d+){1,3}", v) else None
+def _peer_is_old(v):
+    v=_valid_version(v)
+    return bool(v and _ver(v) < _ver(VERSION))
 
 SERVE_PORT = None  # set by serve(); enables self-restart after update
 
@@ -793,10 +802,12 @@ def _remember_peer(info, token):
     with _STATE_LOCK:
         st=_state(); did=str(info.get("device_id") or info.get("address") or "")
         if not did: return None
-        peer={"device_id":did,"name":str(info.get("name") or "PortKit")[:80],
-              "platform":str(info.get("platform") or "")[:40],
-              "address":str(info.get("address") or ""),"ip":str(info.get("ip") or ""),
-              "port":int(info.get("port") or 8791),"token":str(token or ""),
+        prev=st["peers"].get(did) or {}
+        peer={"device_id":did,"name":str(info.get("name") or prev.get("name") or "PortKit")[:80],
+              "platform":str(info.get("platform") or prev.get("platform") or "")[:40],
+              "version":_valid_version(info.get("version")) or _valid_version(prev.get("version")) or "",
+              "address":str(info.get("address") or prev.get("address") or ""),"ip":str(info.get("ip") or prev.get("ip") or ""),
+              "port":int(info.get("port") or prev.get("port") or 8791),"token":str(token or prev.get("token") or ""),
               "last_seen":time.time()}
         st["peers"][did]=peer; _save_state(st); return peer
 def _known_peer(device_id):
@@ -876,7 +887,7 @@ def create_offer(body, sender_ip="", native_popup=True):
         offer["state"] = "accepted"; offer["auto_accepted"] = True
         if body.get("device_id"):
             _remember_peer({"device_id":body.get("device_id"),"name":body.get("sender"),
-                "platform":body.get("platform"),"ip":sender_ip,
+                "platform":body.get("platform"),"version":body.get("version"),"ip":sender_ip,
                 "address":f"{sender_ip}:8791","port":8791}, body.get("token"))
     OFFERS[offer["id"]] = offer
     if offer["state"] == "pending" and native_popup and sys.platform == "darwin" and not os.environ.get("PORTKIT_NO_POPUP"):
@@ -1133,7 +1144,8 @@ def create_pair_request(body, sender_ip="", native_popup=True):
         if r["device_id"]==did and r["state"]=="pending": return r
     req={"id":uuid.uuid4().hex[:12],"token":uuid.uuid4().hex,"state":"pending",
          "device_id":did,"name":str(body.get("name") or "PortKit")[:80],
-         "platform":str(body.get("platform") or "")[:40],"ip":sender_ip,
+         "platform":str(body.get("platform") or "")[:40],
+         "version":_valid_version(body.get("version")) or "","ip":sender_ip,
          "port":int(body.get("port") or 8791),"address":info["address"],
          "peer_token":str(body.get("token") or ""),"created":time.time()}
     PAIR_REQUESTS[req["id"]]=req
@@ -1147,12 +1159,12 @@ def answer_pair(req_id, accept):
         r["state"]="accepted" if accept else "declined"
         if accept:
             _remember_peer(r, r.get("peer_token"))
-            CONNECTION.update(state="connected",peer={k:r[k] for k in ("device_id","name","platform","address")},
+            CONNECTION.update(state="connected",peer={k:r.get(k) for k in ("device_id","name","platform","version","address")},
                               last_seen=time.time(),detail="Connected — auto-sync on")
     return r
 def pair_public(r):
     if not r: return None
-    out={k:r.get(k) for k in ("id","state","device_id","name","platform","address","created")}
+    out={k:r.get(k) for k in ("id","state","device_id","name","platform","version","address","created")}
     if r.get("state")=="accepted":
         out["self"]=self_info(); out["token"]=_state()["secret"]
     return out
@@ -1262,7 +1274,7 @@ def _send_queue_item(m, peer, port):
     d, _ = _load_queue(m["id"]); base = f"http://{peer['address']}"
     st = _state()
     offer = _http_json(base + "/api/offer",
-        {"sender": socket.gethostname(), "platform": sys.platform,
+        {"sender": socket.gethostname(), "platform": sys.platform, "version": VERSION,
          "package": m["package"], "size": m["size"], "files": m["files"],
          "folders": m.get("folders", []),
          "device_id": st["device_id"], "token": st["secret"]}, timeout=30)
@@ -1316,6 +1328,47 @@ def _send_queue_item(m, peer, port):
                    f"{m['size']} bytes ({_fmt_size(m['size'])}) — receiver verified "
                    "every file (size + sha256).")
     _save_queue(d, m); return m
+_PEER_UPDATE_TRIED={}
+def _fetch_peer_version(address):
+    """Live version handshake: ask the other machine directly (/api/hello,
+    then /api/version). Valid version string or None (unknown != old)."""
+    for ep in ("/api/hello","/api/version"):
+        try:
+            info=_http_json(f"http://{address}{ep}",timeout=3)
+            v=_valid_version(info.get("version"))
+            if v: return v
+        except Exception: pass
+    return None
+def _maybe_auto_update_peer(connected):
+    """Peer genuinely older: ask it to update itself over LAN (v1.6.1+
+    peers accept /api/peer-update; older refuse, we say so plainly).
+    Once per peer per 10 min, background thread."""
+    did=str(connected.get("device_id") or connected.get("address") or "")
+    if time.time()-_PEER_UPDATE_TRIED.get(did,0) < 600: return "already-tried"
+    _PEER_UPDATE_TRIED[did]=time.time()
+    def _go():
+        try:
+            _http_json(f"http://{connected['address']}/api/peer-update",
+                       {"from_version":VERSION},timeout=60)
+            CONNECTION["detail"]=(f"\U0001f7e2 Connected to {connected.get('name')} — other machine "
+                                  "was older, told it to update itself automatically.")
+        except Exception:
+            CONNECTION["detail"]=(f"\U0001f7e2 Connected to {connected.get('name')} — other machine is "
+                                  f"old v{connected.get('version')}; tap Get Updates there once "
+                                  "and it will auto-update from then on.")
+    threading.Thread(target=_go,daemon=True).start()
+    return "asked"
+def _maybe_auto_update_self(peer_version):
+    """Peer newer than us: update ourselves automatically, no tap needed."""
+    if time.time()-_PEER_UPDATE_TRIED.get("self",0) < 600: return
+    _PEER_UPDATE_TRIED["self"]=time.time()
+    def _go():
+        try:
+            res=do_update()
+            if res.get("updated"): restart_server()
+        except Exception: pass
+    threading.Thread(target=_go,daemon=True).start()
+
 def _auto_connect(port, sync_file):
     """Zero-config: discover, pair once (one Accept), remember, reconnect,
     auto-sync, drain send queue. Eli only clicks Get Updates."""
@@ -1348,7 +1401,7 @@ def _auto_connect(port, sync_file):
                         st=_state()
                         r=_http_json(f"http://{peer['address']}/api/pair/request",
                             {"device_id":st["device_id"],"name":socket.gethostname(),
-                             "platform":sys.platform,"port":port,"token":st["secret"]},timeout=5)
+                             "platform":sys.platform,"version":VERSION,"port":port,"token":st["secret"]},timeout=5)
                         if r.get("state")=="accepted":
                             _remember_peer(peer,r.get("token")); connected=_known_peer(did)
                         elif r.get("id"): pending[did]=r
@@ -1358,11 +1411,25 @@ def _auto_connect(port, sync_file):
                             f"didn't answer auto-connect ({e}). Old version there — tap "
                             "⬇️ Get Updates on BOTH machines, reopen both, wait 10s.")
             if connected:
+                # Live handshake wins over stored record; unknown != old.
+                live_v=_valid_version((peer or {}).get("version")) if peers else None
+                if not live_v and connected.get("address"):
+                    live_v=_fetch_peer_version(connected["address"])
+                if live_v:
+                    connected=dict(connected); connected["version"]=live_v
+                    _remember_peer(connected, connected.get("token"))
+                peer_v=_valid_version(connected.get("version"))
+                detail=f"🟢 Connected to {connected.get('name')} — auto-sync + auto-send on, no setup"
+                if peer_v: detail+=f" · other machine v{peer_v}"
+                if _peer_is_old(peer_v):
+                    detail+=f" · ⚠️ other machine is old v{peer_v} — updating it automatically…"
+                    _maybe_auto_update_peer(connected)
+                elif peer_v and _ver(peer_v) > _ver(VERSION):
+                    detail+=" · updating this machine automatically…"
+                    _maybe_auto_update_self(peer_v)
                 CONNECTION.update(state="connected",last_seen=time.time(),
-                    peer={k:connected.get(k) for k in ("device_id","name","platform","address")},
-                    detail=f"🟢 Connected to {connected.get('name')} — auto-sync + auto-send on, no setup"
-                           + (f" · ⚠️ other machine is old v{connected.get('version')} — tap Get Updates there too"
-                              if _ver(connected.get("version")) < _ver(VERSION) else ""))
+                    peer={k:connected.get(k) for k in ("device_id","name","platform","version","address")},
+                    detail=detail)
                 if time.time()-last_sync>30:
                     last_sync=time.time()
                     try:
@@ -1647,6 +1714,14 @@ def serve(port=8791):
                     body["fromPlatform"] = sys.platform
                     sync_file.write_text(json.dumps(body, indent=2))
                     self._json({"saved": True, "path": str(sync_file)})
+                elif path == "/api/peer-update":
+                    # v1.6.1: newer LAN peer can tell us to update ourselves
+                    # — same private Wi-Fi trust, no code/token.
+                    if not self._paired(): return self._deny_remote()
+                    res = do_update()
+                    self._json(res)
+                    if res.get("updated"):
+                        restart_server()
                 elif not self.local:
                     return self._deny_remote()
                 elif path == "/api/update":
