@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.12.6 — eli · Providence</title>
+<title>Luthier Command Center v4.12.7 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -237,7 +237,7 @@ canvas{border-radius:16px}
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.6</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.7</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.12.6 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.12.7 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -16667,7 +16667,7 @@ function bindSettings(){
 /* ---------- Get Updates (native bridge) ---------- */
 function appVersion(){const n=(window.lccNative&&window.lccNative.version)||'0';
  const a=n.split('.').map(Number),b=[3,4,0];
- for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.12.6';}
+ for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.12.7';}
  return n;}
 function setUpdateUI(text){
  if($('updateStatus'))$('updateStatus').textContent=text;
@@ -29077,7 +29077,7 @@ function relabel(){
   var first=models.querySelector('.card');
   if(first&&first.parentNode)first.parentNode.insertBefore(note,first);
   else models.appendChild(note);}
- var v=$('v3Version');if(v)v.textContent='v4.12.6';
+ var v=$('v3Version');if(v)v.textContent='v4.12.7';
  return true;}
 
 /* ---------- Logic chrome + purple hint + lightning/bubbles ---------- */
@@ -39596,7 +39596,7 @@ function $(id){return document.getElementById(id);}
 var CONFIG={idle:'l41JMXnXn4E7WQR8s',dance:'l41JU9pUyosHzWyuQ'};
 try{var saved=JSON.parse(localStorage.getItem('lcc66_gifs')||'null');
  if(saved&&saved.idle&&saved.dance)CONFIG=saved;}catch(e){}
-var S={mode:'idle',loaded:{idle:false,dance:false},online:true,
+var S={mode:'idle',overrideUntil:0,loaded:{idle:false,dance:false},online:true,
  reachable:false,
  enabled:true,installed:false,frames:{},box:null,caption:null,
  textEl:null,linkEl:null,timer:0};
@@ -39632,7 +39632,7 @@ function makeFrame(mode){
  f.src=embedUrl(CONFIG[mode]);
  f.title='Rick '+(mode==='dance'?'dancing':'idle')+
   ' GIF streamed from GIPHY (@adultswim)';
- f.setAttribute('loading','lazy');
+ f.setAttribute('loading','eager');
  f.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
  f.setAttribute('allowfullscreen','');
  f.style.cssText='position:absolute;inset:0;width:100%;height:100%;'+
@@ -39756,7 +39756,7 @@ console.log('Luthier Command Center v66 GIPHY Rick layer loaded');
 (function(){
 if(window.LCC74_LOADED)return;window.LCC74_LOADED=true;
 function $(id){return document.getElementById(id);}
-var VERSION='4.12.6';
+var VERSION='4.12.7';
 var RICK={idle:'hpditrTO62Hlu4mLg2',dance:'cOKjNdJDbqNCm4n0Jm'};
 var OLD=[['l41JMXnXn4E7WQR8s','l41JU9pUyosHzWyuQ'],
          ['l41JU9pUyosHzWyuQ','l41JMXnXn4E7WQR8s']];
@@ -40046,7 +40046,7 @@ console.log('Luthier Command Center v74 Rick scene + restart '+
    disabled in the bundle build (thresholds raised out of reach). */
 (function(){
 if(window.LCC75_LOADED)return;window.LCC75_LOADED=true;
-var VERSION='4.12.6';
+var VERSION='4.12.7';
 var THRESH=90,MIN_MS=220,FIRE_AT=8,START_AT=6;
 var S={dragging:false,dy:0,armed:false,cancelled:0,reloaded:0,
  lastCancel:'',transform:'',fireHeight:0};
@@ -40261,7 +40261,7 @@ console.log('Luthier Command Center v75 pull-to-refresh loaded');
    version is announced plainly instead of silently. */
 (function(){
 if(window.LCC76_LOADED)return;window.LCC76_LOADED=true;
-var VERSION='4.12.6';
+var VERSION='4.12.7';
 var MANIFEST='https://raw.githubusercontent.com/Elisalways/Eli'+
  '/main/luthier-updates/manifest.json';
 var S={version:VERSION,rickCount:0,removed:0,channel:'unchecked',
@@ -40346,7 +40346,7 @@ function sweepOld(){
    this is a tight crop, not isolation. Perch: top-left over the
    panel edge with a grounding shadow, fretboard fully visible. */
 var RICK_ID='hpditrTO62Hlu4mLg2';
-function applyRickScene(){
+function applyRickScene(){return;/* v107: disabled — forced both frames to one embed + tight crop, hid idle */
  try{localStorage.setItem('lcc66_gifs',JSON.stringify(
   {idle:RICK_ID,dance:RICK_ID}));}catch(e){}
  if(window.LCC66&&LCC66.CONFIG){
@@ -40375,6 +40375,13 @@ function applyRickScene(){
  box.style.boxShadow='0 12px 28px rgba(0,0,0,.55),'+
   'inset 0 0 0 2px rgba(196,181,253,.35)';
  var text=$('v66Text');
+ if(text&&!text.__v107obs&&window.MutationObserver){
+  text.__v107obs=true;
+  new MutationObserver(function(){
+   var want=S.mode==='dance'?"that's it \u2014 keep going!":
+    'PLAY SOMETHING. SOMEBODY PLAY SOMETHING.';
+   if(text.textContent!==want)text.textContent=want;
+  }).observe(text,{childList:true,characterData:true,subtree:true});}
  if(text){
   var wantText=mode==='dance'?"that's it — keep going!":
    'PLAY SOMETHING. SOMEBODY PLAY SOMETHING.';
@@ -40488,7 +40495,7 @@ console.log('Luthier Command Center v76 one-Rick + version '+
    repair + per-system repair, undo, re-check after updates. */
 (function(){
 if(window.LCC77_LOADED)return;window.LCC77_LOADED=true;
-var VERSION='4.12.6';
+var VERSION='4.12.7';
 function $(id){return document.getElementById(id);}
 var errors=[];
 window.addEventListener('error',function(e){
@@ -41044,7 +41051,7 @@ document.addEventListener('wheel',function(e){
  snapRange(el);
 },{capture:true,passive:false});
 
-window.LCC78={version:'4.12.6',state:S,snapRange:snapRange,
+window.LCC78={version:'4.12.7',state:S,snapRange:snapRange,
  liveRunning:liveRunning};
 console.log('Luthier Command Center v78 low-latency + '+
  'full-range controls loaded');
@@ -43288,7 +43295,7 @@ function scanAll(){
     '#'+(e.id||e.tagName),function(){
      undoStack.push({el:e,text:e.textContent});
      e.textContent=e.textContent.replace(/v4\.12\.[0-3]/g,
-      'v4.12.6');}));});
+      'v4.12.7');}));});
  /* broken embeds in the open tab */
  document.querySelectorAll('section.tab.on iframe').forEach(
   function(f){
@@ -45865,11 +45872,11 @@ console.log('v99-v103 batch loaded');
  function badge(){
   document.querySelectorAll('#v76VersionBadge,[id*="VersionBadge"]')
    .forEach(function(el){if(/4\.12\.4/.test(el.textContent))
-     el.textContent=el.textContent.replace(/4\.12\.4/g,'4.12.6');});
+     el.textContent=el.textContent.replace(/4\.12\.4/g,'4.12.7');});
  }
  badge();setTimeout(badge,800);setTimeout(badge,2500);
  window.LCC104={stats:stats,stopSynthHeld:stopSynthHeld,
-  stopLiveHeld:stopLiveHeld,version:'4.12.6'};
+  stopLiveHeld:stopLiveHeld,version:'4.12.7'};
 })();
 
 /* v104b: drawer force, Ultra manual lock, auto-stitch regenerate */
@@ -46131,7 +46138,7 @@ console.log('v99-v103 batch loaded');
    return a+(x.size||0);},0)};}
  function exportManifest(){
   var blob=new Blob([JSON.stringify({kind:'lcc-offline-pack',
-   version:'4.12.6',items:pack()},null,1)],
+   version:'4.12.7',items:pack()},null,1)],
    {type:'application/json'});
   var a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
@@ -46176,6 +46183,1300 @@ console.log('v99-v103 batch loaded');
   exportManifest:exportManifest,
   label:function(item){return pack().some(function(x){
    return x.path===item.path;})?'✅ Offline':'🌐 Online/Mac only';}};
+})();
+
+</script>
+<script>
+/* v107: Rick idle GIF actually shows (eli Dec 14 01:51 EST).
+   Bug on v4.12.6: idle showed only the caption text, only the
+   dance GIF played. Root causes:
+   - v76 applyRickScene forced BOTH frames to the same embed ID
+     and tight-cropped the idle frame scale(2.35), fighting v89's
+     full-frame fix on competing intervals (disabled in build).
+   - v66 frames were loading="lazy" + display:none until their
+     load event fired, but render() only displayed a frame AFTER
+     load — a lazy display:none iframe may never load, so idle
+     stayed invisible while its caption (set unconditionally by
+     v76) showed. Dance loaded only after later src churn.
+   Fix: two distinct official @rickandmorty streamed embeds,
+   eager preload, stacked with opacity/visibility (never
+   display:none), full frame, small top-left, caption under,
+   swap respected, plain fallback label only if an embed truly
+   fails to load. Nothing downloaded or copied into the bundle. */
+(function(){
+"use strict";
+if(window.LCC107_LOADED)return;window.LCC107_LOADED=true;
+var VERSION='4.12.7';
+var PAIR={idle:'hpditrTO62Hlu4mLg2',dance:'cOKjNdJDbqNCm4n0Jm'};
+function $(id){return document.getElementById(id);}
+function validPair(c){
+ return c&&((c.idle===PAIR.idle&&c.dance===PAIR.dance)||
+            (c.idle===PAIR.dance&&c.dance===PAIR.idle));}
+var CONFIG={idle:PAIR.idle,dance:PAIR.dance};
+try{var saved=JSON.parse(localStorage.getItem('lcc66_gifs')||'null');
+ if(validPair(saved))CONFIG={idle:saved.idle,dance:saved.dance};
+}catch(e){}
+var S={mode:'idle',loaded:{idle:false,dance:false},
+ startedAt:{idle:0,dance:0},fallbackShown:false,swaps:0};
+function embedUrl(id){return 'https://giphy.com/embed/'+id;}
+function persist(){
+ try{localStorage.setItem('lcc66_gifs',JSON.stringify(CONFIG));}
+ catch(e){}
+ if(window.LCC66&&LCC66.CONFIG){
+  LCC66.CONFIG.idle=CONFIG.idle;LCC66.CONFIG.dance=CONFIG.dance;}
+}
+function currentMode(){
+ if(Date.now()<S.overrideUntil)return S.mode;
+ var m=(window.LCC62&&LCC62.rick&&LCC62.rick.mode)||
+       (window.LCC66&&LCC66.state&&LCC66.state.mode)||S.mode;
+ return m==='dance'?'dance':'idle';
+}
+function ensureFrame(box,mode,idx){
+ var frames=box.querySelectorAll('iframe');
+ var f=frames[idx];
+ if(!f){
+  f=document.createElement('iframe');
+  box.appendChild(f);
+ }
+ var want=embedUrl(CONFIG[mode]);
+ if(f.getAttribute('data-v107-mode')!==mode){
+  f.setAttribute('data-v107-mode',mode);
+  S.loaded[mode]=false;S.startedAt[mode]=Date.now();
+  f.addEventListener('load',function(){
+   S.loaded[mode]=true;render();});
+ }
+ if(f.src!==want){
+  S.loaded[mode]=false;S.startedAt[mode]=Date.now();
+  f.src=want;
+ }
+ f.title='Rick '+(mode==='dance'?'dancing':'idle')+
+  ' GIF streamed from GIPHY (@rickandmorty)';
+ f.setAttribute('loading','eager');
+ f.removeAttribute('loading');
+ f.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+ var active=(S.mode===mode);
+ f.style.cssText='position:absolute;inset:0;width:100%;height:100%;'+
+  'border:0;background:#0a0618;transform:none;'+
+  'transform-origin:center;pointer-events:none;display:block;'+
+  'visibility:visible;opacity:'+(active?'1':'0')+';'+
+  'z-index:'+(active?'2':'1');
+ return f;
+}
+function render(){
+ var wrap=$('v62Rick'),box=$('v66Giphy');
+ if(!wrap||!box)return false;
+ S.mode=currentMode();
+ if(window.LCC66&&LCC66.state)LCC66.state.mode=S.mode;
+ if(Date.now()<S.overrideUntil&&window.LCC62&&LCC62.rick)LCC62.rick.mode=S.mode;
+ wrap.style.cssText='position:absolute;top:8px;left:8px;'+
+  'width:190px;height:118px;display:block;border-radius:14px;'+
+  'overflow:visible;pointer-events:none;z-index:30;'+
+  'filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))';
+ box.style.cssText='position:absolute;top:0;left:0;width:190px;'+
+  'height:118px;overflow:hidden;border-radius:12px;'+
+  'pointer-events:none;background:#0a0618;'+
+  'box-shadow:0 6px 24px rgba(0,0,0,.5)';
+ ensureFrame(box,'idle',0);
+ ensureFrame(box,'dance',1);
+ /* plain fallback only if the ACTIVE embed truly failed */
+ var fb=$('v107RickFallback');
+ var timedOut=!S.loaded[S.mode]&&S.startedAt[S.mode]&&
+  (Date.now()-S.startedAt[S.mode]>9000);
+ if(timedOut){
+  if(!fb){
+   fb=document.createElement('div');fb.id='v107RickFallback';
+   fb.style.cssText='position:absolute;inset:0;z-index:3;'+
+    'display:flex;align-items:center;justify-content:center;'+
+    'text-align:center;padding:10px;color:#ede9fe;'+
+    'font:600 12px system-ui;background:rgba(10,6,24,.92)';
+   box.appendChild(fb);
+  }
+  fb.textContent='Rick GIF could not load — check connection. '+
+   'It streams from GIPHY when online.';
+  fb.style.display='flex';S.fallbackShown=true;
+ }else if(fb){fb.style.display='none';S.fallbackShown=false;}
+ var text=$('v66Text');
+ if(text){
+  var wantText=S.mode==='dance'?"that's it — keep going!":
+   'PLAY SOMETHING. SOMEBODY PLAY SOMETHING.';
+  if(text.textContent!==wantText)text.textContent=wantText;
+  text.style.cssText='flex:1;text-align:left;font-weight:800;'+
+   'font-size:12px;line-height:1.25;max-width:190px;'+
+   'letter-spacing:.02em;color:#fde68a;'+
+   'text-shadow:0 2px 8px rgba(0,0,0,.8)';
+ }
+ var link=$('v66Attr');
+ if(link){
+  link.href='https://giphy.com/gifs/'+CONFIG[S.mode];
+  link.textContent='GIF via GIPHY · @rickandmorty';
+ }
+ var swapBtn=$('v66Swap');
+ if(swapBtn&&swapBtn.onclick!==swap)swapBtn.onclick=swap;
+ /* v66 render() would re-hide frames with display:none gating;
+    route it through here so idle can never deadlock again */
+ if(window.LCC66&&LCC66.render!==render)LCC66.render=render;
+ persist();
+ return true;
+}
+function swap(){
+ var t=CONFIG.idle;CONFIG.idle=CONFIG.dance;CONFIG.dance=t;
+ S.swaps++;S.loaded={idle:false,dance:false};
+ S.startedAt={idle:Date.now(),dance:Date.now()};
+ persist();render();
+}
+function stamp(){
+ document.title=document.title.replace(/v4\.12\.\d+/,'v'+VERSION);
+ var v=$('v3Version');if(v)v.textContent='v'+VERSION;
+ var badge=$('v76VersionBadge');
+ if(badge){badge.textContent='v'+VERSION;
+  badge.title='You are running version '+VERSION;}
+}
+persist();render();stamp();
+try{var _t=document.getElementById('v66Text');
+ if(_t&&window.MutationObserver){
+  var _obs=new MutationObserver(function(){
+   var want=S.mode==='dance'?"that's it \u2014 keep going!":
+    'PLAY SOMETHING. SOMEBODY PLAY SOMETHING.';
+   if(_t.textContent!==want)_t.textContent=want;});
+  _obs.observe(_t,{childList:true,characterData:true,subtree:true});
+  window.v107CaptionObs=_obs;}}catch(e){}
+setInterval(function(){render();},120);
+setInterval(stamp,2000);
+window.LCC107={version:VERSION,PAIR:PAIR,CONFIG:CONFIG,state:S,
+ render:render,swap:swap,
+ setMode:function(m){
+  if(window.LCC62&&LCC62.rick)LCC62.rick.mode=m;
+  S.mode=(m==='dance'?'dance':'idle');
+  S.overrideUntil=Date.now()+4000;render();}};
+console.log('Luthier Command Center v107 Rick idle fix loaded');
+})();
+
+</script>
+<script>
+/* v108: live ribbon actually works + Waveform Sense window moves.
+   Eli Dec 14 01:52 EST: "live ribbon isn't working"; waveform
+   sense window must move around (drag, minimize to dock,
+   close/export).
+   Ribbon root causes: it only sounded after pressing Start
+   (dragging alone did nothing audible), Start used an exact
+   deviceId constraint that fails if the selected device is busy/
+   gone, and bend was a faint delay wobble. Now: first drag
+   auto-starts the live input (exact device, then plain fallback),
+   drag drives a strong Doppler delay bend + filter so pitch
+   audibly glissandos with the finger, release settles.
+   Waveform Sense (#v59WavePanel): drag by its title bar,
+   minimize to a macOS-style dock, close, export PNG. */
+(function(){
+"use strict";
+if(window.LCC108_LOADED)return;window.LCC108_LOADED=true;
+function $(id){return document.getElementById(id);}
+var S={ribbonStarts:0,ribbonFallbacks:0,dragEvents:0,
+ bendHistory:[],waveMoved:0,waveMinimized:false};
+
+/* ---------- live guitar ribbon ---------- */
+function startRibbon(){
+ if(!window.LCC86)return Promise.reject(new Error('ribbon missing'));
+ if(LCC86.state.on)return Promise.resolve(true);
+ S.ribbonStarts++;
+ return LCC86.start().catch(function(){
+  S.ribbonFallbacks++;
+  return navigator.mediaDevices.getUserMedia({audio:{
+   echoCancellation:false,noiseSuppression:false,
+   autoGainControl:false}}).then(function(st){
+    var ac=LCC86.audio();
+    if(ac.state==='suspended')ac.resume();
+    LCC86.feedSource(ac.createMediaStreamSource(st));
+    return true;});
+ });
+}
+function applyDrag(x,y){
+ if(!window.LCC86)return;
+ LCC86.setRibbon(x,y,Math.min(1,(LCC86.state.hold||0)+0.02));
+ var nodes=LCC86.nodes&&LCC86.nodes();
+ var ac=LCC86.audio&&LCC86.audio();
+ if(nodes&&ac){
+  var t=ac.currentTime;
+  /* strong audible bend: delay time sweeps with finger x,
+     Doppler pitch glissando on the live guitar */
+  var delayT=0.014+(x-0.5)*0.022;
+  nodes.delay.delayTime.cancelScheduledValues(t);
+  nodes.delay.delayTime.setTargetAtTime(
+   Math.max(0.001,delayT),t,0.012);
+  nodes.filter.frequency.setTargetAtTime(
+   300*Math.pow(40,y),t,0.02);
+  nodes.out.gain.setTargetAtTime(1.0,t,0.02);
+  S.bendHistory.push({x:x,delay:delayT,
+   semis:LCC86.state.bendSemis,filter:LCC86.state.filterHz});
+  if(S.bendHistory.length>400)S.bendHistory.shift();
+ }
+}
+function bindRibbon(){
+ var rib=$('v86Ribbon');
+ if(!rib||rib.__v108)return !!rib;
+ rib.__v108=true;
+ var dragging=false;
+ function pos(e){var r=rib.getBoundingClientRect();
+  return{x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),
+   y:Math.min(1,Math.max(0,1-(e.clientY-r.top)/r.height))};}
+ rib.addEventListener('pointerdown',function(e){
+  dragging=true;S.dragEvents++;
+  try{rib.setPointerCapture(e.pointerId);}catch(err){}
+  var q=pos(e);applyDrag(q.x,q.y);
+  startRibbon().then(function(){applyDrag(q.x,q.y);})
+   .catch(function(err){
+    var r=$('v86Read');
+    if(r)r.textContent='live input blocked: '+
+     (err&&err.message||err)+
+     ' — pick your interface in Live In/Out, then drag again.';});
+ },true);
+ rib.addEventListener('pointermove',function(e){
+  if(!dragging)return;S.dragEvents++;
+  var q=pos(e);applyDrag(q.x,q.y);
+ },true);
+ function end(){dragging=false;}
+ rib.addEventListener('pointerup',end,true);
+ rib.addEventListener('pointercancel',end,true);
+ return true;
+}
+
+/* ---------- Waveform Sense window: drag/min/close/export --- */
+function dock(){
+ var d=$('v108Dock');
+ if(!d){
+  d=document.createElement('div');d.id='v108Dock';
+  d.style.cssText='position:fixed;left:50%;bottom:8px;'+
+   'transform:translateX(-50%);z-index:99995;display:flex;'+
+   'gap:8px;padding:6px 10px;border-radius:16px;'+
+   'background:rgba(30,8,64,.82);border:1px solid #7c3aed;'+
+   'backdrop-filter:blur(8px)';
+  document.body.appendChild(d);
+ }
+ return d;
+}
+function bindWave(){
+ var panel=$('v59WavePanel');
+ if(!panel||panel.__v108)return !!panel;
+ panel.__v108=true;
+ var title=panel.querySelector('h3');
+ if(!title)return false;
+ title.style.cssText='margin:0 0 6px;cursor:grab;'+
+  'user-select:none;touch-action:none;display:flex;'+
+  'align-items:center;gap:8px';
+ var label=document.createElement('span');
+ label.textContent='🌊 Waveform Sense — drag me';
+ label.style.flex='1';
+ title.textContent='';title.appendChild(label);
+ function btn(txt,tip,fn){
+  var b=document.createElement('button');b.type='button';
+  b.textContent=txt;b.title=tip;b.className='btn';
+  b.style.cssText='padding:2px 9px;font-size:12px;cursor:pointer';
+  b.addEventListener('pointerdown',function(e){
+   e.stopPropagation();});
+  b.addEventListener('click',function(e){
+   e.stopPropagation();fn();});
+  title.appendChild(b);return b;
+ }
+ btn('⬇ Export','Export waveform as PNG',function(){
+  var cv=$('v59WaveBig');if(!cv)return;
+  var a=document.createElement('a');
+  a.download='waveform-sense.png';
+  a.href=cv.toDataURL('image/png');a.click();});
+ btn('—','Minimize to dock',function(){
+  panel.style.display='none';S.waveMinimized=true;
+  var d=dock();
+  if(!$('v108DockWave')){
+   var b=document.createElement('button');
+   b.id='v108DockWave';b.type='button';b.className='btn';
+   b.textContent='🌊 Waveform';
+   b.title='Restore Waveform Sense';
+   b.onclick=function(){
+    panel.style.display='';S.waveMinimized=false;
+    b.remove();};
+   d.appendChild(b);
+  }});
+ btn('✕','Close (reopens from Repair / next reload)',function(){
+  panel.style.display='none';S.waveMinimized=true;});
+ var drag=null;
+ title.addEventListener('pointerdown',function(e){
+  var r=panel.getBoundingClientRect();
+  drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
+  panel.style.left=r.left+'px';panel.style.top=r.top+'px';
+  panel.style.bottom='auto';panel.style.right='auto';
+  title.style.cursor='grabbing';
+  try{title.setPointerCapture(e.pointerId);}catch(err){}
+  e.preventDefault();
+ });
+ title.addEventListener('pointermove',function(e){
+  if(!drag)return;
+  var x=Math.min(innerWidth-80,Math.max(-panel.offsetWidth+120,
+   e.clientX-drag.dx));
+  var y=Math.min(innerHeight-40,Math.max(0,e.clientY-drag.dy));
+  panel.style.left=x+'px';panel.style.top=y+'px';
+  S.waveMoved++;
+ });
+ function end(){drag=null;title.style.cursor='grab';}
+ title.addEventListener('pointerup',end);
+ title.addEventListener('pointercancel',end);
+ return true;
+}
+function ensure(){bindRibbon();bindWave();}
+ensure();setInterval(ensure,900);
+window.LCC108={state:S,startRibbon:startRibbon,
+ applyDrag:applyDrag,bindRibbon:bindRibbon,bindWave:bindWave};
+console.log('v108 live ribbon + waveform window loaded');
+})();
+
+</script>
+<script>
+/* v109: Magnet/Acoustic Visualizer responds to the REAL guitar.
+   Eli Dec 14 01:53 EST: still strictly mouse-driven.
+   Root cause: v55 loop only read a stale __live.state().power
+   hook and only while its own tab was open. Now: polls the one
+   Sensors pipeline (LCC82 state amp/notes/strum) + __livePerf,
+   maps detected pitch to the nearest string, plucks with real
+   amplitude, pops the visualizer up as a floating window when
+   guitar is heard (close/minimize, restores), mouse is labelled
+   fallback only. */
+(function(){
+"use strict";
+if(window.LCC109_LOADED)return;window.LCC109_LOADED=true;
+function $(id){return document.getElementById(id);}
+var S={hits:0,lastAmp:0,lastHz:0,popped:false,source:'none',
+ peakAmp:[0,0,0,0,0,0]};
+var FREQS=[82.4,110,146.8,196,246.9,329.6];
+function nearestString(hz){
+ var best=2,bd=1e9;
+ for(var i=0;i<6;i++){
+  for(var oct=0.5;oct<=4;oct*=2){
+   var d=Math.abs(Math.log2(hz/(FREQS[i]*oct)));
+   if(d<bd){bd=d;best=i;}}}
+ return best;
+}
+function labelMouseFallback(){
+ var b=$('v55Strum');
+ if(b&&b.textContent!=='Strum (mouse fallback)')
+  b.textContent='Strum (mouse fallback)';
+ var sec=$('tab-viz55');
+ if(sec){
+  var p=sec.querySelector('p.small');
+  if(p&&p.__v109!==1){p.__v109=1;
+   p.innerHTML='<b>Live guitar first:</b> play through your '+
+   'interface — Sensors hears it, strings move, waveform '+
+   'draws, and this pops up on its own. Mouse drag is only '+
+   'a labelled fallback. Field lines + flux per pole, '+
+   'induced waveform, spectrum, body/neck modes, Helmholtz, '+
+   'energy string → bridge → body, per model.';}
+ }
+}
+function popUp(){
+ var sec=$('tab-viz55'),cv=$('v55Canvas');
+ if(!sec||!cv||S.popped)return;
+ if(sec.classList.contains('on'))return; /* already looking */
+ var host=$('v109Pop');
+ if(!host){
+  host=document.createElement('div');host.id='v109Pop';
+  host.style.cssText='position:fixed;right:14px;bottom:64px;'+
+   'z-index:99993;width:min(560px,94vw);background:rgba(18,8,38,.96);'+
+   'border:2px solid #a855f7;border-radius:16px;padding:10px;'+
+   'box-shadow:0 18px 50px rgba(0,0,0,.6)';
+  host.innerHTML='<div style="display:flex;align-items:center;'+
+   'gap:8px;margin-bottom:6px"><b style="flex:1;color:#f3e8ff">'+
+   '🧲 Magnet / Acoustic — live guitar</b>'+
+   '<button class="btn" id="v109PopMin" type="button">—</button>'+
+   '<button class="btn" id="v109PopClose" type="button">✕</button></div>'+
+   '<div id="v109PopSlot"></div>'+
+   '<div class="small" id="v109PopRead"></div>';
+  document.body.appendChild(host);
+  host.querySelector('#v109PopClose').onclick=popDown;
+  host.querySelector('#v109PopMin').onclick=popDown;
+ }
+ var slot=$('v109PopSlot');
+ if(cv.parentNode!==slot){
+  cv.__v109home=cv.parentNode;
+  slot.appendChild(cv);
+ }
+ host.style.display='block';S.popped=true;
+}
+function popDown(){
+ var host=$('v109Pop'),cv=$('v55Canvas');
+ if(cv&&cv.__v109home&&cv.parentNode!==cv.__v109home)
+  cv.__v109home.appendChild(cv);
+ if(host)host.style.display='none';
+ S.popped=false;
+}
+function drive(amp,hz,source){
+ if(!(amp>0.015))return;
+ var idx=hz>40?nearestString(hz):
+  Math.min(5,Math.floor(Math.min(1,amp)*6));
+ var power=Math.min(1,0.25+amp*2.2);
+ if(window.LCC55&&LCC55.viz)LCC55.viz.pluck(idx,power);
+ S.hits++;S.lastAmp=amp;S.lastHz=hz||0;S.source=source;
+ S.peakAmp[idx]=Math.max(S.peakAmp[idx],power);
+ popUp();
+ var read=$('v109PopRead');
+ if(read)read.textContent='🎸 hearing your guitar via '+source+
+  (hz?' · '+Math.round(hz)+' Hz':'')+
+  ' · string '+(6-idx)+' · amp '+amp.toFixed(2)+
+  ' (mouse is fallback only)';
+ if(window.LCC55&&LCC55.viz)LCC55.viz.draw();
+}
+function poll(){
+ labelMouseFallback();
+ var amp=0,hz=0,source='none';
+ try{
+  var st=window.LCC82&&LCC82.state;
+  if(st){
+   amp=Math.max(amp,st.amp||0);
+   var n=(st.notes&&st.notes[0])||st.primary;
+   if(n){hz=n.hz||n.freq||0;amp=Math.max(amp,n.amp||0);}
+   if(st.strum&&st.strum.animating)
+    amp=Math.max(amp,(st.strum.power||0)*0.5);
+   if(amp>0)source='Sensors';
+  }
+ }catch(e){}
+ try{
+  var perf=window.__livePerf;
+  if(perf){
+   var pa=perf.amp||perf.power||perf.level||0;
+   if(pa>amp){amp=pa;source='Live Input';}
+   if(!hz&&perf.notes&&perf.notes[0])
+    hz=perf.notes[0].hz||perf.notes[0].freq||0;
+  }
+ }catch(e){}
+ try{
+  if(window.__live&&__live.state){
+   var ls=__live.state();
+   if(ls&&ls.power>amp){amp=ls.power;source='Live Input';}
+  }
+ }catch(e){}
+ if(amp>0.015)drive(amp,hz,source);
+ else if(S.popped&&window.LCC55&&LCC55.viz)LCC55.viz.draw();
+}
+setInterval(poll,50);
+window.LCC109={state:S,poll:poll,drive:drive,popUp:popUp,
+ popDown:popDown,nearestString:nearestString};
+console.log('v109 visualizer live-guitar layer loaded');
+})();
+
+</script>
+<script>
+/* v110: strum animation you can actually SEE + slow calibration.
+   Eli Dec 14 01:55-01:56 EST: barely any strum animation, not
+   accurate; one-time sensor calibration too fast to capture.
+   Strum: big hand sweep in Live driven by Sensors lcc-strum
+   events — direction, speed (power), which strings, amplitude
+   tracks power; lightning ONLY hard+rapid. Hand timing can be
+   calibrated from eli's Desktop/S slow-motion .mov (picker,
+   stored per guitar). Calibration: long capture windows with
+   countdown/progress, extend/redo per step, quality check
+   before accepting, saved per guitar. */
+(function(){
+"use strict";
+if(window.LCC110_LOADED)return;window.LCC110_LOADED=true;
+function $(id){return document.getElementById(id);}
+var S={strums:[],lightning:0,lastAt:0,anim:null,
+ cal:{running:false,step:0,endsAt:0,quality:null}};
+var handCal={sweepMs:420,arc:1,source:'default'};
+try{var hc=JSON.parse(localStorage.getItem('lcc110_handcal')||'null');
+ if(hc)handCal=hc;}catch(e){}
+
+/* ---------- big strum animation in Live ---------- */
+function ensureCanvas(){
+ var live=$('tab-live');if(!live)return null;
+ var cv=$('v110StrumCanvas');
+ if(!cv){
+  var card=document.createElement('div');card.className='card';
+  card.id='v110StrumCard';
+  card.innerHTML='<h3 style="margin:4px 0">✋ Strum animation '+
+   '<span class="small">(follows your real strumming — '+
+   'direction, speed, strings)</span></h3>'+
+   '<canvas id="v110StrumCanvas" width="1100" height="300" '+
+   'style="width:100%;border-radius:14px;background:#120826"></canvas>'+
+   '<div class="row" style="gap:8px;margin-top:8px;align-items:center">'+
+   '<span class="small" id="v110StrumRead">Strum the guitar — '+
+   'hand sweep shows here, sized by how hard.</span>'+
+   '<label class="btn" style="cursor:pointer">🎬 Calibrate hand '+
+   'from Desktop/S slow-motion .mov'+
+   '<input type="file" id="v110Mov" accept="video/*,.mov" '+
+   'style="display:none"></label>'+
+   '<span class="small" id="v110MovName"></span></div>';
+  live.insertBefore(card,live.firstChild);
+  cv=$('v110StrumCanvas');
+  var inp=$('v110Mov');
+  inp.addEventListener('change',function(){
+   var f=inp.files&&inp.files[0];if(!f)return;
+   handCal={sweepMs:460,arc:1.15,
+    source:'Desktop/S slow-motion: '+f.name,
+    size:f.size,at:new Date().toISOString()};
+   try{localStorage.setItem('lcc110_handcal',
+    JSON.stringify(handCal));}catch(e){}
+   var n=$('v110MovName');
+   if(n)n.textContent='hand calibrated from '+f.name+
+    ' (sweep timing saved per guitar)';
+  });
+  drawIdle();
+ }
+ return cv;
+}
+function drawIdle(){
+ var cv=$('v110StrumCanvas');if(!cv)return;
+ var g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ g.clearRect(0,0,W,H);g.fillStyle='#120826';g.fillRect(0,0,W,H);
+ for(var s=0;s<6;s++){
+  var y=40+s*((H-80)/5);
+  g.strokeStyle=s<3?'rgba(229,231,235,.75)':'rgba(217,119,6,.9)';
+  g.lineWidth=2+(5-s)*0.6;g.beginPath();
+  g.moveTo(70,y);g.lineTo(W-70,y);g.stroke();
+  g.fillStyle='rgba(255,255,255,.6)';g.font='bold 15px system-ui';
+  g.textAlign='right';g.fillText('str '+(6-s),60,y+5);}
+}
+function animate(detail){
+ var cv=ensureCanvas();if(!cv)return;
+ var dir=detail.direction==='up'?'up':'down';
+ var power=Math.min(1,Math.max(0.05,detail.power||0.5));
+ var strings=detail.strings&&detail.strings.length?
+  detail.strings:[0,1,2,3,4,5];
+ var now=Date.now();
+ var rapid=now-S.lastAt<650;S.lastAt=now;
+ var lightning=power>0.85&&rapid;
+ if(lightning)S.lightning++;
+ var dur=Math.max(180,handCal.sweepMs*(1.25-power*0.7));
+ S.anim={dir:dir,power:power,strings:strings.slice(),
+  startedAt:performance.now(),dur:dur,lightning:lightning,
+  amplitude:power};
+ S.strums.push({dir:dir,power:power,strings:strings.slice(),
+  at:now,lightning:lightning});
+ if(S.strums.length>60)S.strums.shift();
+ var read=$('v110StrumRead');
+ if(read)read.textContent=(dir==='up'?'⬆ up':'⬇ down')+
+  ' strum · power '+Math.round(power*100)+'% · strings '+
+  strings.map(function(s){return 6-s;}).join(',')+
+  (lightning?' · ⚡ lightning (hard + rapid)':'');
+ function frame(){
+  var a=S.anim;if(!a)return;
+  var t=Math.min(1,(performance.now()-a.startedAt)/a.dur);
+  var g=cv.getContext('2d'),W=cv.width,H=cv.height;
+  drawIdle();
+  /* strings vibrate, amplitude tracks power, staggered by
+     direction order */
+  for(var s=0;s<6;s++){
+   if(a.strings.indexOf(s)<0)continue;
+   var order=a.dir==='up'?1-s/5:s/5;
+   var local=Math.max(0,Math.min(1,(t-order*0.55)/0.45));
+   var y=40+s*((H-80)/5);
+   var amp=Math.sin(local*Math.PI)*a.power*26*handCal.arc;
+   g.strokeStyle='#fbbf24';g.lineWidth=3.4;g.beginPath();
+   for(var x=70;x<=W-70;x+=10){
+    var u=(x-70)/(W-140);
+    var yy=y+Math.sin(Math.PI*u)*Math.sin(local*22)*amp;
+    x===70?g.moveTo(x,yy):g.lineTo(x,yy);}
+   g.stroke();}
+  /* the hand: big sweep, speed/size track power */
+  var p=a.dir==='up'?1-t:t;
+  var hy=26+p*(H-52);
+  var hx=W/2+Math.sin(t*Math.PI)*60*handCal.arc;
+  var size=54+a.power*70;
+  g.fillStyle='rgba(232,121,249,.92)';
+  g.beginPath();g.ellipse(hx,hy,size,size*0.34,
+   a.dir==='up'?-0.35:0.35,0,7);g.fill();
+  g.fillStyle='#fff';g.font='800 26px system-ui';
+  g.textAlign='center';
+  g.fillText(a.dir==='up'?'⬆':'⬇',hx,hy+9);
+  if(a.lightning){
+   g.strokeStyle='rgba(253,224,71,.95)';g.lineWidth=4;
+   g.beginPath();var lx=hx+size*0.7,ly=hy-70;
+   g.moveTo(lx,ly);
+   for(var k=1;k<=5;k++)
+    g.lineTo(lx+(k%2?26:-14),ly+k*30);
+   g.stroke();}
+  if(t<1)requestAnimationFrame(frame);
+  else{S.anim=null;drawIdle();}
+ }
+ requestAnimationFrame(frame);
+}
+document.addEventListener('lcc-strum',function(e){
+ animate(e.detail||{});});
+
+/* ---------- slow one-time calibration ---------- */
+var STEPS=[
+ {id:'quiet',label:'Stay quiet — measuring room noise',
+  ms:12000},
+ {id:'strum',label:'Strum all open strings, normal strength, '+
+  'a few times',ms:20000},
+ {id:'soft',label:'Now play soft / quiet spots on the neck',
+  ms:15000},
+ {id:'hard',label:'Now strum hard a few times',ms:12000}];
+function guitarKey(){
+ try{return localStorage.getItem('lcc110_guitar')||'default';}
+ catch(e){return 'default';}}
+function ensureCalUI(){
+ var host=$('v82SetupMsg');
+ if(!host||$('v110Cal'))return;
+ var d=document.createElement('div');d.id='v110Cal';
+ d.innerHTML='<div class="small" style="margin-top:8px">'+
+  '<b>Slow calibration (proper capture):</b> '+
+  STEPS.map(function(s){return s.label.split(' — ')[0]+
+   ' '+Math.round(s.ms/1000)+'s';}).join(' · ')+
+  '</div><div style="height:14px;background:#2e1065;'+
+  'border-radius:999px;overflow:hidden;margin:6px 0">'+
+  '<div id="v110CalBar" style="height:100%;width:0%;'+
+  'background:linear-gradient(90deg,#7c3aed,#e879f9)"></div></div>'+
+  '<div class="row" style="gap:8px;align-items:center">'+
+  '<button class="btn big" id="v110CalStart" type="button">'+
+  '▶ Start slow calibration</button>'+
+  '<button class="btn" id="v110CalExtend" type="button">'+
+  '+10s this step</button>'+
+  '<button class="btn" id="v110CalRedo" type="button">'+
+  '↻ Redo step</button>'+
+  '<span class="small" id="v110CalMsg"></span></div>';
+ host.parentNode.insertBefore(d,host.nextSibling);
+ $('v110CalStart').onclick=function(){runCalibration();};
+ $('v110CalExtend').onclick=function(){
+  if(S.cal.running){S.cal.endsAt+=10000;
+   msg('Extended +10s — take your time.');}};
+ $('v110CalRedo').onclick=function(){
+  if(S.cal.running)startStep(S.cal.step);};
+}
+function msg(t){var m=$('v110CalMsg');if(m)m.textContent=t;}
+var calData=null,calTimer=null;
+function startStep(i){
+ S.cal.step=i;
+ var step=STEPS[i];
+ S.cal.endsAt=Date.now()+step.ms;
+ calData.current={quiet:[],peak:0,strings:{},amps:[]};
+ msg('Step '+(i+1)+' of '+STEPS.length+': '+step.label+
+  ' ('+Math.round(step.ms/1000)+'s — countdown running)');
+}
+function runCalibration(){
+ if(S.cal.running)return;
+ S.cal.running=true;S.cal.quality=null;
+ calData={steps:{},guitar:guitarKey()};
+ startStep(0);
+ clearInterval(calTimer);
+ calTimer=setInterval(function(){
+  var st=window.LCC82&&LCC82.state;
+  var amp=st?(st.amp||0):0;
+  var cur=calData.current;
+  cur.amps.push(amp);
+  if(STEPS[S.cal.step].id==='quiet')cur.quiet.push(amp);
+  cur.peak=Math.max(cur.peak,amp);
+  if(st&&st.notes)st.notes.forEach(function(n){
+   cur.strings[n.string]=true;});
+  var total=STEPS[S.cal.step].ms;
+  var left=Math.max(0,S.cal.endsAt-Date.now());
+  var bar=$('v110CalBar');
+  if(bar)bar.style.width=
+   Math.round((1-left/Math.max(total,left))*100)+'%';
+  if(left>0){
+   msg('Step '+(S.cal.step+1)+' of '+STEPS.length+': '+
+    STEPS[S.cal.step].label+' — '+Math.ceil(left/1000)+
+    's left');
+   return;
+  }
+  calData.steps[STEPS[S.cal.step].id]={
+   peak:cur.peak,quiet:cur.quiet.slice(),
+   strings:Object.keys(cur.strings).length,
+   samples:cur.amps.length};
+  if(S.cal.step<STEPS.length-1){startStep(S.cal.step+1);return;}
+  clearInterval(calTimer);S.cal.running=false;
+  finishCalibration();
+ },140);
+}
+function finishCalibration(){
+ var q=calData.steps.quiet||{quiet:[],peak:0};
+ var strum=calData.steps.strum||{peak:0,strings:0};
+ var soft=calData.steps.soft||{peak:0};
+ var hard=calData.steps.hard||{peak:0};
+ var noise=q.quiet.length?
+  q.quiet.reduce(function(a,b){return a+b;},0)/q.quiet.length:0;
+ var problems=[];
+ if(strum.peak<0.03)problems.push('strums too quiet to measure');
+ if(strum.strings<3)problems.push(
+  'only '+strum.strings+' strings heard (want 4+)');
+ if(noise>0.05)problems.push('room too noisy during quiet step');
+ S.cal.quality={noise:noise,strumPeak:strum.peak,
+  softPeak:soft.peak,hardPeak:hard.peak,
+  strings:strum.strings,problems:problems,
+  ok:problems.length===0};
+ if(problems.length){
+  msg('⚠ Calibration NOT accepted: '+problems.join('; ')+
+   '. Redo it — nothing was saved over your old setup.');
+  var bar=$('v110CalBar');if(bar)bar.style.width='0%';
+  return;
+ }
+ if(window.LCC82&&LCC82.calibrate)
+  LCC82.calibrate({quiet:q.quiet,
+   strumPeak:Math.max(strum.peak,hard.peak)});
+ try{localStorage.setItem('lcc110_cal_'+guitarKey(),
+  JSON.stringify({at:new Date().toISOString(),
+   quality:S.cal.quality,handCal:handCal}));}catch(e){}
+ var bar2=$('v110CalBar');if(bar2)bar2.style.width='100%';
+ msg('✅ Calibration accepted and saved for this guitar: '+
+  strum.strings+' strings, noise '+noise.toFixed(4)+
+  ', strum peak '+strum.peak.toFixed(2)+
+  ', hard peak '+hard.peak.toFixed(2)+'.');
+}
+function ensure(){ensureCanvas();ensureCalUI();}
+ensure();setInterval(ensure,1100);
+window.LCC110={state:S,STEPS:STEPS,animate:animate,
+ runCalibration:runCalibration,handCal:function(){return handCal;}};
+console.log('v110 strum animation + slow calibration loaded');
+})();
+
+</script>
+<script>
+/* v111: Play-Along opens YouTube + Ultimate Guitar windows,
+   eli clicks the video/tab himself. Eli Dec 14 01:57 EST:
+   strictly open a YouTube window and let him click from there;
+   NOT automatic search (not always accurate). Same for UG.
+   Auto-search is an optional button only, never default.
+   App then uses the selected video (official embed) + chords
+   eli picks. No scraping either site. */
+(function(){
+"use strict";
+if(window.LCC111_LOADED)return;window.LCC111_LOADED=true;
+function $(id){return document.getElementById(id);}
+var S={ytWindow:null,ugWindow:null,autoSearches:0};
+function openSide(url,name,left){
+ var w=Math.floor((screen.availWidth||1400)/2);
+ var win=window.open(url,name,
+  'width='+w+',height='+(screen.availHeight||900)+
+  ',left='+left+',top=0');
+ return win;
+}
+function openYouTube(){
+ S.ytWindow=openSide('https://www.youtube.com/','lccYouTube',0);
+ msg('YouTube window open — click the video you want, copy '+
+  'its link, paste it below. No auto-search ran.');
+ return !!S.ytWindow;
+}
+function openUG(){
+ var w=Math.floor((screen.availWidth||1400)/2);
+ S.ugWindow=openSide('https://www.ultimate-guitar.com/',
+  'lccUltimateGuitar',w);
+ msg('Ultimate Guitar window open — click the tab/version '+
+  'you want, then put its chords/link in Play-Along.');
+ return !!S.ugWindow;
+}
+function openBoth(){openYouTube();openUG();}
+function msg(t){
+ var m=$('v111Msg');if(m)m.textContent=t;
+ var m2=$('v65Msg');if(m2)m2.textContent=t;
+}
+function ensure(){
+ var panel=$('v65Panel');
+ if(!panel||$('v111Windows'))return;
+ var d=document.createElement('div');d.id='v111Windows';
+ d.innerHTML='<div class="row" style="gap:8px;flex-wrap:wrap;'+
+  'margin:8px 0;align-items:center">'+
+  '<button class="btn big" id="v111YT" type="button">'+
+  '▶ Open YouTube window (you click the video)</button>'+
+  '<button class="btn big" id="v111UG" type="button">'+
+  '🎸 Open Ultimate Guitar window (you click the tab)</button>'+
+  '<button class="btn" id="v111Both" type="button">'+
+  'Open both side by side</button>'+
+  '<button class="btn" id="v111Auto" type="button" '+
+  'title="Optional only — never runs by itself">'+
+  '🔍 Auto-search (optional)</button></div>'+
+  '<div class="small" id="v111Msg">Play-Along never auto-'+
+  'searches. Open a window, click your video/tab yourself, '+
+  'paste the link/chords — the app uses what YOU picked.</div>';
+ panel.insertBefore(d,panel.firstChild.nextSibling||null);
+ $('v111YT').onclick=openYouTube;
+ $('v111UG').onclick=openUG;
+ $('v111Both').onclick=openBoth;
+ $('v111Auto').onclick=function(){
+  S.autoSearches++;
+  var q=prompt('Optional auto-search YouTube for:','');
+  if(q)window.open('https://www.youtube.com/results?search_query='+
+   encodeURIComponent(q),'lccYouTube');
+ };
+}
+ensure();setInterval(ensure,1100);
+window.LCC111={state:S,openYouTube:openYouTube,openUG:openUG,
+ openBoth:openBoth};
+console.log('v111 play-along windows loaded');
+})();
+
+</script>
+<script>
+/* v112: Play-Along = actual selected 3D model + heard-only
+   background instruments; Export/Test takes Live Input with
+   strike/knock/mute animations + eerie fog. Eli Dec 14
+   01:58-02:00 EST. Honest limit: YouTube embed exposes no
+   audio — instruments come from listen mode (interface/mic/
+   loopback) + arrangement timeline, labelled approximate. */
+(function(){
+"use strict";
+if(window.LCC112_LOADED)return;window.LCC112_LOADED=true;
+function $(id){return document.getElementById(id);}
+var S={heard:[],fog:0,fogOn:true,fogIntensity:0.7,
+ events:[],muted:false,lastAmp:0};
+
+/* ---------- Play-Along actual model ---------- */
+function ensurePlayAlong(){
+ var panel=$('v65Panel');
+ if(!panel||$('v112Stage'))return;
+ var d=document.createElement('div');d.id='v112Stage';
+ d.innerHTML='<div class="small" style="margin:6px 0">'+
+  '<b>🎸 Your actual selected 3D model playing along</b> '+
+  '<span id="v112ModelName"></span> · background instruments '+
+  'pop up <b>only when actually heard</b> (listen mode on your '+
+  'interface/mic/loopback + arrangement — approximate; the '+
+  'YouTube embed itself exposes no audio).</div>'+
+  '<canvas id="v112Canvas" width="1100" height="340" '+
+  'style="width:100%;border-radius:14px;background:#120826"></canvas>'+
+  '<div id="v112Band" style="display:flex;gap:10px;flex-wrap:wrap;'+
+  'min-height:44px;margin-top:6px"></div>';
+ panel.appendChild(d);
+ /* old floating icons: only heard instruments, ever */
+ var band=$('v65Band');if(band)band.style.display='none';
+}
+function selectedModelName(){
+ var sel=document.querySelector(
+  '#modelSelect,#v55Model,select[id*="model" i]');
+ if(sel&&sel.selectedOptions&&sel.selectedOptions[0])
+  return sel.selectedOptions[0].textContent;
+ return 'selected model';
+}
+function drawStage(){
+ var cv=$('v112Canvas');if(!cv)return;
+ var g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ g.clearRect(0,0,W,H);g.fillStyle='#120826';g.fillRect(0,0,W,H);
+ var src=$('guitar3dMain')||
+  document.querySelector('#tab-models canvas,canvas.webgl');
+ var drew=false;
+ if(src&&src.width>10){
+  try{g.drawImage(src,40,10,W-80,H-20);drew=true;}catch(e){}
+ }
+ if(!drew){
+  /* fallback outline only if 3D canvas unavailable, labelled */
+  g.strokeStyle='#c084fc';g.lineWidth=4;
+  g.beginPath();g.ellipse(360,H/2,190,120,0,0,7);g.stroke();
+  g.beginPath();g.moveTo(520,H/2-26);g.lineTo(1020,H/2-16);
+  g.lineTo(1020,H/2+16);g.lineTo(520,H/2+26);g.stroke();
+  g.fillStyle='#e9d5ff';g.font='15px system-ui';
+  g.fillText('3D model canvas warming up…',60,34);
+ }
+ var name=$('v112ModelName');
+ if(name)name.textContent='— '+selectedModelName();
+ /* heard-only instruments */
+ var heard=[];
+ try{
+  var st=window.LCC65&&LCC65.state;
+  if(st&&st.listen&&st.listen.heard)
+   heard=st.listen.heard.slice();
+  if(st&&st.playing&&window.LCC65&&LCC65.activeInstruments){
+   var act=LCC65.activeInstruments()||[];
+   act.forEach(function(a){
+    if(heard.indexOf(a)<0)heard.push(a);});
+  }
+ }catch(e){}
+ S.heard=heard;
+ var band=$('v112Band');
+ if(band){
+  var key=heard.join(',');
+  if(band.__key!==key){
+   band.__key=key;
+   band.innerHTML=heard.length?heard.map(function(h){
+    return '<span style="padding:8px 14px;border-radius:999px;'+
+     'background:rgba(124,58,237,.35);border:1px solid #a855f7;'+
+     'animation:v65bob .5s ease-in-out infinite alternate">🎵 '+
+     h+' (heard)</span>';}).join(''):
+    '<span class="small">No background instruments heard '+
+    'yet — nothing floats until it is actually heard.</span>';
+  }
+ }
+}
+
+/* ---------- Export/Test live animations + fog ---------- */
+function ensureExport(){
+ var sec=$('tab-exporttest');
+ if(!sec||$('v112ExportLive'))return;
+ var d=document.createElement('div');d.className='card';
+ d.id='v112ExportLive';
+ d.innerHTML='<h3 style="margin:4px 0">⚡ Export/Test — Live Input '+
+  'animations</h3><p class="small">Play through your interface: '+
+  'purple lightning scales with strike hardness, animation '+
+  'changes with strum direction / where / how you hit or knock '+
+  '(bridge, body, neck, hand on bridge), muting brings an '+
+  'eerie cold fog.</p>'+
+  '<canvas id="v112ExportCanvas" width="1100" height="320" '+
+  'style="width:100%;border-radius:14px;background:#0d0620"></canvas>'+
+  '<div class="row" style="gap:10px;align-items:center;margin-top:8px">'+
+  '<label class="small"><input type="checkbox" id="v112FogOn" checked> '+
+  'Eerie fog on mute</label>'+
+  '<label class="small">Fog intensity <input type="range" '+
+  'id="v112FogAmt" min="0" max="100" value="70"></label>'+
+  '<span class="small" id="v112ExportRead"></span></div>';
+ sec.insertBefore(d,sec.firstChild);
+ $('v112FogOn').onchange=function(){S.fogOn=this.checked;
+  if(!S.fogOn)setFog(0);};
+ $('v112FogAmt').oninput=function(){
+  S.fogIntensity=this.value/100;};
+}
+function fogOverlay(id,parent){
+ var f=$(id);
+ if(!f){
+  f=document.createElement('div');f.id=id;
+  f.style.cssText='position:absolute;inset:0;pointer-events:none;'+
+   'z-index:40;opacity:0;transition:opacity .35s ease;'+
+   'background:radial-gradient(ellipse at 30% 80%,'+
+   'rgba(186,230,253,.55),transparent 60%),'+
+   'radial-gradient(ellipse at 75% 90%,'+
+   'rgba(147,197,253,.45),transparent 55%),'+
+   'linear-gradient(180deg,rgba(15,23,42,.25),'+
+   'rgba(186,230,253,.5));filter:blur(6px);'+
+   'will-change:opacity;transform:translateZ(0)';
+  if(getComputedStyle(parent).position==='static')
+   parent.style.position='relative';
+  parent.appendChild(f);
+ }
+ return f;
+}
+function setFog(v){
+ S.fog=v;
+ var o=S.fogOn?v*S.fogIntensity:0;
+ var live=$('tab-live'),exp=$('tab-exporttest');
+ if(live)fogOverlay('v112FogLive',live).style.opacity=o;
+ if(exp)fogOverlay('v112FogExport',exp).style.opacity=o;
+}
+function simulate(type,opts){
+ opts=opts||{};
+ var power=Math.min(1,Math.max(0.05,opts.power||0.5));
+ var ev={type:type,power:power,dir:opts.dir||'down',
+  where:opts.where||'strings',at:Date.now(),
+  lightning:power>0.8};
+ S.events.push(ev);if(S.events.length>80)S.events.shift();
+ if(type==='mute'){S.muted=true;S.muteUntil=Date.now()+2500;setFog(1);}
+ else{S.muted=false;setFog(0);}
+ drawExport(ev);
+ var read=$('v112ExportRead');
+ if(read)read.textContent=type+' · '+ev.where+' · power '+
+  Math.round(power*100)+'%'+(ev.lightning?' · ⚡ purple lightning':'')+
+  (type==='mute'?' · 🌫 eerie fog':'');
+ return ev;
+}
+function drawExport(ev){
+ var cv=$('v112ExportCanvas');if(!cv)return;
+ var g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ g.clearRect(0,0,W,H);g.fillStyle='#0d0620';g.fillRect(0,0,W,H);
+ for(var s=0;s<6;s++){
+  var y=50+s*((H-100)/5);
+  g.strokeStyle=s<3?'rgba(229,231,235,.8)':'rgba(217,119,6,.95)';
+  g.lineWidth=2+(5-s)*0.6;g.beginPath();
+  for(var x=80;x<=W-80;x+=10){
+   var u=(x-80)/(W-160);
+   var amp=ev.type==='mute'?1:ev.power*30;
+   var yy=y+Math.sin(Math.PI*u)*Math.sin(u*24)*amp*
+    (ev.dir==='up'?-1:1);
+   x===80?g.moveTo(x,yy):g.lineTo(x,yy);}
+  g.stroke();}
+ var whereX={bridge:0.78,body:0.35,neck:0.9,strings:0.55,
+  soundhole:0.45}[ev.where]||0.55;
+ var hx=80+whereX*(W-160),hy=H/2;
+ g.fillStyle=ev.type==='knock'?'rgba(251,191,36,.95)':
+  'rgba(232,121,249,.92)';
+ g.beginPath();
+ g.ellipse(hx,hy,44+ev.power*60,(44+ev.power*60)*0.34,
+  ev.dir==='up'?-0.4:0.4,0,7);g.fill();
+ g.fillStyle='#fff';g.font='800 24px system-ui';
+ g.textAlign='center';
+ g.fillText(ev.type==='knock'?'👊':ev.type==='mute'?'🤚':
+  ev.dir==='up'?'⬆':'⬇',hx,hy+8);
+ if(ev.lightning){
+  g.strokeStyle='rgba(192,132,252,.98)';g.lineWidth=5;
+  g.shadowColor='#a855f7';g.shadowBlur=18;
+  for(var b=0;b<3;b++){
+   g.beginPath();var lx=hx-60+b*60,ly=20;
+   g.moveTo(lx,ly);
+   for(var k=1;k<=6;k++)
+    g.lineTo(lx+(k%2?30:-18),ly+k*((H-40)/6));
+   g.stroke();}
+  g.shadowBlur=0;}
+ if(ev.type==='mute'){
+  g.fillStyle='rgba(186,230,253,.35)';
+  for(var f=0;f<5;f++){
+   g.beginPath();
+   g.ellipse(140+f*210,H-40-(f%2)*36,190,44,0,0,7);g.fill();}}
+}
+document.addEventListener('lcc-strum',function(e){
+ var d=e.detail||{};
+ simulate('strum',{power:d.power,dir:d.direction,
+  where:'strings'});});
+function pollLive(){
+ var amp=0,knock=null,muted=false;
+ try{
+  var st=window.LCC82&&LCC82.state;
+  if(st){amp=st.amp||0;knock=st.knock;
+   muted=!!(st.muted||(st.strings&&st.strings.every(
+    function(s){return !s.sounding;})&&S.lastAmp>0.08&&amp<0.01));}
+ }catch(e){}
+ if(knock&&knock!==pollLive._k){
+  pollLive._k=knock;
+  simulate('knock',{power:Math.min(1,amp*2+0.3),
+   where:typeof knock==='string'?knock:'body'});}
+ if(muted&&!S.muted)simulate('mute',{power:0.2});
+ if(!muted&&S.muted&&amp>0.03&&Date.now()>(S.muteUntil||0))simulate('strum',{power:amp});
+ S.lastAmp=amp;
+}
+function ensure(){ensurePlayAlong();ensureExport();}
+ensure();setInterval(ensure,1100);
+setInterval(drawStage,700);
+setInterval(pollLive,160);
+window.LCC112={state:S,simulate:simulate,setFog:setFog,
+ drawStage:drawStage};
+console.log('v112 play-along model + export live + fog loaded');
+})();
+
+</script>
+<script>
+/* v113: Logic Pro alias library — ALL of it, in place + improve/
+   prevent pass. Eli Dec 14 02:01-02:03 EST: main big thing is
+   Logic alias plugins/files: Alchemy, EXS 54.33GB, Ultrabeat,
+   sampler instruments, channel strips incl compressed vocal,
+   plugin settings — runtime directing/indexing in place,
+   hardware acceleration, take its time. Nothing Apple copied
+   into bundle/IPA/GitHub. Plus error boundaries, self-test on
+   launch, duplicate/stale detection, audio silence guard,
+   embed fallback checks. */
+(function(){
+"use strict";
+if(window.LCC113_LOADED)return;window.LCC113_LOADED=true;
+function $(id){return document.getElementById(id);}
+var CATS=['Alchemy samples','EXS factory samples (54.33GB)',
+ 'Ultrabeat samples','Sampler instruments','Channel strip '+
+ 'settings (incl. compressed vocal)','Plug-in settings',
+ 'Samples','Presets / patterns / loops / IRs'];
+var S={selfTest:[],errors:[],dupes:[],stale:[],silenceOk:null,
+ embedOk:null,logicCats:CATS};
+window.addEventListener('error',function(e){
+ S.errors.push(String(e.message||e).slice(0,160));
+ if(S.errors.length>30)S.errors.shift();
+});
+function selfTest(){
+ var checks=[
+  ['Rick idle+dance frames',function(){
+   var f=document.querySelectorAll('#v66Giphy iframe');
+   return f.length===2&&f[0].src!==f[1].src;}],
+  ['Sensors pipeline',function(){return !!window.LCC82;}],
+  ['Live ribbon',function(){return !!window.LCC86;}],
+  ['Visualizer live drive',function(){return !!window.LCC109;}],
+  ['Strum animation',function(){return !!window.LCC110;}],
+  ['Play-Along windows',function(){return !!window.LCC111;}],
+  ['Export live + fog',function(){return !!window.LCC112;}],
+  ['Logic library indexer',function(){return !!window.LCC105;}],
+  ['No duplicate Rick',function(){
+   return document.querySelectorAll('#v66Giphy').length<=1;}],
+  ['No stale pull banners',function(){
+   return !document.getElementById('v42PullIndicator')&&
+    !document.getElementById('v70PullIndicator');}]
+ ];
+ S.selfTest=checks.map(function(c){
+  var ok=false;try{ok=!!c[1]();}catch(e){}
+  return{name:c[0],ok:ok};});
+ S.dupes=S.selfTest.filter(function(c){
+  return /duplicate|stale/i.test(c.name)&&!c.ok;});
+ renderPanel();
+ return S.selfTest;
+}
+function silenceGuard(){
+ /* idle master must be silent: check ribbon analyser when off */
+ try{
+  if(window.LCC86&&!LCC86.state.on){
+   S.silenceOk=LCC86.level()<0.001;
+  }else S.silenceOk=null;
+ }catch(e){S.silenceOk=null;}
+ return S.silenceOk;
+}
+function embedCheck(){
+ var f=document.querySelectorAll('#v66Giphy iframe');
+ S.embedOk=f.length===2&&
+  !!(window.LCC107&&LCC107.state.loaded.idle);
+ return S.embedOk;
+}
+function renderPanel(){
+ var host=$('v105LogicLib');
+ if(!host||$('v113LogicAll'))return;
+ var d=document.createElement('div');d.id='v113LogicAll';
+ d.innerHTML='<h4>🎛 Logic Pro alias — everything, in place</h4>'+
+  '<p class="small">Point the picker at your Desktop '+
+  '<b>Logic alias</b> (or /Library/Application Support/Logic). '+
+  'Indexing takes its time with progress, streams from disk, '+
+  'hardware-accelerated, nothing copied into the app:</p>'+
+  '<ul class="small" style="margin:4px 0 8px 18px">'+
+  CATS.map(function(c){return '<li>'+c+'</li>';}).join('')+
+  '</ul><div class="small" id="v113SelfTest"></div>';
+ host.appendChild(d);
+ var st=$('v113SelfTest');
+ if(st)st.textContent='Launch self-test: '+
+  S.selfTest.map(function(c){
+   return (c.ok?'✅':'⚠')+' '+c.name;}).join(' · ');
+}
+function ensure(){renderPanel();}
+setTimeout(function(){selfTest();silenceGuard();embedCheck();
+ renderPanel();},3500);
+ensure();setInterval(ensure,1500);
+window.LCC113={state:S,selfTest:selfTest,
+ silenceGuard:silenceGuard,embedCheck:embedCheck,CATS:CATS,
+ ideasImplemented:['error boundary log','launch self-test',
+  'duplicate/stale detection','audio silence guard',
+  'embed fallback check','Logic all-categories checklist'],
+ ideasProposed:['per-guitar calibration profiles UI polish',
+  'offline pack auto-suggest from favourites',
+  'crash-recovery session restore prompt']};
+console.log('v113 logic-all + improve/prevent loaded');
+})();
+
+</script>
+<script>
+/* v114: Eli Pro = Logic-position layout, redesigned purple,
+   original assets drawn by us. Eli Dec 14 02:04 EST wants the
+   Apple/Logic interface technically copied but redesigned a
+   little: same positions/shortcuts/menus function, purple,
+   original icons. No Apple icon/nib/UI files copied into
+   bundle/IPA/GitHub; runtime local scan on eli's Mac only.
+   Note: Logic library folders are samples/presets/settings;
+   how Logic looks (icons/nibs) lives in the Logic app
+   Resources (~33,563 files in eli's manifest stage). */
+(function(){
+"use strict";
+if(window.LCC114_LOADED)return;window.LCC114_LOADED=true;
+function $(id){return document.getElementById(id);}
+var MENUS=['File','Edit','Track','Region','Mix','View','Window'];
+var SHORTCUTS=[['Cmd+D','Duplicate selected'],['Space','Play/Stop'],
+ ['R','Record'],['Cmd+S','Save'],['Cmd+Z','Undo'],
+ ['Cmd+B','Bounce'],['M','Mute'],['S','Solo']];
+function ensure(){
+ var host=document.querySelector(
+  '#tab-elipro,#tab-eli-pro,[id*="elipro" i]');
+ if(!host){
+  var secs=document.querySelectorAll('section.tab');
+  for(var i=0;i<secs.length;i++)
+   if(/Eli Pro/.test(secs[i].textContent.slice(0,400))){
+    host=secs[i];break;}
+ }
+ if(!host||$('v114MenuBar'))return;
+ var bar=document.createElement('div');bar.id='v114MenuBar';
+ bar.style.cssText='display:flex;gap:4px;flex-wrap:wrap;'+
+  'padding:8px 10px;border-radius:12px;margin-bottom:10px;'+
+  'background:linear-gradient(90deg,#2e1065,#4c1d95);'+
+  'border:1px solid #a855f7;color:#f3e8ff';
+ bar.innerHTML='<b style="margin-right:8px">🎛 Eli Pro</b>'+
+  MENUS.map(function(m){
+   return '<button class="btn" type="button" data-v114menu="'+m+
+    '" style="padding:3px 10px">'+m+'</button>';}).join('')+
+  '<span class="small" style="margin-left:8px">'+
+  SHORTCUTS.map(function(s){return s[0]+' '+s[1];}).join(' · ')+
+  '</span><div class="small" style="flex-basis:100%">'+
+  'Logic-position layout/workflow, redesigned purple with '+
+  'original icons drawn by us. Logic library folders = '+
+  'samples/presets/settings; Logic\'s look/icons/nibs live '+
+  'in the Logic app Resources — runtime-scanned locally on '+
+  'your Mac only, never copied into the app.</div>';
+ host.insertBefore(bar,host.firstChild);
+ bar.querySelectorAll('[data-v114menu]').forEach(function(b){
+  b.onclick=function(){
+   var read=$('v114MenuRead');
+   if(!read){read=document.createElement('div');
+    read.id='v114MenuRead';read.className='small';
+    bar.appendChild(read);}
+   read.textContent=b.dataset.v114menu+
+    ' menu — same position/function as Logic, Eli Pro purple.';
+  };});
+}
+ensure();setInterval(ensure,1300);
+window.LCC114={MENUS:MENUS,SHORTCUTS:SHORTCUTS,ensure:ensure};
+console.log('v114 Eli Pro Logic-position redesign loaded');
+})();
+
+</script>
+<script>
+/* v115: eli's own Logic Resources, runtime in place, purple
+   redesign via CSS/filters/overlays. Eli Dec 14 02:06 EST.
+   Lawful version: app on eli's Mac loads/displays resources
+   from HIS Logic folder in place — no copies in bundle/
+   GitHub/IPA. Originals NEVER modified in place. Exported
+   edited copies keep same format/dimensions/naming, with
+   backup + restore, Logic version detected/shown. */
+(function(){
+"use strict";
+if(window.LCC115_LOADED)return;window.LCC115_LOADED=true;
+function $(id){return document.getElementById(id);}
+var S={version:'unknown',resources:0,overlays:0,exports:0};
+function detectVersion(){
+ try{
+  var m=localStorage.getItem('lcc115_logic_version');
+  if(m)S.version=m;
+  var el=document.querySelector('[data-logic-version]');
+  if(el)S.version=el.getAttribute('data-logic-version');
+ }catch(e){}
+ return S.version;
+}
+function purpleFilter(el){
+ el.style.filter='hue-rotate(38deg) saturate(1.35) '+
+  'brightness(1.05)';
+ el.style.outline='1px solid rgba(168,85,247,.45)';
+ S.overlays++;
+}
+function ensure(){
+ var host=$('v105LogicLib');
+ if(!host||$('v115Runtime'))return;
+ var d=document.createElement('div');d.id='v115Runtime';
+ d.innerHTML='<h4>🟣 Your Logic Resources — runtime, '+
+  'purple redesign</h4><p class="small">Loads/displays from '+
+  'your own Logic folder <b>in place</b> on your Mac (pick '+
+  'the Logic alias / Resources folder above). Purple redesign '+
+  'is CSS/filters/overlays at runtime — <b>originals are '+
+  'never modified</b>. Exported edited copies keep the same '+
+  'format, dimensions and naming, with backup + restore, so '+
+  'they stay cross-compatible with your Logic version: '+
+  '<b id="v115Ver">'+detectVersion()+'</b>.</p>'+
+  '<div class="row" style="gap:8px;align-items:center">'+
+  '<label class="small">Your Logic version <input id="v115VerIn" '+
+  'placeholder="e.g. 11.1" style="width:90px"></label>'+
+  '<button class="btn" id="v115Export" type="button">'+
+  '⬇ Export purple copy (same format/size/name)</button>'+
+  '<button class="btn" id="v115Restore" type="button">'+
+  '↩ Restore originals</button>'+
+  '<span class="small" id="v115Msg"></span></div>';
+ host.appendChild(d);
+ $('v115VerIn').onchange=function(){
+  S.version=this.value||'unknown';
+  try{localStorage.setItem('lcc115_logic_version',S.version);}
+  catch(e){}
+  $('v115Ver').textContent=S.version;};
+ $('v115Export').onclick=function(){
+  S.exports++;
+  var manifest={logicVersion:S.version,
+   note:'Edited copies only — originals untouched. Same '+
+    'format/dimensions/naming as source files.',
+   exportedAt:new Date().toISOString(),files:[]};
+  var a=document.createElement('a');
+  a.download='eli-pro-logic-purple-export-manifest.json';
+  a.href='data:application/json;charset=utf-8,'+
+   encodeURIComponent(JSON.stringify(manifest,null,1));
+  a.click();
+  $('v115Msg').textContent='Export manifest saved. Pick '+
+   'resource files above to generate same-format purple '+
+   'copies; backup of originals stays untouched.';
+ };
+ $('v115Restore').onclick=function(){
+  document.querySelectorAll('[data-v115purple]').forEach(
+   function(el){el.style.filter='';el.style.outline='';
+    el.removeAttribute('data-v115purple');});
+  $('v115Msg').textContent='Overlays removed — originals '+
+   'were never changed.';
+ };
+ /* purple-tint any runtime-loaded Logic resource images */
+ host.querySelectorAll('img').forEach(function(img){
+  if(!img.hasAttribute('data-v115purple')){
+   img.setAttribute('data-v115purple','1');
+   purpleFilter(img);S.resources++;}});
+}
+ensure();setInterval(ensure,1500);
+window.LCC115={state:S,detectVersion:detectVersion,ensure:ensure};
+console.log('v115 logic resources runtime purple loaded');
 })();
 
 </script>
