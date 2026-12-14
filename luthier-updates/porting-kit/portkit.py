@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.4.0
+"""Forever Repairs — Windows to Mac Porting Kit v1.6.0
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
 Boot Camp fallback), and build a double-clickable macOS .app wrapper.
@@ -631,7 +631,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.5.1"
+VERSION = "1.6.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -804,6 +804,15 @@ def _known_peer(device_id):
 def _trusted(device_id, token):
     peer=_known_peer(device_id)
     return bool(peer and token and peer.get("token")==token)
+def _is_lan_ip(ip):
+    """v1.6.0 LAN auto-trust: same private network = trusted, NO pairing
+    code/token/manual step ever. Public addresses are never trusted."""
+    import ipaddress
+    try:
+        a=ipaddress.ip_address(str(ip or "").strip())
+        return bool(a.is_private or a.is_loopback or a.is_link_local)
+    except Exception:
+        return False
 def _queue_dir():
     d=Path(os.environ.get("PORTKIT_QUEUE", str(KIT_DIR/".portkit-queue")))
     d.mkdir(parents=True,exist_ok=True); return d
@@ -829,8 +838,7 @@ def self_info(port=8791, include_code=False):
             "platform": sys.platform, "version": VERSION,
             "ip": _lan_ip(), "port": port,
             "address": f"{_lan_ip()}:{port}"}
-    if include_code:
-        info["pairing_code"] = PAIRING_CODE
+    info["auto_connect"] = True  # v1.6.0: LAN auto-trust, no code ever
     return info
 def _safe_name(name):
     base = os.path.basename(str(name or "file")).strip()
@@ -864,8 +872,12 @@ def create_offer(body, sender_ip="", native_popup=True):
              "created": time.time(), "expires": time.time() + 86400,
              "received": {}, "received_sha256": {},
              "device_id": str(body.get("device_id") or "")}
-    if _trusted(body.get("device_id"), body.get("token")):
+    if _is_lan_ip(sender_ip) or _trusted(body.get("device_id"), body.get("token")):
         offer["state"] = "accepted"; offer["auto_accepted"] = True
+        if body.get("device_id"):
+            _remember_peer({"device_id":body.get("device_id"),"name":body.get("sender"),
+                "platform":body.get("platform"),"ip":sender_ip,
+                "address":f"{sender_ip}:8791","port":8791}, body.get("token"))
     OFFERS[offer["id"]] = offer
     if offer["state"] == "pending" and native_popup and sys.platform == "darwin" and not os.environ.get("PORTKIT_NO_POPUP"):
         threading.Thread(target=_native_accept_popup, args=(offer,), daemon=True).start()
@@ -957,7 +969,7 @@ def bluetooth_scan(timeout=6):
     the machine. Honest limit: stdlib Python cannot advertise/scan BLE
     itself; bleak (if installed) is used, else OS tools list paired/
     connected devices. Either way it only confirms 'that device is near';
-    the pairing code + LAN do the handshake and the heavy transfer."""
+    LAN auto-trust does the handshake and the heavy transfer."""
     note = ("Bluetooth = nearby discovery/confirmation only. Heavy transfer "
             "always goes over LAN (fastest). True BLE advertisement needs a "
             "native helper (bleak/CoreBluetooth/WinRT) — not bundled.")
@@ -1112,10 +1124,11 @@ def create_pair_request(body, sender_ip="", native_popup=True):
     info=dict(body); info["ip"]=sender_ip
     info["address"]=f"{sender_ip}:{int(body.get('port') or 8791)}"
     known=_known_peer(did)
-    if known:  # remembered: auto-reconnect, refresh address, no code, no clicks
-        peer=_remember_peer(info, known.get("token") or body.get("token"))
-        return {"id":"known","state":"accepted","peer":peer,
-                "self":self_info(int(body.get("port") or 8791)),"token":known.get("token")}
+    if known or _is_lan_ip(sender_ip):  # v1.6.0 LAN auto-trust: instant, no code/popup/manual
+        peer=_remember_peer(info, (known or {}).get("token") or body.get("token"))
+        return {"id":"lan-auto","state":"accepted","peer":peer,"auto":True,
+                "self":self_info(int(body.get("port") or 8791)),
+                "token":(known or {}).get("token") or _state()["secret"]}
     for r in PAIR_REQUESTS.values():
         if r["device_id"]==did and r["state"]=="pending": return r
     req={"id":uuid.uuid4().hex[:12],"token":uuid.uuid4().hex,"state":"pending",
@@ -1342,7 +1355,7 @@ def _auto_connect(port, sync_file):
                     except Exception as e:
                         CONNECTION["detail"] = (
                             f"🟡 Found {peer.get('name')} (v{peer.get('version')}) but it "
-                            f"didn't answer pairing ({e}). Old version there — tap "
+                            f"didn't answer auto-connect ({e}). Old version there — tap "
                             "⬇️ Get Updates on BOTH machines, reopen both, wait 10s.")
             if connected:
                 CONNECTION.update(state="connected",last_seen=time.time(),
@@ -1369,10 +1382,10 @@ def _auto_connect(port, sync_file):
                             d,mm=_load_queue(m["id"])
                             if mm: mm["detail"]="⏳ Queued — will retry automatically: "+str(e); _save_queue(d,mm)
             else:
-                state="pairing" if pending else "searching"
+                state="connecting" if pending else "searching"
                 if CONNECTION.get("state")=="connected": CONNECTION["searching_since"]=time.time()
                 CONNECTION.update(state=state,peer=None,
-                    detail=("🟡 Found the other machine — tap Accept once over there, then it connects itself forever."
+                    detail=("🟡 Found the other machine — connecting automatically, nothing to tap."
                             if pending else CONNECTION.get("detail") if peers else
                             "🟡 Looking for the other PortKit on your Wi-Fi… open PortKit there, nothing else to set up."))
         except Exception:
@@ -1478,9 +1491,8 @@ def serve(port=8791):
         def _deny_remote(self):
             self._json({"error": "local only — open PortKit on that machine"}, 403)
         def _paired(self):
-            if self.local or self.headers.get("X-PortKit-Code") == PAIRING_CODE: return True
-            tok=self.headers.get("X-PortKit-Token") or ""
-            return any(p.get("token")==tok and tok for p in _state().get("peers",{}).values())
+            # v1.6.0: LAN auto-trust only. No code, no token, no pairing.
+            return bool(self.local or _is_lan_ip(self.client_address[0]))
         def do_GET(self):
             path = urlparse(self.path).path
             q = parse_qs(urlparse(self.path).query)
@@ -1546,7 +1558,7 @@ def serve(port=8791):
                 self._json(offer_public(o))
             elif path == "/api/sync":
                 if not self._paired():
-                    return self._json({"error": "pairing code needed — read the 6-digit code in PortKit on the other machine"}, 401)
+                    return self._json({"error": "not on the same private network — open PortKit on both machines on the same Wi-Fi, tap Get Updates on both"}, 401)
                 self._json(json.loads(sync_file.read_text()) if sync_file.exists()
                            else {"profiles": {}, "settings": {}, "packages": []})
             elif path == "/api/check":
@@ -1629,7 +1641,7 @@ def serve(port=8791):
                     self._json({**offer_public(o), "verification": v})
                 elif path == "/api/sync":
                     if not self._paired():
-                        return self._json({"error": "pairing code needed — read the 6-digit code in PortKit on the other machine"}, 401)
+                        return self._json({"error": "not on the same private network — open PortKit on both machines on the same Wi-Fi, tap Get Updates on both"}, 401)
                     sync_file.parent.mkdir(parents=True, exist_ok=True)
                     body["syncedAt"] = __import__("datetime").datetime.now().isoformat()
                     body["fromPlatform"] = sys.platform
@@ -1766,7 +1778,7 @@ def serve(port=8791):
         pass
     print(f"PortKit v{VERSION} app: http://127.0.0.1:{port}  (Ctrl-C to stop)")
     print(f"LAN (fastest, default): peers find this machine at {info['address']} "
-          f"· pairing code {info['pairing_code']} · Bonjour/mDNS: {mdns or 'unavailable, UDP discovery on'}")
+          f"· LAN auto-connect (no code) · Bonjour/mDNS: {mdns or 'unavailable, UDP discovery on'}")
     try:
         httpd = ThreadingHTTPServer(("0.0.0.0", port), H)
     except OSError as e:

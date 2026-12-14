@@ -31,7 +31,7 @@ details.advanced{opacity:.85}summary{cursor:pointer;font-weight:700;padding:8px 
 .badge{background:#22c55e;color:#052e12;border-radius:99px;padding:3px 10px;font-weight:800}</style></head><body>
 <header><h1>🪟→🍎 Windows to Mac Porting Kit</h1>
 <div>Drop a Windows <b>.exe / installer / app folder</b> you own. Get the right route + build a double-clickable Mac app.</div>
-<span class="badge" id="versionBadge">v1.5.1</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus" aria-live="polite"></span><div><b>Click ⬇️ Get Updates on BOTH machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. First time only: one AirDrop-style Accept popup.</div></header>
+<span class="badge" id="versionBadge">v1.6.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus" aria-live="polite"></span><div>🍎 <b>This browser window IS the PortKit app</b> — PortKit.app stays running in your Dock (dot underneath) while this is open. Closing this tab does not stop PortKit; quit it from the Dock icon.</div><div><b>Click ⬇️ Get Updates on BOTH machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. Same Wi-Fi = auto-trusted, remembered forever.</div></header>
 <main>
 <section class="card" id="oneFlow"><h2>Send a game to the other machine</h2><p><b>1.</b> Pick the WHOLE folder &nbsp; <b>2.</b> Check the preview (every .exe + file) &nbsp; <b>3.</b> Tick confirm, tap Queue — it sends itself.</p>
 <p><b>Pick the WHOLE game folder</b> — every file, every subfolder, full sizes (not just the light stuff).
@@ -64,10 +64,10 @@ PortKit verifies file count + total bytes before queueing, then sends itself aut
 Wrapper lands in ~/Applications, double-click to run. It calls your installed runtime — nothing bundled, nothing redistributed.</p></details></section>
 <section class="card"><h2>🔄 Connection</h2>
 <p><b>Zero setup:</b> Get Updates on both, open PortKit on both (same Wi-Fi) — bam, connected.
-First time only, an AirDrop-style popup asks <b>Accept</b> once; after that this machine is trusted
-and everything auto-accepts, auto-syncs and auto-sends. No GitHub token. No code. No manual select.</p>
+Same private Wi-Fi = auto-trusted and remembered: everything auto-accepts, auto-syncs and auto-sends.
+No GitHub token. No code. No pairing. No manual select. Nothing to turn on.</p>
 <p id="connStatus" aria-live="polite">🟡 Connecting…</p>
-<details class="advanced"><summary>⚙️ Advanced (you should never need this — token / code / manual sync)</summary><div id="nearby"><p id="selfInfo">This machine: …</p>
+<details class="advanced"><summary>⚙️ Advanced (optional — auto-connect already runs)</summary><div id="nearby"><p id="selfInfo">This machine: …</p>
 <button id="findPeers" type="button">📡 Find nearby PortKits (optional — auto-connect already runs)</button>
 <div id="peers"></div><div id="btInfo"></div></div>
 <div id="syncOpts" style="display:grid;gap:8px;margin:10px 0">
@@ -76,10 +76,8 @@ and everything auto-accepts, auto-syncs and auto-sends. No GitHub token. No code
 <label>Direction <select id="syncDir"><option value="both">Both ways ⇄</option>
 <option value="push">Windows → Mac (push only)</option><option value="pull">Mac → Windows (pull only)</option></select></label>
 <label>Channel <select id="syncChannel"><option value="lan" selected>LAN — fastest, default (same Wi-Fi, auto-discovery)</option>
-<option value="tailscale">Tailscale (peer address)</option><option value="github">GitHub</option>
-<option value="drive">Google Drive (export/import file)</option></select></label>
-<label id="peerRow">Other machine <input id="syncPeer" placeholder="picked from nearby list, or 192.168.1.50" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:9px;width:55%">
- pairing code <input id="peerCode" placeholder="6-digit code shown on other machine" maxlength="6" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:9px;width:180px"></label>
+<option value="tailscale">Tailscale (peer address)</option><option value="drive">Google Drive (export/import file)</option></select></label>
+<label id="peerRow">Other machine <input id="syncPeer" placeholder="picked from nearby list, or 192.168.1.50" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:9px;width:55%"></label>
 <div>Sync what:
 <label><input type="checkbox" id="scopePackages" checked> 📦 Packages</label>
 <label><input type="checkbox" id="scopeConfigs" checked> ⚙️ Configs/profiles</label>
@@ -87,7 +85,6 @@ and everything auto-accepts, auto-syncs and auto-sends. No GitHub token. No code
 <div id="syncState">Sync: auto · both ways · LAN</div>
 <div id="transfers"></div></div>
 <p class="row" style="display:flex;gap:10px;flex-wrap:wrap">
-<input id="ghToken" type="password" placeholder="GitHub token (optional)" style="flex:1;background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:10px">
 <button id="syncPush" type="button">⬆️ Push sync</button>
 <button id="syncPull" type="button">⬇️ Pull sync</button>
 <button id="syncExport" type="button">💾 Export sync file (Drive)</button>
@@ -266,25 +263,8 @@ async function gh(path,token,method,body){
  return r.json();}
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
 const unb64=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
-$("syncPush").onclick=async()=>{const t=$("ghToken").value.trim();
- if(!t){syncLog("Paste a GitHub token, or use Export sync file (Drive).");return;}
- try{setWorkBadge("⏳ Pushing sync…",0);const data=saveLocalSync(localSync());
-  const existing=await gh(SYNC_PATH,t);
-  await gh(SYNC_PATH,t,"PUT",{message:"PortKit sync "+data.syncedAt,
-   content:b64(JSON.stringify(data,null,2)),...(existing?{sha:existing.sha}:{})});
-  setWorkBadge("");syncLog("✅ Pushed sync to GitHub. On the other machine: Pull sync.");}
- catch(e){setWorkBadge("");syncLog("❌ "+e.message);}};
-$("syncPull").onclick=async()=>{const t=$("ghToken").value.trim();
- try{setWorkBadge("⏳ Pulling sync…",0);let data;
-  if(t){const f=await gh(SYNC_PATH,t);if(!f)throw new Error("No sync pushed yet — Push from the other machine first.");
-   data=JSON.parse(unb64(f.content));}
-  else{const r=await fetch("https://raw.githubusercontent.com/Elisalways/Eli/main/"+SYNC_PATH+"?t="+Date.now());
-   if(!r.ok)throw new Error("No sync on channel yet — Push from the other machine first.");
-   data=await r.json();}
-  saveLocalSync(data);setWorkBadge("");
-  syncLog("✅ Pulled sync from "+(data.fromPlatform||"?")+" · "+(data.syncedAt||"")+
-   "\nProfiles: "+Object.keys(data.profiles||{}).join(", "));}
- catch(e){setWorkBadge("");syncLog("❌ "+e.message);}};
+$("syncPush").onclick=async()=>{try{const o=saveSyncOpts();o.channel="lan";o.dir="push";await peerSync(o);syncLog("✅ Pushed over LAN — auto-connected, no code.");}catch(e){syncLog("❌ "+e.message);}};
+$("syncPull").onclick=async()=>{try{const o=saveSyncOpts();o.channel="lan";o.dir="pull";await peerSync(o);syncLog("✅ Pulled over LAN — auto-connected, no code.");}catch(e){syncLog("❌ "+e.message);}};
 $("syncExport").onclick=()=>{const data=saveLocalSync(localSync());
  const a=document.createElement("a");
  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
@@ -318,19 +298,19 @@ function setWorkBadge(label,pct){
 /* v1.1.0 sync options: mode/direction/scope/channel + per-transfer progress */
 const SYNC_KEY="portkitSyncOpts";
 function syncOpts(){try{const o=Object.assign({mode:"auto",dir:"both",channel:"lan",
- peer:"",peerCode:"",packages:true,configs:true,saves:true},JSON.parse(localStorage.getItem(SYNC_KEY)||"{}"));
+ peer:"",packages:true,configs:true,saves:true},JSON.parse(localStorage.getItem(SYNC_KEY)||"{}"));
  if(!o.v14){o.channel="lan";o.mode="auto";o.dir="both";o.v14=1;localStorage.setItem(SYNC_KEY,JSON.stringify(o));} /* v1.5.0: LAN fastest = default */
  return o;}
- catch(e){return{mode:"auto",dir:"both",channel:"lan",peer:"",peerCode:"",packages:true,configs:true,saves:true};}}
+ catch(e){return{mode:"auto",dir:"both",channel:"lan",peer:"",packages:true,configs:true,saves:true};}}
 function saveSyncOpts(){const o={mode:$("syncMode").value,dir:$("syncDir").value,
- channel:$("syncChannel").value,peer:$("syncPeer").value.trim(),peerCode:$("peerCode").value.trim(),v14:1,
+ channel:$("syncChannel").value,peer:$("syncPeer").value.trim(),v14:1,
  packages:$("scopePackages").checked,configs:$("scopeConfigs").checked,saves:$("scopeSaves").checked};
  localStorage.setItem(SYNC_KEY,JSON.stringify(o));renderSyncState(o);return o;}
 function renderSyncState(o){o=o||syncOpts();
  $("peerRow").style.display=(o.channel==="lan"||o.channel==="tailscale")?"":"none";
  $("syncState").textContent="Sync: "+(o.mode==="pause"?"⏸ PAUSED":o.mode==="auto"?"🔄 Auto (every 5 min)":"Manual")
   +" · "+({both:"both ways ⇄",push:"Windows → Mac",pull:"Mac → Windows"}[o.dir])
-  +" · "+({github:"GitHub",lan:"LAN (fastest, default)",tailscale:"Tailscale",drive:"Google Drive file"}[o.channel])
+  +" · "+({lan:"LAN (fastest, default)",tailscale:"Tailscale",drive:"Google Drive file"}[o.channel])
   +" · "+[o.packages&&"packages",o.configs&&"configs",o.saves&&"saves"].filter(Boolean).join("+");}
 function scopedSync(data,o){const out={syncedAt:data.syncedAt,fromPlatform:data.fromPlatform};
  if(o.configs){out.profiles=data.profiles||{};out.settings=data.settings||{};}
@@ -346,19 +326,21 @@ function transferRow(label){const id="tr"+(++transferSeq);
   done(stat){this.pct(100,stat||"✅ done");setWorkBadge("");},
   fail(e){d.querySelector(".tstat").textContent="❌ "+e;setWorkBadge("");}};}
 async function peerSync(o){
- const host=o.peer.replace(/^https?:\/\//,"").replace(/\/.*$/,"");
- if(!host)throw new Error("Type the other machine's "+(o.channel==="tailscale"?"Tailscale":"LAN")+" address first.");
+ let host=o.peer.replace(/^https?:\/\//,"").replace(/\/.*$/,"");
+ if(!host){try{const c=await (await fetch("/api/connection")).json();
+   host=(c.peer&&c.peer.address)||"";}catch(e){}}
+ if(!host)throw new Error("Other machine not found yet — open PortKit there on same Wi-Fi, tap Get Updates on both, wait 10s. Nothing to type.");
  const base="http://"+host+(host.includes(":")?"":":8791");
  if(o.dir!=="pull"){const t=transferRow("⬆️ Push → "+host+" ("+o.channel+")");
   try{t.pct(30,"connecting…");
-   const r=await fetch(base+"/api/sync",{method:"POST",headers:{"Content-Type":"application/json","X-PortKit-Code":o.peerCode||""},
+   const r=await fetch(base+"/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify(scopedSync(saveLocalSync(localSync()),o))});
-   if(r.status===401)throw new Error("pairing code wrong/missing — type the 6-digit code shown in PortKit on the other machine");
+   if(r.status===401)throw new Error("other machine not reachable — open PortKit there on same Wi-Fi, tap Get Updates on both");
    t.pct(80,"sending…");if(!r.ok)throw new Error("peer HTTP "+r.status);t.done();}
   catch(e){t.fail(e.message+" — is PortKit open on the other machine?");throw e;}}
  if(o.dir!=="push"){const t=transferRow("⬇️ Pull ← "+host+" ("+o.channel+")");
-  try{t.pct(30,"connecting…");const r=await fetch(base+"/api/sync",{headers:{"X-PortKit-Code":o.peerCode||""}});
-   if(r.status===401)throw new Error("pairing code wrong/missing — type the 6-digit code shown in PortKit on the other machine");
+  try{t.pct(30,"connecting…");const r=await fetch(base+"/api/sync",{headers:{}});
+   if(r.status===401)throw new Error("other machine not reachable — open PortKit there on same Wi-Fi, tap Get Updates on both");
    t.pct(70,"receiving…");if(!r.ok)throw new Error("peer HTTP "+r.status);
    saveLocalSync(scopedSync(await r.json(),o));t.done();}
   catch(e){t.fail(e.message);throw e;}}}
@@ -369,17 +351,14 @@ async function runSync(manual){
   if(o.channel==="lan"||o.channel==="tailscale")await peerSync(o);
   else if(o.channel==="drive"){syncLog("Drive channel: use 💾 Export sync file / 📂 Import sync file below (scoped: "
    +[o.packages&&"packages",o.configs&&"configs",o.saves&&"saves"].filter(Boolean).join("+")+").");return;}
-  else{const t=transferRow("GitHub sync ("+o.dir+")");t.pct(40,"talking to GitHub…");
-   if(o.dir!=="pull")await $("syncPush").onclick();
-   if(o.dir!=="push")await $("syncPull").onclick();
-   t.done();}
+  else{o.channel="lan";await peerSync(o);}
   syncLog("✅ Sync finished "+new Date().toLocaleTimeString()+" · "+o.channel+" · "+o.dir);
  }catch(e){syncLog("❌ Sync: "+e.message);}}
-["syncMode","syncDir","syncChannel","syncPeer","peerCode","scopePackages","scopeConfigs","scopeSaves"]
+["syncMode","syncDir","syncChannel","syncPeer","scopePackages","scopeConfigs","scopeSaves"]
  .forEach(id=>{$(id).addEventListener("change",saveSyncOpts);});
 (function initSyncOpts(){const o=syncOpts();
  $("syncMode").value=o.mode;$("syncDir").value=o.dir;$("syncChannel").value=o.channel;
- $("syncPeer").value=o.peer;$("peerCode").value=o.peerCode||"";$("scopePackages").checked=o.packages;
+ $("syncPeer").value=o.peer;$("scopePackages").checked=o.packages;
  $("scopeConfigs").checked=o.configs;$("scopeSaves").checked=o.saves;renderSyncState(o);
  const b=document.createElement("button");b.type="button";b.textContent="🔄 Sync now (options above)";
  b.onclick=()=>runSync(true);$("syncOpts").appendChild(b);
@@ -388,12 +367,11 @@ async function runSync(manual){
 /* v1.5.0 nearby discovery (LAN fastest + Bluetooth aid), AirDrop-style
    send/accept over LAN, status TEXT only — no visual bar anywhere. */
 let selfInfo=null;
-async function loadSelf(){if(!location.protocol.startsWith("http")){$("selfInfo").textContent="Open via the PortKit app (server) for LAN discovery, pairing code and Accept popups.";return;}
+async function loadSelf(){if(!location.protocol.startsWith("http")){$("selfInfo").textContent="Open via the PortKit app (server) for LAN auto-connect.";return;}
  try{selfInfo=await (await fetch("/api/self")).json();
   $("selfInfo").innerHTML="This machine: <b>"+esc(selfInfo.name)+"</b> · LAN <b>"+esc(selfInfo.address)
    +"</b> · auto-connect ON by default (nothing to turn on)"
-   +"<br>Received files → "+esc(selfInfo.incoming)
-   +"<br><small>Advanced fallback code (never needed in the main flow): "+esc(selfInfo.pairing_code)+"</small>";}catch(e){}}
+   +"<br>Received files → "+esc(selfInfo.incoming);}catch(e){}}
 async function findPeers(){const box=$("peers"),bt=$("btInfo");
  if(!location.protocol.startsWith("http")){box.textContent="Discovery needs the PortKit app server running on both machines.";return;}
  box.innerHTML="<span class='spin'></span> ⏳ Searching LAN (UDP broadcast + Bonjour)…";
@@ -402,7 +380,7 @@ async function findPeers(){const box=$("peers"),bt=$("btInfo");
   if(!d.peers.length)box.innerHTML="No other PortKit found on this Wi-Fi yet — open PortKit on the other machine (same Wi-Fi), then tap Find again. You can also type its LAN address below.";
   else box.innerHTML=d.peers.map((p,i)=>`<div class="peer"><span>🖥️ <b>${esc(p.name)}</b> · ${esc(p.platform)} · v${esc(p.version)} · ${esc(p.address)}</span><button type="button" data-peer="${esc(p.address)}">Use this machine</button></div>`).join("");
   box.querySelectorAll("[data-peer]").forEach(b=>b.onclick=()=>{$("syncPeer").value=b.dataset.peer;
-   $("syncChannel").value="lan";saveSyncOpts();syncLog("📡 Target set: "+b.dataset.peer+" (LAN). Type its pairing code, then Sync now or Send package.");});
+   $("syncChannel").value="lan";saveSyncOpts();syncLog("📡 Target set: "+b.dataset.peer+" (LAN). It auto-connects — Sync now or Send package, no code.");});
  }catch(e){box.textContent="❌ LAN discovery failed: "+e.message;}
  try{const b=await (await fetch("/api/bluetooth")).json();
   bt.innerHTML="🔵 Bluetooth ("+esc(b.tool||"no tool")+"): "
@@ -569,7 +547,7 @@ async function pollConnection(){if(!location.protocol.startsWith("http"))return;
   const badge=$("connBadge");
   if(c.state==="connected"){badge.textContent="🟢 Connected"+(c.peer?" to "+c.peer.name:"");
    badge.style.background="#22c55e";badge.style.color="#052e12";}
-  else if(c.state==="pairing"){badge.textContent="🟡 Tap Accept on other machine (once)";
+  else if(c.state==="pairing"||c.state==="connecting"){badge.textContent="🟡 Connecting automatically…";
    badge.style.background="#f59e0b";badge.style.color="#451a03";}
   else{badge.textContent="🟡 Searching…";badge.style.background="#f59e0b";badge.style.color="#451a03";}
   const q=(c.queue||[]).filter(x=>x.state!=="done");

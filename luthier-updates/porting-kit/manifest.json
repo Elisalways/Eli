@@ -1,16 +1,16 @@
 {
-  "version": "1.5.1",
-  "notes": "PortKit v1.5.1 fresh-fetch fix: update download served too old (raw CDN max-age=300). Now GitHub API contents/raw first bypassing raw CDN, ms+random cache-bust, no-store page fetch, manifest file URLs carry ?v=1.5.1 for old clients. Badge must show v1.5.1 darwin/win32. Stuck pre-1.5.1: install zip once, then Get Updates both.",
+  "version": "1.6.0",
+  "notes": "PortKit v1.6.0 LAN auto-trust: pairing code/token/Accept REMOVED entirely. Same private Wi-Fi = auto-connect, auto-accept, remembered. Push/pull sync no code. Browser window IS the app; Mac PortKit.app stays in Dock (zip install once for launcher fix). Badge v1.6.0 darwin/win32. Get Updates both machines.",
   "files": [
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.5.1",
-      "sha256": "5ded1418ac76baccce0634957f7b0c7da62e09d2ee85e5ff3759fd7040545ae9"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.6.0",
+      "sha256": "d9a5eccbb36fb01364651bb9eaf40344a27a260c99b7195c420dacc79d99dbc2"
     },
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.5.1",
-      "sha256": "6e91e5388c8d5e2989279ddffbd467c4a2ebc2ba003dd4258f3506a7cfd817c9"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.6.0",
+      "sha256": "26bdd73226d679ec36df304bd40252e7ec050056744621b70a1d31ce0d6926c1"
     }
   ]
 }
