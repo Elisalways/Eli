@@ -1,6 +1,6 @@
 {
-  "version": "4.11.1",
+  "version": "4.12.0",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "670826a7244c631281979c9112fb787229123a5847ccfb5d6dae00beb00743f0",
-  "notes": "v4.11.1 \u2014 real tuner rebuilt: accurate chromatic note, cents needle + numeric cents, Hz readout, flat/sharp arrows, green lock \u00b13 cents, stable non-jittery needle, interface or microphone, per-string mode + reference A. Live In/Out Rick: idle hands fanning 'somebody play something', dances while you play, back to fanning when you stop \u2014 silent original animation. Content-only Get Updates, no fresh zip."
+  "sha256": "7aef4b9a5784d68cfd9f7aae26fcdad7ad67f1fa8414f70a3ff6501f2f0ecee4",
+  "notes": "v4.12.0 final: model accuracy pass (nut spacing, Gio strings to tuners, pickups unburied, fretboard/soundhole), guided tour, render quality options, auto Model Repair & Enhance, passive Mid Contour LC (pedal/synth/Live/models/bench), tuning presets, YouTube play-along + versions, streamed Rick GIFs, spotlight + kill/lock/lightning repairs, delay perception auto-repair with top Repair button, real Forever Repairs logo + branding, 147 BMO/lo-fi tools + beat machine + ribbon drag fix. Content-only Get Updates, no fresh zip needed."
 }
