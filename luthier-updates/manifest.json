@@ -1,6 +1,6 @@
 {
- "version": "4.12.5",
- "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.5",
- "sha256": "5874f65d8488738f7b684697220e0399b227a40563772de390fc0f3c9868204e",
- "notes": "Hum fixed at root: patchbay synth oscillator/sub/noise droned forever after first note (RMS 0.18) \u2014 amp gate now closed at idle, opens per note, true silence after decay; Omnichord organ/BMO drone/Sustainiac stop when leaving their tab. Finish-everything: one Sensors pipeline, Sustainiac own tuner Live-only toggles, visualizer from guitar, fire pull-down, rain visible, bubbles, dock windows, one Mac Power/Import, Export/Test, Model Calibration + Auto-stitch/regenerate with progress, Repair re-scan, drawer, tour chapters, 122 sound-creation tools + 147 bank, contour in synth, Rick small top-left, Eli Pro Cmd+D, Design Lab, Play-Along, admin triple-tap refresh, Logic library auto-find (/Library first, runtime index in place, nothing copied)."
+ "version": "4.12.6",
+ "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.6",
+ "sha256": "6c1ebfe83bdd74e667c5ca894381ef57b81a7400f5e686f299a8c2c71896d72b",
+ "notes": "Hum fixed at root: patchbay synth oscillator/sub/noise droned forever after first note (RMS 0.18) \u2014 amp gate now closed at idle, opens per note, true silence after decay; Omnichord organ/BMO drone/Sustainiac stop when leaving their tab. Finish-everything: one Sensors pipeline, Sustainiac own tuner Live-only toggles, visualizer from guitar, fire pull-down, rain visible, bubbles, dock windows, one Mac Power/Import, Export/Test, Model Calibration + Auto-stitch/regenerate with progress, Repair re-scan, drawer, tour chapters, 122 sound-creation tools + 147 bank, contour in synth, Rick small top-left, Eli Pro Cmd+D, Design Lab, Play-Along, admin triple-tap refresh, Logic library auto-find (/Library first, runtime index in place, nothing copied). v4.12.6: iOS offline pack (favourites, budget, offline/online labels, manifest export; no Apple samples bundled)."
 }

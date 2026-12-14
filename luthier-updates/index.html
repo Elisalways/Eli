@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.12.5 — eli · Providence</title>
+<title>Luthier Command Center v4.12.6 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -237,7 +237,7 @@ canvas{border-radius:16px}
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.5</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.6</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.12.5 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.12.6 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -16667,7 +16667,7 @@ function bindSettings(){
 /* ---------- Get Updates (native bridge) ---------- */
 function appVersion(){const n=(window.lccNative&&window.lccNative.version)||'0';
  const a=n.split('.').map(Number),b=[3,4,0];
- for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.12.5';}
+ for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.12.6';}
  return n;}
 function setUpdateUI(text){
  if($('updateStatus'))$('updateStatus').textContent=text;
@@ -29077,7 +29077,7 @@ function relabel(){
   var first=models.querySelector('.card');
   if(first&&first.parentNode)first.parentNode.insertBefore(note,first);
   else models.appendChild(note);}
- var v=$('v3Version');if(v)v.textContent='v4.12.5';
+ var v=$('v3Version');if(v)v.textContent='v4.12.6';
  return true;}
 
 /* ---------- Logic chrome + purple hint + lightning/bubbles ---------- */
@@ -39756,7 +39756,7 @@ console.log('Luthier Command Center v66 GIPHY Rick layer loaded');
 (function(){
 if(window.LCC74_LOADED)return;window.LCC74_LOADED=true;
 function $(id){return document.getElementById(id);}
-var VERSION='4.12.5';
+var VERSION='4.12.6';
 var RICK={idle:'hpditrTO62Hlu4mLg2',dance:'cOKjNdJDbqNCm4n0Jm'};
 var OLD=[['l41JMXnXn4E7WQR8s','l41JU9pUyosHzWyuQ'],
          ['l41JU9pUyosHzWyuQ','l41JMXnXn4E7WQR8s']];
@@ -40046,7 +40046,7 @@ console.log('Luthier Command Center v74 Rick scene + restart '+
    disabled in the bundle build (thresholds raised out of reach). */
 (function(){
 if(window.LCC75_LOADED)return;window.LCC75_LOADED=true;
-var VERSION='4.12.5';
+var VERSION='4.12.6';
 var THRESH=90,MIN_MS=220,FIRE_AT=8,START_AT=6;
 var S={dragging:false,dy:0,armed:false,cancelled:0,reloaded:0,
  lastCancel:'',transform:'',fireHeight:0};
@@ -40261,7 +40261,7 @@ console.log('Luthier Command Center v75 pull-to-refresh loaded');
    version is announced plainly instead of silently. */
 (function(){
 if(window.LCC76_LOADED)return;window.LCC76_LOADED=true;
-var VERSION='4.12.5';
+var VERSION='4.12.6';
 var MANIFEST='https://raw.githubusercontent.com/Elisalways/Eli'+
  '/main/luthier-updates/manifest.json';
 var S={version:VERSION,rickCount:0,removed:0,channel:'unchecked',
@@ -40488,7 +40488,7 @@ console.log('Luthier Command Center v76 one-Rick + version '+
    repair + per-system repair, undo, re-check after updates. */
 (function(){
 if(window.LCC77_LOADED)return;window.LCC77_LOADED=true;
-var VERSION='4.12.5';
+var VERSION='4.12.6';
 function $(id){return document.getElementById(id);}
 var errors=[];
 window.addEventListener('error',function(e){
@@ -41044,7 +41044,7 @@ document.addEventListener('wheel',function(e){
  snapRange(el);
 },{capture:true,passive:false});
 
-window.LCC78={version:'4.12.5',state:S,snapRange:snapRange,
+window.LCC78={version:'4.12.6',state:S,snapRange:snapRange,
  liveRunning:liveRunning};
 console.log('Luthier Command Center v78 low-latency + '+
  'full-range controls loaded');
@@ -43288,7 +43288,7 @@ function scanAll(){
     '#'+(e.id||e.tagName),function(){
      undoStack.push({el:e,text:e.textContent});
      e.textContent=e.textContent.replace(/v4\.12\.[0-3]/g,
-      'v4.12.5');}));});
+      'v4.12.6');}));});
  /* broken embeds in the open tab */
  document.querySelectorAll('section.tab.on iframe').forEach(
   function(f){
@@ -45865,11 +45865,11 @@ console.log('v99-v103 batch loaded');
  function badge(){
   document.querySelectorAll('#v76VersionBadge,[id*="VersionBadge"]')
    .forEach(function(el){if(/4\.12\.4/.test(el.textContent))
-     el.textContent=el.textContent.replace(/4\.12\.4/g,'4.12.5');});
+     el.textContent=el.textContent.replace(/4\.12\.4/g,'4.12.6');});
  }
  badge();setTimeout(badge,800);setTimeout(badge,2500);
  window.LCC104={stats:stats,stopSynthHeld:stopSynthHeld,
-  stopLiveHeld:stopLiveHeld,version:'4.12.5'};
+  stopLiveHeld:stopLiveHeld,version:'4.12.6'};
 })();
 
 /* v104b: drawer force, Ultra manual lock, auto-stitch regenerate */
@@ -46103,6 +46103,79 @@ console.log('v99-v103 batch loaded');
   counts:function(){return counts;},total:function(){return idx.length;},
   items:function(){return idx.map(function(x){
    return{name:x.name,path:x.path,cat:x.cat};});}};
+})();
+
+/* v106: Logic library on iOS without 70GB.
+   Presets/settings/index sync small; curated offline pack eli picks
+   (favourites), storage budget shown, on-demand cache labels.
+   Apple samples are NEVER bundled into IPA/GitHub — pack manifest
+   carries names/paths/sizes only; audio files move eli-to-eli via
+   Files/AirDrop/USB from his own library. */
+(function(){if(window.LCC106_LOADED)return;window.LCC106_LOADED=true;
+ var KEY='lcc106-offline-pack';
+ function pack(){try{return JSON.parse(localStorage.getItem(KEY))||[];}
+  catch(e){return[];}}
+ function save(p){localStorage.setItem(KEY,JSON.stringify(p));render();}
+ function fmt(b){if(b>1e9)return (b/1e9).toFixed(2)+' GB';
+  if(b>1e6)return (b/1e6).toFixed(1)+' MB';
+  return Math.round(b/1e3)+' KB';}
+ function add(item){var p=pack();
+  if(!p.some(function(x){return x.path===item.path;}))
+   p.push({name:item.name,path:item.path,cat:item.cat,
+    size:item.size||0,offline:true});
+  save(p);return p;}
+ function remove(path){save(pack().filter(function(x){
+  return x.path!==path;}));}
+ function budget(){var p=pack();
+  return{count:p.length,bytes:p.reduce(function(a,x){
+   return a+(x.size||0);},0)};}
+ function exportManifest(){
+  var blob=new Blob([JSON.stringify({kind:'lcc-offline-pack',
+   version:'4.12.6',items:pack()},null,1)],
+   {type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='logic-offline-pack-manifest.json';a.click();}
+ function render(){
+  var host=document.getElementById('v106Pack');if(!host)return;
+  var b=budget(),p=pack();
+  host.querySelector('#v106Budget').textContent=
+   p.length+' favourites in offline pack · '+fmt(b.bytes)+
+   ' of phone storage (EXS 54.33GB + Alchemy 15.9GB stay on the Mac;'+
+   ' only what you pick travels)';
+  var ul=host.querySelector('#v106List');ul.innerHTML='';
+  p.slice(0,60).forEach(function(x){
+   var d=document.createElement('div');d.className='small';
+   d.textContent='✅ Offline on this device — '+x.cat+' · '+x.name+
+    ' ('+fmt(x.size||0)+') ';
+   var rm=document.createElement('button');rm.className='btn';
+   rm.textContent='Remove';rm.onclick=function(){remove(x.path);};
+   d.appendChild(rm);ul.appendChild(d);});
+  if(!p.length)ul.innerHTML='<div class="small">Nothing picked yet. '+
+   'Star favourites from the Logic library list above; settings/index '+
+   'sync automatically (small), samples download/cache on demand when '+
+   'online, favourites stay offline. Anything not picked shows '+
+   '🌐 Online/Mac only.</div>';
+ }
+ function build(){
+  var lib=document.getElementById('v105LogicLib');
+  if(!lib||document.getElementById('v106Pack'))return;
+  var d=document.createElement('div');d.id='v106Pack';
+  d.innerHTML='<h4>📱 Offline pack for iPhone (no 70GB)</h4>'+
+   '<div id="v106Budget" class="small"></div>'+
+   '<button class="btn" id="v106Export">⬇ Export pack manifest</button> '+
+   '<span class="small">Manifest = names only. Move the actual audio '+
+   'from your Mac via Files/AirDrop/USB; app labels ✅ Offline vs '+
+   '🌐 Online/Mac only.</span><div id="v106List"></div>';
+  lib.appendChild(d);
+  d.querySelector('#v106Export').onclick=exportManifest;
+  render();
+ }
+ build();setInterval(build,2000);
+ window.LCC106={add:add,remove:remove,pack:pack,budget:budget,
+  exportManifest:exportManifest,
+  label:function(item){return pack().some(function(x){
+   return x.path===item.path;})?'✅ Offline':'🌐 Online/Mac only';}};
 })();
 
 </script>
