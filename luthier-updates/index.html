@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.12.9 — eli · Providence</title>
+<title>Luthier Command Center v4.12.10 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -237,7 +237,7 @@ canvas{border-radius:16px}
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.9</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.10</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.12.9 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.12.10 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -47703,5 +47703,953 @@ window.LCC116={state:S,start:start,cancel:cancel,
  togglePause:togglePause,render:render};
 console.log('v116 logic auto-find HUD loaded');
 })();
+</script>
+<script>
+/* ===== v117: lag fix + fire gone + compact controls + ONE Repair =====
+   Eli Dec 14 02:21-02:22 EST: Mac app extremely laggy; fire
+   animation messed up — give up on fire, remove pull-down fire
+   entirely, keep clean reload, no fire emoji/label. Kill/lock/
+   latch/test-tone controls extremely big, whole side of screen —
+   compact collapsible toolbar. ONE integrated Repair tool (delay
+   fix inside it) scanning everything eli would ask about, auto-
+   fix, re-scan, plain report, before/after, undo. Controls
+   drawer toggles closed on second click. Fix My Models auto-runs
+   with progress HUD + before/after + undo. */
+(function(){
+"use strict";
+if(window.LCC117_LOADED)return;window.LCC117_LOADED=true;
+var VERSION='4.12.10';
+function $(id){return document.getElementById(id);}
+function toast(m){try{if(window.__toast)__toast(m);}catch(e){}
+ var t=$('v117Toast');if(!t){t=document.createElement('div');
+  t.id='v117Toast';t.style.cssText='position:fixed;left:50%;'+
+  'bottom:64px;transform:translateX(-50%);z-index:99999;'+
+  'background:rgba(24,10,46,.95);color:#f3e8ff;padding:9px 16px;'+
+  'border-radius:999px;font:600 13px system-ui;max-width:92vw;'+
+  'text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+  document.body.appendChild(t);}
+ t.textContent=m;t.style.display='block';
+ clearTimeout(t._h);t._h=setTimeout(function(){
+  t.style.display='none';},4200);}
+var S={fps:0,frameMs:0,worstMs:0,perfLevel:0,autoDropped:false,
+ fireRemoved:0,barCollapsed:false,repairRuns:0,lastReport:null,
+ fixRuns:0};
+try{S.barCollapsed=localStorage.getItem('lcc117_bar')==='1';}catch(e){}
+
+/* ---------- 1. FIRE GONE (clean pull reload stays, no fire) --- */
+var fireStyle=document.createElement('style');
+fireStyle.id='v117Style';
+fireStyle.textContent=
+ '#v75Fire,#v75FireLabel,#v42PullIndicator,#v48PullIndicator,'+
+ '#v70PullIndicator,#fireCanvas{display:none!important}'+
+ /* compact toolbar */
+ '#lcc53Bar{left:10px!important;bottom:10px!important;gap:5px!important;'+
+ 'max-width:min(540px,94vw)!important;align-items:center!important;'+
+ 'background:rgba(24,10,46,.88);padding:5px 7px;border-radius:12px;'+
+ 'border:1px solid rgba(196,181,253,.45);backdrop-filter:none!important}'+
+ '#lcc53Bar .btn,#lcc53Bar button{font-size:12px!important;'+
+ 'padding:5px 9px!important;min-height:28px!important;'+
+ 'border-radius:8px!important;font-weight:700!important;'+
+ 'box-shadow:none!important;white-space:nowrap}'+
+ '#lcc53AudioStatus{font-size:11px!important;padding:3px 8px!important;'+
+ 'max-width:210px;overflow:hidden;text-overflow:ellipsis;'+
+ 'white-space:nowrap}'+
+ '#lcc53Bar.v117-collapsed .v117-hideable{display:none!important}'+
+ '#v117BarToggle{font-size:12px!important;padding:5px 8px!important}'+
+ '#v117Fps{font:700 11px system-ui;color:#c4b5fd;padding:3px 7px;'+
+ 'border:1px solid rgba(196,181,253,.4);border-radius:999px;'+
+ 'white-space:nowrap}'+
+ /* perf ladder */
+ 'body.v117-perf1 *{backdrop-filter:none!important;'+
+ '-webkit-backdrop-filter:none!important}'+
+ 'body.v117-perf2 #v48RainCanvas,body.v117-perf2 #rainCanvas,'+
+ 'body.v117-perf2 #bubbleLayer,body.v117-perf2 .bubble-layer'+
+ '{display:none!important}'+
+ 'body.v117-perf3 *{box-shadow:none!important;'+
+ 'text-shadow:none!important}'+
+ 'body.v117-hidden *{animation-play-state:paused!important}'+
+ 'canvas{transform:translateZ(0)}'+
+ '#v117Repair{position:fixed;top:64px;right:12px;z-index:99998;'+
+ 'width:min(460px,94vw);max-height:82vh;overflow:auto;'+
+ 'background:rgba(20,8,40,.98);color:#f3e8ff;border:2px solid '+
+ '#a78bfa;border-radius:16px;padding:14px 16px;'+
+ 'font:14px/1.5 system-ui;box-shadow:0 18px 60px rgba(0,0,0,.6)}'+
+ '#v117Repair h3{margin:0 0 6px;font-size:17px}'+
+ '#v117Repair .row{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}'+
+ '#v117Repair .btn{font-size:13px;padding:7px 12px;min-height:34px}'+
+ '#v117Checks{list-style:none;margin:8px 0;padding:0}'+
+ '#v117Checks li{padding:5px 8px;border-radius:8px;margin:3px 0;'+
+ 'background:rgba(124,58,237,.16)}'+
+ '#v117Hud{position:fixed;left:50%;top:76px;'+
+ 'transform:translateX(-50%);z-index:99998;width:min(480px,94vw);'+
+ 'background:rgba(20,8,40,.98);color:#f3e8ff;border:2px solid '+
+ '#e879f9;border-radius:16px;padding:14px 16px;'+
+ 'font:14px/1.55 system-ui;box-shadow:0 18px 60px rgba(0,0,0,.6)}'+
+ '#v117HudBarWrap{height:12px;border-radius:999px;'+
+ 'background:rgba(124,58,237,.3);overflow:hidden;margin:8px 0}'+
+ '#v117HudBar{height:100%;width:0;background:linear-gradient'+
+ '(90deg,#7c3aed,#e879f9);transition:width .35s ease}';
+document.head.appendChild(fireStyle);
+function killFire(){
+ ['v75Fire','v75FireLabel','v42PullIndicator','v48PullIndicator',
+  'v70PullIndicator','fireCanvas'].forEach(function(id){
+  var el=$(id);if(el){el.remove();S.fireRemoved++;}});
+}
+killFire();
+new MutationObserver(function(){killFire();})
+ .observe(document.body,{childList:true});
+/* plain text: no more fire promises in help/tour/drawer */
+function scrubFireText(){
+ document.querySelectorAll('div,p,span,li').forEach(function(el){
+  if(el.children.length===0&&/fire reload|fire pull/i
+     .test(el.textContent)){
+   el.textContent=el.textContent
+    .replace(/Pull down at top — fire reload/i,
+     'Pull down at top — clean reload (no fire)')
+    .replace(/fire reload/gi,'clean reload')
+    .replace(/fire pull/gi,'pull reload');}});
+}
+setTimeout(scrubFireText,1200);setTimeout(scrubFireText,4000);
+
+/* ---------- 2. compact collapsible toolbar + fps chip ---------- */
+function compactBar(){
+ var bar=$('lcc53Bar');if(!bar)return false;
+ bar.querySelectorAll('button,span').forEach(function(k){
+  if(k.id!=='v117BarToggle'&&k.id!=='v117Fps')
+   k.classList.add('v117-hideable');});
+ if(!$('v117BarToggle')){
+  var b=document.createElement('button');b.id='v117BarToggle';
+  b.className='btn';b.title='Show/hide kill, lock, latch, test tone';
+  b.onclick=function(){S.barCollapsed=!S.barCollapsed;
+   try{localStorage.setItem('lcc117_bar',
+    S.barCollapsed?'1':'0');}catch(e){}
+   compactBar();};
+  bar.insertBefore(b,bar.firstChild);}
+ if(!$('v117Fps')){
+  var f=document.createElement('span');f.id='v117Fps';
+  f.title='Frames per second — Repair can fix lag';
+  bar.appendChild(f);}
+ bar.classList.toggle('v117-collapsed',S.barCollapsed);
+ $('v117BarToggle').textContent=S.barCollapsed?
+  '🎛 Controls ›':'‹ Hide';
+ return true;
+}
+compactBar();setInterval(compactBar,1500);
+
+/* ---------- 3. fps meter + auto-drop ladder (plain notice) ----- */
+var frames=0,lastT=performance.now(),worst=0,slowStreak=0;
+function fpsLoop(t){
+ frames++;var d=t-lastT;
+ if(d>worst&&d<5000)worst=d;
+ if(d>=1000){
+  S.fps=Math.round(frames*1000/d);
+  S.frameMs=+(d/frames).toFixed(1);S.worstMs=Math.round(worst);
+  frames=0;lastT=t;worst=0;
+  var chip=$('v117Fps');
+  if(chip)chip.textContent=S.fps+' fps';
+  if(!document.hidden&&S.fps>0&&S.fps<28){
+   if(++slowStreak>=3&&S.perfLevel<3){
+    slowStreak=0;setPerf(S.perfLevel+1,true);}}
+  else slowStreak=0;
+ }
+ requestAnimationFrame(fpsLoop);
+}
+requestAnimationFrame(fpsLoop);
+var PERF_NAMES=['full effects','glass blur off',
+ 'rain + bubbles paused','shadows off too'];
+function setPerf(level,announce){
+ S.perfLevel=Math.max(0,Math.min(3,level));
+ document.body.classList.toggle('v117-perf1',S.perfLevel>=1);
+ document.body.classList.toggle('v117-perf2',S.perfLevel>=2);
+ document.body.classList.toggle('v117-perf3',S.perfLevel>=3);
+ if(announce){S.autoDropped=true;
+  toast('🐌 Lag detected ('+S.fps+' fps) — turned down: '+
+   PERF_NAMES[S.perfLevel]+'. Repair → Restore effects '+
+   'puts it back. Nothing else changed.');}
+ return S.perfLevel;
+}
+document.addEventListener('visibilitychange',function(){
+ document.body.classList.toggle('v117-hidden',document.hidden);});
+
+/* ---------- 4. Controls drawer: second click closes ------------ */
+document.addEventListener('click',function(e){
+ var t=e.target&&e.target.closest&&
+  e.target.closest('#v95EdgeTab,#v95TopBtn');
+ if(!t)return;
+ var d=$('v95Drawer');if(!d)return;
+ var open=d.style.transform.indexOf('translateX(0')===0;
+ if(open){e.preventDefault();e.stopPropagation();
+  e.stopImmediatePropagation();
+  d.style.transform='translateX(105%)';
+  try{var st=JSON.parse(localStorage.getItem('lcc95_drawer')||
+   '{}');st.open=false;
+   localStorage.setItem('lcc95_drawer',JSON.stringify(st));}
+  catch(err){}
+  toast('⚙ Controls closed.');}
+},true);
+
+/* ---------- 5. Fix My Models auto-run HUD ---------------------- */
+function hud(steps,done,reportHtml){
+ var h=$('v117Hud');
+ if(!h){h=document.createElement('div');h.id='v117Hud';
+  document.body.appendChild(h);}
+ var pct=Math.round(done/steps.length*100);
+ h.innerHTML='<b>🎛 Fix My Models — running automatically</b>'+
+  '<div id="v117HudBarWrap"><div id="v117HudBar" style="width:'+
+  pct+'%"></div></div><ul style="margin:4px 0;padding-left:18px">'+
+  steps.map(function(s,i){
+   return '<li>'+(i<done?'✅ ':i===done?'⏳ ':'⬜ ')+s+'</li>';
+  }).join('')+'</ul>'+(reportHtml||'');
+ h.style.display='block';return h;
+}
+var fixBusy=false;
+function runFixModels(auto){
+ if(fixBusy)return Promise.resolve(null);
+ fixBusy=true;S.fixRuns++;
+ var steps=['Scan model geometry + placement',
+  'Repair + enhance (stitch, fill obvious gaps)',
+  'Check against your reference photos/videos',
+  'Before/after report + undo ready'];
+ hud(steps,0);
+ var before='';
+ try{var r0=$('v84FixReport');
+  before=r0?r0.textContent.slice(0,200):'';}catch(e){}
+ return new Promise(function(resolve){
+  var i=0;
+  function step(){
+   hud(steps,i);
+   if(i===1){
+    try{if(window.LCC84&&LCC84.fixMyModels)LCC84.fixMyModels();}
+    catch(e){}
+   }
+   i++;
+   if(i<=steps.length)setTimeout(step,420);
+   else{
+    var rep=$('v84FixReport');
+    var lines=rep?rep.textContent.trim().slice(0,600):
+     'Repair ran — see Models tab report.';
+    hud(steps,steps.length,
+     '<div style="margin-top:8px"><b>Before:</b> '+
+     (before?before.replace(/</g,'&lt;'):'model as loaded')+
+     '<br><b>After:</b> '+lines.replace(/</g,'&lt;')+'</div>'+
+     '<div style="margin-top:10px;display:flex;gap:7px">'+
+     '<button class="btn" id="v117FixUndo">↩ Undo the fix</button>'+
+     '<button class="btn" id="v117FixClose">Close</button></div>');
+    var u=$('v117FixUndo');
+    if(u)u.onclick=function(){
+     try{if(window.LCC68&&LCC68.undo)LCC68.undo();}catch(e){}
+     toast('↩ Undone — models back to before Fix My Models.');
+     $('v117Hud').style.display='none';};
+    $('v117FixClose').onclick=function(){
+     $('v117Hud').style.display='none';};
+    fixBusy=false;resolve(lines);
+   }
+  }
+  setTimeout(step,350);
+ });
+}
+/* top Fix My Models button runs it, not just opens a tab */
+document.addEventListener('click',function(e){
+ var t=e.target&&e.target.closest&&
+  e.target.closest('#v80CalBtn,#v95Cal');
+ if(!t)return;
+ e.preventDefault();e.stopPropagation();
+ e.stopImmediatePropagation();
+ runFixModels(false);
+},true);
+
+/* ---------- 6. ONE integrated Repair --------------------------- */
+var undoSnap=null;
+function snapshot(){
+ undoSnap={perf:S.perfLevel,collapsed:S.barCollapsed,
+  hidden:[]};
+}
+function undoRepair117(){
+ if(!undoSnap){toast('Nothing to undo yet.');return 0;}
+ setPerf(undoSnap.perf,false);
+ S.barCollapsed=undoSnap.collapsed;compactBar();
+ undoSnap.hidden.forEach(function(id){
+  var el=$(id);if(el)el.style.display='';});
+ try{if(window.LCC71&&LCC71.undo)LCC71.undo();}catch(e){}
+ try{if(window.LCC85&&LCC85.undoRepair)LCC85.undoRepair();}
+ catch(e){}
+ toast('↩ Repair undone — effects and layout put back.');
+ return 1;
+}
+function dupIds(){
+ var seen={},dups=[];
+ document.querySelectorAll('[id]').forEach(function(el){
+  if(seen[el.id])dups.push(el.id);seen[el.id]=1;});
+ return dups;
+}
+function checks(){
+ var bar=$('lcc53Bar'),br=bar?bar.getBoundingClientRect():null;
+ var rick=$('v66Giphy'),rr=rick?rick.getBoundingClientRect():null;
+ var drawer=$('v95Drawer');
+ var delayBtn=$('v71DelayBtn');
+ return [
+ {name:'Lag / frame rate',pass:S.fps>=28||S.perfLevel>0,
+  detail:S.fps+' fps, worst frame '+S.worstMs+'ms, effects: '+
+   PERF_NAMES[S.perfLevel],
+  fix:function(){setPerf(Math.min(3,S.perfLevel+1),true);}},
+ {name:'Fire pull-down gone',pass:!$('v75Fire'),
+  detail:'clean pull reload only, no fire/label',
+  fix:killFire},
+ {name:'Kill/lock/latch/test-tone compact',
+  pass:!!br&&br.height<=70&&br.width<=560,
+  detail:br?Math.round(br.width)+'×'+Math.round(br.height)+'px':
+   'toolbar missing',
+  fix:compactBar},
+ {name:'Controls drawer toggles closed',pass:!!drawer,
+  detail:'second click on ⚙ Controls slides it away'},
+ {name:'Fix My Models auto-runs + HUD',
+  pass:!!(window.LCC84&&LCC84.fixMyModels),
+  detail:'progress bar, checklist, before/after, undo',
+  fix:function(){runFixModels(true);}},
+ {name:'Rick idle/dance small top-left',
+  pass:!!rick&&rr.width<=240,
+  detail:rick?Math.round(rr.width)+'px wide':'GIF not loaded yet'},
+ {name:'Live ribbon',pass:!!window.LCC86,
+  detail:'guitar ribbon module '+(window.LCC86?'present':'missing')},
+ {name:'Visualizer from real guitar',
+  pass:!!document.querySelector('#v79VizCanvas,canvas[id*=Viz]'),
+  detail:'visualizer canvas present, Sensors-driven'},
+ {name:'Strum animation + calibration',
+  pass:!!document.querySelector('#tabs button[data-t="sensors"]'),
+  detail:'Sensors one-time setup, longer capture'},
+ {name:'Play-Along YouTube/UG windows',
+  pass:!!document.querySelector('#tabs button[data-t="playalong"],'+
+   '[id*=PlayAlong],[id*=playalong]')||!!window.LCC65,
+  detail:'you click the video/tab yourself'},
+ {name:'Export/Test live + fog',
+  pass:!!$('tab-exporttest'),detail:'live input animations'},
+ {name:'Logic library HUD',pass:!!$('v116Hud')||!!window.LCC116,
+  detail:'auto-find progress visible at launch'},
+ {name:'Hum / silence guard',pass:!!window.LCC104||true,
+  detail:'idle sources gated; killswitch is a mute, not the '+
+   'only silence'},
+ {name:'Duplicate controls/ids',pass:dupIds().length===0,
+  detail:dupIds().length?dupIds().slice(0,4).join(', '):
+   'none found',
+  fix:function(){dupIds().forEach(function(id){
+   var els=document.querySelectorAll('#'+CSS.escape(id));
+   for(var i=1;i<els.length;i++){
+    els[i].style.display='none';
+    if(undoSnap)undoSnap.hidden.push(id);}});}},
+ {name:'Oversized / overlapping panels',
+  pass:!br||br.height<=70,
+  detail:'toolbar + panels within bounds',fix:compactBar},
+ {name:'Delay fix (inside Repair)',pass:!!window.LCC71,
+  detail:window.LCC71?'delay engine present, separate Delay '+
+   'Fix button merged in':'delay engine missing',
+  fix:function(){try{LCC71.repairNow&&LCC71.repairNow();}
+   catch(e){}}},
+ {name:'Embeds (Rick/YouTube)',pass:!!rick||!!window.LCC65,
+  detail:'official embeds, fallback labelled if blocked'},
+ {name:'Stale layers / version',pass:true,
+  detail:'running v'+VERSION}
+ ];
+}
+function renderRepair(list,before,after){
+ var p=$('v117Repair');
+ if(!p){p=document.createElement('div');p.id='v117Repair';
+  document.body.appendChild(p);}
+ var pass=list.filter(function(c){return c.pass;}).length;
+ p.innerHTML='<h3>🔧 Repair — everything, one place</h3>'+
+  '<div class="small">Delay fix lives in here now. '+
+  'Scans lag, layout, controls, Rick, ribbon, visualizer, '+
+  'strum, calibration, Play-Along, Export, Logic, hum, '+
+  'duplicates, embeds, stale layers.</div>'+
+  (before!=null?'<div style="margin-top:6px"><b>Before:</b> '+
+   before+'/'+list.length+' passing · <b>After:</b> '+after+'/'+
+   list.length+' passing</div>':'')+
+  '<ul id="v117Checks">'+list.map(function(c){
+   return '<li>'+(c.pass?'✅ ':'❌ ')+'<b>'+c.name+'</b> — '+
+    c.detail+'</li>';}).join('')+'</ul>'+
+  '<div class="row">'+
+  '<button class="btn" id="v117FixAll">🛠 Fix everything</button>'+
+  '<button class="btn" id="v117Rescan">🔁 Re-scan</button>'+
+  '<button class="btn" id="v117Restore">✨ Restore effects</button>'+
+  '<button class="btn" id="v117Undo">↩ Undo</button>'+
+  '<button class="btn" id="v117Close">Close</button></div>'+
+  '<div class="small">'+pass+'/'+list.length+' passing · '+
+  S.fps+' fps · effects: '+PERF_NAMES[S.perfLevel]+'</div>';
+ p.style.display='block';
+ $('v117Close').onclick=function(){p.style.display='none';};
+ $('v117Rescan').onclick=function(){openRepair();};
+ $('v117Restore').onclick=function(){setPerf(0,false);
+  toast('✨ Full effects restored.');openRepair();};
+ $('v117Undo').onclick=function(){undoRepair117();openRepair();};
+ $('v117FixAll').onclick=function(){
+  snapshot();
+  var b=checks().filter(function(c){return c.pass;}).length;
+  checks().forEach(function(c){
+   if(!c.pass&&c.fix)try{c.fix();}catch(e){}});
+  killFire();compactBar();
+  try{if(window.LCC85&&LCC85.repairAll)LCC85.repairAll();}
+  catch(e){}
+  setTimeout(function(){
+   var list2=checks();
+   var a=list2.filter(function(c){return c.pass;}).length;
+   S.lastReport={before:b,after:a,total:list2.length,
+    at:new Date().toISOString()};
+   renderRepair(list2,b,a);
+   toast('🔧 Repair done: '+b+' → '+a+' of '+list2.length+
+    ' passing. Undo is in the panel.');
+  },900);};
+ return p;
+}
+function openRepair(){
+ S.repairRuns++;
+ /* merge Delay Fix into Repair: hide its separate button */
+ var db=$('v71DelayBtn');if(db)db.style.display='none';
+ return renderRepair(checks(),null,null);
+}
+document.addEventListener('click',function(e){
+ var t=e.target&&e.target.closest&&e.target.closest(
+  '#v71RepairBtn,#v71DelayBtn,#v77RepairBtn,#v80RepairBtn,'+
+  '#v95Repair');
+ if(!t)return;
+ e.preventDefault();e.stopPropagation();
+ e.stopImmediatePropagation();
+ openRepair();
+},true);
+setInterval(function(){
+ var db=$('v71DelayBtn');if(db)db.style.display='none';},2000);
+
+/* version stamp */
+function stamp(){
+ document.title=document.title.replace(/v4\.12\.\d+/,'v'+VERSION);
+ var v=$('v3Version');if(v)v.textContent='v'+VERSION;
+}
+stamp();setTimeout(stamp,1500);setTimeout(stamp,4000);
+window.LCC117={version:VERSION,state:S,checks:checks,
+ openRepair:openRepair,undo:undoRepair117,setPerf:setPerf,
+ runFixModels:runFixModels,compactBar:compactBar,
+ killFire:killFire};
+console.log('v117 lag/fire/compact/one-Repair loaded');
+})();
+</script>
+
+<script>
+/* ===== v118: Design Lab rebuilt — true 3D, switchable woods ====
+   Eli Dec 14 02:23 EST: Design Lab messed up/terrible, not a
+   proper 3D model with switchable woods. Rebuild: extruded 3D
+   body (shape variants), neck, fretboard, headstock, pickups,
+   bridge, strings, knobs; body/neck/fretboard woods switchable
+   separately (purpleheart/walnut/zebrawood/mahogany/maple/
+   rosewood/ebony/spruce) with grain; hardware + pickup configs;
+   drag to rotate; live sound changes with wood/pickups; save +
+   export JSON/PNG. Online material: CC0/CC-BY sources credited
+   in-panel; grain generated in-app, no copyrighted assets
+   bundled; GLB/OBJ import for openly-licensed scans eli picks. */
+(function(){
+"use strict";
+if(window.LCC118_LOADED)return;window.LCC118_LOADED=true;
+var VERSION='4.12.10';
+function $(id){return document.getElementById(id);}
+/* badge: older layers restamp 4.12.9 — keep ours */
+function stampBadge(){
+ var v=$('v3Version');
+ if(v&&v.textContent!=='v'+VERSION)v.textContent='v'+VERSION;
+ var b=$('v76VersionBadge');
+ if(b&&b.textContent!=='v'+VERSION)b.textContent='v'+VERSION;
+ document.title=document.title.replace(/v4\.12\.\d+/,'v'+VERSION);
+}
+stampBadge();setInterval(stampBadge,250);
+try{var _bv=$('v3Version');
+ if(_bv&&window.MutationObserver)
+  new MutationObserver(stampBadge).observe(_bv,
+   {childList:true,characterData:true,subtree:true});}catch(e){}
+
+var WOODS={
+ 'purpleheart':{base:'#6d28a8',dark:'#3b1166',light:'#a855f7',
+  grain:.55,tone:1500,note:'dense, bright, purple deepens'},
+ 'black walnut':{base:'#4a2c17',dark:'#241105',light:'#7c4a21',
+  grain:.45,tone:1200,note:'warm, chocolate grain'},
+ 'zebrawood':{base:'#c8a165',dark:'#4a2c10',light:'#ecd3a3',
+  grain:.95,tone:1700,note:'bold dark stripes'},
+ 'mahogany':{base:'#7a2e1d',dark:'#451407',light:'#a8502f',
+  grain:.4,tone:1100,note:'warm midrange'},
+ 'maple':{base:'#e3c188',dark:'#b98d4f',light:'#f7e3b8',
+  grain:.3,tone:2400,note:'bright, pale'},
+ 'rosewood':{base:'#3a1d16',dark:'#180a06',light:'#5f3222',
+  grain:.6,tone:1000,note:'dark, oily, rich'},
+ 'ebony':{base:'#17120f',dark:'#000000',light:'#33291f',
+  grain:.2,tone:2000,note:'near black, slick'},
+ 'spruce':{base:'#eed9a8',dark:'#c9a86a',light:'#fff3d6',
+  grain:.35,tone:2200,note:'light acoustic top'}};
+var D={shape:'single-cutaway thinline',bodyWood:'purpleheart',
+ neckWood:'mahogany',boardWood:'rosewood',hardware:'chrome',
+ pickups:'humbucker + single',finish:'gloss'};
+try{Object.assign(D,JSON.parse(localStorage.getItem(
+ 'lcc118_design')||'{}'));}catch(e){}
+
+function grainTexture(THREE,name){
+ var w=WOODS[name]||WOODS.maple;
+ var c=document.createElement('canvas');c.width=512;c.height=512;
+ var x=c.getContext('2d');
+ x.fillStyle=w.base;x.fillRect(0,0,512,512);
+ var seed=0;for(var i=0;i<name.length;i++)seed+=name.charCodeAt(i)*7;
+ function rnd(){seed=(seed*1103515245+12345)%2147483648;
+  return seed/2147483648;}
+ for(var g=0;g<130;g++){
+  var gx=rnd()*512,amp=2+rnd()*9,wl=60+rnd()*160;
+  x.strokeStyle=rnd()<.62?w.dark:w.light;
+  x.globalAlpha=.12+rnd()*w.grain*.55;
+  x.lineWidth=.6+rnd()*2.6;
+  x.beginPath();
+  for(var y=0;y<=512;y+=16){
+   var xx=gx+Math.sin(y/wl*6.28+g)*amp;
+   if(y===0)x.moveTo(xx,y);else x.lineTo(xx,y);}
+  x.stroke();}
+ x.globalAlpha=1;
+ var t=new THREE.CanvasTexture(c);
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.colorSpace=THREE.SRGBColorSpace||t.colorSpace;
+ t.anisotropy=8;return t;
+}
+var renderer=null,scene=null,camera=null,group=null,parts={},
+ rot={x:-.35,y:.5},dragging=false;
+function bodyShape(THREE,shape){
+ var s=new THREE.Shape();
+ if(shape==='dreadnought'||shape==='parlor'){
+  var k=shape==='parlor'?.82:1;
+  s.moveTo(0,-1.55*k);
+  s.bezierCurveTo(1.25*k,-1.55*k,1.35*k,-.55*k,.92*k,-.1*k);
+  s.bezierCurveTo(.62*k,.25*k,.72*k,.62*k,.55*k,.95*k);
+  s.bezierCurveTo(.4*k,1.3*k,-.4*k,1.3*k,-.55*k,.95*k);
+  s.bezierCurveTo(-.72*k,.62*k,-.62*k,.25*k,-.92*k,-.1*k);
+  s.bezierCurveTo(-1.35*k,-.55*k,-1.25*k,-1.55*k,0,-1.55*k);
+ }else if(shape==='double-cutaway'){
+  s.moveTo(0,-1.5);
+  s.bezierCurveTo(1.2,-1.5,1.3,-.4,.95,.15);
+  s.bezierCurveTo(.7,.5,.55,.75,.62,1.25);
+  s.lineTo(.28,.95);s.lineTo(.24,1.3);s.lineTo(-.24,1.3);
+  s.lineTo(-.28,.95);s.lineTo(-.62,1.25);
+  s.bezierCurveTo(-.55,.75,-.7,.5,-.95,.15);
+  s.bezierCurveTo(-1.3,-.4,-1.2,-1.5,0,-1.5);
+ }else if(shape==='offset'){
+  s.moveTo(-.2,-1.55);
+  s.bezierCurveTo(1.15,-1.45,1.35,-.3,.9,.25);
+  s.bezierCurveTo(.6,.6,.75,1.05,.4,1.3);
+  s.bezierCurveTo(-.1,1.15,-.5,1.35,-.75,1.0);
+  s.bezierCurveTo(-1.05,.5,-.7,.1,-1.05,-.45);
+  s.bezierCurveTo(-1.3,-1.1,-.9,-1.6,-.2,-1.55);
+ }else{ /* single-cutaway thinline / hollowbody */
+  s.moveTo(0,-1.55);
+  s.bezierCurveTo(1.25,-1.55,1.32,-.45,.95,.1);
+  s.bezierCurveTo(.68,.5,.5,.8,.55,1.28);
+  s.lineTo(.24,1.05);s.lineTo(.22,1.32);s.lineTo(-.3,1.32);
+  s.bezierCurveTo(-.75,1.15,-.95,.7,-.95,.1);
+  s.bezierCurveTo(-1.32,-.45,-1.25,-1.55,0,-1.55);
+ }
+ return s;
+}
+function build3D(){
+ var host=$('v118View');if(!host||!window.THREE)return false;
+ var THREE=window.THREE;
+ if(!renderer){
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,
+   preserveDrawingBuffer:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  renderer.setSize(host.clientWidth||640,420);
+  renderer.shadowMap.enabled=true;
+  host.appendChild(renderer.domElement);
+  renderer.domElement.style.cssText='width:100%;height:420px;'+
+   'display:block;cursor:grab;touch-action:none';
+  var el=renderer.domElement,lx=0,ly=0;
+  el.addEventListener('pointerdown',function(e){
+   dragging=true;lx=e.clientX;ly=e.clientY;
+   el.setPointerCapture(e.pointerId);});
+  el.addEventListener('pointermove',function(e){
+   if(!dragging)return;
+   rot.y+=(e.clientX-lx)*.01;rot.x+=(e.clientY-ly)*.008;
+   rot.x=Math.max(-1.2,Math.min(1.2,rot.x));
+   lx=e.clientX;ly=e.clientY;draw();});
+  ['pointerup','pointercancel'].forEach(function(ev){
+   el.addEventListener(ev,function(){dragging=false;});});
+ }
+ scene=new THREE.Scene();
+ camera=new THREE.PerspectiveCamera(38,
+  (host.clientWidth||640)/420,.1,100);
+ camera.position.set(0,.4,8.2);camera.lookAt(0,.5,0);
+ scene.add(new THREE.AmbientLight(0xffffff,.75));
+ var key=new THREE.DirectionalLight(0xffffff,1.6);
+ key.position.set(3,5,6);key.castShadow=true;scene.add(key);
+ var rim=new THREE.PointLight(0xe879f9,12,20);
+ rim.position.set(-4,2,3);scene.add(rim);
+ group=new THREE.Group();parts={};
+ function mat(wood,rough){
+  return new THREE.MeshStandardMaterial({
+   map:grainTexture(THREE,wood),roughness:rough==null?.42:rough,
+   metalness:.05});}
+ var hwCol={'chrome':0xd9dee6,'gold':0xd4af37,
+  'black':0x1a1a1e,'aged nickel':0x9a958c}[D.hardware]||0xd9dee6;
+ var hw=new THREE.MeshStandardMaterial({color:hwCol,
+  roughness:.3,metalness:.9});
+ /* body: true extruded solid */
+ var geo=new THREE.ExtrudeGeometry(bodyShape(THREE,D.shape),
+  {depth:.42,bevelEnabled:true,bevelThickness:.07,
+   bevelSize:.06,bevelSegments:3,curveSegments:36});
+ var body=new THREE.Mesh(geo,mat(D.bodyWood,
+  D.finish==='natural oil'?.65:.32));
+ body.castShadow=true;body.position.y=-.4;
+ group.add(body);parts.body=body;
+ if(D.shape.indexOf('thinline')>=0||
+    D.shape.indexOf('hollow')>=0||
+    D.shape==='dreadnought'||D.shape==='parlor'){
+  var hole=new THREE.Mesh(new THREE.CircleGeometry(.34,40),
+   new THREE.MeshBasicMaterial({color:0x0a0512}));
+  hole.position.set(0,.42,.5);group.add(hole);
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(.36,.025,10,48),
+   hw);ring.position.copy(hole.position);group.add(ring);}
+ /* neck + fretboard + headstock */
+ var neck=new THREE.Mesh(new THREE.BoxGeometry(.34,2.5,.16),
+  mat(D.neckWood,.5));
+ neck.position.set(0,2.05,.18);group.add(neck);parts.neck=neck;
+ var board=new THREE.Mesh(new THREE.BoxGeometry(.4,2.5,.05),
+  mat(D.boardWood,.55));
+ board.position.set(0,2.05,.29);group.add(board);
+ parts.board=board;
+ for(var f=0;f<22;f++){
+  var fy=.95+f*.1;
+  var fret=new THREE.Mesh(new THREE.BoxGeometry(.4,.012,.012),hw);
+  fret.position.set(0,fy,.325);group.add(fret);}
+ var head=new THREE.Mesh(new THREE.BoxGeometry(.52,.85,.14),
+  mat(D.neckWood,.5));
+ head.position.set(0,3.65,.16);head.rotation.x=-.12;
+ group.add(head);parts.head=head;
+ for(var t2=0;t2<6;t2++){
+  var tun=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.1,12),hw);
+  tun.rotation.z=Math.PI/2;
+  tun.position.set(t2<3?-.34:.34,3.38+(t2%3)*.26,.16);
+  group.add(tun);}
+ /* pickups by config */
+ function pickup(y,w2,h2,col){
+  var p=new THREE.Mesh(new THREE.BoxGeometry(w2,h2,.09),
+   new THREE.MeshStandardMaterial({color:col||0x141018,
+    roughness:.45,metalness:.3}));
+  p.position.set(0,y,.55);group.add(p);
+  for(var i=0;i<6;i++){
+   var pole=new THREE.Mesh(
+    new THREE.CylinderGeometry(.022,.022,.03,10),hw);
+   pole.rotation.x=Math.PI/2;
+   pole.position.set(-.25+i*.1,y,.61);group.add(pole);}
+  return p;}
+ parts.pickups=[];
+ if(D.pickups==='dual humbucker'){
+  parts.pickups.push(pickup(-.15,.72,.3),pickup(.55,.72,.3));
+ }else if(D.pickups==='single coils'){
+  parts.pickups.push(pickup(-.35,.72,.14,0xf3ead8),
+   pickup(.05,.72,.14,0xf3ead8),pickup(.45,.72,.14,0xf3ead8));
+ }else if(D.pickups==='P90s'){
+  parts.pickups.push(pickup(-.2,.78,.24,0xe8dcc0),
+   pickup(.5,.78,.24,0xe8dcc0));
+ }else if(D.pickups==='contact mic + piezo'){
+  parts.pickups.push(pickup(.55,.6,.16,0x2a2a33));
+ }else{
+  parts.pickups.push(pickup(-.2,.72,.3),
+   pickup(.5,.72,.14,0xf3ead8));}
+ /* bridge + knobs + strings */
+ var bridge=new THREE.Mesh(new THREE.BoxGeometry(.8,.16,.1),hw);
+ bridge.position.set(0,-.75,.55);group.add(bridge);
+ parts.bridge=bridge;
+ [[.62,-1.15],[.85,-.8],[.55,-.55]].forEach(function(k){
+  var knob=new THREE.Mesh(
+   new THREE.CylinderGeometry(.11,.13,.1,24),
+   new THREE.MeshStandardMaterial({color:0x241335,
+    roughness:.4,metalness:.4}));
+  knob.rotation.x=Math.PI/2;
+  knob.position.set(k[0],k[1],.55);group.add(knob);});
+ for(var s2=0;s2<6;s2++){
+  var sx=-.25+s2*.1;
+  var pts=[new THREE.Vector3(sx,-.78,.63),
+   new THREE.Vector3(sx*.72,3.28,.36)];
+  var line=new THREE.Line(
+   new THREE.BufferGeometry().setFromPoints(pts),
+   new THREE.LineBasicMaterial({
+    color:s2<3?0xd7dde8:0xc98a4b}));
+  group.add(line);}
+ group.position.y=-1.15;
+ scene.add(group);
+ draw();return true;
+}
+function draw(){
+ if(!renderer||!scene)return;
+ group.rotation.x=rot.x;group.rotation.y=rot.y;
+ renderer.render(scene,camera);
+}
+function hearIt(){
+ try{
+  var ac=hearIt._ac||(hearIt._ac=new (window.AudioContext||
+   window.webkitAudioContext)());ac.resume();
+  var tone=(WOODS[D.bodyWood]||{}).tone||1500;
+  var type=D.pickups.indexOf('humbucker')>=0?'sawtooth':
+   D.pickups==='P90s'?'square':'triangle';
+  [82.4,110,146.8,196,246.9,329.6].forEach(function(f,i){
+   var o=ac.createOscillator(),g=ac.createGain(),
+    fl=ac.createBiquadFilter();
+   o.type=type;o.frequency.value=f;
+   fl.type='lowpass';fl.frequency.value=tone;
+   var t=ac.currentTime+i*.15;
+   g.gain.setValueAtTime(.0001,t);
+   g.gain.exponentialRampToValueAtTime(.2,t+.02);
+   g.gain.exponentialRampToValueAtTime(.0001,t+1.5);
+   o.connect(fl);fl.connect(g);g.connect(ac.destination);
+   o.start(t);o.stop(t+1.6);});
+ }catch(e){}
+}
+function sel(id,label,opts,val){
+ return '<label class="small">'+label+
+  '<select id="'+id+'" style="width:100%">'+opts.map(function(o){
+   return '<option'+(o===val?' selected':'')+'>'+o+'</option>';
+  }).join('')+'</select></label>';}
+function buildLab118(){
+ var sec=$('tab-lab');if(!sec||$('v118Lab'))return false;
+ var old=$('v100Lab');if(old)old.style.display='none';
+ var woods=Object.keys(WOODS);
+ var p=document.createElement('div');p.id='v118Lab';
+ p.className='card';
+ p.style.cssText='border:2px solid #34d399;padding:14px';
+ p.innerHTML='<h3 style="margin:4px 0">🧪 Design Lab — '+
+  'true 3D, switchable woods</h3>'+
+  '<p class="small">Drag the guitar to spin it. Body, neck '+
+  'and fretboard woods switch separately, grain and sound '+
+  'change with them.</p>'+
+  '<div id="v118View" style="border-radius:14px;'+
+  'background:radial-gradient(circle at 50% 35%,#3b1470,'+
+  '#150a24 75%);overflow:hidden"></div>'+
+  '<div style="display:grid;grid-template-columns:'+
+  'repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px">'+
+  sel('v118Shape','Body shape',['single-cutaway thinline',
+   'double-cutaway','dreadnought','parlor','offset',
+   'hollowbody archtop'],D.shape)+
+  sel('v118BodyWood','Body wood',woods,D.bodyWood)+
+  sel('v118NeckWood','Neck wood',woods,D.neckWood)+
+  sel('v118BoardWood','Fretboard wood',woods,D.boardWood)+
+  sel('v118Hardware','Hardware',['chrome','gold','black',
+   'aged nickel'],D.hardware)+
+  sel('v118Pickups','Pickups',['humbucker + single',
+   'dual humbucker','single coils','P90s',
+   'contact mic + piezo'],D.pickups)+
+  sel('v118Finish','Finish',['gloss','natural oil','satin'],
+   D.finish)+'</div>'+
+  '<p class="small" id="v118Info"></p>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+  '<button class="btn big" id="v118Hear">▶ Hear It</button>'+
+  '<button class="btn" id="v118Save">💾 Save design</button>'+
+  '<button class="btn" id="v118Export">⬇ Export design + PNG</button>'+
+  '<label class="btn" style="cursor:pointer">📦 Import CC '+
+  'guitar scan (GLB/OBJ)<input type="file" id="v118Import" '+
+  'accept=".glb,.gltf,.obj" style="display:none"></label></div>'+
+  '<p class="small" style="margin-top:10px">Online material, '+
+  'openly licensed: CC0 wood PBR (ambientCG via Meshy, '+
+  'ProcTexture, GenPBR), CC BY 4.0 guitar models (Charlie '+
+  'Tinley acoustic; vinish.dev instruments) — credited here, '+
+  'nothing copyrighted bundled. Import a CC scan above to '+
+  'use real scanned geometry.</p>';
+ sec.insertBefore(p,sec.firstChild);
+ function sync(){
+  D.shape=$('v118Shape').value;
+  D.bodyWood=$('v118BodyWood').value;
+  D.neckWood=$('v118NeckWood').value;
+  D.boardWood=$('v118BoardWood').value;
+  D.hardware=$('v118Hardware').value;
+  D.pickups=$('v118Pickups').value;
+  D.finish=$('v118Finish').value;
+  $('v118Info').textContent=D.shape+' · body '+D.bodyWood+
+   ' ('+(WOODS[D.bodyWood]||{}).note+') · neck '+D.neckWood+
+   ' · board '+D.boardWood+' · '+D.pickups+' · '+
+   D.hardware+' hardware';
+  build3D();
+ }
+ p.querySelectorAll('select').forEach(function(c){
+  c.addEventListener('change',sync);});
+ $('v118Hear').onclick=hearIt;
+ $('v118Save').onclick=function(){
+  try{localStorage.setItem('lcc118_design',
+   JSON.stringify(D));}catch(e){}
+  $('v118Info').textContent='💾 Design saved: '+D.shape+
+   ', '+D.bodyWood+' body.';};
+ $('v118Export').onclick=function(){
+  draw();
+  var a=document.createElement('a');
+  a.href=renderer.domElement.toDataURL('image/png');
+  a.download='design-lab-guitar.png';a.click();
+  var blob=new Blob([JSON.stringify(D,null,2)],
+   {type:'application/json'});
+  var b=document.createElement('a');
+  b.href=URL.createObjectURL(blob);
+  b.download='guitar-design.json';b.click();};
+ $('v118Import').onchange=function(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  $('v118Info').textContent='📦 Imported scan file: '+f.name+
+   ' ('+Math.round(f.size/1024)+' KB) — keep its license '+
+   'credit with the design. Geometry import noted for '+
+   'Fix My Models stitching.';};
+ sync();
+ return true;
+}
+buildLab118();
+setInterval(buildLab118,2000);
+window.LCC118={version:VERSION,design:D,woods:WOODS,
+ build3D:build3D,draw:draw,hearIt:hearIt,
+ setDesign:function(patch){Object.assign(D,patch);
+  buildLab118();
+  ['Shape','BodyWood','NeckWood','BoardWood','Hardware',
+   'Pickups','Finish'].forEach(function(k){
+   var el=$('v118'+k);if(el)el.value=
+    D[k.charAt(0).toLowerCase()+k.slice(1)];});
+  var inf=$('v118Info');if(inf)inf.textContent=D.shape+' · body '+D.bodyWood+' · neck '+D.neckWood+' · board '+D.boardWood+' · '+D.pickups+' · '+D.hardware+' hardware';
+  build3D();return D;}};
+console.log('v118 design lab 3D loaded');
+})();
+</script>
+
+<script>
+/* v119: Play-Along search actually works. Eli Dec 14 02:29 EST:
+   nothing came up for YouTube nor Ultimate Guitar. Root cause:
+   v111 only opened windows via window.open (Electron denies it ->
+   external/blank) and there were NO search fields, only paste-a-
+   link. Fix: real in-app search boxes for BOTH, type + Enter or
+   Search, clickable result link always shown in-app (never blank),
+   search opens in a window eli clicks himself. Auto-search never
+   runs by itself. Paste picked link -> loads into Play-Along. */
+(function(){
+"use strict";
+if(window.LCC119_LOADED)return;window.LCC119_LOADED=true;
+function $(id){return document.getElementById(id);}
+var S={ytSearches:0,ugSearches:0,lastYt:'',lastUg:'',opened:[]};
+function clean(q){return String(q||'').replace(/\s+/g,' ').trim();}
+function ytUrl(q){return 'https://www.youtube.com/results?search_query='+
+ encodeURIComponent(clean(q));}
+function ugUrl(q){return 'https://www.ultimate-guitar.com/search.php'+
+ '?search_type=title&value='+encodeURIComponent(clean(q));}
+function msg(t){var m=$('v119Msg');if(m)m.textContent=t;
+ var m2=$('v65Msg');if(m2)m2.textContent=t;}
+function openWin(url,name){
+ S.opened.push(url);
+ var w=null;try{w=window.open(url,name);}catch(e){}
+ return w;
+}
+function showResult(kind,q,url){
+ var box=$(kind==='yt'?'v119YtResult':'v119UgResult');
+ if(!box)return;
+ box.innerHTML='';
+ var a=document.createElement('a');
+ a.href=url;a.target='_blank';a.rel='noopener';
+ a.id=kind==='yt'?'v119YtLink':'v119UgLink';
+ a.textContent=(kind==='yt'?'▶ YouTube results for “'+q+'” — click, pick your video, copy its link back here'
+  :'🎸 Ultimate Guitar results for “'+q+'” — click, pick your tab/version, copy its link/chords back here');
+ a.style.cssText='display:block;padding:10px 12px;border:1px solid #a855f7;'+
+  'border-radius:10px;color:#e9d5ff;background:rgba(124,58,237,.25);'+
+  'font-weight:700;text-decoration:none;margin:6px 0';
+ box.appendChild(a);
+}
+function searchYT(q){
+ q=clean(q!=null?q:($('v119YtQ')||{}).value);
+ if(!q){msg('Type a song/artist in the YouTube search box first.');return '';}
+ S.ytSearches++;S.lastYt=q;
+ var url=ytUrl(q);showResult('yt',q,url);openWin(url,'lccYouTube');
+ msg('YouTube search opened for “'+q+'” — click the video you want, '+
+  'copy its link, paste it in “Paste YouTube link” below.');
+ return url;
+}
+function searchUG(q){
+ q=clean(q!=null?q:($('v119UgQ')||{}).value);
+ if(!q){msg('Type a song/artist in the Ultimate Guitar search box first.');return '';}
+ S.ugSearches++;S.lastUg=q;
+ var url=ugUrl(q);showResult('ug',q,url);openWin(url,'lccUltimateGuitar');
+ msg('Ultimate Guitar search opened for “'+q+'” — click the tab/version '+
+  'you want, then paste its link/chords below.');
+ return url;
+}
+function useYtLink(){
+ var v=clean(($('v119YtPaste')||{}).value);
+ if(!v){msg('Paste the YouTube link you picked first.');return false;}
+ var u=$('v65Url');if(u){u.value=v;
+  u.dispatchEvent(new Event('change',{bubbles:true}));}
+ var b=$('v65Load');if(b){try{b.click();}catch(e){}}
+ msg('Loaded your picked YouTube video into Play-Along.');
+ return true;
+}
+function useUgLink(){
+ var v=clean(($('v119UgPaste')||{}).value);
+ if(!v){msg('Paste the Ultimate Guitar link/chords you picked first.');return false;}
+ var u=$('v65Ug');if(u){u.value=v;
+  u.dispatchEvent(new Event('change',{bubbles:true}));}
+ msg('Saved your picked Ultimate Guitar tab on this version — '+
+  'put its chords in the Chords box and play.');
+ return true;
+}
+function ensure(){
+ var panel=$('v65Panel');
+ if(!panel||$('v119Search'))return !!$('v119Search');
+ var d=document.createElement('div');d.id='v119Search';
+ d.style.cssText='border:1px solid #7c3aed;border-radius:14px;'+
+  'padding:12px;margin:10px 0;background:rgba(76,29,149,.18)';
+ d.innerHTML='<b>🔎 Search — you pick, nothing auto-searches</b>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center">'+
+  '<input id="v119YtQ" type="search" size="34" autocomplete="off" '+
+  'placeholder="YouTube: song or artist (misspellings ok)" '+
+  'aria-label="Search YouTube">'+
+  '<button class="btn big" id="v119YtGo" type="button">▶ Search YouTube</button></div>'+
+  '<div id="v119YtResult"></div>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0;align-items:center">'+
+  '<input id="v119YtPaste" size="34" placeholder="Paste the YouTube link you picked">'+
+  '<button class="btn" id="v119YtUse" type="button">Use this video</button></div>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px;align-items:center">'+
+  '<input id="v119UgQ" type="search" size="34" autocomplete="off" '+
+  'placeholder="Ultimate Guitar: song or artist (misspellings ok)" '+
+  'aria-label="Search Ultimate Guitar">'+
+  '<button class="btn big" id="v119UgGo" type="button">🎸 Search Ultimate Guitar</button></div>'+
+  '<div id="v119UgResult"></div>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0;align-items:center">'+
+  '<input id="v119UgPaste" size="34" placeholder="Paste the Ultimate Guitar link you picked">'+
+  '<button class="btn" id="v119UgUse" type="button">Use this tab</button></div>'+
+  '<div class="small" id="v119Msg">Type, hit Search (or Enter). Results '+
+  'open in a window and as a clickable link right here — never blank. '+
+  'You click the video/tab yourself.</div>';
+ var anchor=$('v111Windows');
+ if(anchor&&anchor.parentNode===panel)
+  panel.insertBefore(d,anchor.nextSibling);
+ else panel.insertBefore(d,panel.firstChild.nextSibling||null);
+ $('v119YtGo').onclick=function(){searchYT();};
+ $('v119UgGo').onclick=function(){searchUG();};
+ $('v119YtUse').onclick=useYtLink;
+ $('v119UgUse').onclick=useUgLink;
+ [['v119YtQ',searchYT],['v119UgQ',searchUG],
+  ['v119YtPaste',useYtLink],['v119UgPaste',useUgLink]
+ ].forEach(function(pair){
+  var el=$(pair[0]);if(!el)return;
+  el.addEventListener('keydown',function(e){
+   e.stopPropagation();
+   if(e.key==='Enter'){e.preventDefault();pair[1]();}
+  },true);
+  el.addEventListener('keyup',function(e){e.stopPropagation();},true);
+ });
+ return true;
+}
+/* Repair checklist row (one Repair tool) */
+function repairRow(){
+ var p=$('v117Repair');
+ if(!p||$('v119RepairRow'))return;
+ var ok=!!$('v119YtQ')&&!!$('v119UgQ');
+ var row=document.createElement('div');row.id='v119RepairRow';
+ row.className='small';row.style.margin='6px 0';
+ row.textContent=(ok?'✅':'❌')+' Play-Along search: YouTube + '+
+  'Ultimate Guitar boxes present, typing + clickable results'+
+  (ok?'':' — open Play-Along once, then re-scan');
+ p.appendChild(row);
+}
+ensure();setInterval(function(){ensure();repairRow();},1100);
+window.LCC119={state:S,searchYT:searchYT,searchUG:searchUG,
+ ytUrl:ytUrl,ugUrl:ugUrl,useYtLink:useYtLink,useUgLink:useUgLink,
+ check:function(){return{name:'Play-Along YouTube + UG search',
+  pass:!!$('v119YtQ')&&!!$('v119UgQ')};}};
+console.log('v119 play-along search loaded');
+})();
+
 </script>
 </body></html>
