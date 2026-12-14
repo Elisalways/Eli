@@ -8,5 +8,5 @@ else
 fi
 python3 portkit.py torrent "$GAMEPATH"
 echo
-echo "Other machine: paste the magnet into uTorrent/qBittorrent."
+echo "Finished Mac app built first, then torrented. Other machine: paste magnet into uTorrent/qBittorrent, wait 100%, open Launch <Game>.command."
 read -r -p "Press Enter to close"

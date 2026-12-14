@@ -1,4 +1,4 @@
-FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.8.0
+FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.9.0
 Standalone app on BOTH Windows and macOS. Install once each side.
 
 THE WHOLE FLOW (eli, Dec 14)
@@ -50,7 +50,7 @@ INSTALL (once)
        (first time right-click → Open if Gatekeeper asks).
   Windows: double-click PortKit-Windows.bat.
   Needs Python 3 (Mac built-in; Windows python.org, "Add to PATH").
-  Purple badge shows v1.8.0. Wine (Mac, once): Gcenx build or
+  Purple badge shows v1.9.0. Wine (Mac, once): Gcenx build or
   brew install --cask wine-stable. Without Wine the wrapper still
   builds and tells you plainly; it auto-launches once Wine exists.
 
@@ -63,19 +63,19 @@ ANALYZE / BUILD MANUALLY (optional)
   Profiles carry hardware (64 GB/16 GB budget/D700 6 GB) + accessibility
   + runtime settings. Wrapper logs: ~/Library/Logs/<App>.log
 
-GET UPDATES (no zips, no token) — v1.8.0 fresh-fetch fix
+GET UPDATES (no zips, no token) — v1.9.0 fresh-fetch fix
   ⬇️ Get Updates downloads + sha256-verifies everything first, replaces,
   then RESTARTS PortKit itself and reloads the page. Badge must show the
   NEW version. (Before 1.5.0 the old server kept running in memory, so
   the Mac stuck at v1.0.1 darwin and pairing/send never appeared.)
-  UPDATE SERVES TOO OLD? v1.8.0 fetches via GitHub API + ms cache-bust, bypassing the raw CDN 5-min cache. STUCK ON OLD VERSION? Install this zip once: drag PortKit.app to
+  UPDATE SERVES TOO OLD? v1.9.0 fetches via GitHub API + ms cache-bust, bypassing the raw CDN 5-min cache. STUCK ON OLD VERSION? Install this zip once: drag PortKit.app to
   Applications (Replace), open it — the new launcher kills any stale
   old server automatically. Same on Windows: PortKit-Windows.bat.
   Then Get Updates on BOTH. Zip is backup after that.
 
 EXACT STEPS (one flow, nothing else)
   1. Both machines: open PortKit, tap ⬇️ Get Updates, wait for badge
-     v1.8.0. Header should turn 🟢 Connected (Accept once first time).
+     v1.9.0. Header should turn 🟢 Connected (Accept once first time).
   2. Windows: 📁 Pick WHOLE game folder -> preview lists .exe + every
      file/folder/size -> tick "I checked the list".
   3. Tap 📤 Queue whole folder. It sends itself. Mac popup Accept
@@ -87,7 +87,7 @@ RULES
   Wine/redistributables are NOT bundled — official sources / the
   installers already inside your game folder only.
 
-v1.8.0 SPEED — DO NOT CANCEL A LIVE TRANSFER
+v1.9.0 SPEED — DO NOT CANCEL A LIVE TRANSFER
   6 files in parallel (largest first) in BOTH phases: browser queueing
   and LAN send. 16 MiB chunks, keep-alive connections, rolling ETA.
   Update during a transfer: files download, restart DEFERS until chunks
@@ -100,7 +100,7 @@ v1.8.0 SPEED — DO NOT CANCEL A LIVE TRANSFER
   parallel speed for the rest. Never cancel/re-queue: that restarts
   staging from a new queue.
 
-v1.8.0 ETHERNET — cable plugged in but still slow?
+v1.9.0 ETHERNET — cable plugged in but still slow?
   PortKit + BOOST now enumerate EVERY network interface and prefer
   wired: discovery broadcasts from Ethernet first, peers dedupe to the
   wired route, header shows 🔌 Ethernet (wired) + speed + IPs, and
@@ -114,28 +114,33 @@ v1.8.0 ETHERNET — cable plugged in but still slow?
   reopen PortKit both sides / drag the folder onto Boost-Windows.bat
   again — it resumes from .part offsets, nothing re-sends.
 
-v1.8.0 FAST STREAMING — MB/s on the wire, no data loss
+v1.9.0 FAST STREAMING — MB/s on the wire, no data loss
 Receiver streams straight to .part (no whole-chunk RAM buffer), HTTP/1.1
 keep-alive, 4 MiB socket buffers, TCP_NODELAY, async verify. BOOST v1.3.0
 streams whole files, hashes in background, 12 parallel. A live transfer
 is never restarted: update defers until quiet, resume from .part.
 
-v1.8.0 TORRENT MODE — full-speed uTorrent instead of LAN (eli, Dec 14)
-  Windows: drag the WHOLE game folder onto Torrent-Windows.bat
-  (or open PortKit, paste the folder path in the 🧲 Torrent card,
-  tap Make torrent + magnet & seed). It hashes every piece with
-  progress %, writes <Game>.torrent to Downloads\PortKit-Torrents,
-  prints the magnet, and opens uTorrent/qBittorrent SEEDING from the
-  folder already on disk — no copy, no LAN staging.
-  Mac: paste the magnet into uTorrent/qBittorrent (or open the
-  .torrent), save to Downloads/PortKit-Incoming. Trackerless — DHT +
-  Peer Exchange + Local Peer Discovery find the Windows seeder;
-  magnet carries LAN peer hints. Listening port 6881 BOTH sides,
-  allow through firewall, DHT/PEX/LSD ON. Windows client stays open
-  seeding until the Mac reaches 100%.
-  Resume/verify: Force Recheck in the client keeps good pieces and
-  re-downloads only missing ones. Or: python3 portkit.py
-  verify-torrent "<Game>.torrent" "<download folder>".
-  Privacy: anyone with the magnet can download. Share only with your
-  own Mac; remove the torrent from both clients when done.
+v1.9.0 BUILD MAC APP FIRST, THEN TORRENT IT (Eli correction, Dec 14)
+  NOT raw-folder-then-build-on-Mac. Windows FIRST builds the finished
+  Mac app, THEN torrents that package:
+  Windows: drag the WHOLE game folder onto Torrent-Windows.bat (or
+  paste its path in the 🍎🧲 card, tap Build Mac app + torrent & seed).
+  Step 1/2 builds Downloads\PortKit-MacApps\<Game>-Mac\<Game>.app —
+  every game file copied inside Contents/Resources/game, Intel 2013
+  Mac Pro Wine launcher with relative paths, DirectX/VC++/.NET/etc
+  detected, bundled redistributable installers included + run silent
+  on first launch, sha256 manifest, count/bytes verified. A broken
+  build is never torrented. Step 2/2 hashes that finished package
+  into <Game>-Mac.torrent + magnet (Downloads\PortKit-Torrents) and
+  opens uTorrent/qBittorrent SEEDING it.
+  Mac: paste magnet into uTorrent/qBittorrent (or open .torrent), save
+  to Downloads/PortKit-Incoming, wait 100%, double-click
+  'Launch <Game>.command' in the downloaded <Game>-Mac folder (or drag
+  <Game>.app to Applications). Ready-made app launches — Mac builds
+  nothing. Wine installed once. Trackerless DHT+PEX+Local Peer
+  Discovery, port 6881 both sides, firewall allow, Windows seeding
+  until Mac 100%. Force Recheck resumes missing pieces only.
+  Privacy: anyone with the magnet can download the app. Share only
+  with your own Mac; remove from both clients when done.
   CLI: python portkit.py torrent "C:\Games\MyGame" [--no-seed]
+       (--raw-folder = old v1.8 raw torrent, not the Mac-app flow)

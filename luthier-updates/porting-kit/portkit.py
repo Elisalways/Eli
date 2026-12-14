@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.8.0
+"""Forever Repairs — Windows to Mac Porting Kit v1.9.0
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
 Boot Camp fallback), and build a double-clickable macOS .app wrapper.
@@ -569,14 +569,18 @@ def check_runtimes():
             "hardware": MAC_PRO, "accessibility": ACCESSIBILITY_DEFAULTS}
 
 LAUNCHER = r"""#!/bin/bash
-# Forever Repairs wrapper — calls YOUR installed runtime, bundles nothing.
+# Forever Repairs wrapper — game files live INSIDE this .app
+# (Contents/Resources/game). Calls YOUR installed Wine; bundles no Wine.
 set -u
 APP_DIR="$(cd "$(dirname "$0")/../Resources" && pwd)"
 source "$APP_DIR/config.sh"
+# v1.9.0 portable: resolve exe/redists relative to the .app, never a
+# Windows absolute path, so the torrented app runs wherever it lands.
+WIN_EXE="$APP_DIR/game/$WIN_EXE_REL"
 LOG="$HOME/Library/Logs/${APP_NAME}.log"
 mkdir -p "$(dirname "$LOG")" "$PREFIX"
 exec >>"$LOG" 2>&1
-echo "=== $(date) $APP_NAME route=$ROUTE arch=$(uname -m) ==="
+echo "=== $(date) $APP_NAME route=$ROUTE arch=$(uname -m) exe=$WIN_EXE ==="
 export WINEPREFIX="$PREFIX"
 export WINEDEBUG="${WINEDEBUG:--all}"
 [ "${DXVK:-0}" = "1" ] && export WINEDLLOVERRIDES="d3d11,d3d10core,dxgi=n,b"
@@ -588,16 +592,16 @@ case "$ROUTE" in
     [ -x "$WINE_BIN" ] || { osascript -e 'display alert "Wine not installed" message "Install Wine (Gcenx build or brew install --cask wine-stable), then reopen this app."'; exit 1; }
     if [ ! -f "$PREFIX/.portkit-init" ]; then
       "$WINE_BIN" wineboot --init
-      # FirePro D700 = 6 GB VRAM; decent RAM budget, never hog all 64 GB
       "$WINE_BIN" reg add 'HKCU\Software\Wine\Direct3D' /v VideoMemorySize /t REG_SZ /d "${VRAM_MB:-6144}" /f || true
       "$WINE_BIN" reg add 'HKCU\Software\Wine\DirectInput' /v MouseWarpOverride /t REG_SZ /d "${MOUSE_WARP:-disable}" /f || true
-      # bundled redistributables shipped inside the game folder (boot deps)
+      # bundled redistributables shipped inside the game folder (boot deps),
+      # paths relative to Contents/Resources/game
       if [ -f "$APP_DIR/redists.txt" ]; then
         while IFS='|' read -r REDIST REDIST_ARGS; do
-          [ -n "$REDIST" ] && [ -f "$REDIST" ] && "$WINE_BIN" "$REDIST" $REDIST_ARGS || true
+          [ -n "$REDIST" ] && [ -f "$APP_DIR/game/$REDIST" ] && "$WINE_BIN" "$APP_DIR/game/$REDIST" $REDIST_ARGS || true
         done < "$APP_DIR/redists.txt"
       fi
-      [ -n "${INSTALLER:-}" ] && "$WINE_BIN" "$INSTALLER" ${INSTALLER_ARGS:-}
+      [ -n "${INSTALLER_REL:-}" ] && "$WINE_BIN" "$APP_DIR/game/$INSTALLER_REL" ${INSTALLER_ARGS:-}
       touch "$PREFIX/.portkit-init"
     fi
     exec "$WINE_BIN" "$WIN_EXE" ${APP_ARGS:-} ;;
@@ -605,65 +609,185 @@ case "$ROUTE" in
 esac
 """
 
-def build(target: Path, name: str, route: str, profile: dict, out_dir: Path):
-    files, main, _stats = collect(target)
-    exe = None
-    if target.is_file() and target.suffix.lower() in (".exe", ".msi"):
-        exe = target
+def _shq(v):
+    return str(v).replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$").replace("`", "\\`")
+
+def build_mac_app_package(target, name=None, profile=None, out_dir=None, progress=None):
+    """v1.9.0 (Eli correction): build the FINISHED Mac app FIRST, on
+    Windows. Copies the WHOLE game folder (every file, empty folders,
+    DirectX/redistributable installers included) into
+    <Name>-Mac/<Name>.app/Contents/Resources/game, writes an Intel
+    Mac Pro Wine launcher with RELATIVE paths, Info.plist, deps plan
+    and a sha256 manifest, verifies counts/bytes, and adds a one-click
+    Launch .command (torrents do not preserve the Unix +x bit).
+    Returns package dict. Nothing is torrented until this succeeds."""
+    target = clean_local_path(target) if isinstance(target, (str, os.PathLike)) else Path(target)
+    if not target.exists():
+        raise ValueError(f"path not found: {target}")
+    profile = profile or {}
+    # Game root: folder as-is; a lone game .exe means its whole folder
+    # (deps live beside it); a lone installer means just that file.
+    installer_rel = ""
+    if target.is_dir():
+        game_root = target
+    elif re.search(r"setup|install", target.name.lower()) or target.suffix.lower() == ".msi":
+        game_root = None; installer_rel = target.name
+    else:
+        game_root = target.parent
+    files, main, stats = collect(game_root or target)
+    if game_root is not None and stats["total_recursive"] == 0:
+        raise ValueError("folder shell rejected — 0 files; pick the ENTIRE game folder")
+    if installer_rel:
+        exe_rel = installer_rel
     elif isinstance(main, dict):
-        exe = Path(main["path"])
-    if exe is None:
-        raise SystemExit("No .exe found in " + str(target) + " — point build at the app .exe or its folder.")
-    app = out_dir / (name + ".app")
+        exe_rel = str(Path(main["path"]).relative_to(game_root)).replace("\\", "/")
+    elif target.is_file():
+        exe_rel = target.name
+    else:
+        raise ValueError("No .exe found in " + str(target) + " — point at the game .exe or its folder.")
+    raw_name = name or (game_root.name if game_root else target.stem)
+    app_name = re.sub(r"[^A-Za-z0-9 _.-]+", "", str(raw_name)).strip(" .-") or "Game"
+    out_dir = Path(out_dir).expanduser() if out_dir else Path.home() / "Downloads" / "PortKit-MacApps"
+    pkg = out_dir / (app_name + "-Mac")
+    app = pkg / (app_name + ".app")
+    # Snapshot source list BEFORE creating the package, and exclude the
+    # package subtree — building into/near the game folder must never
+    # recursively copy the .app into itself.
+    pkg_resolved = pkg.resolve()
+    src_files, src_dirs = [], []
+    if game_root is not None:
+        for dirpath, dirnames, filenames in os.walk(game_root):
+            dirnames[:] = sorted([d for d in dirnames
+                                  if pkg_resolved not in (Path(dirpath) / d).resolve().parents
+                                  and (Path(dirpath) / d).resolve() != pkg_resolved],
+                                 key=str.lower)
+            for d in dirnames:
+                src_dirs.append(str((Path(dirpath) / d).relative_to(game_root)))
+            for fn in sorted(filenames, key=str.lower):
+                fp = Path(dirpath) / fn
+                if fp.is_file() and not fp.is_symlink():
+                    src_files.append((fp, str(fp.relative_to(game_root)).replace("\\", "/")))
+    else:
+        src_files = [(target, target.name)]
+    if pkg.exists():
+        shutil.rmtree(pkg)
     macos, res = app / "Contents/MacOS", app / "Contents/Resources"
-    macos.mkdir(parents=True, exist_ok=True); res.mkdir(parents=True, exist_ok=True)
-    launcher = macos / name
-    launcher.write_text(LAUNCHER); launcher.chmod(0o755)
+    game_dst = res / "game"
+    macos.mkdir(parents=True); game_dst.mkdir(parents=True)
+    for d in src_dirs:
+        (game_dst / d).mkdir(parents=True, exist_ok=True)
+    total = sum(fp.stat().st_size for fp, _ in src_files)
+    done = 0; t0 = time.time(); manifest_files = []
+    for fp, rel in src_files:
+        dst = game_dst / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        h = hashlib.sha256()
+        with open(fp, "rb") as fin, open(dst, "wb") as fout:
+            while True:
+                chunk = fin.read(4 * 1024**2)
+                if not chunk:
+                    break
+                fout.write(chunk); h.update(chunk); done += len(chunk)
+                if progress:
+                    el = max(time.time() - t0, 0.001)
+                    progress({"stage": "building-mac-app", "percent": 100.0 * done / total if total else 100.0,
+                              "done_bytes": done, "total_bytes": total, "current": rel,
+                              "speed_Bs": done / el, "eta_s": (total - done) / (done / el) if done else 0})
+        manifest_files.append({"path": rel, "size": fp.stat().st_size, "sha256": h.hexdigest()})
+    # Verify: copied count + bytes == source, exe present inside .app.
+    copied = [f for f in game_dst.rglob("*") if f.is_file()]
+    copied_bytes = sum(f.stat().st_size for f in copied)
+    if len(copied) != len(src_files) or copied_bytes != total:
+        raise ValueError(f"build verify failed: copied {len(copied)}/{len(src_files)} files, "
+                         f"{copied_bytes}/{total} bytes — NOT torrenting a broken app")
+    if not (game_dst / exe_rel).is_file():
+        raise ValueError(f"build verify failed: main exe {exe_rel} missing inside .app")
+    rt = detect_runtimes(files)
+    # Bundled redist paths -> relative to game root inside the .app.
+    redist_lines = []
+    for b in rt["bundled_installers"]:
+        cand = Path(b["installer"])
+        try:
+            rel = str(cand.relative_to(game_root)).replace("\\", "/") if game_root and cand.is_absolute() else str(cand).replace("\\", "/")
+        except ValueError:
+            rel = cand.name
+        if (game_dst / rel).is_file():
+            redist_lines.append(f"{rel}|{b['silent_args']}")
     g, inp, fs = profile.get("graphics", {}), profile.get("input", {}), profile.get("files", {})
     hw = {**MAC_PRO, **profile.get("hardware", {})}
     acc = {**ACCESSIBILITY_DEFAULTS, **profile.get("accessibility", {})}
-    rt = detect_runtimes(files)
-    cfg = [
-        f'APP_NAME="{name}"', f'ROUTE="{route}"',
-        f'WIN_EXE="{exe.resolve()}"',
-        f'PREFIX="{fs.get("prefix", "$HOME/Library/Application Support/" + name + "/prefix")}"',
-        f'BOTTLE="{fs.get("bottle", name)}"',
-        f'DXVK="{1 if g.get("dxvk") else 0}"',
-        f'MTL_HUD_ENABLED="{1 if g.get("metal_hud") else 0}"',
-        f'APP_ARGS="{inp.get("args", "")}"',
-        f'VRAM_MB="{hw["vram_mb"]}"', f'RAM_BUDGET_GB="{hw["ram_budget_gb"]}"',
-        f'MOUSE_WARP="{acc["mouse_warp"]}"', f'WINDOWED="{1 if acc["windowed"] else 0}"',
-        f'# graphics: {json.dumps(g)}', f'# input: {json.dumps(inp)}',
-        '# First run installs/runs wineboot; logs: ~/Library/Logs/' + name + '.log',
-    ]
+    if not profile.get("graphics"):
+        g = {"dxvk": any("DirectX 11" in r for r in rt["directx"])}
+    prefix = fs.get("prefix") or f"$HOME/Library/Application Support/PortKit/{app_name}/prefix"
+    cfg = [f'APP_NAME="{_shq(app_name)}"', 'ROUTE="wine"',
+           f'WIN_EXE_REL="{_shq(exe_rel)}"', f'INSTALLER_REL="{_shq(installer_rel)}"',
+           'INSTALLER_ARGS="/S"', f'PREFIX="{prefix}"',
+           f'BOTTLE="{_shq(fs.get("bottle", app_name))}"',
+           f'DXVK="{1 if g.get("dxvk") else 0}"',
+           f'MTL_HUD_ENABLED="{1 if g.get("metal_hud") else 0}"',
+           f'APP_ARGS="{_shq(inp.get("args", ""))}"',
+           f'VRAM_MB="{hw["vram_mb"]}"', f'RAM_BUDGET_GB="{hw["ram_budget_gb"]}"',
+           f'MOUSE_WARP="{acc["mouse_warp"]}"', f'WINDOWED="{1 if acc["windowed"] else 0}"',
+           '# v1.9.0 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
-    (res / "profile.json").write_text(json.dumps(
-        {**profile, "hardware": hw, "accessibility": acc}, indent=2))
+    (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
     (res / "runtimes.json").write_text(json.dumps(rt, indent=2))
-    base = exe.parent
-    lines = []
-    for b in rt["bundled_installers"]:
-        cand = Path(b["installer"])
-        full = cand if cand.is_absolute() else (target if target.is_dir() else base) / cand
-        lines.append(f"{full}|{b['silent_args']}")
-    (res / "redists.txt").write_text("\n".join(lines) + ("\n" if lines else ""))
+    (res / "redists.txt").write_text("\n".join(redist_lines) + ("\n" if redist_lines else ""))
     (res / "INSTALL-PLAN.txt").write_text(
-        "Boot runtimes for " + name + "\n" + "\n".join(rt["install_plan"]) +
+        "Boot runtimes for " + app_name + " (Intel 2013 Mac Pro, Wine)\n" +
+        "\n".join(rt["install_plan"]) +
         "\n\nDetected: " + (", ".join(e["runtime"] for e in rt["runtimes"]) or "none") +
         f"\nMac Pro: {hw['ram_budget_gb']} GB RAM budget of {hw['ram_total_gb']} GB, "
         f"{hw['gpu']} {hw['vram_mb']} MB VRAM.\n")
-    plist = {"CFBundleName": name, "CFBundleDisplayName": name,
-             "CFBundleIdentifier": "com.foreverrepairs.port." +
-                 re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"),
+    launcher = macos / app_name
+    launcher.write_text(LAUNCHER); launcher.chmod(0o755)
+    plist = {"CFBundleName": app_name, "CFBundleDisplayName": app_name,
+             "CFBundleIdentifier": "com.foreverrepairs.port." + re.sub(r"[^a-z0-9]+", "-", app_name.lower()).strip("-"),
              "CFBundleVersion": "1.0", "CFBundleShortVersionString": "1.0",
-             "CFBundleExecutable": name, "CFBundlePackageType": "APPL",
-             "LSMinimumSystemVersion": "10.15",
-             "NSHighResolutionCapable": True,
-             "NSMicrophoneUsageDescription": name + " may use the microphone (via Wine).",
-             "NSCameraUsageDescription": name + " may use the camera (via Wine)."}
+             "CFBundleExecutable": app_name, "CFBundlePackageType": "APPL",
+             "LSMinimumSystemVersion": "10.15", "NSHighResolutionCapable": True,
+             "NSMicrophoneUsageDescription": app_name + " may use the microphone (via Wine).",
+             "NSCameraUsageDescription": app_name + " may use the camera (via Wine)."}
     with open(app / "Contents/Info.plist", "wb") as fh:
         plistlib.dump(plist, fh)
-    return app
+    manifest = {"format": "portkit-mac-app/1", "portkit_version": VERSION,
+                "app_name": app_name, "exe_rel": exe_rel, "installer_rel": installer_rel,
+                "target": "Intel 2013 Mac Pro (x86_64) Wine", "route": "wine",
+                "file_count": len(manifest_files), "total_bytes": total,
+                "runtimes": [e["runtime"] for e in rt["runtimes"]],
+                "directx": rt["directx"], "bundled_redists": redist_lines,
+                "files": manifest_files}
+    (res / "portkit-manifest.json").write_text(json.dumps(manifest, indent=2))
+    # One-click launcher: torrents strip the Unix +x bit, so restore it.
+    launch = pkg / f"Launch {app_name}.command"
+    launch.write_text("#!/bin/bash\n"
+        f'# {app_name} — finished Mac app built on Windows by PortKit v{VERSION}.\n'
+        'cd "$(dirname "$0")"\n'
+        f'chmod +x "{app_name}.app/Contents/MacOS/{app_name}"\n'
+        f'open "{app_name}.app"\n')
+    launch.chmod(0o755)
+    (pkg / "READ-ME-FIRST.txt").write_text(
+        f"{app_name} — FINISHED Mac app (built on Windows by PortKit v{VERSION}, torrented ready-made).\n"
+        f"1. Wait for uTorrent/qBittorrent to reach 100%.\n"
+        f"2. Double-click 'Launch {app_name}.command' — or drag {app_name}.app to Applications and open it.\n"
+        "3. First launch sets up the Wine prefix + bundled DirectX/redistributables. "
+        "Wine must be installed once (Gcenx build or brew install --cask wine-stable).\n"
+        f"Game files: {len(manifest_files)} files, {total} bytes, inside {app_name}.app/Contents/Resources/game.\n"
+        "Deps plan: Contents/Resources/INSTALL-PLAN.txt. Logs: ~/Library/Logs/" + app_name + ".log\n")
+    if progress:
+        progress({"stage": "building-mac-app", "percent": 100.0, "done_bytes": total,
+                  "total_bytes": total, "current": app_name + ".app built + verified",
+                  "speed_Bs": 0, "eta_s": 0})
+    return {"package_dir": str(pkg), "app_path": str(app), "app_name": app_name,
+            "exe_rel": exe_rel, "file_count": len(manifest_files), "total_bytes": total,
+            "size_text": _fmt_size(total) if "_fmt_size" in globals() else str(total),
+            "runtimes": manifest["runtimes"], "directx": rt["directx"],
+            "bundled_redists": redist_lines, "verified": True}
+
+def build(target: Path, name: str, route: str, profile: dict, out_dir: Path):
+    """Back-compat: build the portable .app package, return the .app."""
+    r = build_mac_app_package(target, name=name, profile=profile, out_dir=out_dir)
+    return Path(r["app_path"])
 
 CHECKLIST = """TEST CHECKLIST (tick each on the target Mac)
 [ ] Wine installed (check: portkit.py check)
@@ -688,7 +812,10 @@ def main():
     pv = sub.add_parser("preview"); pv.add_argument("path"); pv.add_argument("--json", action="store_true")
     sv=sub.add_parser("serve"); sv.add_argument("--port",type=int,default=8791)
     sub.add_parser("update")
-    tt=sub.add_parser("torrent",help="make trackerless .torrent+magnet for a whole folder and seed it")
+    tt=sub.add_parser("torrent",help="BUILD finished Mac .app first, then torrent+seed that package")
+    tt.add_argument("--raw-folder",action="store_true",help="old v1.8 way: torrent the raw folder (no Mac app build)")
+    tt.add_argument("--app-out",help="where to build the Mac app package")
+    tt.add_argument("--profile")
     tt.add_argument("path"); tt.add_argument("--out"); tt.add_argument("--name")
     tt.add_argument("--seed",action="store_true",help="open uTorrent/qBittorrent seeding (default)")
     tt.add_argument("--no-seed",action="store_true")
@@ -762,9 +889,25 @@ def main():
                 print(f"\r🧲 Hashing pieces {ev['percent']:.1f}% · {ev['done_bytes']}/{ev['total_bytes']} bytes"
                       f" · piece {ev['pieces_done']}/{ev['pieces_total']} · {ev['speed_Bs']/1048576:.1f} MiB/s"
                       f" · ETA {ev['eta_s']:.0f}s · {ev['current'][:50]:<50}",end="",file=sys.stderr,flush=True)
-        r=create_torrent(clean_local_path(args.path),out=args.out,name=args.name,progress=tprog)
+        if args.raw_folder:
+            r=create_torrent(clean_local_path(args.path),out=args.out,name=args.name,progress=tprog)
+        else:
+            _prof=json.loads(Path(args.profile).read_text()) if args.profile else None
+            def bprog(ev):
+                print(f"\r🍎 {ev.get('phase','Building Mac app')} {ev['percent']:.1f}% · "
+                      f"{ev['done_bytes']}/{ev['total_bytes']} bytes · {ev['current'][:50]:<50}",
+                      end="",file=sys.stderr,flush=True)
+            r=create_mac_app_torrent(clean_local_path(args.path),out=args.out,name=args.name,
+                                     profile=_prof,app_out_dir=args.app_out,
+                                     progress=lambda ev: bprog(ev) if ev.get("stage")=="building-mac-app" else tprog(ev),
+                                     seed=False)
+            print(file=sys.stderr)
+            _b=r["built_app"]
+            print(f"🍎 Built finished Mac app FIRST: {_b['app_path']} "
+                  f"({_b['file_count']} game files, {_b['size_text']}, exe {_b['exe_rel']}, "
+                  f"deps: {', '.join(_b['runtimes']) or 'none detected'})")
         print(file=sys.stderr)
-        print(f"✅ Torrent: {r['torrent_path']}")
+        print(f"✅ Torrent of finished Mac app: {r['torrent_path']}")
         print(f"Files: {r['file_count']} · {r['total_bytes']} bytes ({r['size_text']}) · "
               f"pieces: {r['piece_count']} x {r['piece_length']} B · infohash {r['infohash']}")
         print("🧲 MAGNET (paste into uTorrent/qBittorrent on the Mac):")
@@ -772,7 +915,8 @@ def main():
         if not args.no_seed:
             seed=seed_torrent(r["torrent_path"],r["save_parent"])
             print(("🌱 " if seed.get("launched") else "⚠️ ")+seed["detail"])
-        print("Mac: open magnet/.torrent in uTorrent or qBittorrent, save to Downloads/PortKit-Incoming, "
+        print(r.get("mac_instructions") or
+              "Mac: open magnet/.torrent in uTorrent or qBittorrent, save to Downloads/PortKit-Incoming, "
               "DHT+PEX+Local Peer Discovery ON. Windows client must stay open seeding until Mac hits 100%.")
         print("Privacy: trackerless DHT magnet — anyone with the magnet can download. Share only with your Mac; "
               "remove the torrent from both clients when done.")
@@ -789,7 +933,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.8.0"
+VERSION = "1.9.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1599,7 +1743,7 @@ def verify_queue(qid):
                    "every chunk already here")
     _save_queue(d, m); return m
 
-# ---- v1.8.0: TORRENT MODE (Eli: instead of LAN transfer, compile the
+# ---- v1.9.0: BUILD MAC APP FIRST, THEN TORRENT IT (v1.8.0 torrent core) (Eli: instead of LAN transfer, compile the
 # whole folder into a torrent/magnet and download at full speed via
 # uTorrent). Trackerless: NO announce/tracker, private flag OFF so
 # DHT + Peer Exchange (PEX) + Local Peer Discovery (LSD) find the
@@ -1908,16 +2052,42 @@ def seed_torrent(torrent_path, save_parent):
                 "detail": f"Could not launch {client['name']} ({e}). Open {torrent_path} manually, "
                           f"save location {save_parent}, Force Recheck, seed."}
 
+def create_mac_app_torrent(target, out=None, name=None, profile=None,
+                           app_out_dir=None, progress=None, seed=True):
+    """v1.9.0 Eli correction: FIRST build the finished Mac .app on
+    Windows, THEN torrent that package and seed it. The Mac downloads
+    a ready app — it does not build anything from a raw folder."""
+    def build_prog(ev):
+        if progress:
+            progress({**ev, "phase": "1/2 Building Mac app on Windows"})
+    built = build_mac_app_package(target, name=name, profile=profile,
+                                  out_dir=app_out_dir, progress=build_prog)
+    def hash_prog(ev):
+        if progress:
+            progress({**ev, "phase": "2/2 Hashing finished Mac app torrent",
+                      "stage": "hashing-app-torrent"})
+    r = create_torrent(built["package_dir"], out=out,
+                       name=built["app_name"] + "-Mac", progress=hash_prog)
+    r["built_app"] = built
+    r["mac_instructions"] = (
+        "Mac: paste magnet into uTorrent/qBittorrent, save to Downloads/PortKit-Incoming, "
+        "wait 100%, then double-click 'Launch " + built["app_name"] + ".command' inside the "
+        "downloaded " + built["app_name"] + "-Mac folder (or drag the .app to Applications). "
+        "Ready-made app — no building on the Mac. Wine installed once.")
+    if seed:
+        r["seed"] = seed_torrent(r["torrent_path"], r["save_parent"])
+    return r
+
 def _start_torrent_job(root, out=None, name=None, seed=True):
     job_id = uuid.uuid4().hex[:12]
-    job = {"id": job_id, "state": "hashing", "progress": None, "result": None, "error": None}
+    job = {"id": job_id, "state": "building-mac-app", "progress": None, "result": None, "error": None}
     TORRENT_JOBS[job_id] = job
     def run():
         try:
-            r = create_torrent(root, out=out, name=name,
-                               progress=lambda ev: job.__setitem__("progress", ev))
-            if seed:
-                r["seed"] = seed_torrent(r["torrent_path"], r["save_parent"])
+            r = create_mac_app_torrent(
+                root, out=out, name=name, seed=seed,
+                progress=lambda ev: (job.__setitem__("progress", ev),
+                                     job.__setitem__("state", "hashing" if ev.get("stage") == "hashing-app-torrent" else "building-mac-app")))
             job["result"] = r; job["state"] = "done"
         except Exception as e:
             job["error"] = str(e); job["state"] = "error"

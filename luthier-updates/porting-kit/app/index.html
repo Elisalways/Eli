@@ -31,19 +31,22 @@ details.advanced{opacity:.85}summary{cursor:pointer;font-weight:700;padding:8px 
 .badge{background:#22c55e;color:#052e12;border-radius:99px;padding:3px 10px;font-weight:800}</style></head><body>
 <header><h1>🪟→🍎 Windows to Mac Porting Kit</h1>
 <div>Drop a Windows <b>.exe / installer / app folder</b> you own. Get the right route + build a double-clickable Mac app.</div>
-<span class="badge" id="versionBadge">v1.8.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus" aria-live="polite"></span><div>🍎 <b>This browser window IS the PortKit app</b> — PortKit.app stays running in your Dock (dot underneath) while this is open. Closing this tab does not stop PortKit; quit it from the Dock icon.</div><div><b>Click ⬇️ Get Updates on BOTH machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. Same Wi-Fi = auto-trusted, remembered forever.</div></header>
+<span class="badge" id="versionBadge">v1.9.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus" aria-live="polite"></span><div>🍎 <b>This browser window IS the PortKit app</b> — PortKit.app stays running in your Dock (dot underneath) while this is open. Closing this tab does not stop PortKit; quit it from the Dock icon.</div><div><b>Click ⬇️ Get Updates on BOTH machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. Same Wi-Fi = auto-trusted, remembered forever.</div></header>
 <main>
-<section class="card" id="torrentFlow"><h2>🧲 Torrent mode — full-speed uTorrent download (instead of LAN)</h2>
-<p><b>Windows:</b> paste the full game folder path below (Copy as path is fine — quotes/parentheses stripped),
-tap <b>Make torrent + magnet</b>. PortKit hashes every piece, writes the .torrent, and opens
-uTorrent/qBittorrent <b>seeding</b> from the folder you already have — no copy, no LAN staging.</p>
-<p><b>Mac:</b> paste the magnet into uTorrent/qBittorrent (or open the .torrent file), save to
-<b>Downloads/PortKit-Incoming</b>. Trackerless: DHT + Peer Exchange + Local Peer Discovery find the Windows
-seeder; listening port <b>6881</b> both sides, allow through firewall. Windows client stays open until Mac = 100%.
-Resume: Force Recheck in the client — it keeps good pieces, re-downloads only missing ones.</p>
+<section class="card" id="torrentFlow"><h2>🍎🧲 Build Mac app FIRST, then torrent it — full-speed uTorrent</h2>
+<p><b>Windows FIRST builds the finished Mac app</b> — whole game folder copied inside
+<b>&lt;Game&gt;.app</b> (Intel Mac Pro Wine wrapper, DirectX/redistributables detected + bundled
+installers included, relative paths, verified file count/bytes). <b>Then</b> it torrents that
+finished app package and opens uTorrent/qBittorrent <b>seeding</b> it.</p>
+<p><b>Windows:</b> paste the full game folder path below (Copy as path is fine), tap
+<b>Build Mac app + torrent &amp; seed</b>.</p>
+<p><b>Mac:</b> paste the magnet into uTorrent/qBittorrent, save to <b>Downloads/PortKit-Incoming</b>,
+wait 100%, then double-click <b>Launch &lt;Game&gt;.command</b> in the downloaded folder
+(or drag the .app to Applications). <b>Ready-made app — the Mac builds nothing.</b>
+Trackerless DHT+PEX+Local Peer Discovery, port <b>6881</b>, Windows stays open seeding until Mac = 100%.</p>
 <p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
 <input id="torrentPath" placeholder="Full game folder path, e.g. C:\Games\MyGame" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:10px;flex:1;min-width:260px">
-<button id="torrentBtn" type="button">🧲 Make torrent + magnet &amp; seed</button></p>
+<button id="torrentBtn" type="button">🍎🧲 Build Mac app + torrent &amp; seed</button></p>
 <div id="torrentStatus" aria-live="polite"></div>
 <div id="torrentOut" style="display:none">
 <p><label>🧲 Magnet link (paste into uTorrent/qBittorrent on the Mac)<br>
@@ -52,7 +55,7 @@ Resume: Force Recheck in the client — it keeps good pieces, re-downloads only 
 <a class="btn" id="torrentFile" href="#" download>⬇️ Download .torrent file</a>
 <button id="seedBtn" type="button">🌱 Open seeder again</button></p>
 <p id="seedStatus" aria-live="polite"></p>
-<p><small>⚠️ Anyone with this magnet can download the folder. Share it only with your own Mac,
+<p><small>⚠️ Anyone with this magnet can download the finished Mac app. Share it only with your own Mac,
 and remove the torrent from both clients when done. Your own/licensed files only.</small></p></div>
 <details class="advanced"><summary>🔎 Verify / resume check a downloaded folder against its .torrent</summary>
 <p style="display:flex;gap:10px;flex-wrap:wrap">
@@ -249,7 +252,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.8.0";
+const KIT_VERSION="1.9.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -597,14 +600,14 @@ async function pollConnection(){if(!location.protocol.startsWith("http"))return;
    $("sendStatus").textContent=doneQ.detail;}
  }catch(e){}}
 
-/* v1.8.0 torrent mode */
+/* v1.9.0 torrent mode */
 let torrentJob=null;
 $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
  try{
   if(!location.protocol.startsWith("http"))throw new Error("Open via the PortKit app (server) so it can hash the folder on this machine.");
   const path=$("torrentPath").value.trim();
   if(!path)throw new Error("Paste the full game folder path first (Copy as path — quotes/parentheses are fine).");
-  st.innerHTML="<span class='spin'></span> ⏳ Hashing pieces…";
+  st.innerHTML="<span class='spin'></span> ⏳ 1/2 Building finished Mac app on Windows…";
   const r=await (await fetch("/api/torrent/create",{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({path,seed:true})})).json();
   if(r.error)throw new Error(r.error);
@@ -614,12 +617,15 @@ $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
    if(j.error)throw new Error(j.error);
    if(j.state==="error")throw new Error(j.error||"torrent failed");
    const pr=j.progress;
-   if(pr)st.innerHTML="<span class='spin'></span> ⏳ Hashing pieces "+pr.percent.toFixed(1)+"% · "
-    +fmtSize(pr.done_bytes)+" / "+fmtSize(pr.total_bytes)+" · piece "+pr.pieces_done+"/"+pr.pieces_total
+   if(pr)st.innerHTML="<span class='spin'></span> ⏳ "+esc(pr.phase||"Working")+" "+pr.percent.toFixed(1)+"% · "
+    +fmtSize(pr.done_bytes)+" / "+fmtSize(pr.total_bytes)
+    +(pr.pieces_total?" · piece "+pr.pieces_done+"/"+pr.pieces_total:"")
     +" · "+fmtSize(pr.speed_Bs)+"/s · ETA "+Math.ceil(pr.eta_s)+"s · "+esc(pr.current);
    if(j.state==="done"){
     const res=j.result;
-    st.innerHTML="✅ <b>"+esc(res.name)+"</b> · "+res.file_count+" files · "+res.total_bytes.toLocaleString()
+    st.innerHTML="🍎✅ Built finished Mac app first: <b>"+esc(res.built_app?res.built_app.app_path:res.name)+"</b>"
+     +(res.built_app?" ("+res.built_app.file_count+" game files inside, exe "+esc(res.built_app.exe_rel)+")":"")
+     +"<br>🧲 Torrent of that app: <b>"+esc(res.name)+"</b> · "+res.file_count+" files · "+res.total_bytes.toLocaleString()
      +" bytes ("+esc(res.size_text)+") · "+res.piece_count+" pieces · infohash "+esc(res.infohash)
      +"<br>.torrent saved: "+esc(res.torrent_path);
     $("torrentOut").style.display="block";
