@@ -1,3 +1,36 @@
+v1.20.0: DASHBOARD + REPAIR + COMMUNITY + ACCESSIBILITY TIERS.
+Dashboard (My Ports / My Tier / Community / Repair / Accessibility /
+Security). Accessibility basics (28 controls) free for everyone;
+only crazy/non-essential extras are Premium, greyed + crown.
+Subscription auto-opens instantly for unsigned users on load and
+right after account creation (admin Eli infinite, no purchase).
+Cancel Current appears ONLY while a job is actually running.
+Small swipe/pull-down from the top = YouTube-style refresh animation
++ Force Refresh. Settings auto-selected for your hardware + tier;
+high-end hardware on a lower tier is told max reach needs Premium/
+Lifetime. Security settings integrated (same-account-only + sha256
+are hard guards, cannot be switched off). Repair utility: point it
+at a downloaded/whole game folder — scans everything, DirectX
+9/10/11/12, GPU shader compile, DXVK/Vulkan/MoltenVK/WineD3D/VKD3D
+translation layers, error logs, why it won't boot, correct fix,
+auto-fix only on your YES per fix, rescan missing. Community Ports
+PC/Mac/Oculus: finished-port torrent upload auto-enabled and
+unselectable; each port updated only by its creator or admin Eli.
+Every dropdown/panel has an X top-right, tap again closes, active
+buttons stay lit, one-shot buttons flash lit.
+Admin Analytics (admin section, admin-only): total views + unique
+people across Windows/Mac/Oculus/website, deduped — repeat opens
+and new tabs from the same person/device/account count once;
+hashed visitor ID only, no raw MAC/IP/name. Breakdown by platform
++ new people 24h/7d.
+Preserved: liquid glass, sign-in top-right first-admin infinite,
+bidirectional, subscription gold/purple/free, Stripe payments,
+slim-manifest auto-update.
+Honest limits: community/repair run in this install (global sync
+needs the hosted backend); Premium accessibility extras are gated
+UI entries, not yet functional voice/eye-tracking engines; repair
+never bypasses DRM/anti-cheat and never downloads random DLLs.
+
 v1.19.0: AUTO-UPDATE FIXED. Old update burned GitHub API rate limit
 (23 files incl 15MB runtime), tried replacing locked .bat/.command
 launchers mid-update on Windows (aborted, retried, failed forever),

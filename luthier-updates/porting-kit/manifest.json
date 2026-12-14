@@ -1,6 +1,6 @@
 {
-  "version": "1.19.0",
-  "notes": "AUTO-UPDATE FIX: slim manifest, raw-CDN first (no GitHub API rate limit), identical files skipped, locked launchers never replaced mid-update, visible status, page auto-reloads; Stripe hosted checkout Apple Pay/card/PayPal/Cash App; security hardening (PBKDF2 600k, login rate-limit, session expiry, headers)",
+  "version": "1.20.0",
+  "notes": "Dashboard + repair + community PC/Mac/Oculus + accessibility basics free/premium crown + subscription auto-open + cancel-only-when-job + pull refresh + auto hardware/tier settings + security + X/lit panels + admin analytics (deduped unique people, hashed); slim manifest, raw-CDN first, launchers zip-only",
   "license": {
     "checkout_url": "",
     "tiers": {}
@@ -8,33 +8,27 @@
   "files": [
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.19.0",
-      "sha256": "358e345c7a0a6cb081b2032fcf6dd0ab5c39ad62debf44c70c5fc6bdf2706ce1",
-      "size": 273610
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.20.0",
+      "sha256": "15ff0afea05e94a36b73393c0c3a96a8fe7af5e7cb1d0810806382e2d9a8ef3d",
+      "size": 308710
     },
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.19.0",
-      "sha256": "e0704afdf620aa125b09d8ec1c46ffbc1f04ace7a55e4df240d79e6832e99bc0",
-      "size": 72797
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.20.0",
+      "sha256": "c7731977324ce4710889d9f7e5af70f5f741bcff0de6cb89b8b3d0c38bb3eb6e",
+      "size": 100933
     },
     {
       "path": "START-HERE.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.19.0",
-      "sha256": "8f25b64a4e160a99ab6d59bccc2235f5a430d72cd94b4af274c8b95c987c60d0",
-      "size": 14953
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.20.0",
+      "sha256": "fda01ecef9d5bb129e033b51e2ac49d762f8b7fd679d7a27ce373850611e49e2",
+      "size": 16935
     },
     {
       "path": "portkit_backend.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.19.0",
-      "sha256": "3352520caf57a4a2a1079c67cd954d01e100eaf0de9b052403b48b9c5f78e6e0",
-      "size": 9485
-    },
-    {
-      "path": "PAYMENTS-SECURITY.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PAYMENTS-SECURITY.txt?v=1.19.0",
-      "sha256": "cbf27a69e9e9ae1360dc384dec1791adf87b3baa6eccc9466d5be811f43f65a5",
-      "size": 1754
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.20.0",
+      "sha256": "87b1bbebd55ff6f6a2e042522eef1886b843e9832c96bc41603c84c2edc86913",
+      "size": 15235
     }
   ]
 }

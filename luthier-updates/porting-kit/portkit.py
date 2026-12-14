@@ -1400,7 +1400,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
-           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.19.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.20.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -1681,7 +1681,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.19.0"
+VERSION = "1.20.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1941,7 +1941,15 @@ def db_register(username,password):
     c.execute("INSERT INTO users(username,pw_salt,pw_hash,role,plan,permissions,created) VALUES(?,?,?,?,?,?,?)",
       (u,salt,_pw_hash(pw,salt),role,"admin" if role=="admin" else "free",
        json.dumps(ALL_PERMISSIONS if role=="admin" else ["ports.create"]),time.time()))
-    c.commit(); c.close(); return _user_public(_get_user(u))
+    c.commit(); c.close()
+    # v1.20: account creation signs you in instantly (UI then opens
+    # Subscription immediately; admin Eli is infinite, no purchase).
+    st=_state(); st["current_user"]=u
+    a=dict(st.get("admin") or {}); a["signed_in"]=(role=="admin"); st["admin"]=a; _save_state(st)
+    _LICENSE["checked"]=False
+    return {**_user_public(_get_user(u)),"signed_in":True,"admin":role=="admin",
+            "open_subscription":role!="admin",
+            "detail":("👑 Admin Eli — infinite ports" if role=="admin" else "Account created — choose your subscription")}
 def db_login(username,password):
     u=str(username or "").strip(); _check_login_rate(u); r=_get_user(u)
     if not r:
@@ -4080,6 +4088,489 @@ def _apply_queued_updates():
     for new in KIT_DIR.rglob("*.new"):
         try: new.replace(new.with_suffix(""))
         except Exception: pass
+# ---- v1.20.0 accessibility tiers, auto settings, security, repair,
+# dashboard, community, current-job (Eli, Dec 14) ----
+# Basics are NEVER paywalled. Only crazy/non-essential accessibility
+# extras are premium (greyed + crown in UI for free/mid).
+ACCESSIBILITY_BASIC = [
+ ("big_text","Bigger text + buttons"),("high_contrast","High contrast"),
+ ("reduce_motion","Reduce motion / animation"),("colorblind","Colorblind-friendly badges"),
+ ("captions","Captions reminder"),("windowed","Windowed mode"),
+ ("auto_launch","Auto-launch after transfer"),("strong_focus","Extra-strong focus ring"),
+ ("keyboard_hints","Keyboard hints (Tab / Enter / Esc)"),
+ ("screen_reader","Screen-reader announcements"),("underline_links","Underline links"),
+ ("large_targets","Larger click/tap targets"),("reduce_transparency","Reduce transparency (solid panels)"),
+ ("letter_spacing","Wider letter spacing"),("line_spacing","Taller line spacing"),
+ ("dyslexia_spacing","Reading-friendly spacing"),("pause_animations","Pause decorative animations"),
+ ("flash_reduction","Flash / strobe reduction"),("subtitle_large","Large subtitle reminder"),
+ ("mono_audio","Mono-audio reminder"),("sticky_panels","Panels stay open until closed"),
+ ("confirm_actions","Confirm before destructive actions"),("ui_scale","UI scale"),
+ ("cursor_large","Larger cursor"),("high_visibility_badges","High-visibility status badges"),
+ ("reduce_blur","Reduce glass blur"),("simple_layout","Simple / decluttered layout"),
+ ("always_show_labels","Always show button labels (not icons only)"),
+]
+ACCESSIBILITY_PREMIUM = [
+ ("voice_control_pro","👑 Voice control Pro (hands-free commands)"),
+ ("eye_tracking","👑 Eye-tracking control"),("head_tracking","👑 Head-tracking pointer"),
+ ("switch_control_pro","👑 Switch-control Pro (custom scanning)"),
+ ("ai_scene_describe","👑 AI scene description"),("live_translation_captions","👑 Live translated captions"),
+ ("gesture_remap_pro","👑 Gesture remap Pro"),("predictive_input","👑 Predictive input"),
+ ("magnification_lens_pro","👑 Magnification lens Pro"),("reading_ruler_pro","👑 Reading ruler Pro"),
+ ("spatial_audio_mixer","👑 Spatial-audio mixer"),("haptic_studio","👑 Haptic pattern studio"),
+ ("focus_mode_ai","👑 AI focus mode"),("color_vision_sim_pro","👑 Colour-vision simulator Pro"),
+]
+PREMIUM_PLANS = ("premium","lifetime","admin","dev")
+def accessibility_catalog(plan=None):
+    plan = str(plan or (_LICENSE.get("plan") if _LICENSE.get("checked") else None)
+               or (current_user() or {}).get("plan") or "free").lower()
+    unlocked = plan in PREMIUM_PLANS or is_admin()
+    return {"plan":plan,"premium_unlocked":unlocked,
+      "basic":[{"id":i,"label":l,"tier":"basic","locked":False} for i,l in ACCESSIBILITY_BASIC],
+      "premium":[{"id":i,"label":l,"tier":"premium","locked":not unlocked,"crown":True}
+                 for i,l in ACCESSIBILITY_PREMIUM],
+      "note":"Basics are free for everyone, always. Only non-essential extras are Premium 👑."}
+def can_use_accessibility(feature_id, plan=None):
+    cat = accessibility_catalog(plan)
+    for f in cat["basic"]+cat["premium"]:
+        if f["id"]==feature_id: return not f["locked"]
+    return False
+
+def current_jobs():
+    """Only real, running work. Cancel Current shows ONLY when this is non-empty."""
+    jobs=[]
+    for jid,j in list(TORRENT_JOBS.items()):
+        if j.get("state") in ("running","hashing","building","seeding"):
+            jobs.append({"kind":"torrent","id":jid,"label":"Torrent / creation","state":j.get("state")})
+    for jid,j in list(ANALYZE_JOBS.items()):
+        if j.get("state")=="running":
+            jobs.append({"kind":"analyze","id":jid,"label":"Analysis","state":"running"})
+    for oid,o in list(OFFERS.items()):
+        if o.get("state") in ("pending","accepted","receiving","incomplete"):
+            jobs.append({"kind":"transfer","id":oid,"label":"Transfer: "+str(o.get("package") or oid),"state":o.get("state")})
+    try:
+        for m in queue_list():
+            if m.get("state") in ("staging","ready","sending"):
+                jobs.append({"kind":"queue","id":m.get("id"),"label":"Queued: "+str(m.get("package") or m.get("id")),"state":m.get("state")})
+    except Exception: pass
+    if _RESTART_WATCHER[0]:
+        jobs.append({"kind":"restart","id":"deferred-restart","label":"Deferred update restart","state":"waiting"})
+    return {"jobs":jobs,"count":len(jobs),"has_current":bool(jobs)}
+
+_HIGH_GPU = ("rtx","radeon rx","firepro d700","d700","gtx 16","gtx 10","apple m","arc a","quadro","radeon pro")
+def recommended_settings(info=None, plan=None):
+    """Auto-select best settings for THIS hardware + tier. Max reach is
+    a Premium/Lifetime/Admin kit feature; high-end hardware on a lower
+    tier gets an upsell notice (existing plans only, no invented price)."""
+    info = info or system_info()
+    plan = str(plan or (_LICENSE.get("plan") if _LICENSE.get("checked") else None)
+               or (current_user() or {}).get("plan") or "free").lower()
+    if is_admin(): plan="admin"
+    mx = plan in PREMIUM_PLANS
+    ram = float(info.get("ram_gb") or 0); cores = int(info.get("cpu_cores") or os.cpu_count() or 4)
+    gpus = " ".join(info.get("gpus") or []).lower()
+    high_end = ram>=32 or cores>=8 or any(k in gpus for k in _HIGH_GPU)
+    ram_budget = int(max(4, min(32, (ram*0.5 if mx else ram*0.35) or 8)))
+    if ram and ram_budget>ram*0.75: ram_budget=int(max(4,ram*0.75))
+    settings = {"ram_budget_gb":ram_budget,"threads":cores if mx else max(2,cores//2),
+      "parallel_files":12 if mx else 6,"chunk_mib":16,"vram_mb":6144 if mx else 4096,
+      "dxvk_async":mx,"esync":mx,"msync":mx,"shader_cache":mx,"vsync":True,
+      "feature_level":"11_0","windowed":True,"auto_launch":True,
+      "hardware_reach":"max" if mx else "standard","game_menu_settings_locked":False}
+    upsell = None
+    if high_end and not mx:
+        upsell = ("⚡ Your hardware is high-end ("+(info.get("detail") or "this computer")+
+          ") — PortKit auto-selected the best settings for your current tier, but MAX hardware "
+          "reach (all threads, DXVK async, full VRAM/shader cache) needs the Premium or Lifetime "
+          "kit. Open Subscription to unlock max. Game settings are never locked either way.")
+    return {"plan":plan,"high_end_hardware":high_end,"max_unlocked":mx,
+            "settings":settings,"upsell_notice":upsell,"hardware":info,
+            "detail":("Auto-selected MAX settings for your hardware + tier." if mx else
+                      "Auto-selected best settings for your hardware + "+plan+" tier.")}
+
+SECURITY_DEFAULTS = {"same_account_only":True,"require_verified_hashes":True,
+  "confirm_before_seed":True,"confirm_before_delete":True,"auto_lock_minutes":0,
+  "hide_magnet_until_tap":False,"block_unknown_peers":True,"login_alerts":True,
+  "session_only_local":True,"require_signin_for_community":True}
+def security_settings():
+    st=_state(); cur={**SECURITY_DEFAULTS, **(st.get("security") or {})}
+    # Same-account auto-connect is a hard guard, not a preference.
+    cur["same_account_only"]=True; cur["require_verified_hashes"]=True
+    return {"settings":cur,"locked":{"same_account_only":"Always on — auto-connect only between machines signed into the same account.",
+      "require_verified_hashes":"Always on — every file sha256-verified before it is trusted."},
+      "note":"Passwords are salted PBKDF2 hashes only, never stored or shown. Sessions stay on this machine."}
+def update_security_settings(patch):
+    if not isinstance(patch,dict): raise ValueError("security settings must be an object")
+    st=_state(); cur={**SECURITY_DEFAULTS, **(st.get("security") or {})}
+    for k,v in patch.items():
+        if k in ("same_account_only","require_verified_hashes"):
+            continue  # hard guards cannot be switched off
+        if k=="auto_lock_minutes":
+            v=int(v); assert 0<=v<=1440
+            cur[k]=v
+        elif k in SECURITY_DEFAULTS:
+            cur[k]=bool(v)
+    st["security"]=cur; _save_state(st); return security_settings()
+
+# ---- repair utility: scan a downloaded / pointed-at whole game folder ----
+REPAIR_CATALOG = {
+ "directx":{"9":"DirectX 9 / D3DX9 → DXVK d3d9 or WineD3D","10":"DirectX 10 / D3DX10 → DXVK d3d10",
+   "11":"DirectX 11 / D3DX11 → DXVK FL11_0/SM5 → Vulkan → MoltenVK → Metal",
+   "12":"DirectX 12 → VKD3D-Proton route where available; limited under Wine, Boot Camp fallback"},
+ "gpu_compile":["D3DCompiler_43/47 (shader compile)","DXVK shader cache (async on Premium/Lifetime/Admin)",
+   "MoltenVK/Metal shader translation","VideoMemorySize / VRAM budget matched to GPU"],
+ "translation_layers":["DXVK (D3D9/10/11 → Vulkan)","WineD3D fallback","MoltenVK (Vulkan → Metal)",
+   "VKD3D (D3D12 → Vulkan)","Wine (Win32 → macOS)","CoreAudio→WASAPI/ASIO + CoreMIDI→Windows MIDI (Mac→Windows)"],
+ "runtimes":["VC++ 2008–2022","UCRT",".NET Framework/Core","XNA","XInput","XAudio2","DirectSound",
+   "OpenAL","PhysX","FMOD","Media Foundation","Steamworks (licensed copy only)"]}
+_LOG_PATTERNS = [
+ (r"dll not found|failed to load.*\.dll|module not found|0xc000007b","missing_dll",
+  "A required DLL is missing or the wrong bitness (0xc000007b).","Install the matching runtime/redistributable into the same prefix; do not download random DLLs."),
+ (r"feature level|fl11|shader model 5|d3d11.*device.*fail","feature_level",
+  "GPU/translation layer did not report Direct3D Feature Level 11 / Shader Model 5.",
+  "Use the DXVK FL11 route (dxvk.conf + DXVK DLLs) so Vulkan/MoltenVK reports FL11_0."),
+ (r"vulkan|moltenvk|metal.*fail|no vulkan","vulkan",
+  "Vulkan/MoltenVK/Metal route failed.","Re-run repair to restore DXVK+MoltenVK route; fall back to WineD3D if Metal is unavailable."),
+ (r"permission denied|access privileges|cannot be opened|operation not permitted","permission",
+  "macOS blocked the app/launcher (permission / quarantine / lost executable bit).",
+  "Restore executable bits on launchers; right-click → Open once if Gatekeeper asks."),
+ (r"wine.*not found|no such file.*wine|wineserver","wine_missing",
+  "Bundled Wine runtime is missing from the package.","Re-extract/re-download the finished package so its bundled runtime is intact."),
+ (r"steam.*(not running|api.*fail)|steamworks","steam",
+  "Steamworks could not initialise.","Run your licensed Steam copy / sign in to Steam; PortKit never bypasses DRM."),
+ (r"anti-?cheat|easyanticheat|battlEye|vanguard|denuvo","blocked",
+  "Kernel anti-cheat / DRM blocks Wine. This cannot be repaired by PortKit.",
+  "Use Windows / Boot Camp with your licensed copy. No bypass is offered."),
+ (r"black screen|no video|display.*fail","display",
+  "Game started but produced no picture (display/translation route).",
+  "Try windowed mode + the alternate render route (DXVK ↔ WineD3D), vsync on."),
+]
+def _repair_logs(root):
+    logs=[]
+    for p in sorted(root.rglob("*")):
+        if p.is_file() and p.suffix.lower() in (".log",".txt") and p.stat().st_size<=2*1024*1024:
+            if any(k in p.name.lower() for k in ("log","error","crash","diagnos","repair","install-plan")):
+                try: txt=p.read_text(errors="replace")[-20000:]
+                except Exception: continue
+                logs.append({"path":str(p.relative_to(root)),"tail":txt[-4000:]})
+                if len(logs)>=12: break
+    return logs
+def repair_scan(path):
+    """Scan the WHOLE pointed-at/downloaded folder: what's missing, why
+    it won't boot (error logs), and the correct fix for each issue.
+    Read-only — fixes only run via repair_apply with yes/no per fix."""
+    root = clean_local_path(path) if isinstance(path,str) else Path(path).expanduser()
+    if not root.exists(): raise ValueError(f"folder not found: {root}")
+    if root.is_file(): root = root.parent
+    files, main, stats = collect(root)
+    rel = []
+    for f in files:
+        try: r=str(Path(f["path"]).relative_to(root))
+        except Exception: r=f["name"]
+        rel.append({**f,"path":r})
+    rt = detect_runtimes(rel)
+    names = {f["name"].lower() for f in rel}
+    issues=[]; fixes=[]
+    def issue(code,title,detail,fix_id=None,fix_label=None,auto=False):
+        issues.append({"code":code,"title":title,"detail":detail,"fix_id":fix_id})
+        if fix_id and fix_id not in {x["id"] for x in fixes}:
+            fixes.append({"id":fix_id,"label":fix_label or title,"auto_fixable":auto,
+                          "confirmation":"yes/no","default":"no"})
+    exes=[f for f in rel if f["name"].lower().endswith(".exe")]
+    if stats["total_recursive"]==0:
+        issue("empty_folder","Folder is empty (shell)","0 files — this is not the whole game folder. Re-download / point at the finished package.")
+    if rel and not exes:
+        issue("no_exe","No .exe found","A Windows game folder should contain its .exe; this may be the wrong/incomplete folder. Rescan after re-downloading.")
+    zero=[f["path"] for f in rel if f["size"]==0 and not f["name"].lower().endswith((".keep",".gitkeep"))]
+    if zero:
+        issue("zero_byte","Zero-byte / truncated files",", ".join(zero[:12]),"write_repair_report","Write repair report listing truncated files (re-download those files)",True)
+    parts=[f["path"] for f in rel if f["path"].endswith((".part",".bad")) or ".bad-" in f["path"]]
+    if parts:
+        issue("partial","Partial download files present",", ".join(parts[:12])+" — download did not finish; Force Recheck in your torrent client resumes missing pieces only.",
+              "write_repair_report","Write repair report (then Force Recheck to rescan/resume missing pieces)",True)
+    # manifest check (finished PortKit packages)
+    missing=[]; corrupt=[]
+    for man_name in ("portkit-manifest.json","Contents/Resources/portkit-manifest.json"):
+        man=root/man_name
+        if man.is_file():
+            try:
+                m=json.loads(man.read_text())
+                base = man.parent.parent if man_name.startswith("Contents") else root
+                # game files live under Contents/Resources/game in built apps
+                for cand_base in (base, root/"Contents/Resources/game", root):
+                    missing=[]; corrupt=[]
+                    for e in m.get("files",[]):
+                        p=cand_base/e["path"]
+                        if not p.is_file(): missing.append(e["path"])
+                        elif p.stat().st_size!=e.get("size"): corrupt.append(e["path"])
+                    if not missing and not corrupt: break
+                if missing: issue("manifest_missing","Missing files vs manifest",", ".join(missing[:15])+f" ({len(missing)} missing) — rescan/re-download missing pieces only (Force Recheck).",
+                                   "write_repair_report","Write repair report listing missing files for rescan",True)
+                if corrupt: issue("manifest_corrupt","Wrong-size files vs manifest",", ".join(corrupt[:15]),
+                                   "write_repair_report","Write repair report listing wrong-size files",True)
+            except Exception as e:
+                issue("manifest_unreadable","Manifest unreadable",str(e))
+            break
+    # imported DLLs not present beside exe and not a Windows system DLL
+    _SYS_DLLS={"kernel32.dll","user32.dll","gdi32.dll","advapi32.dll","shell32.dll","ole32.dll",
+      "oleaut32.dll","winmm.dll","ws2_32.dll","setupapi.dll","version.dll","psapi.dll","ntdll.dll",
+      "msvcrt.dll","sechost.dll","rpcrt4.dll","comdlg32.dll","imm32.dll","winspool.drv"}
+    imported=set()
+    for f in rel:
+        for d in (f.get("imports") or []): imported.add(str(d).lower())
+    missing_dlls=sorted(d for d in imported if d not in names and d not in _SYS_DLLS
+                        and not d.startswith(("api-ms-","ext-ms-")))
+    if missing_dlls:
+        issue("missing_dlls","Imported DLLs not in folder",", ".join(missing_dlls[:20])+
+              " — provided by DirectX/VC++/.NET runtimes or the translation layer, not random DLL downloads.",
+              "write_install_plan","Write INSTALL-PLAN.txt with the exact runtimes/winetricks verbs needed",True)
+    dx_versions=sorted({v for v in ("9","10","11","12") if any(f"d3d{v}" in d or f"directx {v}" in d.lower()
+                       for d in list(imported)+[r["runtime"] for r in rt["runtimes"]])})
+    if "11" in dx_versions and "dxvk.conf" not in names:
+        issue("dxvk_conf","DirectX 11 game, no dxvk.conf","DXVK FL11 route needs its config beside the exe for FL11_0/SM5 reporting.",
+              "write_dxvk_conf","Write dxvk.conf (FL11_0, async per tier, VRAM matched)",True)
+    if any(d.startswith("d3dcompiler") for d in imported) and not any(d.startswith("d3dcompiler") for d in names):
+        issue("d3dcompiler","Shader compiler (D3DCompiler) not bundled","GPU shader compile needs D3DCompiler_43/47 in the prefix.",
+              "write_install_plan","Add D3DCompiler to INSTALL-PLAN.txt (winetricks d3dcompiler_47)",True)
+    launchers=[f for f in rel if f["name"].lower().endswith((".command",".sh"))]
+    if launchers and sys.platform!="win32":
+        not_exec=[f["path"] for f in launchers if not os.access(root/f["path"],os.X_OK)]
+        if not_exec:
+            issue("not_executable","Launcher lost its executable bit",", ".join(not_exec[:8]),
+                  "chmod_launchers","Restore executable permission on launchers",True)
+    logs=_repair_logs(root); diagnoses=[]
+    blob="\n".join(l["tail"] for l in logs)
+    for pat,code,why,fix in _LOG_PATTERNS:
+        if re.search(pat,blob,re.I):
+            diagnoses.append({"code":code,"why_not_booting":why,"correct_fix":fix})
+            fid={"permission":"chmod_launchers","feature_level":"write_dxvk_conf",
+                 "missing_dll":"write_install_plan","vulkan":"write_dxvk_conf",
+                 "display":"write_dxvk_conf"}.get(code)
+            if fid: issue(code,why,fix,fid,fix,True)
+    if not issues and exes:
+        diagnoses.append({"code":"looks_complete","why_not_booting":"No missing files, runtimes or log errors found — folder looks complete.",
+                          "correct_fix":"Launch it; if it still fails, rescan after the attempt so the fresh error log is read."})
+    return {"path":str(root),"file_count":stats["total_recursive"],"folder_count":stats["folder_count"],
+      "total_bytes":stats["total_bytes"],"count_match":stats["count_match"],
+      "main_exe":(str(Path(main["path"]).relative_to(root)) if main else None),
+      "exes":[f["path"] for f in exes],"directx_versions":dx_versions,
+      "runtimes":rt,"missing_dlls":missing_dlls,"missing_files":missing,"corrupt_files":corrupt,
+      "error_logs":[{"path":l["path"],"tail":l["tail"][-1500:]} for l in logs],
+      "diagnoses":diagnoses,"issues":issues,"fixes":fixes,
+      "repair_catalog":REPAIR_CATALOG,
+      "detail":(f"Scanned whole folder: {stats['total_recursive']} files · "
+                f"{len(issues)} issue(s) · {len(fixes)} fix(es) awaiting your yes/no.")}
+def repair_apply(path, confirmations=None):
+    """Apply ONLY fixes explicitly confirmed yes. No confirmation = no change."""
+    confirmations = confirmations or {}
+    root = clean_local_path(path) if isinstance(path,str) else Path(path).expanduser()
+    if root.is_file(): root=root.parent
+    if not root.is_dir(): raise ValueError(f"folder not found: {root}")
+    scan = repair_scan(root); applied=[]; skipped=[]
+    for fix in scan["fixes"]:
+        fid=fix["id"]; yes = confirmations.get(fid) is True or str(confirmations.get(fid)).lower() in ("yes","true","y")
+        if not yes:
+            skipped.append({"id":fid,"reason":"not confirmed (yes/no required)"}); continue
+        if fid=="write_dxvk_conf":
+            exe_dir = root
+            if scan.get("main_exe"): exe_dir=(root/scan["main_exe"]).parent
+            (exe_dir/"dxvk.conf").write_text(
+              "# PortKit repair: DXVK FL11_0/SM5 -> Vulkan -> MoltenVK -> Metal\n"
+              "d3d11.maxFeatureLevel = 11_0\ndxgi.maxDeviceMemory = 6144\n"
+              "dxvk.enableAsync = True\ndxvk.stateCache = True\n")
+            applied.append({"id":fid,"detail":f"wrote {exe_dir/'dxvk.conf'}"})
+        elif fid=="write_install_plan":
+            lines=["PortKit repair — install plan (correct runtimes, no random DLLs)","",
+                   "Missing/imported DLLs: "+", ".join(scan["missing_dlls"] or ["none"]),""]
+            lines+=scan["runtimes"].get("install_plan",[])
+            for r in scan["runtimes"].get("runtimes",[]):
+                lines.append(f"- {r['runtime']} (evidence: {', '.join(r['evidence'])})"
+                             +(f" — winetricks {r['winetricks']}" if r.get("winetricks") else ""))
+            (root/"INSTALL-PLAN.txt").write_text("\n".join(lines)+"\n")
+            applied.append({"id":fid,"detail":f"wrote {root/'INSTALL-PLAN.txt'}"})
+        elif fid=="chmod_launchers":
+            n=0
+            for p in root.rglob("*"):
+                if p.is_file() and p.suffix.lower() in (".command",".sh"):
+                    p.chmod(p.stat().st_mode|0o755); n+=1
+            applied.append({"id":fid,"detail":f"executable bit restored on {n} launcher(s)"})
+        elif fid=="write_repair_report":
+            (root/"PORTKIT-REPAIR-REPORT.txt").write_text(
+              "PortKit repair report\n"+scan["detail"]+"\n\nIssues:\n"+
+              "\n".join(f"- {i['title']}: {i['detail']}" for i in scan["issues"])+
+              "\n\nWhy not booting:\n"+"\n".join(f"- {d['why_not_booting']} Fix: {d['correct_fix']}"
+              for d in scan["diagnoses"])+"\n\nRescan missing: Force Recheck in your torrent "
+              "client, then run Repair scan again on this folder.\n")
+            applied.append({"id":fid,"detail":f"wrote {root/'PORTKIT-REPAIR-REPORT.txt'}"})
+        else:
+            skipped.append({"id":fid,"reason":"unknown fix"})
+    return {"applied":applied,"skipped":skipped,"rescan":repair_scan(root)}
+
+# ---- community ports: PC / Mac / Oculus ----
+COMMUNITY_PLATFORMS=("pc","mac","oculus")
+def _community_db(c):
+    c.execute("""CREATE TABLE IF NOT EXISTS community_ports(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, platform TEXT,
+      category TEXT DEFAULT '', description TEXT DEFAULT '', creator TEXT,
+      magnet TEXT DEFAULT '', torrent_name TEXT DEFAULT '',
+      torrent_upload INTEGER DEFAULT 1, version TEXT DEFAULT '1.0',
+      created REAL, updated REAL)""")
+def _community_public(r, viewer=None):
+    d=dict(r); d["torrent_upload_enabled"]=True; d["torrent_upload_locked"]=True
+    d["can_update"]=bool(viewer and (viewer.lower()==str(d.get("creator","")).lower()
+                         or viewer.lower()==ADMIN_USER or is_admin()))
+    return d
+def community_list(platform=None, category=None, viewer=None):
+    viewer = viewer or signed_in_account()
+    c=_db(); _community_db(c)
+    rows=c.execute("SELECT * FROM community_ports ORDER BY platform,category,title").fetchall(); c.close()
+    out=[_community_public(r,viewer) for r in rows]
+    if platform: out=[p for p in out if p["platform"]==str(platform).lower()]
+    if category: out=[p for p in out if p["category"].lower()==str(category).lower()]
+    return {"ports":out,"platforms":list(COMMUNITY_PLATFORMS),
+            "by_platform":{p:[x for x in out if x["platform"]==p] for p in COMMUNITY_PLATFORMS},
+            "torrent_upload":"Finished-port torrent upload is auto-enabled and cannot be unselected."}
+def community_publish(title, platform, category="", description="", magnet="",
+                      torrent_name="", version="1.0", creator=None, torrent_upload=True):
+    user = creator or signed_in_account()
+    if not user: raise ValueError("sign in first (top-right) to publish a community port")
+    platform=str(platform or "").lower()
+    if platform not in COMMUNITY_PLATFORMS: raise ValueError("platform must be pc, mac or oculus")
+    if not str(title or "").strip(): raise ValueError("title required")
+    # Finished torrent upload: auto-enabled, unselectable — forced on.
+    c=_db(); _community_db(c)
+    cur=c.execute("INSERT INTO community_ports(title,platform,category,description,creator,"
+      "magnet,torrent_name,torrent_upload,version,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+      (str(title).strip(),platform,str(category or ""),str(description or ""),user,
+       str(magnet or ""),str(torrent_name or ""),1,str(version or "1.0"),time.time(),time.time()))
+    c.commit(); pid=cur.lastrowid
+    r=c.execute("SELECT * FROM community_ports WHERE id=?",(pid,)).fetchone(); c.close()
+    return {"ok":True,"port":_community_public(r,user),
+            "detail":"Published. Finished-port torrent upload auto-enabled (locked on). Only you (creator) or admin Eli can update it."}
+def community_update(port_id, actor=None, **fields):
+    actor = actor or signed_in_account()
+    if not actor: raise ValueError("sign in first")
+    c=_db(); _community_db(c)
+    r=c.execute("SELECT * FROM community_ports WHERE id=?",(int(port_id),)).fetchone()
+    if not r: c.close(); raise ValueError("unknown community port")
+    is_creator = actor.lower()==str(r["creator"]).lower()
+    is_system_admin = actor.lower()==ADMIN_USER or is_admin()
+    if not (is_creator or is_system_admin):
+        c.close(); raise ValueError("only the original creator or admin Eli can update this port")
+    allowed={"title","category","description","magnet","torrent_name","version"}
+    sets={k:str(v) for k,v in fields.items() if k in allowed and v is not None}
+    if "platform" in fields:
+        p=str(fields["platform"]).lower()
+        if p not in COMMUNITY_PLATFORMS: c.close(); raise ValueError("platform must be pc, mac or oculus")
+        sets["platform"]=p
+    # torrent_upload can never be turned off
+    sets["torrent_upload"]=1
+    sql=", ".join(f"{k}=?" for k in sets)+", updated=?"
+    c.execute(f"UPDATE community_ports SET {sql} WHERE id=?",(*sets.values(),time.time(),int(port_id)))
+    c.commit(); r=c.execute("SELECT * FROM community_ports WHERE id=?",(int(port_id),)).fetchone(); c.close()
+    return {"ok":True,"port":_community_public(r,actor)}
+
+# ---- v1.20.0 admin analytics: total views + unique people, deduped ----
+# Privacy-respecting: only a salted hash of (account OR device fingerprint
+# OR anonymous client id) is stored — never raw MAC/IP/name. Repeat opens
+# and new tabs from the same person/device/account = ONE unique person.
+# A "view" is counted at most once per visitor per 30-minute session
+# window, so refresh/new-tab spam cannot inflate the total either.
+ANALYTICS_PLATFORMS=("windows","mac","oculus","web","other")
+ANALYTICS_SESSION_S=30*60
+def _analytics_db(c):
+    c.execute("""CREATE TABLE IF NOT EXISTS analytics_visitors(
+      visitor_hash TEXT PRIMARY KEY, platform TEXT, first_seen REAL,
+      last_seen REAL, views INTEGER DEFAULT 0, opens INTEGER DEFAULT 0,
+      last_view_at REAL DEFAULT 0)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS analytics_platform_views(
+      visitor_hash TEXT, platform TEXT, views INTEGER DEFAULT 0,
+      PRIMARY KEY(visitor_hash,platform))""")
+def _visitor_hash(anon_id=None, account=None):
+    ident = ("account:"+str(account).lower()) if account else None
+    if not ident:
+        u=signed_in_account()
+        if u: ident="account:"+u.lower()
+    if not ident and anon_id: ident="anon:"+str(anon_id)[:128]
+    if not ident: ident="device:"+device_fingerprint()
+    secret=str(_state().get("secret",""))
+    return hashlib.sha256((secret+"|analytics|"+ident).encode()).hexdigest()
+def _norm_platform(platform=None):
+    p=str(platform or "").lower()
+    if p in ANALYTICS_PLATFORMS: return p
+    if p.startswith("win"): return "windows"
+    if p in ("darwin","macos","osx","mac os"): return "mac"
+    if p in ("quest","quest3s","quest 3s","vr","meta quest"): return "oculus"
+    if p in ("browser","website","site"): return "web"
+    if not p:
+        return "windows" if sys.platform.startswith("win") else "mac" if sys.platform=="darwin" else "other"
+    return "other"
+def analytics_record(platform=None, anon_id=None, account=None, now=None):
+    """Record one app/website open. Returns deduped view/unique flags."""
+    now=float(now or time.time()); plat=_norm_platform(platform)
+    vh=_visitor_hash(anon_id,account)
+    c=_db(); _analytics_db(c)
+    r=c.execute("SELECT * FROM analytics_visitors WHERE visitor_hash=?",(vh,)).fetchone()
+    is_new = r is None
+    counted_view = is_new or (now-float(r["last_view_at"] or 0) >= ANALYTICS_SESSION_S)
+    if is_new:
+        c.execute("INSERT INTO analytics_visitors VALUES(?,?,?,?,?,?,?)",
+                  (vh,plat,now,now,1,1,now))
+    else:
+        c.execute("UPDATE analytics_visitors SET platform=?,last_seen=?,opens=opens+1,"
+                  "views=views+?,last_view_at=? WHERE visitor_hash=?",
+                  (plat,now,1 if counted_view else 0,
+                   now if counted_view else r["last_view_at"],vh))
+    if counted_view:
+        c.execute("INSERT INTO analytics_platform_views VALUES(?,?,1) "
+                  "ON CONFLICT(visitor_hash,platform) DO UPDATE SET views=views+1",(vh,plat))
+    c.commit(); c.close()
+    return {"recorded":True,"platform":plat,"new_unique_person":is_new,
+            "counted_view":counted_view,"deduped":not counted_view}
+def analytics_summary(require_admin=True, now=None):
+    """Admin-only: total views, unique people, new people, platform split."""
+    if require_admin and not is_admin():
+        raise ValueError("admin sign-in required")
+    now=float(now or time.time())
+    c=_db(); _analytics_db(c)
+    tot=c.execute("SELECT COUNT(*) u,COALESCE(SUM(views),0) v,COALESCE(SUM(opens),0) o "
+                  "FROM analytics_visitors").fetchone()
+    def new_since(secs):
+        return c.execute("SELECT COUNT(*) FROM analytics_visitors WHERE first_seen>=?",
+                         (now-secs,)).fetchone()[0]
+    by={}
+    for plat in ANALYTICS_PLATFORMS:
+        u=c.execute("SELECT COUNT(DISTINCT visitor_hash) FROM analytics_platform_views "
+                    "WHERE platform=?",(plat,)).fetchone()[0]
+        v=c.execute("SELECT COALESCE(SUM(views),0) FROM analytics_platform_views "
+                    "WHERE platform=?",(plat,)).fetchone()[0]
+        by[plat]={"unique_people":u,"views":v}
+    n24,n7=new_since(86400),new_since(7*86400); c.close()
+    return {"total_views":int(tot["v"]),"total_opens_raw":int(tot["o"]),
+      "unique_people":int(tot["u"]),"new_people_24h":n24,
+      "new_people_7d":n7,"by_platform":by,
+      "platforms":list(ANALYTICS_PLATFORMS),
+      "privacy":"Hashed visitor ID only (account/device/anonymous); no raw MAC, IP or name stored. "
+                "Repeat opens/new tabs from the same person count once as a unique person; "
+                "views deduped per 30-minute session."}
+
+def dashboard():
+    lic=license_check(); user=current_user(); comm=community_list()
+    return {"version":VERSION,"account":signed_in_account(),"admin":is_admin(),
+      "categories":[
+        {"id":"my-ports","label":"📦 My Ports","detail":lic.get("detail"),
+         "ports_used":lic.get("ports_used"),"ports_left":lic.get("ports_left"),
+         "ports_per_week":lic.get("ports_per_week"),"current_jobs":current_jobs()},
+        {"id":"my-tier","label":"🎟️ My Tier","plan":lic.get("plan"),
+         "admin_infinite":lic.get("plan")=="admin","hardware":hardware_reach(lic.get("plan")),
+         "recommended":recommended_settings(plan=lic.get("plan"))},
+        {"id":"community","label":"🌍 Community Ports",
+         "counts":{p:len(v) for p,v in comm["by_platform"].items()},"ports":comm["ports"]},
+        {"id":"repair","label":"🛠️ Repair","catalog":REPAIR_CATALOG},
+        {"id":"accessibility","label":"♿ Accessibility","catalog":accessibility_catalog(lic.get("plan"))},
+        {"id":"security","label":"🔒 Security","settings":security_settings()}],
+      "subscription":subscription_status()}
+
+
 def serve(port=8791):
     global SERVE_PORT; SERVE_PORT = port
     _apply_queued_updates()
@@ -4158,6 +4649,31 @@ def serve(port=8791):
             elif path == "/api/account/status":
                 if not self.local: return self._deny_remote()
                 self._json({**admin_status(), "user": current_user(), "license": license_check()})
+            elif path == "/api/admin/analytics":
+                if not self.local: return self._deny_remote()
+                if not is_admin(): return self._json({"error":"admin sign-in required"},403)
+                self._json(analytics_summary())
+            elif path == "/api/dashboard":
+                if not self.local: return self._deny_remote()
+                self._json(dashboard())
+            elif path == "/api/jobs/current":
+                if not self.local: return self._deny_remote()
+                self._json(current_jobs())
+            elif path == "/api/accessibility":
+                if not self.local: return self._deny_remote()
+                self._json(accessibility_catalog())
+            elif path == "/api/settings/recommended":
+                if not self.local: return self._deny_remote()
+                self._json(recommended_settings())
+            elif path == "/api/security/settings":
+                if not self.local: return self._deny_remote()
+                self._json(security_settings())
+            elif path == "/api/community":
+                if not self.local: return self._deny_remote()
+                self._json(community_list(q.get("platform",[None])[0], q.get("category",[None])[0]))
+            elif path == "/api/repair/catalog":
+                if not self.local: return self._deny_remote()
+                self._json(REPAIR_CATALOG)
             elif path == "/api/subscription":
                 if not self.local: return self._deny_remote()
                 self._json(subscription_status())
@@ -4169,7 +4685,8 @@ def serve(port=8791):
                 self._json(license_check())
             elif path == "/api/version":
                 self._json({"version": VERSION, "platform": sys.platform,
-                            "manifest": UPDATE_MANIFEST, "update_status": dict(_UPDATE_STATUS)})
+                            "manifest": UPDATE_MANIFEST, "update_status": dict(_UPDATE_STATUS),
+                            "current_jobs": current_jobs()})
             elif path == "/api/self":
                 if not self.local: return self._deny_remote()
                 info = self_info(port, include_code=True)
@@ -4430,6 +4947,22 @@ def serve(port=8791):
                     self._json(ensure_torrent_client())
                 elif path == "/api/pick-folder":
                     self._json(pick_folder_native(body.get("initial")))
+                elif path == "/api/analytics/visit":
+                    self._json(analytics_record(body.get("platform"),body.get("anon_id")))
+                elif path == "/api/security/settings":
+                    self._json(update_security_settings(body.get("settings") or body))
+                elif path == "/api/repair/scan":
+                    self._json(repair_scan(body.get("path") or ""))
+                elif path == "/api/repair/apply":
+                    self._json(repair_apply(body.get("path") or "", body.get("confirmations") or {}))
+                elif path == "/api/community/publish":
+                    self._json(community_publish(body.get("title"),body.get("platform"),
+                        body.get("category",""),body.get("description",""),body.get("magnet",""),
+                        body.get("torrent_name",""),body.get("version","1.0"),
+                        torrent_upload=True))  # auto-enabled, unselectable
+                elif path == "/api/community/update":
+                    self._json(community_update(body.get("id"),
+                        **{k:body.get(k) for k in ("title","platform","category","description","magnet","torrent_name","version") if body.get(k) is not None}))
                 elif path == "/api/torrent/create":
                     root = body.get("path")
                     if body.get("queue_id"):

@@ -13,7 +13,10 @@ def db():
  c.executescript("""CREATE TABLE IF NOT EXISTS users(username TEXT PRIMARY KEY,pw_salt TEXT,pw_hash TEXT,
  role TEXT,plan TEXT,permissions TEXT,disabled INT DEFAULT 0,created REAL,last_login REAL);
  CREATE TABLE IF NOT EXISTS websites(id INTEGER PRIMARY KEY,name TEXT,url TEXT,category TEXT,notes TEXT);
- CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,username TEXT,created REAL);""")
+ CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,username TEXT,created REAL);
+ CREATE TABLE IF NOT EXISTS analytics_visitors(visitor_hash TEXT PRIMARY KEY,platform TEXT,first_seen REAL,last_seen REAL,views INT DEFAULT 0,opens INT DEFAULT 0,last_view_at REAL DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS analytics_platform_views(visitor_hash TEXT,platform TEXT,views INT DEFAULT 0,PRIMARY KEY(visitor_hash,platform));
+ CREATE TABLE IF NOT EXISTS community_ports(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,platform TEXT,category TEXT,description TEXT,creator TEXT,magnet TEXT,torrent_name TEXT,torrent_upload INT DEFAULT 1,version TEXT,created REAL,updated REAL);""")
  return c
 def pw(p,s):return hashlib.pbkdf2_hmac("sha256",p.encode(),bytes.fromhex(s),200000).hex()
 def pub(r):
@@ -50,7 +53,7 @@ class H(BaseHTTPRequestHandler):
     c.execute("INSERT INTO users VALUES(?,?,?,?,?,?,?,?,?)",(u,salt,pw(p,salt),role,
       "admin" if first else "free",json.dumps(["*"] if first else ["ports.create"]),0,time.time(),None))
     c.commit();return self.j({**pub(c.execute("SELECT * FROM users WHERE username=?",(u,)).fetchone()),
-      "first_account_admin":first})
+      "first_account_admin":first,"open_subscription":not first,"signed_in":True})
    if self.path=="/login":
     r=c.execute("SELECT * FROM users WHERE lower(username)=lower(?)",(str(b.get("username","")),)).fetchone()
     if not r or r["disabled"] or not hmac.compare_digest(pw(str(b.get("password","")),r["pw_salt"]),r["pw_hash"]):
@@ -62,6 +65,35 @@ class H(BaseHTTPRequestHandler):
    if self.path=="/checkout":
     try:return self.j(stripe_checkout(str(b.get("plan","")),str(b.get("username","")),str(b.get("method","card"))))
     except Exception as e:return self.j({"error":str(e)},503)
+   if self.path=="/analytics/visit":
+    return self.j(analytics_record(c,b.get("platform"),b.get("anon_id"),
+      (self.user()["username"] if self.user() else None)))
+   if self.path=="/admin/analytics":
+    u=self.user()
+    if not u or u["role"]!="admin":return self.j({"error":"backend: admin sign-in required"},403)
+    return self.j(analytics_summary(c))
+   if self.path in ("/community","/community/publish","/community/update"):
+    u=self.user()
+    if self.path=="/community":
+     rows=[community_public(r,u["username"] if u else None) for r in c.execute("SELECT * FROM community_ports ORDER BY platform,category,title")]
+     return self.j({"ports":rows,"platforms":["pc","mac","oculus"]})
+    if not u:return self.j({"error":"sign in required"},401)
+    if self.path=="/community/publish":
+     plat=str(b.get("platform","")).lower()
+     if plat not in ("pc","mac","oculus"):return self.j({"error":"platform must be pc, mac or oculus"},400)
+     cur=c.execute("INSERT INTO community_ports(title,platform,category,description,creator,magnet,torrent_name,torrent_upload,version,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+       (b.get("title"),plat,b.get("category",""),b.get("description",""),u["username"],b.get("magnet",""),b.get("torrent_name",""),1,b.get("version","1.0"),time.time(),time.time()))
+     c.commit();r=c.execute("SELECT * FROM community_ports WHERE id=?",(cur.lastrowid,)).fetchone()
+     return self.j({"ok":True,"port":community_public(r,u["username"])})
+    r=c.execute("SELECT * FROM community_ports WHERE id=?",(b.get("id"),)).fetchone()
+    if not r:return self.j({"error":"unknown community port"},404)
+    if not (u["username"].lower()==str(r["creator"]).lower() or u["role"]=="admin"):
+     return self.j({"error":"only the original creator or admin Eli can update this port"},403)
+    for k in ("title","category","description","magnet","torrent_name","version"):
+     if b.get(k) is not None:c.execute(f"UPDATE community_ports SET {k}=? WHERE id=?",(b[k],b.get("id")))
+    c.execute("UPDATE community_ports SET torrent_upload=1,updated=? WHERE id=?",(time.time(),b.get("id")));c.commit()
+    r=c.execute("SELECT * FROM community_ports WHERE id=?",(b.get("id"),)).fetchone()
+    return self.j({"ok":True,"port":community_public(r,u["username"])})
    u=self.user()
    if not u or u["role"]!="admin":return self.j({"error":"backend: admin sign-in required"},403)
    if self.path=="/admin/users":
@@ -137,3 +169,44 @@ def apply_payment_event(event):
     c.execute("INSERT INTO payment_events VALUES(?,?,?,?)",(event.get("id"),plan,username,time.time()))
     c.execute("UPDATE users SET plan=? WHERE lower(username)=lower(?)",(plan,username))
     c.commit(); c.close(); return {"granted":plan,"username":username}
+
+def community_public(r, viewer=None):
+    d=dict(r); d["torrent_upload_enabled"]=True; d["torrent_upload_locked"]=True
+    d["can_update"]=bool(viewer and viewer.lower()==str(d.get("creator","")).lower())
+    return d
+
+# ---- v1.20.0 admin analytics (hashed, deduped unique people) ----
+ANALYTICS_PLATFORMS=("windows","mac","oculus","web","other")
+def _norm_platform(p):
+    p=str(p or "").lower()
+    if p in ANALYTICS_PLATFORMS:return p
+    if p.startswith("win"):return "windows"
+    if p in ("darwin","macos","osx"):return "mac"
+    if p in ("quest","quest3s","vr","meta quest"):return "oculus"
+    if p in ("browser","website","site"):return "web"
+    return "other"
+def analytics_record(c,platform=None,anon_id=None,account=None,now=None):
+    now=float(now or time.time());plat=_norm_platform(platform)
+    ident=("account:"+str(account).lower()) if account else ("anon:"+str(anon_id)[:128] if anon_id else "anon:unknown")
+    secret=os.environ.get("PORTKIT_ANALYTICS_SALT","portkit-analytics")
+    vh=hashlib.sha256((secret+"|"+ident).encode()).hexdigest()
+    r=c.execute("SELECT * FROM analytics_visitors WHERE visitor_hash=?",(vh,)).fetchone()
+    is_new=r is None
+    counted=is_new or (now-float(r["last_view_at"] or 0)>=1800)
+    if is_new:c.execute("INSERT INTO analytics_visitors VALUES(?,?,?,?,?,?,?)",(vh,plat,now,now,1,1,now))
+    else:c.execute("UPDATE analytics_visitors SET platform=?,last_seen=?,opens=opens+1,views=views+?,last_view_at=? WHERE visitor_hash=?",
+      (plat,now,1 if counted else 0,now if counted else r["last_view_at"],vh))
+    if counted:c.execute("INSERT INTO analytics_platform_views VALUES(?,?,1) ON CONFLICT(visitor_hash,platform) DO UPDATE SET views=views+1",(vh,plat))
+    c.commit()
+    return {"recorded":True,"platform":plat,"new_unique_person":is_new,"counted_view":counted,"deduped":not counted}
+def analytics_summary(c,now=None):
+    now=float(now or time.time())
+    tot=c.execute("SELECT COUNT(*) u,COALESCE(SUM(views),0) v,COALESCE(SUM(opens),0) o FROM analytics_visitors").fetchone()
+    by={}
+    for plat in ANALYTICS_PLATFORMS:
+        by[plat]={"unique_people":c.execute("SELECT COUNT(DISTINCT visitor_hash) FROM analytics_platform_views WHERE platform=?",(plat,)).fetchone()[0],
+                  "views":c.execute("SELECT COALESCE(SUM(views),0) FROM analytics_platform_views WHERE platform=?",(plat,)).fetchone()[0]}
+    return {"total_views":int(tot["v"]),"total_opens_raw":int(tot["o"]),"unique_people":int(tot["u"]),
+      "new_people_24h":c.execute("SELECT COUNT(*) FROM analytics_visitors WHERE first_seen>=?",(now-86400,)).fetchone()[0],
+      "new_people_7d":c.execute("SELECT COUNT(*) FROM analytics_visitors WHERE first_seen>=?",(now-7*86400,)).fetchone()[0],
+      "by_platform":by,"privacy":"Hashed visitor ID only; repeat opens/new tabs deduped."}

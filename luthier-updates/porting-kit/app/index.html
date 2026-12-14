@@ -53,17 +53,40 @@ details.advanced{opacity:.92}summary{cursor:pointer;font-weight:700;padding:10px
 .plan b{font-size:19px}.plan .price{font-size:26px;font-weight:800;margin:6px 0}
 #adminPanel{display:none;margin-top:18px}
 @media(max-width:640px){header,main{padding-left:16px;padding-right:16px}.card{padding:22px}}
+
+/* v1.20.0 lit / X / locked / pull-refresh / dashboard */
+button.lit,.btn.lit,summary.lit{background:linear-gradient(145deg,#facc15,#f59e0b)!important;color:#451a03!important;box-shadow:0 0 0 3px #fff7cc,0 0 22px #facc15aa!important}
+button.momentary-lit{filter:brightness(1.45);box-shadow:0 0 0 3px #fff,0 0 26px #a78bfa!important}
+.panel-wrap{position:relative}.panel-x{position:absolute;top:10px;right:10px;z-index:5;padding:6px 12px!important;font-size:15px!important}
+.locked-premium{opacity:.45;filter:grayscale(1);cursor:not-allowed}
+.premium-crown{color:#facc15;font-weight:900}
+#pullRefresh{position:fixed;top:-64px;left:50%;transform:translateX(-50%);width:52px;height:52px;border-radius:50%;background:rgba(20,8,45,.85);border:2px solid #a78bfa;display:flex;align-items:center;justify-content:center;font-size:26px;z-index:90;transition:top .18s;backdrop-filter:blur(10px)}
+#pullRefresh.armed{border-color:#facc15;box-shadow:0 0 24px #facc1588}
+#pullRefresh.spinning{animation:sp .7s linear infinite}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.dash-tile{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:18px;text-align:left;color:#fff;width:100%}
+body.strong-focus :focus-visible{outline:5px solid #facc15!important;outline-offset:3px}
+body.underline-links a{text-decoration:underline!important}
+body.large-targets button,body.large-targets .btn{min-height:56px;padding:16px 24px}
+body.reduce-transparency .card{background:#1b0b3d;backdrop-filter:none}
+body.letter-spacing{letter-spacing:.06em}body.line-spacing{line-height:1.9}
+body.dyslexia-spacing{letter-spacing:.08em;word-spacing:.16em;line-height:1.9}
+body.pause-animations *,body.flash-reduction *{animation:none!important}
+body.reduce-blur .card{backdrop-filter:none}
+body.cursor-large,body.cursor-large button{cursor:zoom-in}
+body.simple-layout .card{border-radius:14px;box-shadow:none}
 </style></head><body>
 <header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
 <h1>🪟→🍎 PortKit</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
 <p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p>
-<div class="badges"><span class="badge" id="versionBadge">v1.19.0</span>
+<div class="badges"><span class="badge" id="versionBadge">v1.20.0</span>
 <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span>
 <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span>
 <span class="badge" id="trialBadge">🎟️ checking plan…</span>
 <span class="badge">⬆️ updates automatic</span><span id="updateStatus" aria-live="polite"></span></div>
-<div class="row"><button id="cancelCurrentBtn" type="button" style="background:linear-gradient(145deg,#ef4444,#b91c1c)">✕ Cancel current</button>
+<div class="row"><button id="cancelCurrentBtn" type="button" style="display:none;background:linear-gradient(145deg,#ef4444,#b91c1c)">✕ Cancel current</button>
 <button id="forceRefreshBtn" type="button">🔄 Force refresh</button></div></header>
+<div id="pullRefresh" aria-hidden="true">↻</div>
 <main>
 <section class="card" id="accountCard"><h2>👤 Account</h2>
 <div id="signedOut">
@@ -78,6 +101,9 @@ details.advanced{opacity:.92}summary{cursor:pointer;font-weight:700;padding:10px
 <button id="admReset" type="button">♻️ Reset quota</button>
 <button id="accLogout" type="button">Sign out</button></p>
 <pre id="admOut" aria-live="polite"></pre>
+<h3>📊 Analytics — total views + unique people (admin only)</h3>
+<p class="row"><button id="admAnalytics" type="button">📊 Refresh analytics</button></p>
+<div id="analyticsOut" aria-live="polite">Sign in as admin, then refresh. Unique people are deduped: repeat opens / new tabs from the same person, device or account count once. Hashed ID only — no raw MAC/IP/name.</div>
 <h3>👥 Users</h3><div id="usersList">Loading…</div>
 <h3>🌐 My websites / apps</h3>
 <p class="row"><input id="webName" placeholder="Name" style="flex:1;min-width:140px">
@@ -90,6 +116,49 @@ details.advanced{opacity:.92}summary{cursor:pointer;font-weight:700;padding:10px
 <p id="subCurrent">Checking your plan…</p>
 <p class="row"><button id="openSubscriptionBtn" type="button" style="font-size:18px;padding:14px 22px;font-weight:800">🎟️ Open Subscription</button></p>
 <p><small>Free 3/week · Mid 10/week · Premium 35/week · Lifetime $85 unlimited. Resets weekly, unused ports don't stack.</small></p></section>
+
+<section class="card panel-wrap" id="dashboardCard"><h2>🧭 Dashboard</h2>
+<p>Everything organised: your ports, your tier, community, repair, accessibility, security. Tap a tile to jump there; tap again to close it.</p>
+<div class="dash-grid" id="dashGrid">
+<button type="button" class="dash-tile" data-jump="torrentFlow"><b>📦 My Ports</b><br><span id="dashPorts">Checking…</span></button>
+<button type="button" class="dash-tile" data-jump="subscriptionCard"><b>🎟️ My Tier</b><br><span id="dashTier">Checking…</span></button>
+<button type="button" class="dash-tile" data-jump="communityCard"><b>🌍 Community Ports</b><br><span id="dashCommunity">PC · Mac · Oculus</span></button>
+<button type="button" class="dash-tile" data-jump="repairCard"><b>🛠️ Repair</b><br>Scan a whole game folder, why it won't boot, correct fix</button>
+<button type="button" class="dash-tile" data-jump="accessibilityCard"><b>♿ Accessibility</b><br>Basics free for everyone · 👑 extras Premium</button>
+<button type="button" class="dash-tile" data-jump="securityCard"><b>🔒 Security</b><br>Same-account only, verified hashes, session controls</button>
+</div><p id="autoSettingsNotice" aria-live="polite"></p></section>
+
+<section class="card panel-wrap" id="repairCard"><h2>🛠️ Repair — scan a downloaded / pointed-at game folder</h2>
+<p>Whole-folder scan: missing files, DirectX 9/10/11/12, GPU shader compile (D3DCompiler), translation layers
+(DXVK FL11→Vulkan→MoltenVK→Metal, WineD3D, VKD3D), runtimes (VC++/UCRT/.NET/XNA/XInput/XAudio/OpenAL/PhysX),
+error logs, <b>why it won't boot</b> and the <b>correct fix</b>. Nothing changes until you answer <b>yes</b> per fix.</p>
+<p class="row"><input id="repairPath" placeholder="Whole game folder path (downloaded or pointed-at)" style="flex:1;min-width:260px">
+<button id="repairPick" type="button">📁 Select Folder</button>
+<button id="repairScanBtn" type="button">🔎 Scan whole folder</button>
+<button id="repairRescanBtn" type="button">↻ Rescan missing</button></p>
+<div id="repairOut" aria-live="polite"></div>
+<div id="repairFixes"></div>
+<p class="row"><button id="repairApplyBtn" type="button" style="display:none">✅ Apply only the fixes I said YES to</button></p>
+</section>
+
+<section class="card panel-wrap" id="communityCard"><h2>🌍 Community Ports — PC · Mac · Oculus</h2>
+<p>Finished ports from the community, categorised by platform. Each port can be updated <b>only by its original
+creator or admin Eli</b>. Publishing a finished port auto-enables its torrent upload — that option is locked on.</p>
+<p class="row" role="tablist" aria-label="Community platform">
+<button type="button" data-community-platform="pc">🪟 PC</button>
+<button type="button" data-community-platform="mac">🍎 Mac</button>
+<button type="button" data-community-platform="oculus">🥽 Oculus</button>
+<button type="button" data-community-platform="">All</button></p>
+<div id="communityList" aria-live="polite">Loading community ports…</div>
+<details class="advanced panel-wrap"><summary>➕ Publish a finished port</summary>
+<p class="row"><input id="commTitle" placeholder="Title" style="flex:1;min-width:160px">
+<select id="commPlatform" aria-label="Platform"><option value="pc">🪟 PC</option><option value="mac">🍎 Mac</option><option value="oculus">🥽 Oculus</option></select>
+<input id="commCategory" placeholder="Category (game, DAW, app…)" style="flex:1;min-width:140px"></p>
+<p class="row"><input id="commMagnet" placeholder="Magnet link of the FINISHED port" style="flex:2;min-width:240px">
+<input id="commDesc" placeholder="Description" style="flex:1;min-width:160px"></p>
+<label><input type="checkbox" id="commTorrentUpload" checked disabled> 🧲 Upload finished port as torrent — auto-enabled, cannot be unselected</label>
+<p class="row"><button id="commPublish" type="button">🌍 Publish to community</button></p>
+<p id="commStatus" aria-live="polite"></p></details></section>
 <section class="card" id="torrentFlow"><h2>🧲 Build the finished app FIRST, then torrent it — either direction, full-speed uTorrent</h2>
 <p><b>Direction:</b> <select id="directionSel" aria-label="Repack direction"><option value="windows-to-mac">🪟 Windows → 🍎 Mac</option><option value="mac-to-windows">🍎 Mac → 🪟 Windows</option></select> Same repack flow both ways, on PC or Mac: scan+verify every file, integrate dependencies/sounds, build finished package, then torrent+seed.</p>
 <p><b>Windows FIRST builds the finished Mac app</b> — whole game folder copied inside
@@ -180,10 +249,13 @@ No GitHub token. No code. No pairing. No manual select. Nothing to turn on.</p>
 <label class="btn">📂 Import sync file<input id="syncImport" type="file" accept=".json" hidden></label></p>
 <pre id="syncLog">Not synced yet.</pre></details>
 </section>
-<section class="card"><details><summary>♿ Accessibility + 🖥️ This computer (RAM budget etc.)</summary>
+
+<section class="card panel-wrap" id="accessibilityCard"><details open><summary>♿ Accessibility — basics free for everyone, 👑 extras Premium</summary>
 <p id="sysInfoLine">Reading this computer…</p>
+<p id="recommendedSettings" aria-live="polite">⚙️ Auto-selecting the best settings for your hardware + tier…</p>
 <div style="display:grid;gap:8px">
 <label>RAM budget for games <input type="range" id="ramBudget" min="4" max="32" step="2" value="16"> <b id="ramBudgetVal">16 GB</b> of <span id="ramTotal">this computer</span></label>
+<h3>✅ Basics — unlocked for every plan</h3>
 <label><input type="checkbox" id="accBigText"> Bigger text + buttons</label>
 <label><input type="checkbox" id="accContrast"> High contrast</label>
 <label><input type="checkbox" id="accMotion"> Reduce motion / animation</label>
@@ -191,10 +263,37 @@ No GitHub token. No code. No pairing. No manual select. Nothing to turn on.</p>
 <label><input type="checkbox" id="accCaptions" checked> Captions reminder (turn subtitles ON in game settings)</label>
 <label><input type="checkbox" id="accWindowed" checked> Windowed mode (easier mouse release, Alt-Tab)</label>
 <label><input type="checkbox" id="accAutoLaunch" checked> 🚀 After transfer: Mac auto-verifies deps, builds the .app and launches it (no extra clicks)</label>
-<p>Keyboard: <b>Tab</b> moves through every control (yellow focus ring), <b>Enter/Space</b> activates,
+<label><input type="checkbox" id="accStrongFocus" data-acc-basic="accStrongFocus"> Extra-strong focus ring</label>
+<label><input type="checkbox" id="accKeyboardHints" data-acc-basic="accKeyboardHints"> Keyboard hints (Tab / Enter / Esc)</label>
+<label><input type="checkbox" id="accScreenReader" data-acc-basic="accScreenReader"> Screen-reader announcements</label>
+<label><input type="checkbox" id="accUnderline" data-acc-basic="accUnderline"> Underline links</label>
+<label><input type="checkbox" id="accLargeTargets" data-acc-basic="accLargeTargets"> Larger click/tap targets</label>
+<label><input type="checkbox" id="accReduceTransparency" data-acc-basic="accReduceTransparency"> Reduce transparency (solid panels)</label>
+<label><input type="checkbox" id="accLetterSpacing" data-acc-basic="accLetterSpacing"> Wider letter spacing</label>
+<label><input type="checkbox" id="accLineSpacing" data-acc-basic="accLineSpacing"> Taller line spacing</label>
+<label><input type="checkbox" id="accDyslexia" data-acc-basic="accDyslexia"> Reading-friendly spacing</label>
+<label><input type="checkbox" id="accPauseAnim" data-acc-basic="accPauseAnim"> Pause decorative animations</label>
+<label><input type="checkbox" id="accFlash" data-acc-basic="accFlash"> Flash / strobe reduction</label>
+<label><input type="checkbox" id="accSubtitleLarge" data-acc-basic="accSubtitleLarge"> Large subtitle reminder</label>
+<label><input type="checkbox" id="accMonoAudio" data-acc-basic="accMonoAudio"> Mono-audio reminder</label>
+<label><input type="checkbox" id="accStickyPanels" data-acc-basic="accStickyPanels"> Panels stay open until closed</label>
+<label><input type="checkbox" id="accConfirmActions" data-acc-basic="accConfirmActions"> Confirm before destructive actions</label>
+<label><input type="checkbox" id="accUiScale" data-acc-basic="accUiScale"> Bigger UI scale</label>
+<label><input type="checkbox" id="accCursorLarge" data-acc-basic="accCursorLarge"> Larger cursor</label>
+<label><input type="checkbox" id="accReduceBlur" data-acc-basic="accReduceBlur"> Reduce glass blur</label>
+<label><input type="checkbox" id="accSimpleLayout" data-acc-basic="accSimpleLayout"> Simple / decluttered layout</label>
+<label><input type="checkbox" id="accAlwaysLabels" data-acc-basic="accAlwaysLabels"> Always show button labels</label>
+<h3>👑 Premium extras — non-essential only, greyed + crown until Premium/Lifetime</h3>
+<div id="premiumAccList" style="display:grid;gap:8px">Loading…</div>
+<p>Keyboard: <b>Tab</b> moves through every control (yellow focus ring), <b>Enter/Space</b> activates, <b>Esc</b> closes panels,
 status updates are announced to screen readers. Settings save on this machine + sync to the other.</p>
 </div></details></section>
-<div id="offerModal"><div id="offerCard"><div style="font-size:44px">📥</div>
+<section class="card panel-wrap" id="securityCard"><details><summary>🔒 Security settings</summary>
+<div id="securitySettings" style="display:grid;gap:8px">Loading…</div>
+<p><small>Passwords are salted hashes only — never stored, shown or sent anywhere. Same-account auto-connect and
+sha256 verification are hard guards and cannot be switched off.</small></p></details></section>
+
+<div id="offerModal"><div id="offerCard" class="panel-wrap"><button class="panel-x" id="offerCloseX" type="button" aria-label="Close">✕</button><div style="font-size:44px">📥</div>
 <h2 id="offerTitle">Incoming package</h2><p id="offerBody"></p>
 <button id="acceptBtn" type="button">✅ Accept</button><button id="declineBtn" type="button">✕ Decline</button>
 </div></div>
@@ -206,7 +305,7 @@ status updates are announced to screen readers. Settings save on this machine + 
 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><div>
 <h2 style="font-size:34px;margin:0">🎟️ PortKit Subscription</h2>
 <p id="subModalCurrent" style="opacity:.9">Choose your plan. Cancel/switch anytime; weekly ports reset, unused don't stack.</p></div>
-<button id="closeSubscriptionBtn" type="button" aria-label="Close subscription" style="font-size:20px;padding:10px 16px">✕</button></div>
+<button id="closeSubscriptionBtn" class="panel-x" type="button" aria-label="Close subscription" style="font-size:20px;padding:10px 16px">✕</button></div>
 <div id="subPlans" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px"></div>
 <div id="subLifetime" style="margin-top:18px"></div>
 <p id="subStatus" aria-live="polite" style="min-height:24px"></p>
@@ -327,7 +426,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.19.0";
+const KIT_VERSION="1.20.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -779,10 +878,10 @@ async function loadSubscription(){try{subData=await (await fetch("/api/subscript
   if(r.checkout_url)window.open(r.checkout_url,"_blank");
   loadSubscription();});
 }catch(e){$("subCurrent").textContent="Subscription unavailable — reopen PortKit.";}}
-$("openSubscriptionBtn").onclick=()=>{$("subscriptionModal").style.display="block";loadSubscription();};
-$("closeSubscriptionBtn").onclick=()=>{$("subscriptionModal").style.display="none";};
+$("openSubscriptionBtn").onclick=()=>toggleSubscription();
+$("closeSubscriptionBtn").onclick=()=>closeSubscription();
 $("subscriptionModal").addEventListener("click",e=>{if(e.target.id==="subscriptionModal")e.target.style.display="none";});
-$("trialBadge").style.cursor="pointer";$("trialBadge").onclick=()=>$("openSubscriptionBtn").click();
+$("trialBadge").style.cursor="pointer";$("trialBadge").onclick=()=>toggleSubscription();
 loadSubscription();
 window._payMethod="apple_pay";
 document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{window._payMethod=b.dataset.pay;
@@ -821,10 +920,13 @@ async function adm(act){$("admOut").textContent="Working…";
   $("admOut").textContent=JSON.stringify(await r.json(),null,2);}catch(e){$("admOut").textContent="⚠️ "+e.message;}}
 $("admStatus").onclick=()=>adm("status");$("admUpdate").onclick=()=>adm("check_update");$("admReset").onclick=()=>adm("reset_quota");
 accRefresh();
-$("signInBtn").onclick=()=>{$("accountCard").scrollIntoView({behavior:"smooth"});setTimeout(()=>$("accUser").focus(),400);};
+$("signInBtn").onclick=()=>{const c=$("accountCard");const open=c.style.display!=="none"&&c.dataset.touched;
+ if(open){c.style.display="none";$("signInBtn").classList.remove("lit");$("signInBtn").setAttribute("aria-expanded","false");return;}
+ c.style.display="";c.dataset.touched="1";$("signInBtn").classList.add("lit");$("signInBtn").setAttribute("aria-expanded","true");
+ c.scrollIntoView({behavior:"smooth"});setTimeout(()=>$("accUser").focus(),400);};
 $("accRegister").onclick=async()=>{try{const r=await fetch("/api/account/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("accUser").value,password:$("accPass").value})});
  const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||"failed");
- $("accStatus").textContent="Account created — now sign in.";}catch(e){$("accStatus").textContent="⚠️ "+e.message;}};
+ $("accStatus").textContent=j.detail||"Account created.";$("accPass").value="";accRefresh();if(j.open_subscription!==false&&!j.admin)openSubscription(true);}catch(e){$("accStatus").textContent="⚠️ "+e.message;}};
 async function loadUsers(){try{const j=await (await fetch("/api/admin/users")).json();
  $("usersList").innerHTML=(j.users||[]).map(u=>`<div class="peer"><span><b>${esc(u.username)}</b> · ${esc(u.role)} · ${esc(u.plan)}${u.unlimited?" · ∞":""}${u.disabled?" · disabled":""}<br><small>${esc((u.permissions||[]).join(", "))}</small></span>
  <span class="row"><select data-u="${esc(u.username)}" class="uPlan">${["free","mid","premium","lifetime","admin"].map(pl=>`<option ${pl===u.plan?"selected":""}>${pl}</option>`).join("")}</select>
@@ -850,4 +952,235 @@ const _accRefresh=accRefresh;accRefresh=async()=>{await _accRefresh();
   $("signInBtn").textContent=j.user?("👤 "+j.user.username+(j.admin?" 👑":"")):"👤 Sign in";
   if(j.admin){loadUsers();loadWebsites();}}catch(e){}};
 accRefresh();
-</script></body></html>
+</script><script>
+/* ===== v1.20.0: panels X/lit, subscription auto-open, cancel-only-when-job,
+   pull-to-refresh, auto settings, accessibility tiers, security,
+   repair, dashboard, community ===== */
+function openSubscription(instant){const m=$("subscriptionModal");m.style.display="block";
+ $("openSubscriptionBtn").classList.add("lit");$("openSubscriptionBtn").setAttribute("aria-expanded","true");
+ loadSubscription();}
+function closeSubscription(){$("subscriptionModal").style.display="none";
+ $("openSubscriptionBtn").classList.remove("lit");$("openSubscriptionBtn").setAttribute("aria-expanded","false");}
+function toggleSubscription(){ /* tap again closes (status fix) */
+ if($("subscriptionModal").style.display==="block")closeSubscription();else openSubscription(true);}
+window.openSubscription=openSubscription;window.closeSubscription=closeSubscription;window.toggleSubscription=toggleSubscription;
+/* unsigned user on load -> subscription opens instantly (no timer) */
+(async()=>{try{const j=await (await fetch("/api/account/status")).json();
+ if(!j.user&&!j.admin)openSubscription(true);}catch(e){}})();
+/* Cancel Current ONLY when a current job exists */
+async function pollCurrentJobs(){try{const j=await (await fetch("/api/jobs/current")).json();
+ const b=$("cancelCurrentBtn");b.style.display=j.has_current?"":"none";
+ if(j.has_current)b.textContent="✕ Cancel current ("+j.jobs.map(x=>x.label).join(", ")+")";
+ b.classList.toggle("lit",!!j.has_current);}catch(e){}}
+pollCurrentJobs();setInterval(pollCurrentJobs,2000);
+/* Generic panels: every dropdown/details + opened panel gets ✕ top-right;
+   opener stays lit while open, tap again closes; one-shots flash lit. */
+document.querySelectorAll("details").forEach(d=>{d.classList.add("panel-wrap");
+ const sum=d.querySelector("summary");if(!sum)return;
+ const x=document.createElement("button");x.type="button";x.className="panel-x";x.textContent="✕";
+ x.setAttribute("aria-label","Close panel");x.style.display=d.open?"":"none";
+ x.onclick=e=>{e.preventDefault();d.open=false;};
+ d.appendChild(x);
+ const sync=()=>{sum.classList.toggle("lit",d.open);sum.setAttribute("aria-expanded",d.open?"true":"false");
+   x.style.display=d.open?"":"none";};
+ d.addEventListener("toggle",sync);sync();});
+document.addEventListener("click",e=>{const b=e.target.closest("button,.btn");if(!b)return;
+ if(b.classList.contains("lit")||b.getAttribute("aria-expanded")==="true")return; /* toggles stay lit via their handler */
+ b.classList.add("momentary-lit");setTimeout(()=>b.classList.remove("momentary-lit"),650);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSubscription();
+ document.querySelectorAll("details[open]").forEach(d=>{if(!d.querySelector("#premiumAccList"))d.open=false;});
+ $("offerModal").style.display="none";}});
+if($("offerCloseX"))$("offerCloseX").onclick=()=>{$("offerModal").style.display="none";shownOffer=null;};
+/* Status badge: tap opens status panel, tap again closes (no re-search) */
+(function(){const badge=$("connBadge");badge.style.cursor="pointer";badge.title="Tap for status, tap again to close";
+ let panel=null;badge.onclick=()=>{if(panel){panel.remove();panel=null;badge.classList.remove("lit");return;}
+  panel=document.createElement("div");panel.className="card panel-wrap";panel.id="statusPanel";
+  panel.innerHTML='<button class="panel-x" type="button" aria-label="Close status">✕</button><h2>📡 Status</h2><p>'
+   +esc($("connStatus").textContent)+'</p><p>'+esc($("updateStatus").textContent||"")+'</p>';
+  panel.querySelector(".panel-x").onclick=()=>{panel.remove();panel=null;badge.classList.remove("lit");};
+  document.querySelector("main").prepend(panel);badge.classList.add("lit");
+  panel.scrollIntoView({behavior:"smooth"});};})();
+/* Dashboard tiles jump + stay lit; tap lit tile again closes its panel */
+document.querySelectorAll("[data-jump]").forEach(t=>{t.onclick=()=>{
+ const target=$(t.dataset.jump);if(!target)return;
+ if(t.classList.contains("lit")){t.classList.remove("lit");
+   const d=target.querySelector("details");if(d)d.open=false;return;}
+ document.querySelectorAll("[data-jump]").forEach(x=>x.classList.remove("lit"));
+ t.classList.add("lit");const d=target.querySelector("details");if(d)d.open=true;
+ target.scrollIntoView({behavior:"smooth"});};});
+/* Pull-down refresh: small swipe from top, YouTube-style spinner */
+(function(){let startY=null,pull=0;const ind=$("pullRefresh");
+ const modalOpen=()=>$("subscriptionModal").style.display==="block";
+ addEventListener("pointerdown",e=>{if(scrollY<=0&&!modalOpen()&&!e.target.closest("input,select,textarea,button,a,summary"))startY=e.clientY;},{passive:true});
+ addEventListener("pointermove",e=>{if(startY===null)return;pull=e.clientY-startY;
+  if(pull>8){ind.style.top=Math.min(pull-20,44)+"px";
+   ind.style.transform="translateX(-50%) rotate("+(pull*3)+"deg) scale("+(0.7+Math.min(pull,90)/160)+")";
+   ind.classList.toggle("armed",pull>=64);ind.textContent=pull>=64?"⟳":"↻";}},{passive:true});
+ addEventListener("pointerup",()=>{if(startY===null)return;const go=pull>=64;startY=null;pull=0;
+  if(go){ind.classList.add("spinning","armed");ind.style.top="18px";ind.textContent="⟳";
+   $("updateStatus").textContent="↻ Pull refresh — reopening PortKit…";
+   setTimeout(()=>$("forceRefreshBtn").click(),350);}
+  else{ind.style.top="-64px";ind.classList.remove("armed");}});})();
+/* Auto settings for hardware+tier + high-end upsell + dashboard */
+async function loadDashboard(){try{const d=await (await fetch("/api/dashboard")).json();
+ const ports=d.categories.find(c=>c.id==="my-ports"),tier=d.categories.find(c=>c.id==="my-tier"),
+       comm=d.categories.find(c=>c.id==="community");
+ $("dashPorts").textContent=ports.detail||"";
+ $("dashTier").textContent=(tier.admin_infinite?"👑 Admin Eli · ∞ infinite":tier.plan+" · "+(tier.hardware.max?"max hardware":"standard reach"));
+ $("dashCommunity").textContent="🪟 PC "+comm.counts.pc+" · 🍎 Mac "+comm.counts.mac+" · 🥽 Oculus "+comm.counts.oculus;
+ const rec=tier.recommended;
+ $("recommendedSettings").innerHTML="⚙️ <b>"+esc(rec.detail)+"</b> RAM budget "+rec.settings.ram_budget_gb
+  +" GB · "+rec.settings.threads+" threads · "+rec.settings.parallel_files+" parallel · VRAM "+rec.settings.vram_mb+" MB"
+  +(rec.settings.dxvk_async?" · DXVK async":"");
+ if(rec.upsell_notice)$("autoSettingsNotice").innerHTML="⚡ <b>"+esc(rec.upsell_notice)+"</b> "
+  +'<button type="button" onclick="openSubscription(true)">🎟️ Open Subscription</button>';
+ else $("autoSettingsNotice").textContent="";
+ if(!$("ramBudget").dataset.manual){$("ramBudget").value=rec.settings.ram_budget_gb;
+  $("ramBudgetVal").textContent=rec.settings.ram_budget_gb+" GB";}
+ }catch(e){}}
+$("ramBudget").addEventListener("change",()=>{$("ramBudget").dataset.manual="1";});
+loadDashboard();
+/* Accessibility: basics persist+apply; premium greyed+crown when locked */
+const ACC2_KEY="portkitAccBasic2";
+const ACC2_CLASS={accStrongFocus:"strong-focus",accUnderline:"underline-links",accLargeTargets:"large-targets",
+ accReduceTransparency:"reduce-transparency",accLetterSpacing:"letter-spacing",accLineSpacing:"line-spacing",
+ accDyslexia:"dyslexia-spacing",accPauseAnim:"pause-animations",accFlash:"flash-reduction",
+ accReduceBlur:"reduce-blur",accCursorLarge:"cursor-large",accSimpleLayout:"simple-layout",accBigText:"bigtext"};
+function applyAcc2(){let o={};try{o=JSON.parse(localStorage.getItem(ACC2_KEY)||"{}");}catch(e){}
+ document.querySelectorAll("[data-acc-basic]").forEach(c=>{c.checked=!!o[c.id];
+  const cls=ACC2_CLASS[c.id];if(cls)document.body.classList.toggle(cls,c.checked);
+  c.closest("label").classList.toggle("lit",c.checked);});
+ if(o.accUiScale)document.body.style.fontSize="19px";else if(!$("accBigText").checked)document.body.style.fontSize="";}
+document.querySelectorAll("[data-acc-basic]").forEach(c=>c.addEventListener("change",()=>{
+ let o={};try{o=JSON.parse(localStorage.getItem(ACC2_KEY)||"{}");}catch(e){}
+ o[c.id]=c.checked;localStorage.setItem(ACC2_KEY,JSON.stringify(o));applyAcc2();}));
+applyAcc2();
+async function loadAccessibility(){try{const a=await (await fetch("/api/accessibility")).json();
+ $("premiumAccList").innerHTML=a.premium.map(f=>f.locked
+  ?'<label class="locked-premium" title="Premium feature"><input type="checkbox" disabled> '
+   +esc(f.label)+' <span class="premium-crown">👑 Premium</span></label>'
+  :'<label><input type="checkbox" data-premium-acc="'+f.id+'"> '+esc(f.label)+'</label>').join("")
+  +'<p><small>'+esc(a.note)+'</small></p>';
+ document.querySelectorAll(".locked-premium").forEach(l=>l.onclick=()=>openSubscription(true));
+ }catch(e){$("premiumAccList").textContent="Accessibility catalog unavailable — basics above still work.";}}
+loadAccessibility();
+/* Security settings */
+async function loadSecurity(){try{const s=await (await fetch("/api/security/settings")).json();
+ const labels={same_account_only:"Same-account auto-connect only (always on)",
+  require_verified_hashes:"Require sha256-verified files (always on)",
+  confirm_before_seed:"Confirm before seeding a torrent",confirm_before_delete:"Confirm before deleting",
+  hide_magnet_until_tap:"Hide magnet link until tapped",block_unknown_peers:"Block unknown peers",
+  login_alerts:"Sign-in alerts",session_only_local:"Session stays on this machine only",
+  require_signin_for_community:"Require sign-in to publish community ports"};
+ $("securitySettings").innerHTML=Object.keys(labels).map(k=>{
+  const locked=k in s.locked;
+  return '<label class="'+(locked?"":"")+'"><input type="checkbox" data-sec="'+k+'" '
+   +(s.settings[k]?"checked":"")+(locked?" disabled":"")+'> '+labels[k]
+   +(locked?' <small>🔒 '+esc(s.locked[k])+'</small>':"")+'</label>';}).join("")
+  +'<label>Auto-lock after <input type="number" id="secAutoLock" min="0" max="1440" value="'
+  +s.settings.auto_lock_minutes+'" style="width:90px"> minutes idle (0 = never)</label>'
+  +'<p><small>'+esc(s.note)+'</small></p>';
+ document.querySelectorAll("[data-sec]").forEach(c=>c.onchange=async()=>{
+  await fetch("/api/security/settings",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({settings:{[c.dataset.sec]:c.checked}})});loadSecurity();});
+ $("secAutoLock").onchange=async e=>{await fetch("/api/security/settings",{method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({settings:{auto_lock_minutes:+e.target.value}})});};
+ }catch(e){$("securitySettings").textContent="Security settings unavailable — hard guards still on.";}}
+loadSecurity();
+/* Repair utility */
+let repairPathVal="";
+$("repairPick").onclick=async()=>{const r=await (await fetch("/api/pick-folder",{method:"POST",
+ headers:{"Content-Type":"application/json"},body:"{}"})).json();
+ if(r.path){$("repairPath").value=r.path;$("repairScanBtn").click();}};
+async function runRepairScan(){const path=$("repairPath").value.trim();repairPathVal=path;
+ const out=$("repairOut");if(!path){out.textContent="Paste or Select the whole game folder first.";return;}
+ out.innerHTML="<span class='spin'></span> ⏳ Scanning whole folder + error logs…";
+ try{const r=await (await fetch("/api/repair/scan",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({path})})).json();
+  if(r.error)throw new Error(r.error);
+  out.innerHTML="<p><b>"+esc(r.detail)+"</b><br>🎮 Main exe: "+esc(r.main_exe||"none found")
+   +" · DirectX: "+esc(r.directx_versions.join(", ")||"none detected")
+   +"<br>🧩 Runtimes: "+esc(r.runtimes.runtimes.map(x=>x.runtime).join(", ")||"none detected")
+   +(r.missing_files.length?"<br>⛔ Missing: "+esc(r.missing_files.slice(0,10).join(", ")):"")
+   +(r.missing_dlls.length?"<br>🧩 DLLs from runtimes/translation layer: "+esc(r.missing_dlls.slice(0,12).join(", ")):"")
+   +"</p>"+r.diagnoses.map(d=>'<div class="route">🩺 <b>Why not booting:</b> '+esc(d.why_not_booting)
+     +"<br>✅ <b>Correct fix:</b> "+esc(d.correct_fix)+"</div>").join("")
+   +r.issues.map(i=>'<div class="route">⚠️ <b>'+esc(i.title)+"</b><br>"+esc(i.detail)+"</div>").join("")
+   +(r.error_logs.length?"<details class='panel-wrap'><summary>📜 Error logs read ("+r.error_logs.length+")</summary><pre>"
+     +esc(r.error_logs.map(l=>l.path+"\n"+l.tail).join("\n\n"))+"</pre></details>":"");
+  $("repairFixes").innerHTML=r.fixes.length?"<h3>Auto-fix? Answer yes/no per fix — nothing runs without YES</h3>"
+   +r.fixes.map(f=>'<p class="row"><span style="flex:1">'+esc(f.label)+'</span>'
+     +'<label>Auto-fix? <select data-fix="'+f.id+'"><option value="no" selected>No</option>'
+     +'<option value="yes">Yes</option></select></label></p>').join("")
+   :"<p>✅ No auto-fixes needed.</p>";
+  $("repairApplyBtn").style.display=r.fixes.length?"":"none";
+ }catch(e){out.textContent="❌ "+e.message;}}
+$("repairScanBtn").onclick=runRepairScan;
+$("repairRescanBtn").onclick=runRepairScan; /* rescan missing = full rescan */
+$("repairApplyBtn").onclick=async()=>{const conf={};
+ document.querySelectorAll("[data-fix]").forEach(s=>conf[s.dataset.fix]=(s.value==="yes"));
+ if(!Object.values(conf).some(Boolean)){$("repairOut").insertAdjacentHTML("beforeend",
+  "<p>Nothing applied — every fix was answered No.</p>");return;}
+ const r=await (await fetch("/api/repair/apply",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({path:repairPathVal||$("repairPath").value.trim(),confirmations:conf})})).json();
+ $("repairOut").insertAdjacentHTML("beforeend","<p>"+(r.error?"❌ "+esc(r.error)
+  :"✅ Applied: "+esc(r.applied.map(a=>a.detail).join("; ")||"none")
+   +" · Skipped (not confirmed): "+r.skipped.length+" · Rescanning…")+"</p>");
+ if(!r.error)setTimeout(runRepairScan,600);};
+/* Community ports */
+let communityPlatform="";
+async function loadCommunity(){try{
+ const q=communityPlatform?"?platform="+communityPlatform:"";
+ const d=await (await fetch("/api/community"+q)).json();
+ const icon={pc:"🪟 PC",mac:"🍎 Mac",oculus:"🥽 Oculus"};
+ $("communityList").innerHTML=d.ports.length?d.ports.map(p=>'<div class="peer"><span><b>'+esc(p.title)
+  +'</b> · '+icon[p.platform]+(p.category?" · "+esc(p.category):"")+" · v"+esc(p.version)
+  +"<br><small>by "+esc(p.creator)+" · 🧲 finished-port torrent upload auto-enabled (locked)"
+  +(p.description?" · "+esc(p.description):"")+"</small>"
+  +(p.magnet?'<br><a href="'+esc(p.magnet)+'" style="color:#c4b5fd">🧲 Magnet</a>':"")
+  +'</span><span>'+(p.can_update?'<button type="button" data-comm-update="'+p.id+'">⬆️ Update mine</button>'
+    :'<small>Updates: creator / admin Eli only</small>')+"</span></div>").join("")
+  :"<p>No community ports here yet — publish the first finished port below.</p>";
+ document.querySelectorAll("[data-comm-update]").forEach(b=>b.onclick=async()=>{
+  const v=prompt("New version label for your port:");if(!v)return;
+  const r=await (await fetch("/api/community/update",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({id:+b.dataset.commUpdate,version:v})})).json();
+  $("commStatus").textContent=r.error?("❌ "+r.error):"✅ Updated.";loadCommunity();loadDashboard();});
+ document.querySelectorAll("[data-community-platform]").forEach(b=>
+  b.classList.toggle("lit",b.dataset.communityPlatform===communityPlatform));
+ }catch(e){$("communityList").textContent="Community unavailable — reopen PortKit.";}}
+document.querySelectorAll("[data-community-platform]").forEach(b=>b.onclick=()=>{
+ communityPlatform=b.dataset.communityPlatform;loadCommunity();});
+$("commPublish").onclick=async()=>{const r=await (await fetch("/api/community/publish",{method:"POST",
+ headers:{"Content-Type":"application/json"},body:JSON.stringify({title:$("commTitle").value,
+ platform:$("commPlatform").value,category:$("commCategory").value,description:$("commDesc").value,
+ magnet:$("commMagnet").value,torrent_upload:true})})).json();
+ $("commStatus").textContent=r.error?("❌ "+r.error):("✅ "+r.detail);loadCommunity();loadDashboard();};
+loadCommunity();
+/* pay method stays lit while selected */
+document.querySelectorAll("[data-pay]").forEach(b=>b.addEventListener("click",()=>{
+ document.querySelectorAll("[data-pay]").forEach(x=>x.classList.toggle("lit",x===b));}));
+</script>
+<script>
+/* v1.20 analytics: one ping per load; server dedupes person/device/account */
+(function(){let anon=localStorage.getItem("portkitAnonId");
+ if(!anon){anon=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());localStorage.setItem("portkitAnonId",anon);}
+ const plat=/Quest|Oculus/i.test(navigator.userAgent)?"oculus":/Win/i.test(navigator.platform)?"windows":/Mac/i.test(navigator.platform)?"mac":"web";
+ fetch("/api/analytics/visit",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({platform:plat,anon_id:anon})}).catch(()=>{});})();
+async function loadAnalytics(){const out=$("analyticsOut");if(!out)return;
+ try{const a=await (await fetch("/api/admin/analytics")).json();
+  if(a.error)throw new Error(a.error);
+  const icon={windows:"🪟 Windows",mac:"🍎 Mac",oculus:"🥽 Oculus",web:"🌐 Website",other:"Other"};
+  out.innerHTML="<div class='dash-grid'>"
+   +"<div class='dash-tile'><b>👀 Total views</b><br><span style='font-size:32px;font-weight:900'>"+a.total_views+"</span><br><small>deduped per 30-min session · raw opens "+a.total_opens_raw+"</small></div>"
+   +"<div class='dash-tile'><b>🧑 Unique people</b><br><span style='font-size:32px;font-weight:900'>"+a.unique_people+"</span><br><small>new: "+a.new_people_24h+" (24h) · "+a.new_people_7d+" (7d)</small></div>"
+   +Object.keys(icon).map(k=>"<div class='dash-tile'><b>"+icon[k]+"</b><br>"+a.by_platform[k].unique_people+" unique people<br>"+a.by_platform[k].views+" views</div>").join("")
+   +"</div><p><small>🔒 "+esc(a.privacy)+"</small></p>";
+ }catch(e){out.textContent="📊 Analytics: "+e.message;}}
+if($("admAnalytics"))$("admAnalytics").onclick=()=>{$("admAnalytics").classList.add("lit");loadAnalytics();};
+const _accA=accRefresh;accRefresh=async()=>{await _accA();
+ try{const j=await (await fetch("/api/account/status")).json();if(j.admin)loadAnalytics();}catch(e){}};
+</script>
+</body></html>
