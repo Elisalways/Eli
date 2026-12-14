@@ -1,6 +1,6 @@
 {
- "version": "4.12.15",
- "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.15",
- "sha256": "52a5b92114adda603bb775c862f43f0a59d7f55c1ab30aee7e050b545206258d",
- "notes": "v4.12.15: iPhone SE2 fit \u2014 responsive portrait/landscape, every floating window/mode gets Exit + Dock minimize (Esc closes), no horizontal overflow, rotation preserves state; delay/speed pass \u2014 sustained-delay detection only after interaction (no false spam), low-power auto-drop rain/bubbles/blur with plain notice + Restore, fewer background scans on phone; Pro Tuner internal mic default (AGC off/locked gain, adaptive noise gate, 60Hz hum notch, confidence meter, string-by-string EADGBE, placement tips), watch mic gate+confidence. Watch pairing done \u2014 install via Xcode LuthierWatch scheme."
+ "version": "4.12.16",
+ "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.16",
+ "sha256": "238bff9467a43c620b3d365f3376dc46629624391d7cbee917450a42242a7874",
+ "notes": "v4.12.16 standalone (Mac off OK) + System Test: sounds/features no longer depend on Mac files. Original synth sound bank bundled (13 instruments, no samples, no Apple/Logic files) + star favourites offline pack; iOS audio unlock on tap; missing Mac-shell bridge methods filled (local AI, save/download, folder pick, projects, Logic/AU substitute); Logic library labelled optional Mac-only, audition/inspect plays closest standalone sound on iPhone/watch. System Test auto-runs on update with progress HUD: device, version, every sound/feature pass/fail, Mac-dependency, errors, latency, fps; export/share luthier-system-test-*.json/.txt to send back to Alfred. HEIC decoder split to libheif.js fetched lazily (Wi-Fi first HEIC import). Mac-absent simulation: 32/32 pass."
 }
