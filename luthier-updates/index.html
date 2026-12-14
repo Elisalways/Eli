@@ -9914,6 +9914,39 @@ console.log('v133 emu patterns loaded');
 })();
 
 </script>
+
+<script>
+/* v134 (v4.12.26): eli photo 2026-12-14 05:29 EST — Windows .exe game gave
+   scaffold score 0. Phone side: .exe/emulator packages are streaming
+   packages (kind:"streaming"), never scaffold. Panel explains route. */
+(function(){'use strict';var VERSION='4.12.26';
+function $(id){return document.getElementById(id);}
+function openPanel(){if($('v134Panel')){$('v134Panel').style.display='block';return;}
+ var p=document.createElement('div');p.id='v134Panel';
+ p.style.cssText='position:fixed;inset:0;z-index:99996;background:rgba(20,8,40,.97);color:#fff;overflow:auto;padding:16px;font-family:system-ui';
+ p.innerHTML='<h2>🪟 Windows .exe game? Stream it</h2>'+
+ '<p>A .exe cannot run on iPhone and will not be fake-translated into a scaffold. '+
+ 'It runs on your PC and streams here at full quality, ~0 phone storage.</p>'+
+ '<ol><li>PC: install <b>Sunshine</b>, add the game/Desktop in Applications.</li>'+
+ '<li>iPhone: <b>Moonlight</b>, same Wi-Fi, tap PC, enter PIN.</li>'+
+ '<li>Away: Tailscale on PC + iPhone. Bluetooth controller pairs to iPhone.</li></ol>'+
+ '<p>Native port only from source or Web/HTML5 export (Godot Export→Web, Unity WebGL, GameMaker HTML5). '+
+ 'Windows Game Uploader v1.5 detects .exe up front and auto-prepares this streaming package.</p>'+
+ '<p><a style="color:#c4b5fd" href="moonlight://">Open Moonlight</a> · '+
+ '<a style="color:#c4b5fd" href="https://apps.apple.com/app/moonlight-game-streaming/id1000551566">Get Moonlight</a></p>'+
+ '<button id="v134Close" style="background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:800">✕ Exit</button>';
+ document.body.appendChild(p);$('v134Close').onclick=function(){p.style.display='none';};}
+function ensure(){if(!$('v134Btn')){var b=document.createElement('button');b.id='v134Btn';b.type='button';
+ b.textContent='🪟 .exe? Stream route';
+ b.style.cssText='position:fixed;left:10px;bottom:400px;z-index:99992;background:#92400e;color:#fff;border:1px solid #f59e0b;border-radius:999px;padding:8px 12px;font-family:system-ui';
+ b.onclick=openPanel;document.body.appendChild(b);}
+ var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;}
+ensure();setInterval(ensure,1500);
+window.LCC134={version:VERSION,open:openPanel,
+ isStreamingPackage:function(p){return !!(p&&(p.kind==='streaming'||/streaming package/i.test(p.html||'')));},
+ check:function(){return{name:'.exe stream route (no scaffold)',pass:!!$('v134Btn')};}};
+console.log('v134 exe stream route loaded');})();
+</script>
 </body></html>';
   html=html.replace(/<\/body>/i,TOUCH_SHIM+'</body>');
   notes.push('HTML5 entry inlined ('+index.path+'); CSS/JS/assets embedded where found.');

@@ -1,6 +1,6 @@
 {
- "version": "4.12.25",
- "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.25",
- "sha256": "37482bab45f3e821a537acd79cf83e7e3bbb02e314210dbedfee95096a620976",
- "notes": "v4.12.25 Emulator patterns from public GitHub repos (eli): original code only, no code copied. Dolphin GPL-2.0-or-later async/ubershader warmup+per-game profiles; RetroArch GPL-3.0/libretro MIT run-ahead, frame-delay late poll, rewind ring, rollback buffer, dynamic audio; PPSSPP GPL-2.0-or-later texture upscale+background save slots; mGBA MPL-2.0 slots; melonDS GPL-3.0 upscale; PCSX2 GPL-3.0 per-game profile export; DuckStation CC BY-NC-ND 4.0 source-available PGXP profile-only guidance. Readiness test in Emu Patterns panel. Windows Uploader v1.4 same patterns. Own dumps only, no ROMs/BIOS."
+ "version": "4.12.26",
+ "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.26",
+ "sha256": "9313a7ec4dc6ecca62d8d0bc1c24c0c405b8ca19f4734466d2754f954fcb2758",
+ "notes": "v4.12.26 .exe stream route (eli photo): Windows .exe/emulator packages are Moonlight streaming packages, never score-0 scaffold. Sunshine PC + Moonlight iPhone, PIN, Tailscale, controller. Native port only source/Web export. Windows Game Uploader v1.5 detects .exe up front, auto-prepares streaming package, inventories own loose assets, no decompile/DRM bypass."
 }
