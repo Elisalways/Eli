@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "notes": "PortKit v1.0.0 standalone Windows+Mac, Get Updates, sync.",
+  "files": [
+    {
+      "path": "app/index.html",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html",
+      "sha256": "6ccae6bb99cd7fa723efc46aa953baa049d0f1cd4eb09c0c357c139f2663a4f1"
+    },
+    {
+      "path": "portkit.py",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py",
+      "sha256": "0113af219e7609a83835ff4f0fbcf5eaa2c7a382e8deb0dee877fc9b20013d2e"
+    }
+  ]
+}

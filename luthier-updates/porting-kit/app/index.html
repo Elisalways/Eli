@@ -1,0 +1,168 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windows → Mac Porting Kit — Analyzer</title>
+<style>body{margin:0;background:#120826;color:#f5f0ff;font-family:-apple-system,system-ui,sans-serif}
+header{padding:18px 22px;background:linear-gradient(90deg,#3b1470,#6d28d9)}h1{margin:0;font-size:24px}
+main{max-width:1000px;margin:auto;padding:18px;display:grid;gap:14px}
+.card{background:#1e0f3d;border:1px solid #7c3aed;border-radius:16px;padding:16px}
+#drop{border:2px dashed #a855f7;border-radius:14px;padding:34px;text-align:center;font-size:18px}
+#drop.over{background:#3b1470}button,.btn{background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;display:inline-block}
+pre{white-space:pre-wrap;background:#0d051f;padding:12px;border-radius:10px}
+.route{border:1px solid #7c3aed;border-radius:12px;padding:12px;margin:8px 0}
+.badge{background:#22c55e;color:#052e12;border-radius:99px;padding:3px 10px;font-weight:800}</style></head><body>
+<header><h1>🪟→🍎 Windows to Mac Porting Kit</h1>
+<div>Drop a Windows <b>.exe / installer / app folder</b> you own. Get the right route + build a double-clickable Mac app.</div>
+<span class="badge" id="versionBadge">v1.0.0</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus"></span></header>
+<main>
+<section class="card"><div id="drop">Drag the Windows <b>.exe, installer, or whole app folder</b> here</div>
+<p><label class="btn">📁 Pick folder <input id="pickFolder" type="file" webkitdirectory multiple hidden></label>
+<label class="btn">📄 Pick .exe/.msi <input id="pickFiles" type="file" multiple hidden></label></p>
+<div id="out"><p>Nothing analyzed yet.</p></div></section>
+<section class="card"><h2>Build the Mac app wrapper</h2>
+<p>After analysis, run this in Terminal inside the kit folder (or double-click <b>PortKit.command</b>):</p>
+<pre id="cmd">python3 portkit.py build "/path/to/YourApp.exe" --name "YourApp" --route wine --profile profiles/game-dx11.json</pre>
+<p>Routes: <b>wine</b> (free) · <b>crossover</b> (paid, easiest) · <b>gptk</b> (Apple Silicon D3D11/12 games).
+Wrapper lands in ~/Applications, double-click to run. It calls your installed runtime — nothing bundled, nothing redistributed.</p></section>
+<section class="card"><h2>🔄 Sync Windows ↔ Mac</h2>
+<p>Profiles, settings and package list sync between your Windows and Mac copies — install once each side, no re-download zips.
+<b>GitHub:</b> token (Contents read/write on Elisalways/Eli, this session only) push/pull.
+<b>Drive:</b> Export sync file into your Google Drive folder on one machine, Import it on the other.</p>
+<div id="barWrap" style="height:14px;background:#120826;border:1px solid #7c3aed;border-radius:99px;overflow:hidden"><div id="bar" style="height:100%;width:0;background:linear-gradient(90deg,#a855f7,#22c55e);transition:width .25s"></div></div>
+<p class="row" style="display:flex;gap:10px;flex-wrap:wrap">
+<input id="ghToken" type="password" placeholder="GitHub token (optional)" style="flex:1;background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:10px">
+<button id="syncPush" type="button">⬆️ Push sync</button>
+<button id="syncPull" type="button">⬇️ Pull sync</button>
+<button id="syncExport" type="button">💾 Export sync file (Drive)</button>
+<label class="btn">📂 Import sync file<input id="syncImport" type="file" accept=".json" hidden></label></p>
+<pre id="syncLog">Not synced yet.</pre></section>
+<section class="card"><h2>Your two Macs</h2>
+<p><b>2013 Mac Pro (Intel, FirePro D700):</b> Wine/CrossOver native x86_64, Boot Camp = real Windows full speed.
+Game Porting Toolkit does <b>not</b> work (Apple Silicon only). Best: D3D9 / older D3D11, office apps, 2D.</p>
+<p><b>Apple Silicon:</b> Wine/CrossOver via Rosetta 2; GPTK/D3DMetal for D3D11/12 games; Parallels Windows 11 ARM fallback.</p></section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function parsePE(buf){const dv=new DataView(buf),u8=new Uint8Array(buf);
+ if(buf.byteLength<0x40||u8[0]!==0x4D||u8[1]!==0x5A)return{isPE:false};
+ const lf=dv.getUint32(0x3C,true);
+ if(lf+24>buf.byteLength||String.fromCharCode(...u8.slice(lf,lf+2))!=="PE")return{isPE:false,note:"MZ only (DOS/16-bit?)"};
+ const machine=dv.getUint16(lf+4,true),opt=lf+24,magic=dv.getUint16(opt,true);
+ const arch={0x8664:"x86_64 (64-bit)",0x14c:"x86 (32-bit)",0xaa64:"ARM64"}[machine]||("0x"+machine.toString(16));
+ return{isPE:true,arch,bits:magic===0x20B?64:32};}
+const MARKERS=[[/UnityPlayer|UnityEngine/i,"Unity"],[/UnrealEngine|UE[45]Game/i,"Unreal Engine"],
+[/electron|app\.asar/i,"Electron"],[/Godot Engine/i,"Godot"],[/GameMaker/i,"GameMaker"],
+[/mscoree\.dll|\.NETFramework/i,".NET"],[/Nullsoft|NSIS/i,"NSIS installer"],[/Inno Setup/i,"Inno Setup installer"],
+[/d3d12\.dll/i,"Direct3D 12"],[/d3d11\.dll/i,"Direct3D 11"],[/d3d9\.dll/i,"Direct3D 9"],
+[/vulkan-1\.dll/i,"Vulkan"],[/opengl32\.dll/i,"OpenGL"],[/steam_api/i,"Steamworks"]];
+const STOP=[[/EasyAntiCheat|BattlEye|Vanguard/i,"kernel anti-cheat — Wine/GPTK won't work; Boot Camp/VM/Windows"],
+[/denuvo/i,"Denuvo DRM — no bypass; licensed copy on Windows/Boot Camp"],
+[/fitgirl|skidrow|keygen/i,"repack/crack marker — own legitimate apps only"]];
+async function analyze(files){
+ const rows=[];let main=null;const markers=new Set(),stop=new Set();
+ for(const f of files.slice(0,400)){
+  if(!/\.(exe|msi|dll)$/i.test(f.name))continue;
+  const buf=await f.slice(0,8388608).arrayBuffer();
+  const text=new TextDecoder("latin1").decode(buf);
+  const pe=parsePE(buf);
+  MARKERS.forEach(([re,n])=>{if(re.test(text)||re.test(f.name))markers.add(n);});
+  STOP.forEach(([re,n])=>{if(re.test(text))stop.add(n);});
+  if(/\.msi$/i.test(f.name))markers.add("MSI installer");
+  const row={name:f.name,size:f.size,...pe};rows.push(row);
+  if(/\.exe$/i.test(f.name)&&pe.isPE&&(!main||f.size>main.size))main=row;}
+ const dx=[...markers].filter(m=>m.startsWith("Direct3D"));
+ const src=["Unity","Unreal Engine","Godot","GameMaker","Electron",".NET"].filter(m=>markers.has(m));
+ let routes="";
+ if(stop.size)routes+=`<div class="route">⛔ <b>Stop:</b> ${esc([...stop].join("; "))}</div>`;
+ if(src.length)routes+=`<div class="route">🏆 <b>Native rebuild (best, if you have source):</b> ${esc(src.join("/"))} exports a real macOS build.</div>`;
+ routes+=`<div class="route">🍷 <b>CrossOver</b> (paid): easiest, Intel + Apple Silicon. <b>Wine</b> (free): Gcenx/Homebrew, DXVK-macOS/MoltenVK for D3D11.</div>`;
+ if(dx.includes("Direct3D 11")||dx.includes("Direct3D 12"))
+  routes+=`<div class="route">🎮 <b>Game Porting Toolkit / D3DMetal:</b> best D3D11/12 game speed — <b>Apple Silicon only</b>, not the 2013 Mac Pro.</div>`;
+ routes+=`<div class="route">🪟 <b>Fallback:</b> Boot Camp (Intel Mac Pro, real Windows) or Parallels/VMware.</div>`;
+ $("out").innerHTML=`<h3>${main?esc(main.name)+" · "+esc(main.arch)+" · "+main.bits+"-bit":"No main .exe found"}</h3>
+ <p>Detected: <b>${esc([...markers].join(", ")||"nothing specific")}</b> · ${rows.length} binaries scanned</p>${routes}
+ <pre>${esc(rows.slice(0,40).map(r=>r.name+" ("+Math.round(r.size/1024)+" KB)"+(r.isPE?" "+r.arch:"")).join("\n"))}</pre>`;
+ if(main)$("cmd").textContent=`python3 portkit.py build "/path/to/${main.name}" --name "${main.name.replace(/\.exe$/i,"")}" --route wine --profile profiles/game-dx11.json`;}
+async function walk(en,prefix,out){
+ if(en.isFile)out.push(await new Promise((res,rej)=>en.file(res,rej)));
+ else if(en.isDirectory){const r=en.createReader();
+  while(true){const l=await new Promise((res,rej)=>r.readEntries(res,rej));
+   if(!l.length)break;for(const x of l)await walk(x,prefix+en.name+"/",out);}}}
+const drop=$("drop");
+["dragover","dragenter"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",async e=>{const files=[];
+ for(const item of e.dataTransfer.items){const en=item.webkitGetAsEntry&&item.webkitGetAsEntry();
+  if(en)await walk(en,"",files);else if(item.getAsFile())files.push(item.getAsFile());}
+ analyze(files);});
+$("pickFolder").onchange=e=>analyze([...e.target.files]);
+$("pickFiles").onchange=e=>analyze([...e.target.files]);
+
+/* v1.0.0 standalone: Get Updates + sync, both OS */
+const KIT_VERSION="1.0.0";
+const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
+const SYNC_PATH="luthier-updates/porting-kit/sync.json";
+function setBar(p){$("bar").style.width=Math.round(p*100)+"%";}
+function syncLog(t){$("syncLog").textContent=t;}
+function localSync(){try{return JSON.parse(localStorage.getItem("portkitSync")||"{}");}catch(e){return{};}}
+function saveLocalSync(o){o.syncedAt=new Date().toISOString();
+ o.fromPlatform=navigator.platform;localStorage.setItem("portkitSync",JSON.stringify(o));
+ if(location.protocol.startsWith("http"))
+  fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).catch(()=>{});
+ return o;}
+$("updateBtn").onclick=async()=>{const st=$("updateStatus");setBar(0.15);
+ st.textContent="Checking update channel…";
+ try{
+  if(location.protocol.startsWith("http")){
+   const r=await fetch("/api/update",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+   const j=await r.json();setBar(1);
+   if(j.error)throw new Error(j.error);
+   st.textContent=j.message+(j.steps?" · "+j.steps.join(" · "):"");
+   if(j.updated)setTimeout(()=>location.reload(),1200);
+  }else{
+   const m=await (await fetch(MANIFEST+"?t="+Date.now())).json();setBar(1);
+   st.textContent=m.version===KIT_VERSION?"Already latest v"+KIT_VERSION
+    :"v"+m.version+" available — launch via PortKit app (server) to auto-update in place, no zip.";
+  }}catch(e){setBar(0);st.textContent="❌ Update check failed: "+e.message;}};
+async function gh(path,token,method,body){
+ const r=await fetch("https://api.github.com/repos/Elisalways/Eli/contents/"+path,
+  {method:method||"GET",headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json",
+  "Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+ if(r.status===404)return null;
+ if(!r.ok)throw new Error("GitHub HTTP "+r.status+" — token needs Contents read/write on Elisalways/Eli");
+ return r.json();}
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+const unb64=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
+$("syncPush").onclick=async()=>{const t=$("ghToken").value.trim();
+ if(!t){syncLog("Paste a GitHub token, or use Export sync file (Drive).");return;}
+ try{setBar(0.3);const data=saveLocalSync(localSync());
+  const existing=await gh(SYNC_PATH,t);
+  await gh(SYNC_PATH,t,"PUT",{message:"PortKit sync "+data.syncedAt,
+   content:b64(JSON.stringify(data,null,2)),...(existing?{sha:existing.sha}:{})});
+  setBar(1);syncLog("✅ Pushed sync to GitHub. On the other machine: Pull sync.");}
+ catch(e){setBar(0);syncLog("❌ "+e.message);}};
+$("syncPull").onclick=async()=>{const t=$("ghToken").value.trim();
+ try{setBar(0.3);let data;
+  if(t){const f=await gh(SYNC_PATH,t);if(!f)throw new Error("No sync pushed yet — Push from the other machine first.");
+   data=JSON.parse(unb64(f.content));}
+  else{const r=await fetch("https://raw.githubusercontent.com/Elisalways/Eli/main/"+SYNC_PATH+"?t="+Date.now());
+   if(!r.ok)throw new Error("No sync on channel yet — Push from the other machine first.");
+   data=await r.json();}
+  saveLocalSync(data);setBar(1);
+  syncLog("✅ Pulled sync from "+(data.fromPlatform||"?")+" · "+(data.syncedAt||"")+
+   "\nProfiles: "+Object.keys(data.profiles||{}).join(", "));}
+ catch(e){setBar(0);syncLog("❌ "+e.message);}};
+$("syncExport").onclick=()=>{const data=saveLocalSync(localSync());
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+ a.download="portkit-sync.json";a.click();
+ syncLog("💾 Saved portkit-sync.json — put it in Google Drive, Import on the other machine.");};
+$("syncImport").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+ try{const data=JSON.parse(await f.text());saveLocalSync(data);setBar(1);
+  syncLog("✅ Imported sync from "+(data.fromPlatform||"?")+" · "+(data.syncedAt||""));}
+ catch(err){syncLog("❌ Not a sync file: "+err.message);}};
+if(location.protocol.startsWith("http"))
+ fetch("/api/version").then(r=>r.json()).then(j=>{
+  $("versionBadge").textContent="v"+j.version+" · "+j.platform;}).catch(()=>{});
+</script></body></html>
