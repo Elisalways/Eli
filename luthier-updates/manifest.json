@@ -1,6 +1,6 @@
 {
-  "version": "4.12.35",
-  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.35",
-  "sha256": "32a3b00a9503a4a7af30db224ab320b2cb66a4a987f47e23ec733925790b4c01",
-  "notes": "v4.12.35 Finger placement/strings, awesome animation, Logic Pro look, nothing 3D left out."
+  "version": "4.12.36",
+  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.36",
+  "sha256": "83b47fc4c9b9c37923315f63cf90d5a2cd0ddbb8d774efb1ed6dc508290060ef",
+  "notes": "v4.12.36 Regenerate guitars proper: true parametric geometry Quontom/Epi/Gio, fake/ugly body factors removed, physics kept, visible progress bar + checklist while regenerating."
 }
