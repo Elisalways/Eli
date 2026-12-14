@@ -1,16 +1,16 @@
 {
-  "version": "1.2.0",
-  "notes": "PortKit v1.2.0: progress bar REMOVED everywhere \u2014 spinner + amber badge + stage/%/files/speed/ETA as text only. LAN is default+fastest sync with auto-discovery (broadcast+Bonjour, subnet fallback), 6-digit pairing code, Bluetooth nearby check (discovery only, heavy transfer over LAN), AirDrop-style Accept/Decline popup (in-app + native Mac dialog) then LAN package transfer into Downloads/PortKit-Incoming.",
+  "version": "1.2.1",
+  "notes": "PortKit v1.2.1: scanner reads EVERY file recursively (no extension filter/cap), stages Counting/Scanning/Detecting/Building routes, verifies scanned=total recursive and reports mismatch by name. Intel 2013 Mac Pro only \u2014 Wine route, GPTK (Apple Silicon only) not offered. No progress bar: spinner + amber badge + status text only. LAN default+fastest discovery/pairing, Bluetooth nearby check, AirDrop-style Accept popup + LAN transfer (from v1.2.0).",
   "files": [
     {
       "path": "app/index.html",
       "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html",
-      "sha256": "1ff10c8676dd5885cb307f9888ef90c6bbe1a5ede304b07c87b81305c875e86b"
+      "sha256": "d58ec009ea4a1f8caeb68539379de0f0bdcc23027ec7a51210b87dcfbf373e27"
     },
     {
       "path": "portkit.py",
       "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py",
-      "sha256": "df64c03e1a54a2c739e2be27d1ae6cb267f53da659f9095cc0142c5a65899d76"
+      "sha256": "5916ab2fb91f3c0377b56e08a7fa89c5032c12f81b503b2d0c0da0e82f5bf1c3"
     }
   ]
 }

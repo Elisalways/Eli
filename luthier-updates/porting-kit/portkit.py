@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.2.0
+"""Forever Repairs — Windows to Mac Porting Kit v1.2.1
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
-route (native rebuild / Wine / CrossOver / Apple Game Porting Toolkit /
-VM-BootCamp), and build a double-clickable macOS .app wrapper.
+route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
+Boot Camp fallback), and build a double-clickable macOS .app wrapper.
+GPTK/D3DMetal is Apple Silicon only — NOT offered, it cannot run here.
 
-No DRM bypass. No bundled Wine/CrossOver/GPTK binaries — you install
+No DRM bypass. No bundled Wine binaries — you install
 those yourself from their official sources; the wrapper only calls them.
 Usage:
   portkit.py analyze <path> [--json]
-  portkit.py build <exe-or-folder> --name "My App" [--route wine|crossover|gptk]
+  portkit.py build <exe-or-folder> --name "My App" [--route wine]
                    [--profile profiles/game-dx11.json] [--out ~/Applications]
   portkit.py check            # what runtimes are installed on this Mac
   portkit.py checklist        # print the test checklist
@@ -39,7 +40,7 @@ MARKERS = [
 ]
 STOP_MARKERS = [
     (rb"EasyAntiCheat|BattlEye|Vanguard|nProtect|GameGuard",
-     "kernel anti-cheat — will not run under Wine/GPTK; use Boot Camp/VM/Windows PC"),
+     "kernel anti-cheat — will not run under Wine; use Boot Camp/Windows PC"),
     (rb"denuvo|Denuvo", "Denuvo DRM — no bypass; run your licensed copy on Windows/Boot Camp"),
     (rb"fitgirl|repack|codex|rune|skidrow|keygen",
      "repack/crack marker — this kit is for apps/games you own legitimately"),
@@ -123,7 +124,7 @@ MARKER_KEYWORDS = [
 ]
 STOP_KEYWORDS = [
     ((b"easyanticheat", b"battlEye".lower(), b"vanguard", b"nprotect", b"gameguard"),
-     "kernel anti-cheat — will not run under Wine/GPTK; use Boot Camp/VM/Windows PC"),
+     "kernel anti-cheat — will not run under Wine; use Boot Camp/Windows PC"),
     ((b"denuvo",), "Denuvo DRM — no bypass; run your licensed copy on Windows/Boot Camp"),
     ((b"fitgirl", b"repack", b"codex", b"rune", b"skidrow", b"keygen"),
      "repack/crack marker — this kit is for apps/games you own legitimately"),
@@ -143,7 +144,7 @@ def scan_file(p: Path):
 
 STAGES = ["Counting files", "Scanning binaries",
           "Detecting engine / DirectX", "Building routes"]
-SCAN_CAP = 400
+# No scan cap: EVERY file recursively is counted and read (head).
 
 def _progress(progress, stage, done, total, current, t0):
     if not progress:
@@ -159,38 +160,52 @@ def _progress(progress, stage, done, total, current, t0):
               "eta_s": round((total - done) / speed, 1) if speed and total > done else 0.0})
 
 def collect(target: Path, progress=None):
+    """Count EVERY file recursively, then read every one (1 MiB head for
+    PE/markers). Returns (files, main, stats) where stats verifies
+    scanned == total_recursive and names any mismatch."""
     t0 = time.time()
     if target.is_file():
+        _progress(progress, "Counting files", 1, 1, target.name, t0)
         _progress(progress, "Scanning binaries", 0, 1, target.name, t0)
-        files = [scan_file(target)]
+        try:
+            files, failed = [scan_file(target)], []
+        except OSError as e:
+            files, failed = [], [f"{target.name}: {e}"]
         _progress(progress, "Scanning binaries", 1, 1, target.name, t0)
-        return files, target
-    interesting = {".exe", ".msi", ".dll", ".uproject", ".godot", ".yyp", ".sln", ".csproj"}
+        stats = {"total_recursive": 1, "files_scanned": len(files),
+                 "files_failed": len(failed), "failed_files": failed,
+                 "count_match": len(files) == 1}
+        return files, target, stats
     _progress(progress, "Counting files", 0, 0, str(target), t0)
     found = []
     for p in sorted(target.rglob("*")):
         try:
-            if p.is_file() and p.suffix.lower() in interesting:
+            if p.is_file():
                 found.append(p)
-                if len(found) % 50 == 0:
+                if len(found) % 100 == 0:
                     _progress(progress, "Counting files", len(found), 0, p.name, t0)
         except OSError:
             pass
-    total = min(len(found), SCAN_CAP)
-    files, main = [], None
-    for i, p in enumerate(found[:SCAN_CAP]):
-        _progress(progress, "Scanning binaries", i, total, p.name, t0)
+    total = len(found)
+    _progress(progress, "Counting files", total, total, f"{total} files total", t0)
+    files, failed = [], []
+    for i, p in enumerate(found):
+        if i % 10 == 0 or i == total - 1:
+            _progress(progress, "Scanning binaries", i, total,
+                      str(p.relative_to(target)), t0)
         try:
             files.append(scan_file(p))
-        except OSError:
-            pass
+        except OSError as e:
+            failed.append(f"{p.relative_to(target)}: {e}")
     _progress(progress, "Scanning binaries", total, total,
-              found[total - 1].name if total else "nothing to scan", t0)
+              f"{len(files)}/{total} files read", t0)
     _progress(progress, "Detecting engine / DirectX", total, total, "", t0)
     exes = [f for f in files if f["name"].lower().endswith(".exe") and f.get("is_pe")]
-    if exes:  # biggest non-installer exe is usually the app
-        main = max(exes, key=lambda f: f["size"])
-    return files, main
+    main = max(exes, key=lambda f: f["size"]) if exes else None
+    stats = {"total_recursive": total, "files_scanned": len(files),
+             "files_failed": len(failed), "failed_files": failed[:20],
+             "count_match": len(files) + len(failed) == total and not failed}
+    return files, main, stats
 
 def routes_for(info, files):
     markers = set(info.get("markers", [])) if info else set()
@@ -210,27 +225,20 @@ def routes_for(info, files):
     dx = [m for m in markers if m.startswith("Direct3D")]
     if stop:
         routes.append(("windows-only", "STOP: " + "; ".join(sorted(set(stop)))))
-    routes.append(("crossover",
-        "CrossOver (paid, CodeWeavers): easiest bottle GUI, best app compatibility, "
-        "runs on Intel + Apple Silicon. Install from codeweavers.com, then build wrapper with --route crossover."))
     routes.append(("wine",
-        "Wine (free): Gcenx macOS builds / Homebrew wine-stable. Great for older/2D apps and "
+        "Wine (free, THE route for the Intel 2013 Mac Pro): Gcenx macOS builds / "
+        "Homebrew wine-stable, native x86_64. Great for older/2D apps and "
         + (", ".join(dx) if dx else "DirectX") +
-        " via WineD3D; DXVK-macOS can help D3D11 (MoltenVK under it). Intel + Apple Silicon (Rosetta)."))
-    if dx and ("Direct3D 11" in dx or "Direct3D 12" in dx):
-        routes.append(("gptk",
-            "Apple Game Porting Toolkit (free, Apple Silicon + macOS Sonoma or newer ONLY — "
-            "not Intel Mac Pro): D3DMetal translates D3D11/12, best game performance on M-series. "
-            "Download from Apple Developer; evaluation use for your own games. Wrapper: --route gptk."))
+        " via WineD3D; DXVK-macOS can help D3D11 (MoltenVK under it). "
+        "GPTK/D3DMetal is Apple Silicon only — not offered, cannot run on this Mac."))
     routes.append(("vm-bootcamp",
-        "Fallback: Boot Camp (Intel Macs only, incl. 2013 Mac Pro — real Windows, full speed) "
-        "or Parallels/VMware (Apple Silicon: Windows 11 ARM; Intel: Windows x86). "
-        "Use when anti-cheat/DRM/drivers block translation."))
+        "Fallback: Boot Camp (Intel 2013 Mac Pro — real Windows, full speed). "
+        "Use when anti-cheat/DRM/drivers block Wine."))
     return routes, sorted(markers), sorted(set(stop))
 
 def analyze(target: Path, progress=None):
     t0 = time.time()
-    files, main = collect(target, progress)
+    files, main, stats = collect(target, progress)
     info = main if isinstance(main, dict) else (files[0] if files else {})
     _progress(progress, "Building routes", len(files), len(files), "", t0)
     routes, markers, stop = routes_for(info, files)
@@ -239,35 +247,25 @@ def analyze(target: Path, progress=None):
                   "done": len(files), "total": len(files), "percent": 100.0,
                   "current": "", "elapsed_s": round(time.time() - t0, 1),
                   "speed_files_s": 0.0, "eta_s": 0.0})
-    return {"target": str(target), "main": info, "files_scanned": len(files),
+    return {"target": str(target), "main": info, **stats,
             "markers": markers, "stop": stop,
             "routes": [{"route": r, "advice": a} for r, a in routes],
             "mac_notes": {
-                "intel_2013_mac_pro": "x86_64 native Wine/CrossOver, Boot Camp available; "
-                    "Game Porting Toolkit/D3DMetal NOT available (Apple Silicon only). "
-                    "FirePro D700 = OpenGL 4.1 / Metal via OpenCore-patched macOS; expect D3D9/older D3D11 titles best.",
-                "apple_silicon": "Wine/CrossOver under Rosetta 2; GPTK/D3DMetal for D3D11/12 games; "
-                    "32-bit Windows apps run via Wine's wow64 (no 32-bit macOS needed)."}}
+                "intel_2013_mac_pro": "Intel x86_64: Wine runs native, Boot Camp available; "
+                    "Game Porting Toolkit/D3DMetal NOT available (Apple Silicon only, not offered). "
+                    "FirePro D700 = OpenGL 4.1 / Metal via OpenCore-patched macOS; expect D3D9/older D3D11 titles best."}}
 
 def check_runtimes():
-    found = {}
-    for name, paths in {
-        "wine": ["wine64", "wine", "/Applications/Wine Stable.app",
-                 "/opt/homebrew/bin/wine64", "/usr/local/bin/wine64"],
-        "crossover": ["/Applications/CrossOver.app"],
-        "gptk": [os.path.expanduser("~/Game Porting Toolkit.app"),
-                 "/Applications/Game Porting Toolkit.app"],
-        "parallels": ["/Applications/Parallels Desktop.app"],
-    }.items():
-        hit = None
-        for p in paths:
-            if os.path.exists(p) or shutil.which(p):
-                hit = shutil.which(p) or p
-                break
-        found[name] = hit
-    found["arch"] = subprocess.run(["uname", "-m"], capture_output=True, text=True).stdout.strip() \
-        if sys.platform == "darwin" else "not-a-mac"
-    return found
+    hit = None
+    for p in ["wine64", "wine", "/Applications/Wine Stable.app",
+              "/opt/homebrew/bin/wine64", "/usr/local/bin/wine64"]:
+        if os.path.exists(p) or shutil.which(p):
+            hit = shutil.which(p) or p
+            break
+    return {"wine": hit,
+            "arch": subprocess.run(["uname", "-m"], capture_output=True, text=True).stdout.strip()
+                    if sys.platform == "darwin" else "not-a-mac",
+            "target": "Intel 2013 Mac Pro (x86_64) — Wine route only"}
 
 LAUNCHER = r"""#!/bin/bash
 # Forever Repairs wrapper — calls YOUR installed runtime, bundles nothing.
@@ -292,22 +290,12 @@ case "$ROUTE" in
       [ -n "${INSTALLER:-}" ] && "$WINE_BIN" "$INSTALLER" ${INSTALLER_ARGS:-}
     fi
     exec "$WINE_BIN" "$WIN_EXE" ${APP_ARGS:-} ;;
-  crossover)
-    CX="/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine"
-    [ -x "$CX" ] || { osascript -e 'display alert "CrossOver not installed" message "Install CrossOver from codeweavers.com, then reopen this app."'; exit 1; }
-    export CX_BOTTLE="$BOTTLE"
-    exec "$CX" --bottle "$BOTTLE" --cx-app "$WIN_EXE" ${APP_ARGS:-} ;;
-  gptk)
-    GPTK_WINE="${GPTK_WINE:-$HOME/Game Porting Toolkit.app/Contents/Resources/wine/bin/wine64}"
-    [ -x "$GPTK_WINE" ] || { osascript -e 'display alert "Game Porting Toolkit not found" message "Apple Silicon only. Download GPTK from Apple Developer, set GPTK_WINE in config.sh."'; exit 1; }
-    export MTL_HUD_ENABLED="${MTL_HUD_ENABLED:-0}"
-    exec "$GPTK_WINE" "$WIN_EXE" ${APP_ARGS:-} ;;
   *) osascript -e 'display alert "Unknown route" message "Edit Contents/Resources/config.sh"'; exit 1 ;;
 esac
 """
 
 def build(target: Path, name: str, route: str, profile: dict, out_dir: Path):
-    files, main = collect(target)
+    files, main, _stats = collect(target)
     exe = None
     if target.is_file() and target.suffix.lower() in (".exe", ".msi"):
         exe = target
@@ -348,7 +336,7 @@ def build(target: Path, name: str, route: str, profile: dict, out_dir: Path):
     return app
 
 CHECKLIST = """TEST CHECKLIST (tick each on the target Mac)
-[ ] Runtime installed (check: portkit.py check) — Wine/CrossOver/GPTK present
+[ ] Wine installed (check: portkit.py check)
 [ ] First launch: prefix/bottle created, installer (if any) completed
 [ ] App window opens, correct resolution, Retina scaling sane
 [ ] Graphics: menu + gameplay, no black screen; try DXVK on/off (profile)
@@ -356,9 +344,7 @@ CHECKLIST = """TEST CHECKLIST (tick each on the target Mac)
 [ ] Audio: output device, no crackle; mic if needed
 [ ] Files: save game/document, quit, relaunch, save still there
 [ ] Quit cleanly (no hung wine processes: Activity Monitor)
-[ ] Performance: fps acceptable; Metal HUD on GPTK (MTL_HUD_ENABLED=1)
-[ ] Intel Mac Pro 2013: D3D9/older D3D11 expectations; Boot Camp fallback noted
-[ ] Apple Silicon: Rosetta prompt accepted once; GPTK route for D3D11/12
+[ ] Intel Mac Pro 2013 only: Wine native x86_64, D3D9/older D3D11 expectations; Boot Camp fallback noted. No GPTK (Apple Silicon only).
 """
 
 def main():
@@ -366,7 +352,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("analyze"); a.add_argument("path"); a.add_argument("--json", action="store_true")
     b = sub.add_parser("build"); b.add_argument("path"); b.add_argument("--name", required=True)
-    b.add_argument("--route", default="wine", choices=["wine", "crossover", "gptk"])
+    b.add_argument("--route", default="wine", choices=["wine"])
     b.add_argument("--profile"); b.add_argument("--out", default="~/Applications")
     sub.add_parser("check"); sub.add_parser("checklist")
     sv=sub.add_parser("serve"); sv.add_argument("--port",type=int,default=8791)
@@ -398,8 +384,10 @@ def main():
         print("Detected: " + (", ".join(r["markers"]) or "nothing specific"))
         for route in r["routes"]:
             print(f"\n[{route['route']}] {route['advice']}")
-        print("\nIntel 2013 Mac Pro: " + r["mac_notes"]["intel_2013_mac_pro"])
-        print("Apple Silicon: " + r["mac_notes"]["apple_silicon"])
+        print(f"\nFiles: scanned {r['files_scanned']} / {r['total_recursive']} total recursive"
+              + (" ✅ counts match" if r["count_match"] else
+                 f" ⚠️ MISMATCH — {r['files_failed']} unreadable: " + "; ".join(r["failed_files"])))
+        print("Intel 2013 Mac Pro: " + r["mac_notes"]["intel_2013_mac_pro"])
     elif args.cmd == "build":
         profile = json.loads(Path(args.profile).read_text()) if args.profile else {}
         app = build(Path(args.path).expanduser(), args.name, args.route, profile,
@@ -417,7 +405,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -484,7 +472,7 @@ def _start_analyze_job(path):
     threading.Thread(target=run, daemon=True).start()
     return job_id
 
-# ---- v1.2.0: LAN-first discovery, Bluetooth handshake aid, AirDrop-style offers ----
+# ---- v1.2.1: LAN-first discovery, Bluetooth handshake aid, AirDrop-style offers ----
 # Heavy bytes ALWAYS travel over LAN (fastest). Bluetooth is discovery /
 # nearby-confirmation only: BLE from a stdlib Python app needs a native
 # helper (bleak/CoreBluetooth/WinRT) and moves ~1-2 Mbps vs LAN's 100s.
