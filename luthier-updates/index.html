@@ -65372,4 +65372,28 @@ console.log('v137 mac finish loaded');
 })();
 
 </script>
+<script>/* v139 Suzuki beat tool OM-84 + BMO left-out */
+(function(){if(window.LCC139)return;
+function ensure(){if(document.getElementById('v139Btn'))return;
+var b=document.createElement('button');b.id='v139Btn';b.type='button';
+b.textContent='🎹 Suzuki Beat OM-84';
+b.style.cssText='position:fixed;right:10px;bottom:262px;z-index:99995;background:#7c2d12;color:#fff;border:1px solid #fb923c;border-radius:99px;padding:9px 13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)';
+b.onclick=function(){
+ var host=document.getElementById('v139Panel');
+ if(host){host.remove();return;}
+ host=document.createElement('div');host.id='v139Panel';
+ host.style.cssText='position:fixed;left:10px;bottom:64px;z-index:99996;width:min(560px,94vw);max-height:86vh;overflow:auto;background:#1e0f3d;color:#fff;border:1px solid #fb923c;border-radius:16px;padding:14px;font-family:system-ui';
+ host.innerHTML='<div style="display:flex;gap:8px"><b style="flex:1">🎹 Suzuki OM-84 Beat Maker</b><button id="v139Close" type="button">✕</button></div><p><small>Original recreation: 36 chord buttons / 84 chords, strumplate, Voice 1+2, sustain, 10 rhythms, Auto Bass, transpose, memory. No Suzuki samples. BMO 100+ tools: 🤖 BMO Tools button. Eli Plugins: 🎛 Pedalboard button.</small></p><div id="v139Host"></div>';
+ document.body.appendChild(host);
+ document.getElementById('v139Close').onclick=function(){host.remove();};
+ try{if(typeof renderOmnichord==='function')renderOmnichord(document.getElementById('v139Host'));
+ else document.getElementById('v139Host').textContent='OM-84 loading — reopen in a second.';}
+ catch(e){document.getElementById('v139Host').textContent='OM-84 error: '+e.message;}
+};
+document.body.appendChild(b);
+var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.32';}
+ensure();setInterval(ensure,1500);
+window.LCC139={check:function(){return{name:'Suzuki OM-84 beat tool',pass:!!document.getElementById('v139Btn')}}};
+})();
+</script>
 </body></html>

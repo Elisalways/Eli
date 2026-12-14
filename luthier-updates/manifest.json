@@ -1,6 +1,6 @@
 {
-  "version": "4.12.31",
-  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.31",
-  "sha256": "6a13c90b077de02413183a35b50318bcbcb6820f49437a4d3ee7667b51ee725e",
-  "notes": "v4.12.31 Eli Plugins Library fix: AUv3 sandbox/registration, Library User Patches > Eli Plugins, BMO 100+ manifest, zip v1.1.0."
+  "version": "4.12.32",
+  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.32",
+  "sha256": "6ca143d56107fd339f7d86a8d90afc7af3c9159672ee82c1c6944c0a094d68a5",
+  "notes": "v4.12.32 Suzuki OM-84 beat tool button + Eli Plugins Library fix + BMO 100+."
 }
