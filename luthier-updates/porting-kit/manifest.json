@@ -1,16 +1,16 @@
 {
-  "version": "1.7.0",
-  "notes": "PortKit v1.7.0 SPEED: 6 parallel files (largest first) in browser queueing AND LAN send, 16 MiB chunks, keep-alive connections, one resume-status fetch, rolling speed/ETA, per-file locks. Update during a live transfer downloads files but DEFERS restart until chunks quiet, then restarts + resumes from .part offsets \u2014 do not cancel. Badge v1.7.0 darwin/win32.",
+  "version": "1.7.1",
+  "notes": "PortKit v1.7.1 ETHERNET: wired-first interfaces (incl direct Mac-Windows cable link-local/self-assigned), discovery from every interface, cable plug/unplug re-discovers, header shows route+speed+IPs. Live transfer never interrupted; wired route applies next queue/on resume/on chunk retry. Badge v1.7.1 darwin/win32.",
   "files": [
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.7.0",
-      "sha256": "7c9eb08830ea332f1767c97a9157f3071215c3cd8da1a51f02261cfe75988611"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.7.1",
+      "sha256": "66578e9455628f814f9649fbdabfd6cca7e5b1c7a3060c8751ba61518d200efc"
     },
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.7.0",
-      "sha256": "ac4353fd46836842cde2d2b4edbf2d8307477605860b26b4038bfd490b4268ff"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.7.1",
+      "sha256": "234f42ebe5bdd77e95966c0b0ecbac7b8b60515fd0a245541169e3c9c8b05a9e"
     }
   ]
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.7.0
+"""Forever Repairs — Windows to Mac Porting Kit v1.7.1
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
 Boot Camp fallback), and build a double-clickable macOS .app wrapper.
@@ -645,7 +645,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.7.0"
+VERSION = "1.7.1"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -872,19 +872,162 @@ def _safe_rel(path):
 def _incoming_dir():
     return Path(os.environ.get("PORTKIT_INCOMING",
                 str(Path.home() / "Downloads" / "PortKit-Incoming")))
-def _lan_ip():
+# ---- v1.7.1: wired-first interfaces. Eli plugged Ethernet in and the
+# transfer kept crawling on Wi-Fi: _lan_ip() only ever returned the
+# default-route (Wi-Fi) address, discovery broadcast only that subnet,
+# and the remembered peer IP was the old Wi-Fi one. Now EVERY interface
+# is enumerated, Ethernet is scored far above Wi-Fi, discovery probes
+# from each interface (wired first), peers dedupe by device preferring
+# the wired route, and an interface change triggers re-discovery.
+# A live transfer is never interrupted: it keeps its existing
+# connection; the faster route applies to the next queue / on retry.
+_IFACE_CACHE = {"at": 0.0, "list": []}
+_WIRED_WORDS = ("ethernet", "thunderbolt ethernet", "usb ethernet", "lan",
+                "gigabit", "realtek", "intel(r) ethernet", "killer e",
+                "apple usb ethernet")
+_WIFI_WORDS = ("wi-fi", "wifi", "wireless", "wlan", "airport", "802.11")
+_SKIP_WORDS = ("vmware", "virtualbox", "hyper-v", "vethernet", "tailscale",
+               "zerotier", "bluetooth", "loopback", "docker", "wsl",
+               "vpn", "tunnel", "utun", "awdl", "llw", "bridge")
+def _classify_iface(name):
+    n = str(name or "").lower()
+    if any(w in n for w in _SKIP_WORDS): return "skip"
+    if any(w in n for w in _WIFI_WORDS): return "wifi"
+    if any(w in n for w in _WIRED_WORDS): return "wired"
+    if re.fullmatch(r"en\d+", n.strip()): return "wired"  # Mac en0/en1 = Ethernet on Mac Pro
+    if re.fullmatch(r"eth\d+", n.strip()): return "wired"
+    return "other"
+def _iface_score(kind, ip, speed_mbps=0):
+    import ipaddress
+    try: a = ipaddress.ip_address(ip)
+    except Exception: return -1
+    if a.is_loopback or a.is_multicast or a.is_unspecified: return -1
+    base = {"wired": 100, "other": 40, "wifi": 10, "skip": -1}.get(kind, 0)
+    if base < 0: return -1
+    if a.is_link_local: base -= 5   # direct cable, no DHCP: still beats Wi-Fi
+    if not a.is_private and not a.is_link_local: base -= 50
+    if speed_mbps: base += min(int(speed_mbps) // 100, 20)  # gigabit > 100M
+    return base
+def _parse_speed(text):
+    m = re.search(r"([\d.]+)\s*(Gbps|Mbps|GB/s|MB/s)", str(text or ""), re.I)
+    if not m: return 0
+    v = float(m.group(1)); u = m.group(2).lower()
+    return int(v * (1000 if u.startswith("g") else 1))
+def _ifaces_windows():
+    out = []
+    try:  # PowerShell: adapter name + link speed + IPv4 in one shot
+        cmd = ("Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | "
+               "ForEach-Object { $a=$_; Get-NetIPAddress -InterfaceIndex $a.ifIndex "
+               "-AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object "
+               "{ [pscustomobject]@{name=$a.Name; desc=$a.InterfaceDescription; "
+               "speed=$a.LinkSpeed; ip=$_.IPAddress} } } | ConvertTo-Json -Compress")
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", cmd],
+                           capture_output=True, text=True, timeout=15)
+        data = json.loads(r.stdout or "[]")
+        if isinstance(data, dict): data = [data]
+        for d in data:
+            name = f"{d.get('name','')} {d.get('desc','')}".strip()
+            out.append({"name": name, "ip": d.get("ip", ""),
+                        "kind": _classify_iface(name),
+                        "speed_mbps": _parse_speed(d.get("speed"))})
+        if out: return out
+    except Exception: pass
+    try:  # ipconfig fallback
+        r = subprocess.run(["ipconfig", "/all"], capture_output=True,
+                           text=True, timeout=15, errors="replace")
+        name = ""
+        for line in r.stdout.splitlines():
+            m = re.match(r"^(?:Ethernet|Wireless LAN|Unknown) adapter (.+):\s*$", line.strip())
+            if m: name = m.group(1); continue
+            m = re.search(r"IPv4 Address[^:]*:\s*([\d.]+)", line)
+            if m and name:
+                out.append({"name": name, "ip": m.group(1),
+                            "kind": _classify_iface(name), "speed_mbps": 0})
+    except Exception: pass
+    return out
+def _ifaces_darwin():
+    kinds = {}
     try:
-        sk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sk.connect(("8.8.8.8", 80)); ip = sk.getsockname()[0]; sk.close()
-        return ip
-    except OSError:
-        return "127.0.0.1"
+        r = subprocess.run(["networksetup", "-listallhardwareports"],
+                           capture_output=True, text=True, timeout=10)
+        port = ""
+        for line in r.stdout.splitlines():
+            if line.startswith("Hardware Port:"): port = line.split(":", 1)[1].strip()
+            elif line.startswith("Device:") and port:
+                kinds[line.split(":", 1)[1].strip()] = (_classify_iface(port), port)
+    except Exception: pass
+    out = []
+    try:
+        r = subprocess.run(["ifconfig"], capture_output=True, text=True, timeout=10)
+        dev, media = "", ""
+        for line in r.stdout.splitlines():
+            m = re.match(r"^(\w+): flags=", line)
+            if m: dev, media = m.group(1), ""; continue
+            if "media:" in line: media = line.strip()
+            m = re.search(r"^\s+inet (\d+\.\d+\.\d+\.\d+)", line)
+            if m and dev and "status: inactive" not in media:
+                kind, label = kinds.get(dev, (_classify_iface(dev), dev))
+                out.append({"name": f"{label} ({dev})", "ip": m.group(1),
+                            "kind": kind, "speed_mbps": _parse_speed(media)})
+    except Exception: pass
+    return out
+def _ifaces_generic():
+    out = []
+    try:
+        r = subprocess.run(["hostname", "-I"], capture_output=True, text=True, timeout=5)
+        for ip in r.stdout.split():
+            if ip.count(".") == 3:
+                out.append({"name": "lan", "ip": ip, "kind": "other", "speed_mbps": 0})
+    except Exception: pass
+    return out
+def network_interfaces(force=False):
+    """All usable IPv4 interfaces, best first: wired > other > Wi-Fi."""
+    now = time.time()
+    if not force and now - _IFACE_CACHE["at"] < 5 and _IFACE_CACHE["list"]:
+        return list(_IFACE_CACHE["list"])
+    try:
+        raw = (_ifaces_windows() if sys.platform.startswith("win")
+               else _ifaces_darwin() if sys.platform == "darwin"
+               else _ifaces_generic())
+    except Exception:
+        raw = []
+    seen, out = set(), []
+    for i in raw:
+        ip = str(i.get("ip") or "")
+        score = _iface_score(i.get("kind"), ip, i.get("speed_mbps") or 0)
+        if score < 0 or ip in seen: continue
+        seen.add(ip)
+        out.append({**i, "ip": ip, "score": score})
+    if not out:  # last resort: default-route address, as before
+        try:
+            sk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sk.connect(("8.8.8.8", 80)); ip = sk.getsockname()[0]; sk.close()
+            out.append({"name": "default route", "ip": ip, "kind": "other",
+                        "speed_mbps": 0, "score": _iface_score("other", ip)})
+        except OSError:
+            out.append({"name": "loopback", "ip": "127.0.0.1", "kind": "other",
+                        "speed_mbps": 0, "score": 0})
+    out.sort(key=lambda i: -i["score"])
+    _IFACE_CACHE.update(at=now, list=list(out))
+    return out
+def interface_signature(ifaces=None):
+    return tuple(sorted((i["ip"], i["kind"]) for i in (ifaces or network_interfaces())))
+def route_label(iface=None, peer_ip=""):
+    i = iface or (network_interfaces() or [{}])[0]
+    kind = {"wired": "🔌 Ethernet (wired)", "wifi": "📶 Wi-Fi"}.get(i.get("kind"), "LAN")
+    speed = f" {i['speed_mbps']} Mbps" if i.get("speed_mbps") else ""
+    return f"{kind}{speed} · this machine {i.get('ip','?')}" + (f" → {peer_ip}" if peer_ip else "")
+def _lan_ip():
+    ifaces = network_interfaces()
+    return ifaces[0]["ip"] if ifaces else "127.0.0.1"
 def self_info(port=8791, include_code=False):
     info = {"app": "PortKit", "device_id": _state()["device_id"], "name": socket.gethostname(),
             "platform": sys.platform, "version": VERSION,
             "ip": _lan_ip(), "port": port,
             "address": f"{_lan_ip()}:{port}"}
     info["auto_connect"] = True  # v1.6.0: LAN auto-trust, no code ever
+    info["interfaces"] = network_interfaces()  # v1.7.1 wired-first
+    info["route"] = route_label()
     return info
 def _safe_name(name):
     base = os.path.basename(str(name or "file")).strip()
@@ -1059,48 +1202,57 @@ def bluetooth_scan(timeout=6):
     return {"available": False, "tool": None, "note": note, "devices": [],
             "message": "No Bluetooth scan tool found on this machine — LAN discovery still works."}
 def discover_peers(timeout=2.0, port=8791, sweep=True):
-    """LAN auto-discovery: UDP broadcast (works Win+Mac, no setup) — the
-    Bonjour/mDNS registration in _mdns_register makes us visible to
-    Bonjour browsers too. Returns other PortKits on this network."""
+    """LAN auto-discovery from EVERY interface, wired first (v1.7.1):
+    plugging Ethernet in gives both machines new IPs on a new subnet —
+    broadcasting only the Wi-Fi subnet (old behaviour) never finds the
+    wired route. Peers dedupe by device, wired route wins."""
     nonce = uuid.uuid4().hex[:8]
-    peers, seen = [], set()
-    sk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sk.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-    sk.settimeout(0.3)
+    ifaces = network_interfaces(force=True)
+    by_device = {}
+    def consider(info, addr_ip, iface):
+        if info.get("app") != "PortKit": return
+        if info.get("device_id") and info.get("device_id") == _state()["device_id"]: return
+        if addr_ip in [i["ip"] for i in ifaces] and info.get("port") == port: return
+        info = dict(info); info["ip"] = addr_ip
+        info["address"] = f"{addr_ip}:{info.get('port', 8791)}"
+        info["via"] = {"interface": iface.get("name"), "kind": iface.get("kind"),
+                       "local_ip": iface.get("ip"), "speed_mbps": iface.get("speed_mbps") or 0,
+                       "score": iface.get("score", 0)}
+        key = info.get("device_id") or info["address"]
+        prev = by_device.get(key)
+        if not prev or info["via"]["score"] > prev["via"]["score"]:
+            by_device[key] = info
     msg = f"PORTKIT_DISCOVER/1 {nonce} {port}".encode()
-    targets = {"255.255.255.255", "127.0.0.1"}
-    ip = _lan_ip()
-    if ip.count(".") == 3:
-        targets.add(ip.rsplit(".", 1)[0] + ".255")
-    try:
-        for t in targets:
-            try: sk.sendto(msg, (t, DISCOVERY_PORT))
+    for iface in ifaces:  # wired first (sorted by score)
+        sk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            sk.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            sk.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try: sk.bind((iface["ip"], 0))
             except OSError: pass
-        deadline = time.time() + timeout
-        while time.time() < deadline:
-            try:
-                data, addr = sk.recvfrom(4096)
-            except socket.timeout:
-                continue
-            try:
-                info = json.loads(data.decode())
-            except Exception:
-                continue
-            if info.get("app") != "PortKit":
-                continue
-            if info.get("device_id") and info.get("device_id") == _state()["device_id"]:
-                continue
-            key = (addr[0], info.get("port"))
-            if key in seen or (addr[0] == ip and info.get("port") == port):
-                continue
-            seen.add(key)
-            info["ip"] = addr[0]
-            info["address"] = f"{addr[0]}:{info.get('port', 8791)}"
-            peers.append(info)
-    finally:
-        sk.close()
-    if not peers and sweep:
-        peers = _subnet_sweep(port, ip)  # broadcast blocked on some Wi-Fi
+            sk.settimeout(0.25)
+            targets = {"255.255.255.255"}
+            if iface["ip"].count(".") == 3:
+                targets.add(iface["ip"].rsplit(".", 1)[0] + ".255")
+            for t in targets:
+                try: sk.sendto(msg, (t, DISCOVERY_PORT))
+                except OSError: pass
+            deadline = time.time() + max(timeout / max(len(ifaces), 1), 0.6)
+            while time.time() < deadline:
+                try: data, addr = sk.recvfrom(4096)
+                except socket.timeout: continue
+                try: info = json.loads(data.decode())
+                except Exception: continue
+                consider(info, addr[0], iface)
+        finally:
+            sk.close()
+    peers = sorted(by_device.values(), key=lambda p: -p["via"]["score"])
+    if sweep and (not peers or peers[0]["via"]["kind"] != "wired"):
+        for iface in ifaces:  # broadcast blocked on some networks: sweep wired subnet first
+            for found in _subnet_sweep(port, iface["ip"]):
+                consider(found, found["ip"], iface)
+            peers = sorted(by_device.values(), key=lambda p: -p["via"]["score"])
+            if peers and peers[0]["via"]["kind"] == "wired": break
     return peers
 def _subnet_candidates(ip):
     if ip.count(".") != 3:
@@ -1373,6 +1525,7 @@ def _send_queue_item(m, peer, port):
             if now - prog["last_save"] > 2:
                 prog["last_save"] = now; _save_queue(d, m)
     def _send_one(f):
+        nonlocal base, peer
         p = d/"files"/Path(f["path"])
         offset = min(int(part0.get(f["path"], 0)), f["size"])
         if offset >= f["size"] and f["size"] > 0:
@@ -1389,6 +1542,13 @@ def _send_queue_item(m, peer, port):
                     retries += 1
                     if retries > 8: raise
                     time.sleep(min(2 ** retries, 30))
+                    # Route may have changed (Ethernet plugged in / Wi-Fi
+                    # dropped): re-discover and resume on fastest route.
+                    try:
+                        for cand in discover_peers(timeout=1.5, port=port):
+                            if cand.get("device_id") in (peer.get("device_id"), None) or cand["address"] != peer["address"]:
+                                base = f"http://{cand['address']}"; peer = {**peer, **cand}; break
+                    except Exception: pass
                     st2 = _http_json(base + f"/api/offer/status?id={offer['id']}&token={offer['token']}")
                     new_off = min(int(st2.get("part_bytes", {}).get(f["path"], offset)), f["size"])
                     with plock: prog["sent"] = max(0, prog["sent"] + new_off - offset)
@@ -1465,10 +1625,20 @@ def _maybe_auto_update_self(peer_version):
 def _auto_connect(port, sync_file):
     """Zero-config: discover, pair once (one Accept), remember, reconnect,
     auto-sync, drain send queue. Eli only clicks Get Updates."""
-    pending={}; last_sync=0; loops=0
+    pending={}; last_sync=0; loops=0; last_sig=None
     while True:
         loops+=1
         try:
+            sig=interface_signature(network_interfaces(force=True))
+            if last_sig is not None and sig!=last_sig:
+                # Cable plugged/unplugged: re-discover NOW on the new
+                # interfaces. A live transfer keeps its connection —
+                # nothing here cancels or restarts it.
+                CONNECTION["detail"]=("🔌 Network changed ("+route_label()+") — "
+                    "re-discovering the other PortKit on the fastest route. "
+                    "Current transfer untouched; new route applies next / on resume.")
+                loops=5  # next discover includes subnet sweep
+            last_sig=sig
             peers=discover_peers(timeout=1.2,port=port,sweep=(loops%6==1))
             if not peers:
                 for rp in list(_state().get("peers",{}).values()):
@@ -1512,7 +1682,12 @@ def _auto_connect(port, sync_file):
                     connected=dict(connected); connected["version"]=live_v
                     _remember_peer(connected, connected.get("token"))
                 peer_v=_valid_version(connected.get("version"))
-                detail=f"🟢 Connected to {connected.get('name')} — auto-sync + auto-send on, no setup"
+                via=(peer or {}).get("via") or {}
+                route=route_label({"name":via.get("interface"),"kind":via.get("kind"),
+                    "ip":via.get("local_ip") or _lan_ip(),"speed_mbps":via.get("speed_mbps") or 0},
+                    str(connected.get("address") or "").rsplit(":",1)[0]) if via else route_label()
+                CONNECTION["route"]=route; CONNECTION["interfaces"]=network_interfaces()
+                detail=f"🟢 Connected to {connected.get('name')} via {route} — auto-sync + auto-send on, no setup"
                 if peer_v: detail+=f" · other machine v{peer_v}"
                 if _peer_is_old(peer_v):
                     detail+=f" · ⚠️ other machine is old v{peer_v} — updating it automatically…"
@@ -1547,12 +1722,13 @@ def _auto_connect(port, sync_file):
                 CONNECTION.update(state=state,peer=None,
                     detail=("🟡 Found the other machine — connecting automatically, nothing to tap."
                             if pending else CONNECTION.get("detail") if peers else
-                            "🟡 Looking for the other PortKit on your Wi-Fi… open PortKit there, nothing else to set up."))
+                            "🟡 Looking for the other PortKit on Ethernet/Wi-Fi… open PortKit there, nothing else to set up."))
         except Exception:
             pass
         time.sleep(4)
 def connection_status():
     out=dict(CONNECTION); out["queue"]=queue_list()
+    out["interfaces"]=network_interfaces(); out.setdefault("route", route_label())
     out["pair_requests"]=[pair_public(r) for r in PAIR_REQUESTS.values() if r["state"]=="pending"]
     out["peers_remembered"]=len(_state().get("peers",{}))
     out["firewall_hint"]=bool(out.get("state")=="searching" and
