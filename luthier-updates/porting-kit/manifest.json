@@ -1,16 +1,16 @@
 {
-  "version": "1.4.0",
-  "notes": "PortKit v1.4.0: Get Updates on BOTH then bam \u2014 auto-discover/connect, AirDrop popup first time only, trusted auto-accept, no token/code/manual select (hidden Advanced). Picker preview shows every .exe/file/folder/size before send (429 files/71 folders/9.86GB), folder shell rejected, confirm required. DirectX/redistributable/runtime detection + Wine prefix install plan. 8MiB chunk/resume transfer, receiver verifies N/N files + exact bytes + sha256. Mac Pro 64GB RAM (16GB budget)/FirePro D700 6GB VRAM + accessibility settings. After verified transfer Mac auto-verifies deps, builds .app, launches \u2014 no extra clicks.",
+  "version": "1.5.0",
+  "notes": "PortKit v1.5.0 fix stuck update: cache-bust fetch, all-or-nothing verified replace, server RESTARTS itself so new code runs (was stuck 1.0.1 darwin), no-store page, one-flow UI pick whole folder->preview exe/files->confirm->queue, auto pair/connect diagnostics. Stuck old version: install zip once, new launcher kills stale server.",
   "files": [
     {
       "path": "app/index.html",
       "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html",
-      "sha256": "3dc0dfcc9bba46e49a89db8a9c9618c051f0123b876d47f4deb42a841e8348ff"
+      "sha256": "b39a1dc13522a2fc3d6e7387cebc245737827c38a8bd6977f925a2852a7e9b44"
     },
     {
       "path": "portkit.py",
       "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py",
-      "sha256": "0bcc83acd3a7f0b1df30b0a9c3f28d481e76ec0c734866c37a159deb81c9eeff"
+      "sha256": "be520a7c0e3171f617af20bd2225dd91cff0420529b33fc77fccc0ed5d59d3b9"
     }
   ]
 }

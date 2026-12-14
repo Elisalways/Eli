@@ -631,42 +631,90 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
 
 def _fetch(url):
-    import urllib.request
-    req = urllib.request.Request(url, headers={"User-Agent": "PortKit/" + VERSION})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read()
+    """Fetch with cache-busting + retries. ROOT CAUSE of stuck Mac updates:
+    raw.githubusercontent CDN + browser cached the old manifest/index, and
+    the running server kept old code in memory after files changed."""
+    import urllib.request, urllib.error
+    sep = "&" if "?" in url else "?"
+    bust = url + sep + "t=" + str(int(time.time())) if url.startswith("http") else url
+    last = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(bust, headers={
+                "User-Agent": "PortKit/" + VERSION,
+                "Cache-Control": "no-cache", "Pragma": "no-cache"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read()
+        except Exception as e:
+            last = e; time.sleep(1 + attempt)
+    raise ValueError(f"could not fetch update ({url}): {last} — check Wi-Fi, then tap Get Updates again")
+
+def _ver(v):
+    try: return tuple(int(x) for x in str(v).split("."))
+    except Exception: return (0,)
+
+SERVE_PORT = None  # set by serve(); enables self-restart after update
+
+def restart_server(delay=0.8):
+    """Re-exec this process so NEW code actually runs. Without this the old
+    server stays in memory forever: badge stuck at old version (Eli's Mac
+    stuck 1.0.1 darwin, 'updated 1.4 reload' then back), new pairing/send
+    endpoints missing, nothing pops up. Works under the OLD launcher too."""
+    def _go():
+        time.sleep(delay)
+        try:
+            os.execv(sys.executable,
+                     [sys.executable, str(Path(__file__).resolve()),
+                      "serve", "--port", str(SERVE_PORT or 8791)])
+        except Exception:
+            os._exit(42)  # new launchers loop-restart on 42
+    threading.Thread(target=_go, daemon=True).start()
+    return True
 
 def do_update(manifest_url=UPDATE_MANIFEST):
-    """Content update in place: manifest -> files[] with sha256, verified.
-    Returns dict with steps/progress; never replaces on hash mismatch."""
+    """Content update in place, all-or-nothing: download + sha256-verify +
+    syntax-check EVERYTHING first, back up, then replace. Caller restarts
+    the server (see /api/update) so the new version actually runs."""
     import hashlib
     steps = []
     manifest = json.loads(_fetch(manifest_url))
     steps.append(f"manifest v{manifest.get('version')} fetched")
-    if str(manifest.get("version")) == VERSION:
+    if _ver(manifest.get("version")) <= _ver(VERSION):
         return {"updated": False, "version": VERSION, "steps": steps,
                 "message": "Already on latest v" + VERSION}
+    staged = []
     for f in manifest.get("files", []):
         data = _fetch(f["url"])
         digest = hashlib.sha256(data).hexdigest()
         if f.get("sha256") and digest != f["sha256"]:
-            raise ValueError(f"sha256 mismatch for {f['path']} — update aborted, nothing replaced for that file")
+            raise ValueError(f"sha256 mismatch for {f['path']} — update aborted, NOTHING replaced")
         dest = (KIT_DIR / f["path"]).resolve()
-        if KIT_DIR not in dest.parents and dest != KIT_DIR:
+        if KIT_DIR.resolve() not in dest.parents and dest != KIT_DIR.resolve():
             raise ValueError("unsafe path in manifest: " + f["path"])
+        if f["path"].endswith(".py"):
+            compile(data.decode("utf-8"), f["path"], "exec")  # never install broken code
+        staged.append((f, dest, data))
+        steps.append(f"verified {f['path']} ({len(data)} B, sha256 ok)")
+    if not staged:
+        raise ValueError("update manifest has no files — nothing replaced, still v" + VERSION)
+    for f, dest, data in staged:
         dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.exists():
+            (dest.with_suffix(dest.suffix + ".bak")).write_bytes(dest.read_bytes())
         tmp = dest.with_suffix(dest.suffix + ".tmp")
         tmp.write_bytes(data); tmp.replace(dest)
-        steps.append(f"updated {f['path']} ({len(data)} B, sha256 ok)")
+        steps.append(f"updated {f['path']}")
     return {"updated": True, "version": manifest.get("version"),
             "steps": steps, "notes": manifest.get("notes", ""),
-            "message": "Updated to v" + str(manifest.get("version")) + " — reload the app window"}
+            "restart": True,
+            "message": "Updated to v" + str(manifest.get("version"))
+                       + " — restarting PortKit itself, page reloads in a few seconds"}
 
 ANALYZE_JOBS = {}
 
@@ -1276,11 +1324,17 @@ def _auto_connect(port, sync_file):
                         if r.get("state")=="accepted":
                             _remember_peer(peer,r.get("token")); connected=_known_peer(did)
                         elif r.get("id"): pending[did]=r
-                    except Exception: pass
+                    except Exception as e:
+                        CONNECTION["detail"] = (
+                            f"🟡 Found {peer.get('name')} (v{peer.get('version')}) but it "
+                            f"didn't answer pairing ({e}). Old version there — tap "
+                            "⬇️ Get Updates on BOTH machines, reopen both, wait 10s.")
             if connected:
                 CONNECTION.update(state="connected",last_seen=time.time(),
                     peer={k:connected.get(k) for k in ("device_id","name","platform","address")},
-                    detail=f"🟢 Connected to {connected.get('name')} — auto-sync + auto-send on, no setup")
+                    detail=f"🟢 Connected to {connected.get('name')} — auto-sync + auto-send on, no setup"
+                           + (f" · ⚠️ other machine is old v{connected.get('version')} — tap Get Updates there too"
+                              if _ver(connected.get("version")) < _ver(VERSION) else ""))
                 if time.time()-last_sync>30:
                     last_sync=time.time()
                     try:
@@ -1304,7 +1358,8 @@ def _auto_connect(port, sync_file):
                 if CONNECTION.get("state")=="connected": CONNECTION["searching_since"]=time.time()
                 CONNECTION.update(state=state,peer=None,
                     detail=("🟡 Found the other machine — tap Accept once over there, then it connects itself forever."
-                            if pending else "🟡 Looking for the other PortKit on your Wi-Fi… open PortKit there, nothing else to set up."))
+                            if pending else CONNECTION.get("detail") if peers else
+                            "🟡 Looking for the other PortKit on your Wi-Fi… open PortKit there, nothing else to set up."))
         except Exception:
             pass
         time.sleep(4)
@@ -1382,6 +1437,7 @@ def auto_build_and_launch(offer, incoming=None, out_dir=None, launcher=None,
 
 
 def serve(port=8791):
+    global SERVE_PORT; SERVE_PORT = port
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     from urllib.parse import urlparse, parse_qs
     sync_file = KIT_DIR / "sync" / "portkit-sync.json"
@@ -1400,6 +1456,7 @@ def serve(port=8791):
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type,X-PortKit-Code")
+            self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body))); self.end_headers()
             self.wfile.write(body)
@@ -1417,6 +1474,7 @@ def serve(port=8791):
                     return self._deny_remote()
                 data = (KIT_DIR / "app/index.html").read_bytes()
                 self.send_response(200); self.send_header("Content-Type", "text/html")
+                self.send_header("Cache-Control", "no-store")
                 self.send_header("Content-Length", str(len(data))); self.end_headers()
                 self.wfile.write(data)
             elif path == "/api/hello":  # discovery handshake, no secrets
@@ -1565,7 +1623,13 @@ def serve(port=8791):
                 elif not self.local:
                     return self._deny_remote()
                 elif path == "/api/update":
-                    self._json(do_update(body.get("manifestUrl") or UPDATE_MANIFEST))
+                    res = do_update(body.get("manifestUrl") or UPDATE_MANIFEST)
+                    self._json(res)
+                    if res.get("updated"):
+                        restart_server()  # new code must actually run
+                elif path == "/api/restart":
+                    self._json({"restarting": True, "version": VERSION})
+                    restart_server()
                 elif path == "/api/badge":
                     self._json({"dock": set_dock_badge(body.get("label", ""))})
                 elif path == "/api/analyze/start":
@@ -1677,10 +1741,27 @@ def serve(port=8791):
                                    "received_bytes": now}, 409)
             self._json({"received_bytes": now, "expected": entry["size"], "verified": False})
     info = self_info(port, include_code=True)
+    try:
+        pid_dir = Path.home() / ".portkit"; pid_dir.mkdir(exist_ok=True)
+        (pid_dir / "server.pid").write_text(str(os.getpid()))
+        (pid_dir / "server.json").write_text(json.dumps(
+            {"pid": os.getpid(), "version": VERSION, "port": port,
+             "kit_dir": str(KIT_DIR)}))
+    except Exception:
+        pass
     print(f"PortKit v{VERSION} app: http://127.0.0.1:{port}  (Ctrl-C to stop)")
     print(f"LAN (fastest, default): peers find this machine at {info['address']} "
           f"· pairing code {info['pairing_code']} · Bonjour/mDNS: {mdns or 'unavailable, UDP discovery on'}")
-    ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
+    try:
+        httpd = ThreadingHTTPServer(("0.0.0.0", port), H)
+    except OSError as e:
+        # Stale old server holding the port = the stuck-version bug. The
+        # launcher kills it first; if we still land here, say so plainly.
+        print(f"PortKit port {port} already in use ({e}) — an old PortKit "
+              "server is still running. Close it / reopen via the new "
+              "PortKit app, which clears stale servers automatically.")
+        raise SystemExit(3)
+    httpd.serve_forever()
 
 if __name__ == "__main__":
     main()
