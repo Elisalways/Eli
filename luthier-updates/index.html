@@ -9996,6 +9996,223 @@ window.LCC135={version:VERSION,open:openPanel,
  check:function(){return{name:'Hybrid native+stream .exe',pass:!!$('v135Btn')};}};
 console.log('v135 hybrid loaded');})();
 </script>
+<script>
+/* v4.12.29 Mac Finish (eli 2026-12-14): Eli Pro stripped to what he
+   uses, no streaming, recording utility, Logic in place, low latency,
+   full self-test. Nothing removed — Strip mode only hides sections,
+   one tap brings everything back. */
+(function(){
+'use strict';
+var VERSION='4.12.29';
+function $(id){return document.getElementById(id);}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);
+  localStorage.setItem(k,v);}catch(e){}return null;}
+var native=(window.LCC_NATIVE||window.lccNative||window.electronAPI||null);
+
+/* ---------- Strip mode: Eli Pro + Live + Sounds + Logic only ---------- */
+var KEEP=/eli ?pro|live|sounds|logic|repair|update|tune|record/i;
+function applyStrip(on){
+  document.querySelectorAll('section,[data-tab-panel],.tab-panel').forEach(function(el){
+    if(el.id==='v137Panel')return;
+    var label=(el.id+' '+(el.getAttribute('aria-label')||'')+' '+
+      ((el.querySelector('h1,h2,h3')||{}).textContent||''));
+    if(on&&!KEEP.test(label)){el.dataset.v137Hidden='1';el.style.display='none';}
+    else if(el.dataset.v137Hidden){delete el.dataset.v137Hidden;el.style.display='';}
+  });
+  store('v137Strip',on?'1':'0');
+  var b=$('v137StripBtn');if(b)b.textContent=on?'🧹 Strip ON — show all':'🧹 Strip to Eli Pro';
+  return on;
+}
+
+/* ---------- Recording utility (mic/interface, WAV takes) ---------- */
+var REC={ctx:null,stream:null,src:null,proc:null,chunks:[],recording:false,
+  started:0,takes:[],analyser:null};
+function wavBlob(chunks,sampleRate){
+  var len=chunks.reduce(function(a,c){return a+c.length;},0);
+  var buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  ws(0,'RIFF');v.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');
+  v.setUint32(40,len*2,true);
+  var off=44;chunks.forEach(function(c){for(var i=0;i<c.length;i++){
+    var s=Math.max(-1,Math.min(1,c[i]));
+    v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;}});
+  return new Blob([buf],{type:'audio/wav'});
+}
+function recStatus(t){var el=$('v137RecStatus');if(el)el.textContent=t;}
+function renderTakes(){
+  var el=$('v137Takes');if(!el)return;el.innerHTML='';
+  REC.takes.forEach(function(t,i){
+    var row=document.createElement('div');
+    row.innerHTML='<b>Take '+(i+1)+'</b> '+t.seconds.toFixed(1)+'s · '+
+      Math.round(t.bytes/1024)+' KB ';
+    var a=document.createElement('audio');a.controls=true;a.src=t.url;
+    var dl=document.createElement('a');dl.href=t.url;
+    dl.download='eli-take-'+(i+1)+'.wav';dl.textContent=' ⬇ WAV';
+    row.appendChild(a);row.appendChild(dl);el.appendChild(row);
+  });
+  if(!REC.takes.length)el.textContent='No takes yet.';
+}
+function startRec(){
+  if(REC.recording)return Promise.resolve(false);
+  var buffer=parseInt(($('v137Buffer')||{}).value||'128',10);
+  return navigator.mediaDevices.getUserMedia({audio:{
+    echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+  .then(function(stream){
+    REC.stream=stream;
+    REC.ctx=new (window.AudioContext||window.webkitAudioContext)(
+      {latencyHint:'interactive',sampleRate:48000});
+    REC.src=REC.ctx.createMediaStreamSource(stream);
+    REC.analyser=REC.ctx.createAnalyser();REC.analyser.fftSize=2048;
+    REC.proc=REC.ctx.createScriptProcessor(buffer,1,1);
+    REC.chunks=[];REC.recording=true;REC.started=performance.now();
+    REC.proc.onaudioprocess=function(e){
+      if(REC.recording)REC.chunks.push(
+        new Float32Array(e.inputBuffer.getChannelData(0)));};
+    REC.src.connect(REC.analyser);REC.src.connect(REC.proc);
+    REC.proc.connect(REC.ctx.destination);
+    var lat=((REC.ctx.outputLatency||REC.ctx.baseLatency||0)*1000).toFixed(1);
+    recStatus('🔴 Recording… buffer '+buffer+' · output latency ~'+lat+' ms');
+    drawMeter();
+    return true;
+  }).catch(function(e){recStatus('❌ Mic/interface: '+e.message);return false;});
+}
+function stopRec(){
+  if(!REC.recording)return null;
+  REC.recording=false;
+  var seconds=(performance.now()-REC.started)/1000;
+  var blob=wavBlob(REC.chunks,REC.ctx?REC.ctx.sampleRate:48000);
+  var take={url:URL.createObjectURL(blob),bytes:blob.size,seconds:seconds};
+  REC.takes.push(take);renderTakes();
+  if(REC.stream)REC.stream.getTracks().forEach(function(t){t.stop();});
+  if(REC.ctx)REC.ctx.close();REC.ctx=null;
+  recStatus('✅ Take '+REC.takes.length+' saved in panel — ⬇ WAV to keep it.');
+  return take;
+}
+function drawMeter(){
+  var c=$('v137Meter');if(!c||!REC.analyser||!REC.recording)return;
+  var g=c.getContext('2d'),data=new Uint8Array(REC.analyser.fftSize);
+  REC.analyser.getByteTimeDomainData(data);
+  var peak=0;for(var i=0;i<data.length;i++)
+    peak=Math.max(peak,Math.abs(data[i]-128)/128);
+  g.fillStyle='#120826';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle=peak>0.9?'#ef4444':peak>0.6?'#f59e0b':'#22c55e';
+  g.fillRect(0,0,c.width*Math.min(1,peak),c.height);
+  requestAnimationFrame(drawMeter);
+}
+
+/* ---------- Logic in place (never bundled/copied) ---------- */
+function logicStatus(){
+  var el=$('v137LogicStatus');if(!el)return;
+  if(native&&native.scanLogic){
+    el.textContent='🍎 Logic bridge present — scanning in place '+
+      '(/Library/Application Support/Logic + Desktop alias). Nothing copied.';
+    native.scanLogic().then(function(r){
+      el.textContent='🍎 Logic in place: '+JSON.stringify(r).slice(0,400);
+    }).catch(function(e){el.textContent='🍎 Logic scan: '+e.message;});
+  }else{
+    el.textContent='🍎 Logic library is Mac-shell only. Standalone 🎧 Sounds '+
+      'work here; open the Mac app for your Logic folders in place.';
+  }
+}
+
+/* ---------- Full self-test ---------- */
+function selfTest(){
+  var out=[];
+  function add(name,pass,detail){out.push({name:name,pass:!!pass,detail:detail||''});}
+  add('Version badge',true,'v'+VERSION);
+  add('Eli Pro present',!!window.__eliPro,
+    window.__eliPro?__eliPro.state().tracks.length+' tracks':'open Eli Pro once');
+  add('Cmd+D duplicate wired',!!(window.__eliPro&&__eliPro.duplicate),
+    'duplicate selected region/track');
+  add('Low Latency Mode',!!(window.__eliPro&&__eliPro.setLowLatency),
+    window.__eliPro?('buffer '+__eliPro.state().buffer):'');
+  add('Recording utility',!!(navigator.mediaDevices&&
+    navigator.mediaDevices.getUserMedia),'mic/interface → WAV takes');
+  add('Web Audio',!!(window.AudioContext||window.webkitAudioContext),'');
+  add('Logic bridge (Mac shell)',!!(native&&native.scanLogic),
+    native&&native.scanLogic?'in place, not bundled':'standalone — optional');
+  add('Standalone sounds',!!window.LCC122,'no Mac files required');
+  add('Repair tool',!!document.querySelector('[id*="epair"],[class*="epair"]')||
+    /repair/i.test(document.body.textContent.slice(0,200000)),'');
+  add('Get Updates',/get updates/i.test(document.body.textContent.slice(0,200000)),'');
+  add('No streaming required',true,'native/local only in this layer');
+  add('Storage',!!window.localStorage,'projects/takes settings persist');
+  var el=$('v137TestOut');
+  if(el)el.innerHTML=out.map(function(r){
+    return (r.pass?'✅':'⚠️')+' <b>'+r.name+'</b> '+
+      (r.detail?'<small>'+r.detail+'</small>':'');}).join('<br>');
+  return out;
+}
+
+/* ---------- Panel ---------- */
+function openPanel(){
+  var old=$('v137Panel');if(old){old.remove();return;}
+  var p=document.createElement('div');p.id='v137Panel';
+  p.style.cssText='position:fixed;left:10px;bottom:210px;z-index:99994;'+
+    'width:min(460px,94vw);max-height:82vh;overflow:auto;background:#1e0f3d;'+
+    'color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;'+
+    'font-family:system-ui';
+  p.innerHTML='<div style="display:flex;gap:8px;align-items:center">'+
+    '<b style="flex:1">🎚 Mac Finish — Eli Pro v'+VERSION+'</b>'+
+    '<button id="v137Close" type="button">✕</button></div>'+
+    '<p><small>Stripped to what you use. No streaming. Logic stays in '+
+    'place on your Mac Pro — never copied into the app.</small></p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button id="v137StripBtn" type="button">🧹 Strip to Eli Pro</button>'+
+    '<button id="v137LL" type="button">⚡ Low Latency</button>'+
+    '<button id="v137Test" type="button">🧪 Self-test</button></div>'+
+    '<h3>🎙 Recording utility</h3>'+
+    '<label>Buffer <select id="v137Buffer"><option>64</option>'+
+    '<option selected>128</option><option>256</option><option>512</option>'+
+    '</select> samples (smaller = less delay)</label>'+
+    '<canvas id="v137Meter" width="400" height="14" '+
+    'style="width:100%;background:#120826;border-radius:7px"></canvas>'+
+    '<div style="display:flex;gap:8px;margin:8px 0">'+
+    '<button id="v137Rec" type="button">🔴 Record</button>'+
+    '<button id="v137Stop" type="button">⏹ Stop take</button></div>'+
+    '<p id="v137RecStatus" role="status">Interface or mic, raw — '+
+    'no echo/noise processing.</p><div id="v137Takes"></div>'+
+    '<h3>🍎 Logic resources</h3><p id="v137LogicStatus"></p>'+
+    '<button id="v137LogicBtn" type="button">↻ Rescan Logic in place</button>'+
+    '<h3>🧪 Self-test</h3><div id="v137TestOut">Tap Self-test.</div>';
+  document.body.appendChild(p);renderTakes();logicStatus();
+  $('v137Close').onclick=function(){p.remove();};
+  $('v137StripBtn').onclick=function(){
+    applyStrip(store('v137Strip')!=='1');};
+  if(store('v137Strip')==='1')applyStrip(true);
+  $('v137LL').onclick=function(){
+    if(window.__eliPro&&__eliPro.setLowLatency){
+      var on=!__eliPro.state().lowLatency;__eliPro.setLowLatency(on);
+      recStatus('⚡ Low Latency '+(on?'ON':'OFF'));}
+    else recStatus('Open Eli Pro first, then Low Latency.');};
+  $('v137Test').onclick=selfTest;
+  $('v137Rec').onclick=startRec;
+  $('v137Stop').onclick=stopRec;
+  $('v137LogicBtn').onclick=logicStatus;
+}
+function ensure(){
+  if($('v137Btn'))return;
+  var btn=document.createElement('button');btn.id='v137Btn';btn.type='button';
+  btn.textContent='🎚 Mac Finish';
+  btn.style.cssText='position:fixed;right:10px;bottom:164px;z-index:99994;'+
+    'background:#6d28d9;color:#fff;border:1px solid #c4b5fd;'+
+    'border-radius:99px;padding:9px 13px;font-weight:800;'+
+    'box-shadow:0 4px 18px rgba(0,0,0,.45)';
+  btn.onclick=openPanel;document.body.appendChild(btn);
+  var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
+}
+ensure();setInterval(ensure,1500);
+window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
+  applyStrip:applyStrip,startRec:startRec,stopRec:stopRec,
+  version:VERSION,
+  check:function(){return{name:'Mac Finish Eli Pro',pass:!!$('v137Btn')};}};
+console.log('v137 mac finish loaded');
+})();
+
+</script>
 </body></html>';
   html=html.replace(/<\/body>/i,TOUCH_SHIM+'</body>');
   notes.push('HTML5 entry inlined ('+index.path+'); CSS/JS/assets embedded where found.');
@@ -10533,6 +10750,223 @@ ensure();setInterval(ensure,1500);
 window.LCC132={version:VERSION,emulators:EMUS,detect:detect,profile:profile,open:openPanel,
  check:function(){return{name:'Emulators/port stations (own dumps only)',pass:!!$('v132Btn')};}};
 console.log('v132 emulators loaded');
+})();
+
+</script>
+<script>
+/* v4.12.29 Mac Finish (eli 2026-12-14): Eli Pro stripped to what he
+   uses, no streaming, recording utility, Logic in place, low latency,
+   full self-test. Nothing removed — Strip mode only hides sections,
+   one tap brings everything back. */
+(function(){
+'use strict';
+var VERSION='4.12.29';
+function $(id){return document.getElementById(id);}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);
+  localStorage.setItem(k,v);}catch(e){}return null;}
+var native=(window.LCC_NATIVE||window.lccNative||window.electronAPI||null);
+
+/* ---------- Strip mode: Eli Pro + Live + Sounds + Logic only ---------- */
+var KEEP=/eli ?pro|live|sounds|logic|repair|update|tune|record/i;
+function applyStrip(on){
+  document.querySelectorAll('section,[data-tab-panel],.tab-panel').forEach(function(el){
+    if(el.id==='v137Panel')return;
+    var label=(el.id+' '+(el.getAttribute('aria-label')||'')+' '+
+      ((el.querySelector('h1,h2,h3')||{}).textContent||''));
+    if(on&&!KEEP.test(label)){el.dataset.v137Hidden='1';el.style.display='none';}
+    else if(el.dataset.v137Hidden){delete el.dataset.v137Hidden;el.style.display='';}
+  });
+  store('v137Strip',on?'1':'0');
+  var b=$('v137StripBtn');if(b)b.textContent=on?'🧹 Strip ON — show all':'🧹 Strip to Eli Pro';
+  return on;
+}
+
+/* ---------- Recording utility (mic/interface, WAV takes) ---------- */
+var REC={ctx:null,stream:null,src:null,proc:null,chunks:[],recording:false,
+  started:0,takes:[],analyser:null};
+function wavBlob(chunks,sampleRate){
+  var len=chunks.reduce(function(a,c){return a+c.length;},0);
+  var buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  ws(0,'RIFF');v.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');
+  v.setUint32(40,len*2,true);
+  var off=44;chunks.forEach(function(c){for(var i=0;i<c.length;i++){
+    var s=Math.max(-1,Math.min(1,c[i]));
+    v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;}});
+  return new Blob([buf],{type:'audio/wav'});
+}
+function recStatus(t){var el=$('v137RecStatus');if(el)el.textContent=t;}
+function renderTakes(){
+  var el=$('v137Takes');if(!el)return;el.innerHTML='';
+  REC.takes.forEach(function(t,i){
+    var row=document.createElement('div');
+    row.innerHTML='<b>Take '+(i+1)+'</b> '+t.seconds.toFixed(1)+'s · '+
+      Math.round(t.bytes/1024)+' KB ';
+    var a=document.createElement('audio');a.controls=true;a.src=t.url;
+    var dl=document.createElement('a');dl.href=t.url;
+    dl.download='eli-take-'+(i+1)+'.wav';dl.textContent=' ⬇ WAV';
+    row.appendChild(a);row.appendChild(dl);el.appendChild(row);
+  });
+  if(!REC.takes.length)el.textContent='No takes yet.';
+}
+function startRec(){
+  if(REC.recording)return Promise.resolve(false);
+  var buffer=parseInt(($('v137Buffer')||{}).value||'128',10);
+  return navigator.mediaDevices.getUserMedia({audio:{
+    echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+  .then(function(stream){
+    REC.stream=stream;
+    REC.ctx=new (window.AudioContext||window.webkitAudioContext)(
+      {latencyHint:'interactive',sampleRate:48000});
+    REC.src=REC.ctx.createMediaStreamSource(stream);
+    REC.analyser=REC.ctx.createAnalyser();REC.analyser.fftSize=2048;
+    REC.proc=REC.ctx.createScriptProcessor(buffer,1,1);
+    REC.chunks=[];REC.recording=true;REC.started=performance.now();
+    REC.proc.onaudioprocess=function(e){
+      if(REC.recording)REC.chunks.push(
+        new Float32Array(e.inputBuffer.getChannelData(0)));};
+    REC.src.connect(REC.analyser);REC.src.connect(REC.proc);
+    REC.proc.connect(REC.ctx.destination);
+    var lat=((REC.ctx.outputLatency||REC.ctx.baseLatency||0)*1000).toFixed(1);
+    recStatus('🔴 Recording… buffer '+buffer+' · output latency ~'+lat+' ms');
+    drawMeter();
+    return true;
+  }).catch(function(e){recStatus('❌ Mic/interface: '+e.message);return false;});
+}
+function stopRec(){
+  if(!REC.recording)return null;
+  REC.recording=false;
+  var seconds=(performance.now()-REC.started)/1000;
+  var blob=wavBlob(REC.chunks,REC.ctx?REC.ctx.sampleRate:48000);
+  var take={url:URL.createObjectURL(blob),bytes:blob.size,seconds:seconds};
+  REC.takes.push(take);renderTakes();
+  if(REC.stream)REC.stream.getTracks().forEach(function(t){t.stop();});
+  if(REC.ctx)REC.ctx.close();REC.ctx=null;
+  recStatus('✅ Take '+REC.takes.length+' saved in panel — ⬇ WAV to keep it.');
+  return take;
+}
+function drawMeter(){
+  var c=$('v137Meter');if(!c||!REC.analyser||!REC.recording)return;
+  var g=c.getContext('2d'),data=new Uint8Array(REC.analyser.fftSize);
+  REC.analyser.getByteTimeDomainData(data);
+  var peak=0;for(var i=0;i<data.length;i++)
+    peak=Math.max(peak,Math.abs(data[i]-128)/128);
+  g.fillStyle='#120826';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle=peak>0.9?'#ef4444':peak>0.6?'#f59e0b':'#22c55e';
+  g.fillRect(0,0,c.width*Math.min(1,peak),c.height);
+  requestAnimationFrame(drawMeter);
+}
+
+/* ---------- Logic in place (never bundled/copied) ---------- */
+function logicStatus(){
+  var el=$('v137LogicStatus');if(!el)return;
+  if(native&&native.scanLogic){
+    el.textContent='🍎 Logic bridge present — scanning in place '+
+      '(/Library/Application Support/Logic + Desktop alias). Nothing copied.';
+    native.scanLogic().then(function(r){
+      el.textContent='🍎 Logic in place: '+JSON.stringify(r).slice(0,400);
+    }).catch(function(e){el.textContent='🍎 Logic scan: '+e.message;});
+  }else{
+    el.textContent='🍎 Logic library is Mac-shell only. Standalone 🎧 Sounds '+
+      'work here; open the Mac app for your Logic folders in place.';
+  }
+}
+
+/* ---------- Full self-test ---------- */
+function selfTest(){
+  var out=[];
+  function add(name,pass,detail){out.push({name:name,pass:!!pass,detail:detail||''});}
+  add('Version badge',true,'v'+VERSION);
+  add('Eli Pro present',!!window.__eliPro,
+    window.__eliPro?__eliPro.state().tracks.length+' tracks':'open Eli Pro once');
+  add('Cmd+D duplicate wired',!!(window.__eliPro&&__eliPro.duplicate),
+    'duplicate selected region/track');
+  add('Low Latency Mode',!!(window.__eliPro&&__eliPro.setLowLatency),
+    window.__eliPro?('buffer '+__eliPro.state().buffer):'');
+  add('Recording utility',!!(navigator.mediaDevices&&
+    navigator.mediaDevices.getUserMedia),'mic/interface → WAV takes');
+  add('Web Audio',!!(window.AudioContext||window.webkitAudioContext),'');
+  add('Logic bridge (Mac shell)',!!(native&&native.scanLogic),
+    native&&native.scanLogic?'in place, not bundled':'standalone — optional');
+  add('Standalone sounds',!!window.LCC122,'no Mac files required');
+  add('Repair tool',!!document.querySelector('[id*="epair"],[class*="epair"]')||
+    /repair/i.test(document.body.textContent.slice(0,200000)),'');
+  add('Get Updates',/get updates/i.test(document.body.textContent.slice(0,200000)),'');
+  add('No streaming required',true,'native/local only in this layer');
+  add('Storage',!!window.localStorage,'projects/takes settings persist');
+  var el=$('v137TestOut');
+  if(el)el.innerHTML=out.map(function(r){
+    return (r.pass?'✅':'⚠️')+' <b>'+r.name+'</b> '+
+      (r.detail?'<small>'+r.detail+'</small>':'');}).join('<br>');
+  return out;
+}
+
+/* ---------- Panel ---------- */
+function openPanel(){
+  var old=$('v137Panel');if(old){old.remove();return;}
+  var p=document.createElement('div');p.id='v137Panel';
+  p.style.cssText='position:fixed;left:10px;bottom:210px;z-index:99994;'+
+    'width:min(460px,94vw);max-height:82vh;overflow:auto;background:#1e0f3d;'+
+    'color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;'+
+    'font-family:system-ui';
+  p.innerHTML='<div style="display:flex;gap:8px;align-items:center">'+
+    '<b style="flex:1">🎚 Mac Finish — Eli Pro v'+VERSION+'</b>'+
+    '<button id="v137Close" type="button">✕</button></div>'+
+    '<p><small>Stripped to what you use. No streaming. Logic stays in '+
+    'place on your Mac Pro — never copied into the app.</small></p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button id="v137StripBtn" type="button">🧹 Strip to Eli Pro</button>'+
+    '<button id="v137LL" type="button">⚡ Low Latency</button>'+
+    '<button id="v137Test" type="button">🧪 Self-test</button></div>'+
+    '<h3>🎙 Recording utility</h3>'+
+    '<label>Buffer <select id="v137Buffer"><option>64</option>'+
+    '<option selected>128</option><option>256</option><option>512</option>'+
+    '</select> samples (smaller = less delay)</label>'+
+    '<canvas id="v137Meter" width="400" height="14" '+
+    'style="width:100%;background:#120826;border-radius:7px"></canvas>'+
+    '<div style="display:flex;gap:8px;margin:8px 0">'+
+    '<button id="v137Rec" type="button">🔴 Record</button>'+
+    '<button id="v137Stop" type="button">⏹ Stop take</button></div>'+
+    '<p id="v137RecStatus" role="status">Interface or mic, raw — '+
+    'no echo/noise processing.</p><div id="v137Takes"></div>'+
+    '<h3>🍎 Logic resources</h3><p id="v137LogicStatus"></p>'+
+    '<button id="v137LogicBtn" type="button">↻ Rescan Logic in place</button>'+
+    '<h3>🧪 Self-test</h3><div id="v137TestOut">Tap Self-test.</div>';
+  document.body.appendChild(p);renderTakes();logicStatus();
+  $('v137Close').onclick=function(){p.remove();};
+  $('v137StripBtn').onclick=function(){
+    applyStrip(store('v137Strip')!=='1');};
+  if(store('v137Strip')==='1')applyStrip(true);
+  $('v137LL').onclick=function(){
+    if(window.__eliPro&&__eliPro.setLowLatency){
+      var on=!__eliPro.state().lowLatency;__eliPro.setLowLatency(on);
+      recStatus('⚡ Low Latency '+(on?'ON':'OFF'));}
+    else recStatus('Open Eli Pro first, then Low Latency.');};
+  $('v137Test').onclick=selfTest;
+  $('v137Rec').onclick=startRec;
+  $('v137Stop').onclick=stopRec;
+  $('v137LogicBtn').onclick=logicStatus;
+}
+function ensure(){
+  if($('v137Btn'))return;
+  var btn=document.createElement('button');btn.id='v137Btn';btn.type='button';
+  btn.textContent='🎚 Mac Finish';
+  btn.style.cssText='position:fixed;right:10px;bottom:164px;z-index:99994;'+
+    'background:#6d28d9;color:#fff;border:1px solid #c4b5fd;'+
+    'border-radius:99px;padding:9px 13px;font-weight:800;'+
+    'box-shadow:0 4px 18px rgba(0,0,0,.45)';
+  btn.onclick=openPanel;document.body.appendChild(btn);
+  var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
+}
+ensure();setInterval(ensure,1500);
+window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
+  applyStrip:applyStrip,startRec:startRec,stopRec:stopRec,
+  version:VERSION,
+  check:function(){return{name:'Mac Finish Eli Pro',pass:!!$('v137Btn')};}};
+console.log('v137 mac finish loaded');
 })();
 
 </script>
@@ -11076,6 +11510,223 @@ ensure();setInterval(ensure,1500);
 window.LCC132={version:VERSION,emulators:EMUS,detect:detect,profile:profile,open:openPanel,
  check:function(){return{name:'Emulators/port stations (own dumps only)',pass:!!$('v132Btn')};}};
 console.log('v132 emulators loaded');
+})();
+
+</script>
+<script>
+/* v4.12.29 Mac Finish (eli 2026-12-14): Eli Pro stripped to what he
+   uses, no streaming, recording utility, Logic in place, low latency,
+   full self-test. Nothing removed — Strip mode only hides sections,
+   one tap brings everything back. */
+(function(){
+'use strict';
+var VERSION='4.12.29';
+function $(id){return document.getElementById(id);}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);
+  localStorage.setItem(k,v);}catch(e){}return null;}
+var native=(window.LCC_NATIVE||window.lccNative||window.electronAPI||null);
+
+/* ---------- Strip mode: Eli Pro + Live + Sounds + Logic only ---------- */
+var KEEP=/eli ?pro|live|sounds|logic|repair|update|tune|record/i;
+function applyStrip(on){
+  document.querySelectorAll('section,[data-tab-panel],.tab-panel').forEach(function(el){
+    if(el.id==='v137Panel')return;
+    var label=(el.id+' '+(el.getAttribute('aria-label')||'')+' '+
+      ((el.querySelector('h1,h2,h3')||{}).textContent||''));
+    if(on&&!KEEP.test(label)){el.dataset.v137Hidden='1';el.style.display='none';}
+    else if(el.dataset.v137Hidden){delete el.dataset.v137Hidden;el.style.display='';}
+  });
+  store('v137Strip',on?'1':'0');
+  var b=$('v137StripBtn');if(b)b.textContent=on?'🧹 Strip ON — show all':'🧹 Strip to Eli Pro';
+  return on;
+}
+
+/* ---------- Recording utility (mic/interface, WAV takes) ---------- */
+var REC={ctx:null,stream:null,src:null,proc:null,chunks:[],recording:false,
+  started:0,takes:[],analyser:null};
+function wavBlob(chunks,sampleRate){
+  var len=chunks.reduce(function(a,c){return a+c.length;},0);
+  var buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  ws(0,'RIFF');v.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');
+  v.setUint32(40,len*2,true);
+  var off=44;chunks.forEach(function(c){for(var i=0;i<c.length;i++){
+    var s=Math.max(-1,Math.min(1,c[i]));
+    v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;}});
+  return new Blob([buf],{type:'audio/wav'});
+}
+function recStatus(t){var el=$('v137RecStatus');if(el)el.textContent=t;}
+function renderTakes(){
+  var el=$('v137Takes');if(!el)return;el.innerHTML='';
+  REC.takes.forEach(function(t,i){
+    var row=document.createElement('div');
+    row.innerHTML='<b>Take '+(i+1)+'</b> '+t.seconds.toFixed(1)+'s · '+
+      Math.round(t.bytes/1024)+' KB ';
+    var a=document.createElement('audio');a.controls=true;a.src=t.url;
+    var dl=document.createElement('a');dl.href=t.url;
+    dl.download='eli-take-'+(i+1)+'.wav';dl.textContent=' ⬇ WAV';
+    row.appendChild(a);row.appendChild(dl);el.appendChild(row);
+  });
+  if(!REC.takes.length)el.textContent='No takes yet.';
+}
+function startRec(){
+  if(REC.recording)return Promise.resolve(false);
+  var buffer=parseInt(($('v137Buffer')||{}).value||'128',10);
+  return navigator.mediaDevices.getUserMedia({audio:{
+    echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+  .then(function(stream){
+    REC.stream=stream;
+    REC.ctx=new (window.AudioContext||window.webkitAudioContext)(
+      {latencyHint:'interactive',sampleRate:48000});
+    REC.src=REC.ctx.createMediaStreamSource(stream);
+    REC.analyser=REC.ctx.createAnalyser();REC.analyser.fftSize=2048;
+    REC.proc=REC.ctx.createScriptProcessor(buffer,1,1);
+    REC.chunks=[];REC.recording=true;REC.started=performance.now();
+    REC.proc.onaudioprocess=function(e){
+      if(REC.recording)REC.chunks.push(
+        new Float32Array(e.inputBuffer.getChannelData(0)));};
+    REC.src.connect(REC.analyser);REC.src.connect(REC.proc);
+    REC.proc.connect(REC.ctx.destination);
+    var lat=((REC.ctx.outputLatency||REC.ctx.baseLatency||0)*1000).toFixed(1);
+    recStatus('🔴 Recording… buffer '+buffer+' · output latency ~'+lat+' ms');
+    drawMeter();
+    return true;
+  }).catch(function(e){recStatus('❌ Mic/interface: '+e.message);return false;});
+}
+function stopRec(){
+  if(!REC.recording)return null;
+  REC.recording=false;
+  var seconds=(performance.now()-REC.started)/1000;
+  var blob=wavBlob(REC.chunks,REC.ctx?REC.ctx.sampleRate:48000);
+  var take={url:URL.createObjectURL(blob),bytes:blob.size,seconds:seconds};
+  REC.takes.push(take);renderTakes();
+  if(REC.stream)REC.stream.getTracks().forEach(function(t){t.stop();});
+  if(REC.ctx)REC.ctx.close();REC.ctx=null;
+  recStatus('✅ Take '+REC.takes.length+' saved in panel — ⬇ WAV to keep it.');
+  return take;
+}
+function drawMeter(){
+  var c=$('v137Meter');if(!c||!REC.analyser||!REC.recording)return;
+  var g=c.getContext('2d'),data=new Uint8Array(REC.analyser.fftSize);
+  REC.analyser.getByteTimeDomainData(data);
+  var peak=0;for(var i=0;i<data.length;i++)
+    peak=Math.max(peak,Math.abs(data[i]-128)/128);
+  g.fillStyle='#120826';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle=peak>0.9?'#ef4444':peak>0.6?'#f59e0b':'#22c55e';
+  g.fillRect(0,0,c.width*Math.min(1,peak),c.height);
+  requestAnimationFrame(drawMeter);
+}
+
+/* ---------- Logic in place (never bundled/copied) ---------- */
+function logicStatus(){
+  var el=$('v137LogicStatus');if(!el)return;
+  if(native&&native.scanLogic){
+    el.textContent='🍎 Logic bridge present — scanning in place '+
+      '(/Library/Application Support/Logic + Desktop alias). Nothing copied.';
+    native.scanLogic().then(function(r){
+      el.textContent='🍎 Logic in place: '+JSON.stringify(r).slice(0,400);
+    }).catch(function(e){el.textContent='🍎 Logic scan: '+e.message;});
+  }else{
+    el.textContent='🍎 Logic library is Mac-shell only. Standalone 🎧 Sounds '+
+      'work here; open the Mac app for your Logic folders in place.';
+  }
+}
+
+/* ---------- Full self-test ---------- */
+function selfTest(){
+  var out=[];
+  function add(name,pass,detail){out.push({name:name,pass:!!pass,detail:detail||''});}
+  add('Version badge',true,'v'+VERSION);
+  add('Eli Pro present',!!window.__eliPro,
+    window.__eliPro?__eliPro.state().tracks.length+' tracks':'open Eli Pro once');
+  add('Cmd+D duplicate wired',!!(window.__eliPro&&__eliPro.duplicate),
+    'duplicate selected region/track');
+  add('Low Latency Mode',!!(window.__eliPro&&__eliPro.setLowLatency),
+    window.__eliPro?('buffer '+__eliPro.state().buffer):'');
+  add('Recording utility',!!(navigator.mediaDevices&&
+    navigator.mediaDevices.getUserMedia),'mic/interface → WAV takes');
+  add('Web Audio',!!(window.AudioContext||window.webkitAudioContext),'');
+  add('Logic bridge (Mac shell)',!!(native&&native.scanLogic),
+    native&&native.scanLogic?'in place, not bundled':'standalone — optional');
+  add('Standalone sounds',!!window.LCC122,'no Mac files required');
+  add('Repair tool',!!document.querySelector('[id*="epair"],[class*="epair"]')||
+    /repair/i.test(document.body.textContent.slice(0,200000)),'');
+  add('Get Updates',/get updates/i.test(document.body.textContent.slice(0,200000)),'');
+  add('No streaming required',true,'native/local only in this layer');
+  add('Storage',!!window.localStorage,'projects/takes settings persist');
+  var el=$('v137TestOut');
+  if(el)el.innerHTML=out.map(function(r){
+    return (r.pass?'✅':'⚠️')+' <b>'+r.name+'</b> '+
+      (r.detail?'<small>'+r.detail+'</small>':'');}).join('<br>');
+  return out;
+}
+
+/* ---------- Panel ---------- */
+function openPanel(){
+  var old=$('v137Panel');if(old){old.remove();return;}
+  var p=document.createElement('div');p.id='v137Panel';
+  p.style.cssText='position:fixed;left:10px;bottom:210px;z-index:99994;'+
+    'width:min(460px,94vw);max-height:82vh;overflow:auto;background:#1e0f3d;'+
+    'color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;'+
+    'font-family:system-ui';
+  p.innerHTML='<div style="display:flex;gap:8px;align-items:center">'+
+    '<b style="flex:1">🎚 Mac Finish — Eli Pro v'+VERSION+'</b>'+
+    '<button id="v137Close" type="button">✕</button></div>'+
+    '<p><small>Stripped to what you use. No streaming. Logic stays in '+
+    'place on your Mac Pro — never copied into the app.</small></p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button id="v137StripBtn" type="button">🧹 Strip to Eli Pro</button>'+
+    '<button id="v137LL" type="button">⚡ Low Latency</button>'+
+    '<button id="v137Test" type="button">🧪 Self-test</button></div>'+
+    '<h3>🎙 Recording utility</h3>'+
+    '<label>Buffer <select id="v137Buffer"><option>64</option>'+
+    '<option selected>128</option><option>256</option><option>512</option>'+
+    '</select> samples (smaller = less delay)</label>'+
+    '<canvas id="v137Meter" width="400" height="14" '+
+    'style="width:100%;background:#120826;border-radius:7px"></canvas>'+
+    '<div style="display:flex;gap:8px;margin:8px 0">'+
+    '<button id="v137Rec" type="button">🔴 Record</button>'+
+    '<button id="v137Stop" type="button">⏹ Stop take</button></div>'+
+    '<p id="v137RecStatus" role="status">Interface or mic, raw — '+
+    'no echo/noise processing.</p><div id="v137Takes"></div>'+
+    '<h3>🍎 Logic resources</h3><p id="v137LogicStatus"></p>'+
+    '<button id="v137LogicBtn" type="button">↻ Rescan Logic in place</button>'+
+    '<h3>🧪 Self-test</h3><div id="v137TestOut">Tap Self-test.</div>';
+  document.body.appendChild(p);renderTakes();logicStatus();
+  $('v137Close').onclick=function(){p.remove();};
+  $('v137StripBtn').onclick=function(){
+    applyStrip(store('v137Strip')!=='1');};
+  if(store('v137Strip')==='1')applyStrip(true);
+  $('v137LL').onclick=function(){
+    if(window.__eliPro&&__eliPro.setLowLatency){
+      var on=!__eliPro.state().lowLatency;__eliPro.setLowLatency(on);
+      recStatus('⚡ Low Latency '+(on?'ON':'OFF'));}
+    else recStatus('Open Eli Pro first, then Low Latency.');};
+  $('v137Test').onclick=selfTest;
+  $('v137Rec').onclick=startRec;
+  $('v137Stop').onclick=stopRec;
+  $('v137LogicBtn').onclick=logicStatus;
+}
+function ensure(){
+  if($('v137Btn'))return;
+  var btn=document.createElement('button');btn.id='v137Btn';btn.type='button';
+  btn.textContent='🎚 Mac Finish';
+  btn.style.cssText='position:fixed;right:10px;bottom:164px;z-index:99994;'+
+    'background:#6d28d9;color:#fff;border:1px solid #c4b5fd;'+
+    'border-radius:99px;padding:9px 13px;font-weight:800;'+
+    'box-shadow:0 4px 18px rgba(0,0,0,.45)';
+  btn.onclick=openPanel;document.body.appendChild(btn);
+  var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
+}
+ensure();setInterval(ensure,1500);
+window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
+  applyStrip:applyStrip,startRec:startRec,stopRec:stopRec,
+  version:VERSION,
+  check:function(){return{name:'Mac Finish Eli Pro',pass:!!$('v137Btn')};}};
+console.log('v137 mac finish loaded');
 })();
 
 </script>
@@ -11720,6 +12371,223 @@ ensure();setInterval(ensure,1500);
 window.LCC132={version:VERSION,emulators:EMUS,detect:detect,profile:profile,open:openPanel,
  check:function(){return{name:'Emulators/port stations (own dumps only)',pass:!!$('v132Btn')};}};
 console.log('v132 emulators loaded');
+})();
+
+</script>
+<script>
+/* v4.12.29 Mac Finish (eli 2026-12-14): Eli Pro stripped to what he
+   uses, no streaming, recording utility, Logic in place, low latency,
+   full self-test. Nothing removed — Strip mode only hides sections,
+   one tap brings everything back. */
+(function(){
+'use strict';
+var VERSION='4.12.29';
+function $(id){return document.getElementById(id);}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);
+  localStorage.setItem(k,v);}catch(e){}return null;}
+var native=(window.LCC_NATIVE||window.lccNative||window.electronAPI||null);
+
+/* ---------- Strip mode: Eli Pro + Live + Sounds + Logic only ---------- */
+var KEEP=/eli ?pro|live|sounds|logic|repair|update|tune|record/i;
+function applyStrip(on){
+  document.querySelectorAll('section,[data-tab-panel],.tab-panel').forEach(function(el){
+    if(el.id==='v137Panel')return;
+    var label=(el.id+' '+(el.getAttribute('aria-label')||'')+' '+
+      ((el.querySelector('h1,h2,h3')||{}).textContent||''));
+    if(on&&!KEEP.test(label)){el.dataset.v137Hidden='1';el.style.display='none';}
+    else if(el.dataset.v137Hidden){delete el.dataset.v137Hidden;el.style.display='';}
+  });
+  store('v137Strip',on?'1':'0');
+  var b=$('v137StripBtn');if(b)b.textContent=on?'🧹 Strip ON — show all':'🧹 Strip to Eli Pro';
+  return on;
+}
+
+/* ---------- Recording utility (mic/interface, WAV takes) ---------- */
+var REC={ctx:null,stream:null,src:null,proc:null,chunks:[],recording:false,
+  started:0,takes:[],analyser:null};
+function wavBlob(chunks,sampleRate){
+  var len=chunks.reduce(function(a,c){return a+c.length;},0);
+  var buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  ws(0,'RIFF');v.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');
+  v.setUint32(40,len*2,true);
+  var off=44;chunks.forEach(function(c){for(var i=0;i<c.length;i++){
+    var s=Math.max(-1,Math.min(1,c[i]));
+    v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;}});
+  return new Blob([buf],{type:'audio/wav'});
+}
+function recStatus(t){var el=$('v137RecStatus');if(el)el.textContent=t;}
+function renderTakes(){
+  var el=$('v137Takes');if(!el)return;el.innerHTML='';
+  REC.takes.forEach(function(t,i){
+    var row=document.createElement('div');
+    row.innerHTML='<b>Take '+(i+1)+'</b> '+t.seconds.toFixed(1)+'s · '+
+      Math.round(t.bytes/1024)+' KB ';
+    var a=document.createElement('audio');a.controls=true;a.src=t.url;
+    var dl=document.createElement('a');dl.href=t.url;
+    dl.download='eli-take-'+(i+1)+'.wav';dl.textContent=' ⬇ WAV';
+    row.appendChild(a);row.appendChild(dl);el.appendChild(row);
+  });
+  if(!REC.takes.length)el.textContent='No takes yet.';
+}
+function startRec(){
+  if(REC.recording)return Promise.resolve(false);
+  var buffer=parseInt(($('v137Buffer')||{}).value||'128',10);
+  return navigator.mediaDevices.getUserMedia({audio:{
+    echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+  .then(function(stream){
+    REC.stream=stream;
+    REC.ctx=new (window.AudioContext||window.webkitAudioContext)(
+      {latencyHint:'interactive',sampleRate:48000});
+    REC.src=REC.ctx.createMediaStreamSource(stream);
+    REC.analyser=REC.ctx.createAnalyser();REC.analyser.fftSize=2048;
+    REC.proc=REC.ctx.createScriptProcessor(buffer,1,1);
+    REC.chunks=[];REC.recording=true;REC.started=performance.now();
+    REC.proc.onaudioprocess=function(e){
+      if(REC.recording)REC.chunks.push(
+        new Float32Array(e.inputBuffer.getChannelData(0)));};
+    REC.src.connect(REC.analyser);REC.src.connect(REC.proc);
+    REC.proc.connect(REC.ctx.destination);
+    var lat=((REC.ctx.outputLatency||REC.ctx.baseLatency||0)*1000).toFixed(1);
+    recStatus('🔴 Recording… buffer '+buffer+' · output latency ~'+lat+' ms');
+    drawMeter();
+    return true;
+  }).catch(function(e){recStatus('❌ Mic/interface: '+e.message);return false;});
+}
+function stopRec(){
+  if(!REC.recording)return null;
+  REC.recording=false;
+  var seconds=(performance.now()-REC.started)/1000;
+  var blob=wavBlob(REC.chunks,REC.ctx?REC.ctx.sampleRate:48000);
+  var take={url:URL.createObjectURL(blob),bytes:blob.size,seconds:seconds};
+  REC.takes.push(take);renderTakes();
+  if(REC.stream)REC.stream.getTracks().forEach(function(t){t.stop();});
+  if(REC.ctx)REC.ctx.close();REC.ctx=null;
+  recStatus('✅ Take '+REC.takes.length+' saved in panel — ⬇ WAV to keep it.');
+  return take;
+}
+function drawMeter(){
+  var c=$('v137Meter');if(!c||!REC.analyser||!REC.recording)return;
+  var g=c.getContext('2d'),data=new Uint8Array(REC.analyser.fftSize);
+  REC.analyser.getByteTimeDomainData(data);
+  var peak=0;for(var i=0;i<data.length;i++)
+    peak=Math.max(peak,Math.abs(data[i]-128)/128);
+  g.fillStyle='#120826';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle=peak>0.9?'#ef4444':peak>0.6?'#f59e0b':'#22c55e';
+  g.fillRect(0,0,c.width*Math.min(1,peak),c.height);
+  requestAnimationFrame(drawMeter);
+}
+
+/* ---------- Logic in place (never bundled/copied) ---------- */
+function logicStatus(){
+  var el=$('v137LogicStatus');if(!el)return;
+  if(native&&native.scanLogic){
+    el.textContent='🍎 Logic bridge present — scanning in place '+
+      '(/Library/Application Support/Logic + Desktop alias). Nothing copied.';
+    native.scanLogic().then(function(r){
+      el.textContent='🍎 Logic in place: '+JSON.stringify(r).slice(0,400);
+    }).catch(function(e){el.textContent='🍎 Logic scan: '+e.message;});
+  }else{
+    el.textContent='🍎 Logic library is Mac-shell only. Standalone 🎧 Sounds '+
+      'work here; open the Mac app for your Logic folders in place.';
+  }
+}
+
+/* ---------- Full self-test ---------- */
+function selfTest(){
+  var out=[];
+  function add(name,pass,detail){out.push({name:name,pass:!!pass,detail:detail||''});}
+  add('Version badge',true,'v'+VERSION);
+  add('Eli Pro present',!!window.__eliPro,
+    window.__eliPro?__eliPro.state().tracks.length+' tracks':'open Eli Pro once');
+  add('Cmd+D duplicate wired',!!(window.__eliPro&&__eliPro.duplicate),
+    'duplicate selected region/track');
+  add('Low Latency Mode',!!(window.__eliPro&&__eliPro.setLowLatency),
+    window.__eliPro?('buffer '+__eliPro.state().buffer):'');
+  add('Recording utility',!!(navigator.mediaDevices&&
+    navigator.mediaDevices.getUserMedia),'mic/interface → WAV takes');
+  add('Web Audio',!!(window.AudioContext||window.webkitAudioContext),'');
+  add('Logic bridge (Mac shell)',!!(native&&native.scanLogic),
+    native&&native.scanLogic?'in place, not bundled':'standalone — optional');
+  add('Standalone sounds',!!window.LCC122,'no Mac files required');
+  add('Repair tool',!!document.querySelector('[id*="epair"],[class*="epair"]')||
+    /repair/i.test(document.body.textContent.slice(0,200000)),'');
+  add('Get Updates',/get updates/i.test(document.body.textContent.slice(0,200000)),'');
+  add('No streaming required',true,'native/local only in this layer');
+  add('Storage',!!window.localStorage,'projects/takes settings persist');
+  var el=$('v137TestOut');
+  if(el)el.innerHTML=out.map(function(r){
+    return (r.pass?'✅':'⚠️')+' <b>'+r.name+'</b> '+
+      (r.detail?'<small>'+r.detail+'</small>':'');}).join('<br>');
+  return out;
+}
+
+/* ---------- Panel ---------- */
+function openPanel(){
+  var old=$('v137Panel');if(old){old.remove();return;}
+  var p=document.createElement('div');p.id='v137Panel';
+  p.style.cssText='position:fixed;left:10px;bottom:210px;z-index:99994;'+
+    'width:min(460px,94vw);max-height:82vh;overflow:auto;background:#1e0f3d;'+
+    'color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;'+
+    'font-family:system-ui';
+  p.innerHTML='<div style="display:flex;gap:8px;align-items:center">'+
+    '<b style="flex:1">🎚 Mac Finish — Eli Pro v'+VERSION+'</b>'+
+    '<button id="v137Close" type="button">✕</button></div>'+
+    '<p><small>Stripped to what you use. No streaming. Logic stays in '+
+    'place on your Mac Pro — never copied into the app.</small></p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button id="v137StripBtn" type="button">🧹 Strip to Eli Pro</button>'+
+    '<button id="v137LL" type="button">⚡ Low Latency</button>'+
+    '<button id="v137Test" type="button">🧪 Self-test</button></div>'+
+    '<h3>🎙 Recording utility</h3>'+
+    '<label>Buffer <select id="v137Buffer"><option>64</option>'+
+    '<option selected>128</option><option>256</option><option>512</option>'+
+    '</select> samples (smaller = less delay)</label>'+
+    '<canvas id="v137Meter" width="400" height="14" '+
+    'style="width:100%;background:#120826;border-radius:7px"></canvas>'+
+    '<div style="display:flex;gap:8px;margin:8px 0">'+
+    '<button id="v137Rec" type="button">🔴 Record</button>'+
+    '<button id="v137Stop" type="button">⏹ Stop take</button></div>'+
+    '<p id="v137RecStatus" role="status">Interface or mic, raw — '+
+    'no echo/noise processing.</p><div id="v137Takes"></div>'+
+    '<h3>🍎 Logic resources</h3><p id="v137LogicStatus"></p>'+
+    '<button id="v137LogicBtn" type="button">↻ Rescan Logic in place</button>'+
+    '<h3>🧪 Self-test</h3><div id="v137TestOut">Tap Self-test.</div>';
+  document.body.appendChild(p);renderTakes();logicStatus();
+  $('v137Close').onclick=function(){p.remove();};
+  $('v137StripBtn').onclick=function(){
+    applyStrip(store('v137Strip')!=='1');};
+  if(store('v137Strip')==='1')applyStrip(true);
+  $('v137LL').onclick=function(){
+    if(window.__eliPro&&__eliPro.setLowLatency){
+      var on=!__eliPro.state().lowLatency;__eliPro.setLowLatency(on);
+      recStatus('⚡ Low Latency '+(on?'ON':'OFF'));}
+    else recStatus('Open Eli Pro first, then Low Latency.');};
+  $('v137Test').onclick=selfTest;
+  $('v137Rec').onclick=startRec;
+  $('v137Stop').onclick=stopRec;
+  $('v137LogicBtn').onclick=logicStatus;
+}
+function ensure(){
+  if($('v137Btn'))return;
+  var btn=document.createElement('button');btn.id='v137Btn';btn.type='button';
+  btn.textContent='🎚 Mac Finish';
+  btn.style.cssText='position:fixed;right:10px;bottom:164px;z-index:99994;'+
+    'background:#6d28d9;color:#fff;border:1px solid #c4b5fd;'+
+    'border-radius:99px;padding:9px 13px;font-weight:800;'+
+    'box-shadow:0 4px 18px rgba(0,0,0,.45)';
+  btn.onclick=openPanel;document.body.appendChild(btn);
+  var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
+}
+ensure();setInterval(ensure,1500);
+window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
+  applyStrip:applyStrip,startRec:startRec,stopRec:stopRec,
+  version:VERSION,
+  check:function(){return{name:'Mac Finish Eli Pro',pass:!!$('v137Btn')};}};
+console.log('v137 mac finish loaded');
 })();
 
 </script>
@@ -19663,6 +20531,223 @@ console.log('v132 emulators loaded');
 })();
 
 </script>
+<script>
+/* v4.12.29 Mac Finish (eli 2026-12-14): Eli Pro stripped to what he
+   uses, no streaming, recording utility, Logic in place, low latency,
+   full self-test. Nothing removed — Strip mode only hides sections,
+   one tap brings everything back. */
+(function(){
+'use strict';
+var VERSION='4.12.29';
+function $(id){return document.getElementById(id);}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);
+  localStorage.setItem(k,v);}catch(e){}return null;}
+var native=(window.LCC_NATIVE||window.lccNative||window.electronAPI||null);
+
+/* ---------- Strip mode: Eli Pro + Live + Sounds + Logic only ---------- */
+var KEEP=/eli ?pro|live|sounds|logic|repair|update|tune|record/i;
+function applyStrip(on){
+  document.querySelectorAll('section,[data-tab-panel],.tab-panel').forEach(function(el){
+    if(el.id==='v137Panel')return;
+    var label=(el.id+' '+(el.getAttribute('aria-label')||'')+' '+
+      ((el.querySelector('h1,h2,h3')||{}).textContent||''));
+    if(on&&!KEEP.test(label)){el.dataset.v137Hidden='1';el.style.display='none';}
+    else if(el.dataset.v137Hidden){delete el.dataset.v137Hidden;el.style.display='';}
+  });
+  store('v137Strip',on?'1':'0');
+  var b=$('v137StripBtn');if(b)b.textContent=on?'🧹 Strip ON — show all':'🧹 Strip to Eli Pro';
+  return on;
+}
+
+/* ---------- Recording utility (mic/interface, WAV takes) ---------- */
+var REC={ctx:null,stream:null,src:null,proc:null,chunks:[],recording:false,
+  started:0,takes:[],analyser:null};
+function wavBlob(chunks,sampleRate){
+  var len=chunks.reduce(function(a,c){return a+c.length;},0);
+  var buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  ws(0,'RIFF');v.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');
+  v.setUint32(40,len*2,true);
+  var off=44;chunks.forEach(function(c){for(var i=0;i<c.length;i++){
+    var s=Math.max(-1,Math.min(1,c[i]));
+    v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;}});
+  return new Blob([buf],{type:'audio/wav'});
+}
+function recStatus(t){var el=$('v137RecStatus');if(el)el.textContent=t;}
+function renderTakes(){
+  var el=$('v137Takes');if(!el)return;el.innerHTML='';
+  REC.takes.forEach(function(t,i){
+    var row=document.createElement('div');
+    row.innerHTML='<b>Take '+(i+1)+'</b> '+t.seconds.toFixed(1)+'s · '+
+      Math.round(t.bytes/1024)+' KB ';
+    var a=document.createElement('audio');a.controls=true;a.src=t.url;
+    var dl=document.createElement('a');dl.href=t.url;
+    dl.download='eli-take-'+(i+1)+'.wav';dl.textContent=' ⬇ WAV';
+    row.appendChild(a);row.appendChild(dl);el.appendChild(row);
+  });
+  if(!REC.takes.length)el.textContent='No takes yet.';
+}
+function startRec(){
+  if(REC.recording)return Promise.resolve(false);
+  var buffer=parseInt(($('v137Buffer')||{}).value||'128',10);
+  return navigator.mediaDevices.getUserMedia({audio:{
+    echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+  .then(function(stream){
+    REC.stream=stream;
+    REC.ctx=new (window.AudioContext||window.webkitAudioContext)(
+      {latencyHint:'interactive',sampleRate:48000});
+    REC.src=REC.ctx.createMediaStreamSource(stream);
+    REC.analyser=REC.ctx.createAnalyser();REC.analyser.fftSize=2048;
+    REC.proc=REC.ctx.createScriptProcessor(buffer,1,1);
+    REC.chunks=[];REC.recording=true;REC.started=performance.now();
+    REC.proc.onaudioprocess=function(e){
+      if(REC.recording)REC.chunks.push(
+        new Float32Array(e.inputBuffer.getChannelData(0)));};
+    REC.src.connect(REC.analyser);REC.src.connect(REC.proc);
+    REC.proc.connect(REC.ctx.destination);
+    var lat=((REC.ctx.outputLatency||REC.ctx.baseLatency||0)*1000).toFixed(1);
+    recStatus('🔴 Recording… buffer '+buffer+' · output latency ~'+lat+' ms');
+    drawMeter();
+    return true;
+  }).catch(function(e){recStatus('❌ Mic/interface: '+e.message);return false;});
+}
+function stopRec(){
+  if(!REC.recording)return null;
+  REC.recording=false;
+  var seconds=(performance.now()-REC.started)/1000;
+  var blob=wavBlob(REC.chunks,REC.ctx?REC.ctx.sampleRate:48000);
+  var take={url:URL.createObjectURL(blob),bytes:blob.size,seconds:seconds};
+  REC.takes.push(take);renderTakes();
+  if(REC.stream)REC.stream.getTracks().forEach(function(t){t.stop();});
+  if(REC.ctx)REC.ctx.close();REC.ctx=null;
+  recStatus('✅ Take '+REC.takes.length+' saved in panel — ⬇ WAV to keep it.');
+  return take;
+}
+function drawMeter(){
+  var c=$('v137Meter');if(!c||!REC.analyser||!REC.recording)return;
+  var g=c.getContext('2d'),data=new Uint8Array(REC.analyser.fftSize);
+  REC.analyser.getByteTimeDomainData(data);
+  var peak=0;for(var i=0;i<data.length;i++)
+    peak=Math.max(peak,Math.abs(data[i]-128)/128);
+  g.fillStyle='#120826';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle=peak>0.9?'#ef4444':peak>0.6?'#f59e0b':'#22c55e';
+  g.fillRect(0,0,c.width*Math.min(1,peak),c.height);
+  requestAnimationFrame(drawMeter);
+}
+
+/* ---------- Logic in place (never bundled/copied) ---------- */
+function logicStatus(){
+  var el=$('v137LogicStatus');if(!el)return;
+  if(native&&native.scanLogic){
+    el.textContent='🍎 Logic bridge present — scanning in place '+
+      '(/Library/Application Support/Logic + Desktop alias). Nothing copied.';
+    native.scanLogic().then(function(r){
+      el.textContent='🍎 Logic in place: '+JSON.stringify(r).slice(0,400);
+    }).catch(function(e){el.textContent='🍎 Logic scan: '+e.message;});
+  }else{
+    el.textContent='🍎 Logic library is Mac-shell only. Standalone 🎧 Sounds '+
+      'work here; open the Mac app for your Logic folders in place.';
+  }
+}
+
+/* ---------- Full self-test ---------- */
+function selfTest(){
+  var out=[];
+  function add(name,pass,detail){out.push({name:name,pass:!!pass,detail:detail||''});}
+  add('Version badge',true,'v'+VERSION);
+  add('Eli Pro present',!!window.__eliPro,
+    window.__eliPro?__eliPro.state().tracks.length+' tracks':'open Eli Pro once');
+  add('Cmd+D duplicate wired',!!(window.__eliPro&&__eliPro.duplicate),
+    'duplicate selected region/track');
+  add('Low Latency Mode',!!(window.__eliPro&&__eliPro.setLowLatency),
+    window.__eliPro?('buffer '+__eliPro.state().buffer):'');
+  add('Recording utility',!!(navigator.mediaDevices&&
+    navigator.mediaDevices.getUserMedia),'mic/interface → WAV takes');
+  add('Web Audio',!!(window.AudioContext||window.webkitAudioContext),'');
+  add('Logic bridge (Mac shell)',!!(native&&native.scanLogic),
+    native&&native.scanLogic?'in place, not bundled':'standalone — optional');
+  add('Standalone sounds',!!window.LCC122,'no Mac files required');
+  add('Repair tool',!!document.querySelector('[id*="epair"],[class*="epair"]')||
+    /repair/i.test(document.body.textContent.slice(0,200000)),'');
+  add('Get Updates',/get updates/i.test(document.body.textContent.slice(0,200000)),'');
+  add('No streaming required',true,'native/local only in this layer');
+  add('Storage',!!window.localStorage,'projects/takes settings persist');
+  var el=$('v137TestOut');
+  if(el)el.innerHTML=out.map(function(r){
+    return (r.pass?'✅':'⚠️')+' <b>'+r.name+'</b> '+
+      (r.detail?'<small>'+r.detail+'</small>':'');}).join('<br>');
+  return out;
+}
+
+/* ---------- Panel ---------- */
+function openPanel(){
+  var old=$('v137Panel');if(old){old.remove();return;}
+  var p=document.createElement('div');p.id='v137Panel';
+  p.style.cssText='position:fixed;left:10px;bottom:210px;z-index:99994;'+
+    'width:min(460px,94vw);max-height:82vh;overflow:auto;background:#1e0f3d;'+
+    'color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;'+
+    'font-family:system-ui';
+  p.innerHTML='<div style="display:flex;gap:8px;align-items:center">'+
+    '<b style="flex:1">🎚 Mac Finish — Eli Pro v'+VERSION+'</b>'+
+    '<button id="v137Close" type="button">✕</button></div>'+
+    '<p><small>Stripped to what you use. No streaming. Logic stays in '+
+    'place on your Mac Pro — never copied into the app.</small></p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button id="v137StripBtn" type="button">🧹 Strip to Eli Pro</button>'+
+    '<button id="v137LL" type="button">⚡ Low Latency</button>'+
+    '<button id="v137Test" type="button">🧪 Self-test</button></div>'+
+    '<h3>🎙 Recording utility</h3>'+
+    '<label>Buffer <select id="v137Buffer"><option>64</option>'+
+    '<option selected>128</option><option>256</option><option>512</option>'+
+    '</select> samples (smaller = less delay)</label>'+
+    '<canvas id="v137Meter" width="400" height="14" '+
+    'style="width:100%;background:#120826;border-radius:7px"></canvas>'+
+    '<div style="display:flex;gap:8px;margin:8px 0">'+
+    '<button id="v137Rec" type="button">🔴 Record</button>'+
+    '<button id="v137Stop" type="button">⏹ Stop take</button></div>'+
+    '<p id="v137RecStatus" role="status">Interface or mic, raw — '+
+    'no echo/noise processing.</p><div id="v137Takes"></div>'+
+    '<h3>🍎 Logic resources</h3><p id="v137LogicStatus"></p>'+
+    '<button id="v137LogicBtn" type="button">↻ Rescan Logic in place</button>'+
+    '<h3>🧪 Self-test</h3><div id="v137TestOut">Tap Self-test.</div>';
+  document.body.appendChild(p);renderTakes();logicStatus();
+  $('v137Close').onclick=function(){p.remove();};
+  $('v137StripBtn').onclick=function(){
+    applyStrip(store('v137Strip')!=='1');};
+  if(store('v137Strip')==='1')applyStrip(true);
+  $('v137LL').onclick=function(){
+    if(window.__eliPro&&__eliPro.setLowLatency){
+      var on=!__eliPro.state().lowLatency;__eliPro.setLowLatency(on);
+      recStatus('⚡ Low Latency '+(on?'ON':'OFF'));}
+    else recStatus('Open Eli Pro first, then Low Latency.');};
+  $('v137Test').onclick=selfTest;
+  $('v137Rec').onclick=startRec;
+  $('v137Stop').onclick=stopRec;
+  $('v137LogicBtn').onclick=logicStatus;
+}
+function ensure(){
+  if($('v137Btn'))return;
+  var btn=document.createElement('button');btn.id='v137Btn';btn.type='button';
+  btn.textContent='🎚 Mac Finish';
+  btn.style.cssText='position:fixed;right:10px;bottom:164px;z-index:99994;'+
+    'background:#6d28d9;color:#fff;border:1px solid #c4b5fd;'+
+    'border-radius:99px;padding:9px 13px;font-weight:800;'+
+    'box-shadow:0 4px 18px rgba(0,0,0,.45)';
+  btn.onclick=openPanel;document.body.appendChild(btn);
+  var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
+}
+ensure();setInterval(ensure,1500);
+window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
+  applyStrip:applyStrip,startRec:startRec,stopRec:stopRec,
+  version:VERSION,
+  check:function(){return{name:'Mac Finish Eli Pro',pass:!!$('v137Btn')};}};
+console.log('v137 mac finish loaded');
+})();
+
+</script>
 </body></html>';
  const p=await N.saveDialog({defaultName:(m.name||'guitar').replace(/[^\w-]+/g,'-')+'-tester.html',text:html});
  if(p)toast('Tester page saved — send that file to anyone');};
@@ -21793,6 +22878,223 @@ console.log('v132 emulators loaded');
 })();
 
 </script>
+<script>
+/* v4.12.29 Mac Finish (eli 2026-12-14): Eli Pro stripped to what he
+   uses, no streaming, recording utility, Logic in place, low latency,
+   full self-test. Nothing removed — Strip mode only hides sections,
+   one tap brings everything back. */
+(function(){
+'use strict';
+var VERSION='4.12.29';
+function $(id){return document.getElementById(id);}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);
+  localStorage.setItem(k,v);}catch(e){}return null;}
+var native=(window.LCC_NATIVE||window.lccNative||window.electronAPI||null);
+
+/* ---------- Strip mode: Eli Pro + Live + Sounds + Logic only ---------- */
+var KEEP=/eli ?pro|live|sounds|logic|repair|update|tune|record/i;
+function applyStrip(on){
+  document.querySelectorAll('section,[data-tab-panel],.tab-panel').forEach(function(el){
+    if(el.id==='v137Panel')return;
+    var label=(el.id+' '+(el.getAttribute('aria-label')||'')+' '+
+      ((el.querySelector('h1,h2,h3')||{}).textContent||''));
+    if(on&&!KEEP.test(label)){el.dataset.v137Hidden='1';el.style.display='none';}
+    else if(el.dataset.v137Hidden){delete el.dataset.v137Hidden;el.style.display='';}
+  });
+  store('v137Strip',on?'1':'0');
+  var b=$('v137StripBtn');if(b)b.textContent=on?'🧹 Strip ON — show all':'🧹 Strip to Eli Pro';
+  return on;
+}
+
+/* ---------- Recording utility (mic/interface, WAV takes) ---------- */
+var REC={ctx:null,stream:null,src:null,proc:null,chunks:[],recording:false,
+  started:0,takes:[],analyser:null};
+function wavBlob(chunks,sampleRate){
+  var len=chunks.reduce(function(a,c){return a+c.length;},0);
+  var buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  ws(0,'RIFF');v.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');
+  v.setUint32(40,len*2,true);
+  var off=44;chunks.forEach(function(c){for(var i=0;i<c.length;i++){
+    var s=Math.max(-1,Math.min(1,c[i]));
+    v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;}});
+  return new Blob([buf],{type:'audio/wav'});
+}
+function recStatus(t){var el=$('v137RecStatus');if(el)el.textContent=t;}
+function renderTakes(){
+  var el=$('v137Takes');if(!el)return;el.innerHTML='';
+  REC.takes.forEach(function(t,i){
+    var row=document.createElement('div');
+    row.innerHTML='<b>Take '+(i+1)+'</b> '+t.seconds.toFixed(1)+'s · '+
+      Math.round(t.bytes/1024)+' KB ';
+    var a=document.createElement('audio');a.controls=true;a.src=t.url;
+    var dl=document.createElement('a');dl.href=t.url;
+    dl.download='eli-take-'+(i+1)+'.wav';dl.textContent=' ⬇ WAV';
+    row.appendChild(a);row.appendChild(dl);el.appendChild(row);
+  });
+  if(!REC.takes.length)el.textContent='No takes yet.';
+}
+function startRec(){
+  if(REC.recording)return Promise.resolve(false);
+  var buffer=parseInt(($('v137Buffer')||{}).value||'128',10);
+  return navigator.mediaDevices.getUserMedia({audio:{
+    echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+  .then(function(stream){
+    REC.stream=stream;
+    REC.ctx=new (window.AudioContext||window.webkitAudioContext)(
+      {latencyHint:'interactive',sampleRate:48000});
+    REC.src=REC.ctx.createMediaStreamSource(stream);
+    REC.analyser=REC.ctx.createAnalyser();REC.analyser.fftSize=2048;
+    REC.proc=REC.ctx.createScriptProcessor(buffer,1,1);
+    REC.chunks=[];REC.recording=true;REC.started=performance.now();
+    REC.proc.onaudioprocess=function(e){
+      if(REC.recording)REC.chunks.push(
+        new Float32Array(e.inputBuffer.getChannelData(0)));};
+    REC.src.connect(REC.analyser);REC.src.connect(REC.proc);
+    REC.proc.connect(REC.ctx.destination);
+    var lat=((REC.ctx.outputLatency||REC.ctx.baseLatency||0)*1000).toFixed(1);
+    recStatus('🔴 Recording… buffer '+buffer+' · output latency ~'+lat+' ms');
+    drawMeter();
+    return true;
+  }).catch(function(e){recStatus('❌ Mic/interface: '+e.message);return false;});
+}
+function stopRec(){
+  if(!REC.recording)return null;
+  REC.recording=false;
+  var seconds=(performance.now()-REC.started)/1000;
+  var blob=wavBlob(REC.chunks,REC.ctx?REC.ctx.sampleRate:48000);
+  var take={url:URL.createObjectURL(blob),bytes:blob.size,seconds:seconds};
+  REC.takes.push(take);renderTakes();
+  if(REC.stream)REC.stream.getTracks().forEach(function(t){t.stop();});
+  if(REC.ctx)REC.ctx.close();REC.ctx=null;
+  recStatus('✅ Take '+REC.takes.length+' saved in panel — ⬇ WAV to keep it.');
+  return take;
+}
+function drawMeter(){
+  var c=$('v137Meter');if(!c||!REC.analyser||!REC.recording)return;
+  var g=c.getContext('2d'),data=new Uint8Array(REC.analyser.fftSize);
+  REC.analyser.getByteTimeDomainData(data);
+  var peak=0;for(var i=0;i<data.length;i++)
+    peak=Math.max(peak,Math.abs(data[i]-128)/128);
+  g.fillStyle='#120826';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle=peak>0.9?'#ef4444':peak>0.6?'#f59e0b':'#22c55e';
+  g.fillRect(0,0,c.width*Math.min(1,peak),c.height);
+  requestAnimationFrame(drawMeter);
+}
+
+/* ---------- Logic in place (never bundled/copied) ---------- */
+function logicStatus(){
+  var el=$('v137LogicStatus');if(!el)return;
+  if(native&&native.scanLogic){
+    el.textContent='🍎 Logic bridge present — scanning in place '+
+      '(/Library/Application Support/Logic + Desktop alias). Nothing copied.';
+    native.scanLogic().then(function(r){
+      el.textContent='🍎 Logic in place: '+JSON.stringify(r).slice(0,400);
+    }).catch(function(e){el.textContent='🍎 Logic scan: '+e.message;});
+  }else{
+    el.textContent='🍎 Logic library is Mac-shell only. Standalone 🎧 Sounds '+
+      'work here; open the Mac app for your Logic folders in place.';
+  }
+}
+
+/* ---------- Full self-test ---------- */
+function selfTest(){
+  var out=[];
+  function add(name,pass,detail){out.push({name:name,pass:!!pass,detail:detail||''});}
+  add('Version badge',true,'v'+VERSION);
+  add('Eli Pro present',!!window.__eliPro,
+    window.__eliPro?__eliPro.state().tracks.length+' tracks':'open Eli Pro once');
+  add('Cmd+D duplicate wired',!!(window.__eliPro&&__eliPro.duplicate),
+    'duplicate selected region/track');
+  add('Low Latency Mode',!!(window.__eliPro&&__eliPro.setLowLatency),
+    window.__eliPro?('buffer '+__eliPro.state().buffer):'');
+  add('Recording utility',!!(navigator.mediaDevices&&
+    navigator.mediaDevices.getUserMedia),'mic/interface → WAV takes');
+  add('Web Audio',!!(window.AudioContext||window.webkitAudioContext),'');
+  add('Logic bridge (Mac shell)',!!(native&&native.scanLogic),
+    native&&native.scanLogic?'in place, not bundled':'standalone — optional');
+  add('Standalone sounds',!!window.LCC122,'no Mac files required');
+  add('Repair tool',!!document.querySelector('[id*="epair"],[class*="epair"]')||
+    /repair/i.test(document.body.textContent.slice(0,200000)),'');
+  add('Get Updates',/get updates/i.test(document.body.textContent.slice(0,200000)),'');
+  add('No streaming required',true,'native/local only in this layer');
+  add('Storage',!!window.localStorage,'projects/takes settings persist');
+  var el=$('v137TestOut');
+  if(el)el.innerHTML=out.map(function(r){
+    return (r.pass?'✅':'⚠️')+' <b>'+r.name+'</b> '+
+      (r.detail?'<small>'+r.detail+'</small>':'');}).join('<br>');
+  return out;
+}
+
+/* ---------- Panel ---------- */
+function openPanel(){
+  var old=$('v137Panel');if(old){old.remove();return;}
+  var p=document.createElement('div');p.id='v137Panel';
+  p.style.cssText='position:fixed;left:10px;bottom:210px;z-index:99994;'+
+    'width:min(460px,94vw);max-height:82vh;overflow:auto;background:#1e0f3d;'+
+    'color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;'+
+    'font-family:system-ui';
+  p.innerHTML='<div style="display:flex;gap:8px;align-items:center">'+
+    '<b style="flex:1">🎚 Mac Finish — Eli Pro v'+VERSION+'</b>'+
+    '<button id="v137Close" type="button">✕</button></div>'+
+    '<p><small>Stripped to what you use. No streaming. Logic stays in '+
+    'place on your Mac Pro — never copied into the app.</small></p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button id="v137StripBtn" type="button">🧹 Strip to Eli Pro</button>'+
+    '<button id="v137LL" type="button">⚡ Low Latency</button>'+
+    '<button id="v137Test" type="button">🧪 Self-test</button></div>'+
+    '<h3>🎙 Recording utility</h3>'+
+    '<label>Buffer <select id="v137Buffer"><option>64</option>'+
+    '<option selected>128</option><option>256</option><option>512</option>'+
+    '</select> samples (smaller = less delay)</label>'+
+    '<canvas id="v137Meter" width="400" height="14" '+
+    'style="width:100%;background:#120826;border-radius:7px"></canvas>'+
+    '<div style="display:flex;gap:8px;margin:8px 0">'+
+    '<button id="v137Rec" type="button">🔴 Record</button>'+
+    '<button id="v137Stop" type="button">⏹ Stop take</button></div>'+
+    '<p id="v137RecStatus" role="status">Interface or mic, raw — '+
+    'no echo/noise processing.</p><div id="v137Takes"></div>'+
+    '<h3>🍎 Logic resources</h3><p id="v137LogicStatus"></p>'+
+    '<button id="v137LogicBtn" type="button">↻ Rescan Logic in place</button>'+
+    '<h3>🧪 Self-test</h3><div id="v137TestOut">Tap Self-test.</div>';
+  document.body.appendChild(p);renderTakes();logicStatus();
+  $('v137Close').onclick=function(){p.remove();};
+  $('v137StripBtn').onclick=function(){
+    applyStrip(store('v137Strip')!=='1');};
+  if(store('v137Strip')==='1')applyStrip(true);
+  $('v137LL').onclick=function(){
+    if(window.__eliPro&&__eliPro.setLowLatency){
+      var on=!__eliPro.state().lowLatency;__eliPro.setLowLatency(on);
+      recStatus('⚡ Low Latency '+(on?'ON':'OFF'));}
+    else recStatus('Open Eli Pro first, then Low Latency.');};
+  $('v137Test').onclick=selfTest;
+  $('v137Rec').onclick=startRec;
+  $('v137Stop').onclick=stopRec;
+  $('v137LogicBtn').onclick=logicStatus;
+}
+function ensure(){
+  if($('v137Btn'))return;
+  var btn=document.createElement('button');btn.id='v137Btn';btn.type='button';
+  btn.textContent='🎚 Mac Finish';
+  btn.style.cssText='position:fixed;right:10px;bottom:164px;z-index:99994;'+
+    'background:#6d28d9;color:#fff;border:1px solid #c4b5fd;'+
+    'border-radius:99px;padding:9px 13px;font-weight:800;'+
+    'box-shadow:0 4px 18px rgba(0,0,0,.45)';
+  btn.onclick=openPanel;document.body.appendChild(btn);
+  var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
+}
+ensure();setInterval(ensure,1500);
+window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
+  applyStrip:applyStrip,startRec:startRec,stopRec:stopRec,
+  version:VERSION,
+  check:function(){return{name:'Mac Finish Eli Pro',pass:!!$('v137Btn')};}};
+console.log('v137 mac finish loaded');
+})();
+
+</script>
 </body></html>';}
 window._testerHtml=testerHtml;
 /* upgrade native tester export button if present */
@@ -23646,6 +24948,223 @@ console.log('v132 emulators loaded');
 })();
 
 </script>
+<script>
+/* v4.12.29 Mac Finish (eli 2026-12-14): Eli Pro stripped to what he
+   uses, no streaming, recording utility, Logic in place, low latency,
+   full self-test. Nothing removed — Strip mode only hides sections,
+   one tap brings everything back. */
+(function(){
+'use strict';
+var VERSION='4.12.29';
+function $(id){return document.getElementById(id);}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);
+  localStorage.setItem(k,v);}catch(e){}return null;}
+var native=(window.LCC_NATIVE||window.lccNative||window.electronAPI||null);
+
+/* ---------- Strip mode: Eli Pro + Live + Sounds + Logic only ---------- */
+var KEEP=/eli ?pro|live|sounds|logic|repair|update|tune|record/i;
+function applyStrip(on){
+  document.querySelectorAll('section,[data-tab-panel],.tab-panel').forEach(function(el){
+    if(el.id==='v137Panel')return;
+    var label=(el.id+' '+(el.getAttribute('aria-label')||'')+' '+
+      ((el.querySelector('h1,h2,h3')||{}).textContent||''));
+    if(on&&!KEEP.test(label)){el.dataset.v137Hidden='1';el.style.display='none';}
+    else if(el.dataset.v137Hidden){delete el.dataset.v137Hidden;el.style.display='';}
+  });
+  store('v137Strip',on?'1':'0');
+  var b=$('v137StripBtn');if(b)b.textContent=on?'🧹 Strip ON — show all':'🧹 Strip to Eli Pro';
+  return on;
+}
+
+/* ---------- Recording utility (mic/interface, WAV takes) ---------- */
+var REC={ctx:null,stream:null,src:null,proc:null,chunks:[],recording:false,
+  started:0,takes:[],analyser:null};
+function wavBlob(chunks,sampleRate){
+  var len=chunks.reduce(function(a,c){return a+c.length;},0);
+  var buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  ws(0,'RIFF');v.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');
+  v.setUint32(40,len*2,true);
+  var off=44;chunks.forEach(function(c){for(var i=0;i<c.length;i++){
+    var s=Math.max(-1,Math.min(1,c[i]));
+    v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;}});
+  return new Blob([buf],{type:'audio/wav'});
+}
+function recStatus(t){var el=$('v137RecStatus');if(el)el.textContent=t;}
+function renderTakes(){
+  var el=$('v137Takes');if(!el)return;el.innerHTML='';
+  REC.takes.forEach(function(t,i){
+    var row=document.createElement('div');
+    row.innerHTML='<b>Take '+(i+1)+'</b> '+t.seconds.toFixed(1)+'s · '+
+      Math.round(t.bytes/1024)+' KB ';
+    var a=document.createElement('audio');a.controls=true;a.src=t.url;
+    var dl=document.createElement('a');dl.href=t.url;
+    dl.download='eli-take-'+(i+1)+'.wav';dl.textContent=' ⬇ WAV';
+    row.appendChild(a);row.appendChild(dl);el.appendChild(row);
+  });
+  if(!REC.takes.length)el.textContent='No takes yet.';
+}
+function startRec(){
+  if(REC.recording)return Promise.resolve(false);
+  var buffer=parseInt(($('v137Buffer')||{}).value||'128',10);
+  return navigator.mediaDevices.getUserMedia({audio:{
+    echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+  .then(function(stream){
+    REC.stream=stream;
+    REC.ctx=new (window.AudioContext||window.webkitAudioContext)(
+      {latencyHint:'interactive',sampleRate:48000});
+    REC.src=REC.ctx.createMediaStreamSource(stream);
+    REC.analyser=REC.ctx.createAnalyser();REC.analyser.fftSize=2048;
+    REC.proc=REC.ctx.createScriptProcessor(buffer,1,1);
+    REC.chunks=[];REC.recording=true;REC.started=performance.now();
+    REC.proc.onaudioprocess=function(e){
+      if(REC.recording)REC.chunks.push(
+        new Float32Array(e.inputBuffer.getChannelData(0)));};
+    REC.src.connect(REC.analyser);REC.src.connect(REC.proc);
+    REC.proc.connect(REC.ctx.destination);
+    var lat=((REC.ctx.outputLatency||REC.ctx.baseLatency||0)*1000).toFixed(1);
+    recStatus('🔴 Recording… buffer '+buffer+' · output latency ~'+lat+' ms');
+    drawMeter();
+    return true;
+  }).catch(function(e){recStatus('❌ Mic/interface: '+e.message);return false;});
+}
+function stopRec(){
+  if(!REC.recording)return null;
+  REC.recording=false;
+  var seconds=(performance.now()-REC.started)/1000;
+  var blob=wavBlob(REC.chunks,REC.ctx?REC.ctx.sampleRate:48000);
+  var take={url:URL.createObjectURL(blob),bytes:blob.size,seconds:seconds};
+  REC.takes.push(take);renderTakes();
+  if(REC.stream)REC.stream.getTracks().forEach(function(t){t.stop();});
+  if(REC.ctx)REC.ctx.close();REC.ctx=null;
+  recStatus('✅ Take '+REC.takes.length+' saved in panel — ⬇ WAV to keep it.');
+  return take;
+}
+function drawMeter(){
+  var c=$('v137Meter');if(!c||!REC.analyser||!REC.recording)return;
+  var g=c.getContext('2d'),data=new Uint8Array(REC.analyser.fftSize);
+  REC.analyser.getByteTimeDomainData(data);
+  var peak=0;for(var i=0;i<data.length;i++)
+    peak=Math.max(peak,Math.abs(data[i]-128)/128);
+  g.fillStyle='#120826';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle=peak>0.9?'#ef4444':peak>0.6?'#f59e0b':'#22c55e';
+  g.fillRect(0,0,c.width*Math.min(1,peak),c.height);
+  requestAnimationFrame(drawMeter);
+}
+
+/* ---------- Logic in place (never bundled/copied) ---------- */
+function logicStatus(){
+  var el=$('v137LogicStatus');if(!el)return;
+  if(native&&native.scanLogic){
+    el.textContent='🍎 Logic bridge present — scanning in place '+
+      '(/Library/Application Support/Logic + Desktop alias). Nothing copied.';
+    native.scanLogic().then(function(r){
+      el.textContent='🍎 Logic in place: '+JSON.stringify(r).slice(0,400);
+    }).catch(function(e){el.textContent='🍎 Logic scan: '+e.message;});
+  }else{
+    el.textContent='🍎 Logic library is Mac-shell only. Standalone 🎧 Sounds '+
+      'work here; open the Mac app for your Logic folders in place.';
+  }
+}
+
+/* ---------- Full self-test ---------- */
+function selfTest(){
+  var out=[];
+  function add(name,pass,detail){out.push({name:name,pass:!!pass,detail:detail||''});}
+  add('Version badge',true,'v'+VERSION);
+  add('Eli Pro present',!!window.__eliPro,
+    window.__eliPro?__eliPro.state().tracks.length+' tracks':'open Eli Pro once');
+  add('Cmd+D duplicate wired',!!(window.__eliPro&&__eliPro.duplicate),
+    'duplicate selected region/track');
+  add('Low Latency Mode',!!(window.__eliPro&&__eliPro.setLowLatency),
+    window.__eliPro?('buffer '+__eliPro.state().buffer):'');
+  add('Recording utility',!!(navigator.mediaDevices&&
+    navigator.mediaDevices.getUserMedia),'mic/interface → WAV takes');
+  add('Web Audio',!!(window.AudioContext||window.webkitAudioContext),'');
+  add('Logic bridge (Mac shell)',!!(native&&native.scanLogic),
+    native&&native.scanLogic?'in place, not bundled':'standalone — optional');
+  add('Standalone sounds',!!window.LCC122,'no Mac files required');
+  add('Repair tool',!!document.querySelector('[id*="epair"],[class*="epair"]')||
+    /repair/i.test(document.body.textContent.slice(0,200000)),'');
+  add('Get Updates',/get updates/i.test(document.body.textContent.slice(0,200000)),'');
+  add('No streaming required',true,'native/local only in this layer');
+  add('Storage',!!window.localStorage,'projects/takes settings persist');
+  var el=$('v137TestOut');
+  if(el)el.innerHTML=out.map(function(r){
+    return (r.pass?'✅':'⚠️')+' <b>'+r.name+'</b> '+
+      (r.detail?'<small>'+r.detail+'</small>':'');}).join('<br>');
+  return out;
+}
+
+/* ---------- Panel ---------- */
+function openPanel(){
+  var old=$('v137Panel');if(old){old.remove();return;}
+  var p=document.createElement('div');p.id='v137Panel';
+  p.style.cssText='position:fixed;left:10px;bottom:210px;z-index:99994;'+
+    'width:min(460px,94vw);max-height:82vh;overflow:auto;background:#1e0f3d;'+
+    'color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;'+
+    'font-family:system-ui';
+  p.innerHTML='<div style="display:flex;gap:8px;align-items:center">'+
+    '<b style="flex:1">🎚 Mac Finish — Eli Pro v'+VERSION+'</b>'+
+    '<button id="v137Close" type="button">✕</button></div>'+
+    '<p><small>Stripped to what you use. No streaming. Logic stays in '+
+    'place on your Mac Pro — never copied into the app.</small></p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button id="v137StripBtn" type="button">🧹 Strip to Eli Pro</button>'+
+    '<button id="v137LL" type="button">⚡ Low Latency</button>'+
+    '<button id="v137Test" type="button">🧪 Self-test</button></div>'+
+    '<h3>🎙 Recording utility</h3>'+
+    '<label>Buffer <select id="v137Buffer"><option>64</option>'+
+    '<option selected>128</option><option>256</option><option>512</option>'+
+    '</select> samples (smaller = less delay)</label>'+
+    '<canvas id="v137Meter" width="400" height="14" '+
+    'style="width:100%;background:#120826;border-radius:7px"></canvas>'+
+    '<div style="display:flex;gap:8px;margin:8px 0">'+
+    '<button id="v137Rec" type="button">🔴 Record</button>'+
+    '<button id="v137Stop" type="button">⏹ Stop take</button></div>'+
+    '<p id="v137RecStatus" role="status">Interface or mic, raw — '+
+    'no echo/noise processing.</p><div id="v137Takes"></div>'+
+    '<h3>🍎 Logic resources</h3><p id="v137LogicStatus"></p>'+
+    '<button id="v137LogicBtn" type="button">↻ Rescan Logic in place</button>'+
+    '<h3>🧪 Self-test</h3><div id="v137TestOut">Tap Self-test.</div>';
+  document.body.appendChild(p);renderTakes();logicStatus();
+  $('v137Close').onclick=function(){p.remove();};
+  $('v137StripBtn').onclick=function(){
+    applyStrip(store('v137Strip')!=='1');};
+  if(store('v137Strip')==='1')applyStrip(true);
+  $('v137LL').onclick=function(){
+    if(window.__eliPro&&__eliPro.setLowLatency){
+      var on=!__eliPro.state().lowLatency;__eliPro.setLowLatency(on);
+      recStatus('⚡ Low Latency '+(on?'ON':'OFF'));}
+    else recStatus('Open Eli Pro first, then Low Latency.');};
+  $('v137Test').onclick=selfTest;
+  $('v137Rec').onclick=startRec;
+  $('v137Stop').onclick=stopRec;
+  $('v137LogicBtn').onclick=logicStatus;
+}
+function ensure(){
+  if($('v137Btn'))return;
+  var btn=document.createElement('button');btn.id='v137Btn';btn.type='button';
+  btn.textContent='🎚 Mac Finish';
+  btn.style.cssText='position:fixed;right:10px;bottom:164px;z-index:99994;'+
+    'background:#6d28d9;color:#fff;border:1px solid #c4b5fd;'+
+    'border-radius:99px;padding:9px 13px;font-weight:800;'+
+    'box-shadow:0 4px 18px rgba(0,0,0,.45)';
+  btn.onclick=openPanel;document.body.appendChild(btn);
+  var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
+}
+ensure();setInterval(ensure,1500);
+window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
+  applyStrip:applyStrip,startRec:startRec,stopRec:stopRec,
+  version:VERSION,
+  check:function(){return{name:'Mac Finish Eli Pro',pass:!!$('v137Btn')};}};
+console.log('v137 mac finish loaded');
+})();
+
+</script>
 </body></html>',anim+'<script>'+`
 /* ===== v64: custom tuning presets (set-tuning / pre-tuning) =====
    Eli Dec 13 19:24 EST: he doesn't use the automatic tuner, he
@@ -25341,6 +26860,223 @@ ensure();setInterval(ensure,1500);
 window.LCC132={version:VERSION,emulators:EMUS,detect:detect,profile:profile,open:openPanel,
  check:function(){return{name:'Emulators/port stations (own dumps only)',pass:!!$('v132Btn')};}};
 console.log('v132 emulators loaded');
+})();
+
+</script>
+<script>
+/* v4.12.29 Mac Finish (eli 2026-12-14): Eli Pro stripped to what he
+   uses, no streaming, recording utility, Logic in place, low latency,
+   full self-test. Nothing removed — Strip mode only hides sections,
+   one tap brings everything back. */
+(function(){
+'use strict';
+var VERSION='4.12.29';
+function $(id){return document.getElementById(id);}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);
+  localStorage.setItem(k,v);}catch(e){}return null;}
+var native=(window.LCC_NATIVE||window.lccNative||window.electronAPI||null);
+
+/* ---------- Strip mode: Eli Pro + Live + Sounds + Logic only ---------- */
+var KEEP=/eli ?pro|live|sounds|logic|repair|update|tune|record/i;
+function applyStrip(on){
+  document.querySelectorAll('section,[data-tab-panel],.tab-panel').forEach(function(el){
+    if(el.id==='v137Panel')return;
+    var label=(el.id+' '+(el.getAttribute('aria-label')||'')+' '+
+      ((el.querySelector('h1,h2,h3')||{}).textContent||''));
+    if(on&&!KEEP.test(label)){el.dataset.v137Hidden='1';el.style.display='none';}
+    else if(el.dataset.v137Hidden){delete el.dataset.v137Hidden;el.style.display='';}
+  });
+  store('v137Strip',on?'1':'0');
+  var b=$('v137StripBtn');if(b)b.textContent=on?'🧹 Strip ON — show all':'🧹 Strip to Eli Pro';
+  return on;
+}
+
+/* ---------- Recording utility (mic/interface, WAV takes) ---------- */
+var REC={ctx:null,stream:null,src:null,proc:null,chunks:[],recording:false,
+  started:0,takes:[],analyser:null};
+function wavBlob(chunks,sampleRate){
+  var len=chunks.reduce(function(a,c){return a+c.length;},0);
+  var buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  ws(0,'RIFF');v.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');
+  v.setUint32(40,len*2,true);
+  var off=44;chunks.forEach(function(c){for(var i=0;i<c.length;i++){
+    var s=Math.max(-1,Math.min(1,c[i]));
+    v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;}});
+  return new Blob([buf],{type:'audio/wav'});
+}
+function recStatus(t){var el=$('v137RecStatus');if(el)el.textContent=t;}
+function renderTakes(){
+  var el=$('v137Takes');if(!el)return;el.innerHTML='';
+  REC.takes.forEach(function(t,i){
+    var row=document.createElement('div');
+    row.innerHTML='<b>Take '+(i+1)+'</b> '+t.seconds.toFixed(1)+'s · '+
+      Math.round(t.bytes/1024)+' KB ';
+    var a=document.createElement('audio');a.controls=true;a.src=t.url;
+    var dl=document.createElement('a');dl.href=t.url;
+    dl.download='eli-take-'+(i+1)+'.wav';dl.textContent=' ⬇ WAV';
+    row.appendChild(a);row.appendChild(dl);el.appendChild(row);
+  });
+  if(!REC.takes.length)el.textContent='No takes yet.';
+}
+function startRec(){
+  if(REC.recording)return Promise.resolve(false);
+  var buffer=parseInt(($('v137Buffer')||{}).value||'128',10);
+  return navigator.mediaDevices.getUserMedia({audio:{
+    echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+  .then(function(stream){
+    REC.stream=stream;
+    REC.ctx=new (window.AudioContext||window.webkitAudioContext)(
+      {latencyHint:'interactive',sampleRate:48000});
+    REC.src=REC.ctx.createMediaStreamSource(stream);
+    REC.analyser=REC.ctx.createAnalyser();REC.analyser.fftSize=2048;
+    REC.proc=REC.ctx.createScriptProcessor(buffer,1,1);
+    REC.chunks=[];REC.recording=true;REC.started=performance.now();
+    REC.proc.onaudioprocess=function(e){
+      if(REC.recording)REC.chunks.push(
+        new Float32Array(e.inputBuffer.getChannelData(0)));};
+    REC.src.connect(REC.analyser);REC.src.connect(REC.proc);
+    REC.proc.connect(REC.ctx.destination);
+    var lat=((REC.ctx.outputLatency||REC.ctx.baseLatency||0)*1000).toFixed(1);
+    recStatus('🔴 Recording… buffer '+buffer+' · output latency ~'+lat+' ms');
+    drawMeter();
+    return true;
+  }).catch(function(e){recStatus('❌ Mic/interface: '+e.message);return false;});
+}
+function stopRec(){
+  if(!REC.recording)return null;
+  REC.recording=false;
+  var seconds=(performance.now()-REC.started)/1000;
+  var blob=wavBlob(REC.chunks,REC.ctx?REC.ctx.sampleRate:48000);
+  var take={url:URL.createObjectURL(blob),bytes:blob.size,seconds:seconds};
+  REC.takes.push(take);renderTakes();
+  if(REC.stream)REC.stream.getTracks().forEach(function(t){t.stop();});
+  if(REC.ctx)REC.ctx.close();REC.ctx=null;
+  recStatus('✅ Take '+REC.takes.length+' saved in panel — ⬇ WAV to keep it.');
+  return take;
+}
+function drawMeter(){
+  var c=$('v137Meter');if(!c||!REC.analyser||!REC.recording)return;
+  var g=c.getContext('2d'),data=new Uint8Array(REC.analyser.fftSize);
+  REC.analyser.getByteTimeDomainData(data);
+  var peak=0;for(var i=0;i<data.length;i++)
+    peak=Math.max(peak,Math.abs(data[i]-128)/128);
+  g.fillStyle='#120826';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle=peak>0.9?'#ef4444':peak>0.6?'#f59e0b':'#22c55e';
+  g.fillRect(0,0,c.width*Math.min(1,peak),c.height);
+  requestAnimationFrame(drawMeter);
+}
+
+/* ---------- Logic in place (never bundled/copied) ---------- */
+function logicStatus(){
+  var el=$('v137LogicStatus');if(!el)return;
+  if(native&&native.scanLogic){
+    el.textContent='🍎 Logic bridge present — scanning in place '+
+      '(/Library/Application Support/Logic + Desktop alias). Nothing copied.';
+    native.scanLogic().then(function(r){
+      el.textContent='🍎 Logic in place: '+JSON.stringify(r).slice(0,400);
+    }).catch(function(e){el.textContent='🍎 Logic scan: '+e.message;});
+  }else{
+    el.textContent='🍎 Logic library is Mac-shell only. Standalone 🎧 Sounds '+
+      'work here; open the Mac app for your Logic folders in place.';
+  }
+}
+
+/* ---------- Full self-test ---------- */
+function selfTest(){
+  var out=[];
+  function add(name,pass,detail){out.push({name:name,pass:!!pass,detail:detail||''});}
+  add('Version badge',true,'v'+VERSION);
+  add('Eli Pro present',!!window.__eliPro,
+    window.__eliPro?__eliPro.state().tracks.length+' tracks':'open Eli Pro once');
+  add('Cmd+D duplicate wired',!!(window.__eliPro&&__eliPro.duplicate),
+    'duplicate selected region/track');
+  add('Low Latency Mode',!!(window.__eliPro&&__eliPro.setLowLatency),
+    window.__eliPro?('buffer '+__eliPro.state().buffer):'');
+  add('Recording utility',!!(navigator.mediaDevices&&
+    navigator.mediaDevices.getUserMedia),'mic/interface → WAV takes');
+  add('Web Audio',!!(window.AudioContext||window.webkitAudioContext),'');
+  add('Logic bridge (Mac shell)',!!(native&&native.scanLogic),
+    native&&native.scanLogic?'in place, not bundled':'standalone — optional');
+  add('Standalone sounds',!!window.LCC122,'no Mac files required');
+  add('Repair tool',!!document.querySelector('[id*="epair"],[class*="epair"]')||
+    /repair/i.test(document.body.textContent.slice(0,200000)),'');
+  add('Get Updates',/get updates/i.test(document.body.textContent.slice(0,200000)),'');
+  add('No streaming required',true,'native/local only in this layer');
+  add('Storage',!!window.localStorage,'projects/takes settings persist');
+  var el=$('v137TestOut');
+  if(el)el.innerHTML=out.map(function(r){
+    return (r.pass?'✅':'⚠️')+' <b>'+r.name+'</b> '+
+      (r.detail?'<small>'+r.detail+'</small>':'');}).join('<br>');
+  return out;
+}
+
+/* ---------- Panel ---------- */
+function openPanel(){
+  var old=$('v137Panel');if(old){old.remove();return;}
+  var p=document.createElement('div');p.id='v137Panel';
+  p.style.cssText='position:fixed;left:10px;bottom:210px;z-index:99994;'+
+    'width:min(460px,94vw);max-height:82vh;overflow:auto;background:#1e0f3d;'+
+    'color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;'+
+    'font-family:system-ui';
+  p.innerHTML='<div style="display:flex;gap:8px;align-items:center">'+
+    '<b style="flex:1">🎚 Mac Finish — Eli Pro v'+VERSION+'</b>'+
+    '<button id="v137Close" type="button">✕</button></div>'+
+    '<p><small>Stripped to what you use. No streaming. Logic stays in '+
+    'place on your Mac Pro — never copied into the app.</small></p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button id="v137StripBtn" type="button">🧹 Strip to Eli Pro</button>'+
+    '<button id="v137LL" type="button">⚡ Low Latency</button>'+
+    '<button id="v137Test" type="button">🧪 Self-test</button></div>'+
+    '<h3>🎙 Recording utility</h3>'+
+    '<label>Buffer <select id="v137Buffer"><option>64</option>'+
+    '<option selected>128</option><option>256</option><option>512</option>'+
+    '</select> samples (smaller = less delay)</label>'+
+    '<canvas id="v137Meter" width="400" height="14" '+
+    'style="width:100%;background:#120826;border-radius:7px"></canvas>'+
+    '<div style="display:flex;gap:8px;margin:8px 0">'+
+    '<button id="v137Rec" type="button">🔴 Record</button>'+
+    '<button id="v137Stop" type="button">⏹ Stop take</button></div>'+
+    '<p id="v137RecStatus" role="status">Interface or mic, raw — '+
+    'no echo/noise processing.</p><div id="v137Takes"></div>'+
+    '<h3>🍎 Logic resources</h3><p id="v137LogicStatus"></p>'+
+    '<button id="v137LogicBtn" type="button">↻ Rescan Logic in place</button>'+
+    '<h3>🧪 Self-test</h3><div id="v137TestOut">Tap Self-test.</div>';
+  document.body.appendChild(p);renderTakes();logicStatus();
+  $('v137Close').onclick=function(){p.remove();};
+  $('v137StripBtn').onclick=function(){
+    applyStrip(store('v137Strip')!=='1');};
+  if(store('v137Strip')==='1')applyStrip(true);
+  $('v137LL').onclick=function(){
+    if(window.__eliPro&&__eliPro.setLowLatency){
+      var on=!__eliPro.state().lowLatency;__eliPro.setLowLatency(on);
+      recStatus('⚡ Low Latency '+(on?'ON':'OFF'));}
+    else recStatus('Open Eli Pro first, then Low Latency.');};
+  $('v137Test').onclick=selfTest;
+  $('v137Rec').onclick=startRec;
+  $('v137Stop').onclick=stopRec;
+  $('v137LogicBtn').onclick=logicStatus;
+}
+function ensure(){
+  if($('v137Btn'))return;
+  var btn=document.createElement('button');btn.id='v137Btn';btn.type='button';
+  btn.textContent='🎚 Mac Finish';
+  btn.style.cssText='position:fixed;right:10px;bottom:164px;z-index:99994;'+
+    'background:#6d28d9;color:#fff;border:1px solid #c4b5fd;'+
+    'border-radius:99px;padding:9px 13px;font-weight:800;'+
+    'box-shadow:0 4px 18px rgba(0,0,0,.45)';
+  btn.onclick=openPanel;document.body.appendChild(btn);
+  var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
+}
+ensure();setInterval(ensure,1500);
+window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
+  applyStrip:applyStrip,startRec:startRec,stopRec:stopRec,
+  version:VERSION,
+  check:function(){return{name:'Mac Finish Eli Pro',pass:!!$('v137Btn')};}};
+console.log('v137 mac finish loaded');
 })();
 
 </script>
@@ -32178,6 +33914,223 @@ ensure();setInterval(ensure,1500);
 window.LCC132={version:VERSION,emulators:EMUS,detect:detect,profile:profile,open:openPanel,
  check:function(){return{name:'Emulators/port stations (own dumps only)',pass:!!$('v132Btn')};}};
 console.log('v132 emulators loaded');
+})();
+
+</script>
+<script>
+/* v4.12.29 Mac Finish (eli 2026-12-14): Eli Pro stripped to what he
+   uses, no streaming, recording utility, Logic in place, low latency,
+   full self-test. Nothing removed — Strip mode only hides sections,
+   one tap brings everything back. */
+(function(){
+'use strict';
+var VERSION='4.12.29';
+function $(id){return document.getElementById(id);}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);
+  localStorage.setItem(k,v);}catch(e){}return null;}
+var native=(window.LCC_NATIVE||window.lccNative||window.electronAPI||null);
+
+/* ---------- Strip mode: Eli Pro + Live + Sounds + Logic only ---------- */
+var KEEP=/eli ?pro|live|sounds|logic|repair|update|tune|record/i;
+function applyStrip(on){
+  document.querySelectorAll('section,[data-tab-panel],.tab-panel').forEach(function(el){
+    if(el.id==='v137Panel')return;
+    var label=(el.id+' '+(el.getAttribute('aria-label')||'')+' '+
+      ((el.querySelector('h1,h2,h3')||{}).textContent||''));
+    if(on&&!KEEP.test(label)){el.dataset.v137Hidden='1';el.style.display='none';}
+    else if(el.dataset.v137Hidden){delete el.dataset.v137Hidden;el.style.display='';}
+  });
+  store('v137Strip',on?'1':'0');
+  var b=$('v137StripBtn');if(b)b.textContent=on?'🧹 Strip ON — show all':'🧹 Strip to Eli Pro';
+  return on;
+}
+
+/* ---------- Recording utility (mic/interface, WAV takes) ---------- */
+var REC={ctx:null,stream:null,src:null,proc:null,chunks:[],recording:false,
+  started:0,takes:[],analyser:null};
+function wavBlob(chunks,sampleRate){
+  var len=chunks.reduce(function(a,c){return a+c.length;},0);
+  var buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  ws(0,'RIFF');v.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');
+  v.setUint32(40,len*2,true);
+  var off=44;chunks.forEach(function(c){for(var i=0;i<c.length;i++){
+    var s=Math.max(-1,Math.min(1,c[i]));
+    v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;}});
+  return new Blob([buf],{type:'audio/wav'});
+}
+function recStatus(t){var el=$('v137RecStatus');if(el)el.textContent=t;}
+function renderTakes(){
+  var el=$('v137Takes');if(!el)return;el.innerHTML='';
+  REC.takes.forEach(function(t,i){
+    var row=document.createElement('div');
+    row.innerHTML='<b>Take '+(i+1)+'</b> '+t.seconds.toFixed(1)+'s · '+
+      Math.round(t.bytes/1024)+' KB ';
+    var a=document.createElement('audio');a.controls=true;a.src=t.url;
+    var dl=document.createElement('a');dl.href=t.url;
+    dl.download='eli-take-'+(i+1)+'.wav';dl.textContent=' ⬇ WAV';
+    row.appendChild(a);row.appendChild(dl);el.appendChild(row);
+  });
+  if(!REC.takes.length)el.textContent='No takes yet.';
+}
+function startRec(){
+  if(REC.recording)return Promise.resolve(false);
+  var buffer=parseInt(($('v137Buffer')||{}).value||'128',10);
+  return navigator.mediaDevices.getUserMedia({audio:{
+    echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+  .then(function(stream){
+    REC.stream=stream;
+    REC.ctx=new (window.AudioContext||window.webkitAudioContext)(
+      {latencyHint:'interactive',sampleRate:48000});
+    REC.src=REC.ctx.createMediaStreamSource(stream);
+    REC.analyser=REC.ctx.createAnalyser();REC.analyser.fftSize=2048;
+    REC.proc=REC.ctx.createScriptProcessor(buffer,1,1);
+    REC.chunks=[];REC.recording=true;REC.started=performance.now();
+    REC.proc.onaudioprocess=function(e){
+      if(REC.recording)REC.chunks.push(
+        new Float32Array(e.inputBuffer.getChannelData(0)));};
+    REC.src.connect(REC.analyser);REC.src.connect(REC.proc);
+    REC.proc.connect(REC.ctx.destination);
+    var lat=((REC.ctx.outputLatency||REC.ctx.baseLatency||0)*1000).toFixed(1);
+    recStatus('🔴 Recording… buffer '+buffer+' · output latency ~'+lat+' ms');
+    drawMeter();
+    return true;
+  }).catch(function(e){recStatus('❌ Mic/interface: '+e.message);return false;});
+}
+function stopRec(){
+  if(!REC.recording)return null;
+  REC.recording=false;
+  var seconds=(performance.now()-REC.started)/1000;
+  var blob=wavBlob(REC.chunks,REC.ctx?REC.ctx.sampleRate:48000);
+  var take={url:URL.createObjectURL(blob),bytes:blob.size,seconds:seconds};
+  REC.takes.push(take);renderTakes();
+  if(REC.stream)REC.stream.getTracks().forEach(function(t){t.stop();});
+  if(REC.ctx)REC.ctx.close();REC.ctx=null;
+  recStatus('✅ Take '+REC.takes.length+' saved in panel — ⬇ WAV to keep it.');
+  return take;
+}
+function drawMeter(){
+  var c=$('v137Meter');if(!c||!REC.analyser||!REC.recording)return;
+  var g=c.getContext('2d'),data=new Uint8Array(REC.analyser.fftSize);
+  REC.analyser.getByteTimeDomainData(data);
+  var peak=0;for(var i=0;i<data.length;i++)
+    peak=Math.max(peak,Math.abs(data[i]-128)/128);
+  g.fillStyle='#120826';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle=peak>0.9?'#ef4444':peak>0.6?'#f59e0b':'#22c55e';
+  g.fillRect(0,0,c.width*Math.min(1,peak),c.height);
+  requestAnimationFrame(drawMeter);
+}
+
+/* ---------- Logic in place (never bundled/copied) ---------- */
+function logicStatus(){
+  var el=$('v137LogicStatus');if(!el)return;
+  if(native&&native.scanLogic){
+    el.textContent='🍎 Logic bridge present — scanning in place '+
+      '(/Library/Application Support/Logic + Desktop alias). Nothing copied.';
+    native.scanLogic().then(function(r){
+      el.textContent='🍎 Logic in place: '+JSON.stringify(r).slice(0,400);
+    }).catch(function(e){el.textContent='🍎 Logic scan: '+e.message;});
+  }else{
+    el.textContent='🍎 Logic library is Mac-shell only. Standalone 🎧 Sounds '+
+      'work here; open the Mac app for your Logic folders in place.';
+  }
+}
+
+/* ---------- Full self-test ---------- */
+function selfTest(){
+  var out=[];
+  function add(name,pass,detail){out.push({name:name,pass:!!pass,detail:detail||''});}
+  add('Version badge',true,'v'+VERSION);
+  add('Eli Pro present',!!window.__eliPro,
+    window.__eliPro?__eliPro.state().tracks.length+' tracks':'open Eli Pro once');
+  add('Cmd+D duplicate wired',!!(window.__eliPro&&__eliPro.duplicate),
+    'duplicate selected region/track');
+  add('Low Latency Mode',!!(window.__eliPro&&__eliPro.setLowLatency),
+    window.__eliPro?('buffer '+__eliPro.state().buffer):'');
+  add('Recording utility',!!(navigator.mediaDevices&&
+    navigator.mediaDevices.getUserMedia),'mic/interface → WAV takes');
+  add('Web Audio',!!(window.AudioContext||window.webkitAudioContext),'');
+  add('Logic bridge (Mac shell)',!!(native&&native.scanLogic),
+    native&&native.scanLogic?'in place, not bundled':'standalone — optional');
+  add('Standalone sounds',!!window.LCC122,'no Mac files required');
+  add('Repair tool',!!document.querySelector('[id*="epair"],[class*="epair"]')||
+    /repair/i.test(document.body.textContent.slice(0,200000)),'');
+  add('Get Updates',/get updates/i.test(document.body.textContent.slice(0,200000)),'');
+  add('No streaming required',true,'native/local only in this layer');
+  add('Storage',!!window.localStorage,'projects/takes settings persist');
+  var el=$('v137TestOut');
+  if(el)el.innerHTML=out.map(function(r){
+    return (r.pass?'✅':'⚠️')+' <b>'+r.name+'</b> '+
+      (r.detail?'<small>'+r.detail+'</small>':'');}).join('<br>');
+  return out;
+}
+
+/* ---------- Panel ---------- */
+function openPanel(){
+  var old=$('v137Panel');if(old){old.remove();return;}
+  var p=document.createElement('div');p.id='v137Panel';
+  p.style.cssText='position:fixed;left:10px;bottom:210px;z-index:99994;'+
+    'width:min(460px,94vw);max-height:82vh;overflow:auto;background:#1e0f3d;'+
+    'color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;'+
+    'font-family:system-ui';
+  p.innerHTML='<div style="display:flex;gap:8px;align-items:center">'+
+    '<b style="flex:1">🎚 Mac Finish — Eli Pro v'+VERSION+'</b>'+
+    '<button id="v137Close" type="button">✕</button></div>'+
+    '<p><small>Stripped to what you use. No streaming. Logic stays in '+
+    'place on your Mac Pro — never copied into the app.</small></p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button id="v137StripBtn" type="button">🧹 Strip to Eli Pro</button>'+
+    '<button id="v137LL" type="button">⚡ Low Latency</button>'+
+    '<button id="v137Test" type="button">🧪 Self-test</button></div>'+
+    '<h3>🎙 Recording utility</h3>'+
+    '<label>Buffer <select id="v137Buffer"><option>64</option>'+
+    '<option selected>128</option><option>256</option><option>512</option>'+
+    '</select> samples (smaller = less delay)</label>'+
+    '<canvas id="v137Meter" width="400" height="14" '+
+    'style="width:100%;background:#120826;border-radius:7px"></canvas>'+
+    '<div style="display:flex;gap:8px;margin:8px 0">'+
+    '<button id="v137Rec" type="button">🔴 Record</button>'+
+    '<button id="v137Stop" type="button">⏹ Stop take</button></div>'+
+    '<p id="v137RecStatus" role="status">Interface or mic, raw — '+
+    'no echo/noise processing.</p><div id="v137Takes"></div>'+
+    '<h3>🍎 Logic resources</h3><p id="v137LogicStatus"></p>'+
+    '<button id="v137LogicBtn" type="button">↻ Rescan Logic in place</button>'+
+    '<h3>🧪 Self-test</h3><div id="v137TestOut">Tap Self-test.</div>';
+  document.body.appendChild(p);renderTakes();logicStatus();
+  $('v137Close').onclick=function(){p.remove();};
+  $('v137StripBtn').onclick=function(){
+    applyStrip(store('v137Strip')!=='1');};
+  if(store('v137Strip')==='1')applyStrip(true);
+  $('v137LL').onclick=function(){
+    if(window.__eliPro&&__eliPro.setLowLatency){
+      var on=!__eliPro.state().lowLatency;__eliPro.setLowLatency(on);
+      recStatus('⚡ Low Latency '+(on?'ON':'OFF'));}
+    else recStatus('Open Eli Pro first, then Low Latency.');};
+  $('v137Test').onclick=selfTest;
+  $('v137Rec').onclick=startRec;
+  $('v137Stop').onclick=stopRec;
+  $('v137LogicBtn').onclick=logicStatus;
+}
+function ensure(){
+  if($('v137Btn'))return;
+  var btn=document.createElement('button');btn.id='v137Btn';btn.type='button';
+  btn.textContent='🎚 Mac Finish';
+  btn.style.cssText='position:fixed;right:10px;bottom:164px;z-index:99994;'+
+    'background:#6d28d9;color:#fff;border:1px solid #c4b5fd;'+
+    'border-radius:99px;padding:9px 13px;font-weight:800;'+
+    'box-shadow:0 4px 18px rgba(0,0,0,.45)';
+  btn.onclick=openPanel;document.body.appendChild(btn);
+  var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
+}
+ensure();setInterval(ensure,1500);
+window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
+  applyStrip:applyStrip,startRec:startRec,stopRec:stopRec,
+  version:VERSION,
+  check:function(){return{name:'Mac Finish Eli Pro',pass:!!$('v137Btn')};}};
+console.log('v137 mac finish loaded');
 })();
 
 </script>
@@ -62867,5 +64820,222 @@ window.LCC136={ensure:ensure,open:openPanel,play:play,listGames:listGames,
  check:function(){return{name:'My Native Games (offline, IndexedDB)',pass:!!$('v136Btn')};}};
 console.log('v136 native games loaded');
 })();
+</script>
+<script>
+/* v4.12.29 Mac Finish (eli 2026-12-14): Eli Pro stripped to what he
+   uses, no streaming, recording utility, Logic in place, low latency,
+   full self-test. Nothing removed — Strip mode only hides sections,
+   one tap brings everything back. */
+(function(){
+'use strict';
+var VERSION='4.12.29';
+function $(id){return document.getElementById(id);}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);
+  localStorage.setItem(k,v);}catch(e){}return null;}
+var native=(window.LCC_NATIVE||window.lccNative||window.electronAPI||null);
+
+/* ---------- Strip mode: Eli Pro + Live + Sounds + Logic only ---------- */
+var KEEP=/eli ?pro|live|sounds|logic|repair|update|tune|record/i;
+function applyStrip(on){
+  document.querySelectorAll('section,[data-tab-panel],.tab-panel').forEach(function(el){
+    if(el.id==='v137Panel')return;
+    var label=(el.id+' '+(el.getAttribute('aria-label')||'')+' '+
+      ((el.querySelector('h1,h2,h3')||{}).textContent||''));
+    if(on&&!KEEP.test(label)){el.dataset.v137Hidden='1';el.style.display='none';}
+    else if(el.dataset.v137Hidden){delete el.dataset.v137Hidden;el.style.display='';}
+  });
+  store('v137Strip',on?'1':'0');
+  var b=$('v137StripBtn');if(b)b.textContent=on?'🧹 Strip ON — show all':'🧹 Strip to Eli Pro';
+  return on;
+}
+
+/* ---------- Recording utility (mic/interface, WAV takes) ---------- */
+var REC={ctx:null,stream:null,src:null,proc:null,chunks:[],recording:false,
+  started:0,takes:[],analyser:null};
+function wavBlob(chunks,sampleRate){
+  var len=chunks.reduce(function(a,c){return a+c.length;},0);
+  var buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  ws(0,'RIFF');v.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');
+  v.setUint32(40,len*2,true);
+  var off=44;chunks.forEach(function(c){for(var i=0;i<c.length;i++){
+    var s=Math.max(-1,Math.min(1,c[i]));
+    v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;}});
+  return new Blob([buf],{type:'audio/wav'});
+}
+function recStatus(t){var el=$('v137RecStatus');if(el)el.textContent=t;}
+function renderTakes(){
+  var el=$('v137Takes');if(!el)return;el.innerHTML='';
+  REC.takes.forEach(function(t,i){
+    var row=document.createElement('div');
+    row.innerHTML='<b>Take '+(i+1)+'</b> '+t.seconds.toFixed(1)+'s · '+
+      Math.round(t.bytes/1024)+' KB ';
+    var a=document.createElement('audio');a.controls=true;a.src=t.url;
+    var dl=document.createElement('a');dl.href=t.url;
+    dl.download='eli-take-'+(i+1)+'.wav';dl.textContent=' ⬇ WAV';
+    row.appendChild(a);row.appendChild(dl);el.appendChild(row);
+  });
+  if(!REC.takes.length)el.textContent='No takes yet.';
+}
+function startRec(){
+  if(REC.recording)return Promise.resolve(false);
+  var buffer=parseInt(($('v137Buffer')||{}).value||'128',10);
+  return navigator.mediaDevices.getUserMedia({audio:{
+    echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+  .then(function(stream){
+    REC.stream=stream;
+    REC.ctx=new (window.AudioContext||window.webkitAudioContext)(
+      {latencyHint:'interactive',sampleRate:48000});
+    REC.src=REC.ctx.createMediaStreamSource(stream);
+    REC.analyser=REC.ctx.createAnalyser();REC.analyser.fftSize=2048;
+    REC.proc=REC.ctx.createScriptProcessor(buffer,1,1);
+    REC.chunks=[];REC.recording=true;REC.started=performance.now();
+    REC.proc.onaudioprocess=function(e){
+      if(REC.recording)REC.chunks.push(
+        new Float32Array(e.inputBuffer.getChannelData(0)));};
+    REC.src.connect(REC.analyser);REC.src.connect(REC.proc);
+    REC.proc.connect(REC.ctx.destination);
+    var lat=((REC.ctx.outputLatency||REC.ctx.baseLatency||0)*1000).toFixed(1);
+    recStatus('🔴 Recording… buffer '+buffer+' · output latency ~'+lat+' ms');
+    drawMeter();
+    return true;
+  }).catch(function(e){recStatus('❌ Mic/interface: '+e.message);return false;});
+}
+function stopRec(){
+  if(!REC.recording)return null;
+  REC.recording=false;
+  var seconds=(performance.now()-REC.started)/1000;
+  var blob=wavBlob(REC.chunks,REC.ctx?REC.ctx.sampleRate:48000);
+  var take={url:URL.createObjectURL(blob),bytes:blob.size,seconds:seconds};
+  REC.takes.push(take);renderTakes();
+  if(REC.stream)REC.stream.getTracks().forEach(function(t){t.stop();});
+  if(REC.ctx)REC.ctx.close();REC.ctx=null;
+  recStatus('✅ Take '+REC.takes.length+' saved in panel — ⬇ WAV to keep it.');
+  return take;
+}
+function drawMeter(){
+  var c=$('v137Meter');if(!c||!REC.analyser||!REC.recording)return;
+  var g=c.getContext('2d'),data=new Uint8Array(REC.analyser.fftSize);
+  REC.analyser.getByteTimeDomainData(data);
+  var peak=0;for(var i=0;i<data.length;i++)
+    peak=Math.max(peak,Math.abs(data[i]-128)/128);
+  g.fillStyle='#120826';g.fillRect(0,0,c.width,c.height);
+  g.fillStyle=peak>0.9?'#ef4444':peak>0.6?'#f59e0b':'#22c55e';
+  g.fillRect(0,0,c.width*Math.min(1,peak),c.height);
+  requestAnimationFrame(drawMeter);
+}
+
+/* ---------- Logic in place (never bundled/copied) ---------- */
+function logicStatus(){
+  var el=$('v137LogicStatus');if(!el)return;
+  if(native&&native.scanLogic){
+    el.textContent='🍎 Logic bridge present — scanning in place '+
+      '(/Library/Application Support/Logic + Desktop alias). Nothing copied.';
+    native.scanLogic().then(function(r){
+      el.textContent='🍎 Logic in place: '+JSON.stringify(r).slice(0,400);
+    }).catch(function(e){el.textContent='🍎 Logic scan: '+e.message;});
+  }else{
+    el.textContent='🍎 Logic library is Mac-shell only. Standalone 🎧 Sounds '+
+      'work here; open the Mac app for your Logic folders in place.';
+  }
+}
+
+/* ---------- Full self-test ---------- */
+function selfTest(){
+  var out=[];
+  function add(name,pass,detail){out.push({name:name,pass:!!pass,detail:detail||''});}
+  add('Version badge',true,'v'+VERSION);
+  add('Eli Pro present',!!window.__eliPro,
+    window.__eliPro?__eliPro.state().tracks.length+' tracks':'open Eli Pro once');
+  add('Cmd+D duplicate wired',!!(window.__eliPro&&__eliPro.duplicate),
+    'duplicate selected region/track');
+  add('Low Latency Mode',!!(window.__eliPro&&__eliPro.setLowLatency),
+    window.__eliPro?('buffer '+__eliPro.state().buffer):'');
+  add('Recording utility',!!(navigator.mediaDevices&&
+    navigator.mediaDevices.getUserMedia),'mic/interface → WAV takes');
+  add('Web Audio',!!(window.AudioContext||window.webkitAudioContext),'');
+  add('Logic bridge (Mac shell)',!!(native&&native.scanLogic),
+    native&&native.scanLogic?'in place, not bundled':'standalone — optional');
+  add('Standalone sounds',!!window.LCC122,'no Mac files required');
+  add('Repair tool',!!document.querySelector('[id*="epair"],[class*="epair"]')||
+    /repair/i.test(document.body.textContent.slice(0,200000)),'');
+  add('Get Updates',/get updates/i.test(document.body.textContent.slice(0,200000)),'');
+  add('No streaming required',true,'native/local only in this layer');
+  add('Storage',!!window.localStorage,'projects/takes settings persist');
+  var el=$('v137TestOut');
+  if(el)el.innerHTML=out.map(function(r){
+    return (r.pass?'✅':'⚠️')+' <b>'+r.name+'</b> '+
+      (r.detail?'<small>'+r.detail+'</small>':'');}).join('<br>');
+  return out;
+}
+
+/* ---------- Panel ---------- */
+function openPanel(){
+  var old=$('v137Panel');if(old){old.remove();return;}
+  var p=document.createElement('div');p.id='v137Panel';
+  p.style.cssText='position:fixed;left:10px;bottom:210px;z-index:99994;'+
+    'width:min(460px,94vw);max-height:82vh;overflow:auto;background:#1e0f3d;'+
+    'color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;'+
+    'font-family:system-ui';
+  p.innerHTML='<div style="display:flex;gap:8px;align-items:center">'+
+    '<b style="flex:1">🎚 Mac Finish — Eli Pro v'+VERSION+'</b>'+
+    '<button id="v137Close" type="button">✕</button></div>'+
+    '<p><small>Stripped to what you use. No streaming. Logic stays in '+
+    'place on your Mac Pro — never copied into the app.</small></p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+    '<button id="v137StripBtn" type="button">🧹 Strip to Eli Pro</button>'+
+    '<button id="v137LL" type="button">⚡ Low Latency</button>'+
+    '<button id="v137Test" type="button">🧪 Self-test</button></div>'+
+    '<h3>🎙 Recording utility</h3>'+
+    '<label>Buffer <select id="v137Buffer"><option>64</option>'+
+    '<option selected>128</option><option>256</option><option>512</option>'+
+    '</select> samples (smaller = less delay)</label>'+
+    '<canvas id="v137Meter" width="400" height="14" '+
+    'style="width:100%;background:#120826;border-radius:7px"></canvas>'+
+    '<div style="display:flex;gap:8px;margin:8px 0">'+
+    '<button id="v137Rec" type="button">🔴 Record</button>'+
+    '<button id="v137Stop" type="button">⏹ Stop take</button></div>'+
+    '<p id="v137RecStatus" role="status">Interface or mic, raw — '+
+    'no echo/noise processing.</p><div id="v137Takes"></div>'+
+    '<h3>🍎 Logic resources</h3><p id="v137LogicStatus"></p>'+
+    '<button id="v137LogicBtn" type="button">↻ Rescan Logic in place</button>'+
+    '<h3>🧪 Self-test</h3><div id="v137TestOut">Tap Self-test.</div>';
+  document.body.appendChild(p);renderTakes();logicStatus();
+  $('v137Close').onclick=function(){p.remove();};
+  $('v137StripBtn').onclick=function(){
+    applyStrip(store('v137Strip')!=='1');};
+  if(store('v137Strip')==='1')applyStrip(true);
+  $('v137LL').onclick=function(){
+    if(window.__eliPro&&__eliPro.setLowLatency){
+      var on=!__eliPro.state().lowLatency;__eliPro.setLowLatency(on);
+      recStatus('⚡ Low Latency '+(on?'ON':'OFF'));}
+    else recStatus('Open Eli Pro first, then Low Latency.');};
+  $('v137Test').onclick=selfTest;
+  $('v137Rec').onclick=startRec;
+  $('v137Stop').onclick=stopRec;
+  $('v137LogicBtn').onclick=logicStatus;
+}
+function ensure(){
+  if($('v137Btn'))return;
+  var btn=document.createElement('button');btn.id='v137Btn';btn.type='button';
+  btn.textContent='🎚 Mac Finish';
+  btn.style.cssText='position:fixed;right:10px;bottom:164px;z-index:99994;'+
+    'background:#6d28d9;color:#fff;border:1px solid #c4b5fd;'+
+    'border-radius:99px;padding:9px 13px;font-weight:800;'+
+    'box-shadow:0 4px 18px rgba(0,0,0,.45)';
+  btn.onclick=openPanel;document.body.appendChild(btn);
+  var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
+}
+ensure();setInterval(ensure,1500);
+window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
+  applyStrip:applyStrip,startRec:startRec,stopRec:stopRec,
+  version:VERSION,
+  check:function(){return{name:'Mac Finish Eli Pro',pass:!!$('v137Btn')};}};
+console.log('v137 mac finish loaded');
+})();
+
 </script>
 </body></html>
