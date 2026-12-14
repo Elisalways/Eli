@@ -1,4 +1,17 @@
-FOREVER REPAIRS — PORTKIT v1.18.0 SAME-ACCOUNT + THIS COMPUTER
+v1.19.0: AUTO-UPDATE FIXED. Old update burned GitHub API rate limit
+(23 files incl 15MB runtime), tried replacing locked .bat/.command
+launchers mid-update on Windows (aborted, retried, failed forever),
+hid errors in a minimized window, and the open page never reloaded.
+Now: slim manifest (changed files only), raw-CDN first (no rate limit),
+identical files skipped, launchers zip-only, check on launch + every
+15 min, status visible in app, page auto-reloads on new version.
+If stuck on an old version: close PortKit fully, reopen once — or
+unzip this v1.19.0 over it (accounts/quota in portkit.db are kept).
+PAYMENTS: Subscription window -> Apple Pay / card / PayPal / Cash App
+via Stripe hosted checkout (see PAYMENTS-SECURITY.txt). Nothing is
+charged until Eli sets Stripe keys on the backend.
+
+FOREVER REPAIRS — PORTKIT v1.19.0 AUTO-UPDATE FIX + PAYMENTS + SECURITY
 ==============================================================
 Auto-connect ONLY between machines signed into the SAME PortKit
 account (sign in top-right on both). Different/no account = no

@@ -57,7 +57,7 @@ details.advanced{opacity:.92}summary{cursor:pointer;font-weight:700;padding:10px
 <header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
 <h1>🪟→🍎 PortKit</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
 <p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p>
-<div class="badges"><span class="badge" id="versionBadge">v1.18.0</span>
+<div class="badges"><span class="badge" id="versionBadge">v1.19.0</span>
 <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span>
 <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span>
 <span class="badge" id="trialBadge">🎟️ checking plan…</span>
@@ -210,6 +210,13 @@ status updates are announced to screen readers. Settings save on this machine + 
 <div id="subPlans" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px"></div>
 <div id="subLifetime" style="margin-top:18px"></div>
 <p id="subStatus" aria-live="polite" style="min-height:24px"></p>
+<div id="payMethods" style="margin:18px 0"><h3>💳 Pay with</h3>
+<p class="row" role="radiogroup" aria-label="Payment method">
+<button type="button" data-pay="apple_pay" style="background:#000;color:#fff;padding:14px 22px;font-weight:800"> Apple Pay</button>
+<button type="button" data-pay="card" style="padding:14px 22px;font-weight:800">💳 Debit / Credit card</button>
+<button type="button" data-pay="paypal" style="padding:14px 22px;font-weight:800">PayPal</button>
+<button type="button" data-pay="cashapp" style="padding:14px 22px;font-weight:800">$ Cash App Pay</button></p>
+<p><small id="payNote">Secure hosted checkout by Stripe — card details go to Stripe only, never PortKit. Apple Pay is how you pay; payouts settle to Eli's bank via Stripe.</small></p></div>
 <p><small>Premium/Lifetime unlock max hardware reach only — game menu settings are never locked and no lag is added. Admin Eli is infinite and never needs a subscription.</small></p>
 </div></div>
 </main>
@@ -320,7 +327,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.18.0";
+const KIT_VERSION="1.19.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -374,9 +381,18 @@ $("syncImport").onchange=async e=>{const f=e.target.files[0];e.target.value="";i
  try{const data=JSON.parse(await f.text());saveLocalSync(data);
   syncLog("✅ Imported sync from "+(data.fromPlatform||"?")+" · "+(data.syncedAt||""));}
  catch(err){syncLog("❌ Not a sync file: "+err.message);}};
-if(location.protocol.startsWith("http"))
- fetch("/api/version").then(r=>r.json()).then(j=>{
-  $("versionBadge").textContent="v"+j.version+" · "+j.platform;}).catch(()=>{});
+if(location.protocol.startsWith("http")){
+ let _seenVer=null;
+ const _pollVer=async()=>{try{const j=await (await fetch("/api/version?t="+Date.now(),{cache:"no-store"})).json();
+   $("versionBadge").textContent="v"+j.version+" · "+j.platform;
+   if(j.update_status&&j.update_status.state==="error")
+     $("updateStatus").textContent="⚠️ "+j.update_status.detail;
+   else if(j.update_status&&j.update_status.state==="current")
+     $("updateStatus").textContent="✅ Updates automatic · "+j.update_status.detail;
+   if(_seenVer&&j.version!==_seenVer){$("updateStatus").textContent="✅ Updated to v"+j.version+" — reloading…";
+     setTimeout(()=>location.reload(),500);return;}
+   _seenVer=j.version;}catch(e){}};
+ _pollVer(); setInterval(_pollVer,15000);}
 
 /* v1.1.0 in-progress identifier: header badge + window title + favicon + Mac Dock (best effort) */
 const BASE_TITLE=document.title;
@@ -758,7 +774,7 @@ async function loadSubscription(){try{subData=await (await fetch("/api/subscript
  const lt=subData.plans.find(p=>p.id==="lifetime");
  $("subLifetime").innerHTML=lt?planCard(lt,cur):"";
  document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{
-  const r=await (await fetch("/api/subscription/choose",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan:b.dataset.plan})})).json();
+  const r=await (await fetch("/api/subscription/choose",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plan:b.dataset.plan,method:window._payMethod||"apple_pay"})})).json();
   $("subStatus").textContent=r.error?("❌ "+r.error):r.detail;
   if(r.checkout_url)window.open(r.checkout_url,"_blank");
   loadSubscription();});
@@ -768,6 +784,10 @@ $("closeSubscriptionBtn").onclick=()=>{$("subscriptionModal").style.display="non
 $("subscriptionModal").addEventListener("click",e=>{if(e.target.id==="subscriptionModal")e.target.style.display="none";});
 $("trialBadge").style.cursor="pointer";$("trialBadge").onclick=()=>$("openSubscriptionBtn").click();
 loadSubscription();
+window._payMethod="apple_pay";
+document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{window._payMethod=b.dataset.pay;
+ document.querySelectorAll("[data-pay]").forEach(x=>x.style.outline=x===b?"3px solid gold":"");
+ $("payNote").textContent="Paying with "+b.textContent.trim()+" — secure hosted checkout by Stripe; card details never touch PortKit.";});
 setInterval(pollConnection,3000);pollConnection();
 loadSelf();setInterval(pollOffers,2000);pollOffers();
 </script><script>fetch("/api/license").then(r=>r.json()).then(j=>{var e=document.getElementById("trialBadge");if(e)e.textContent="🎟️ "+j.plan+(j.days_left!=null?" · "+j.days_left+" days left":"");}).catch(()=>{});</script><script>

@@ -1,0 +1,26 @@
+PortKit v1.19.0 — payments + security (Eli setup, one time)
+PAYMENTS (legitimate processor, no raw card storage):
+- Stripe hosted Checkout: buyer pays with Apple Pay (preferred), debit/credit
+  card, PayPal, or Cash App Pay where eligible. Card details go to Stripe
+  only — PortKit never sees/stores them.
+- Honest settlement: Apple Pay is how the BUYER pays. No processor can settle
+  card/PayPal/Cash App money "into Apple Pay" — Stripe pays out to Eli's bank
+  account on file with Stripe. That bank can be the one linked to his wallet.
+- Eli one-time: create Stripe account -> add bank for payouts -> Dashboard
+  enable Apple Pay + PayPal + Cash App Pay -> on the BACKEND host only set
+  STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET env vars (never in chat, never
+  in the app) -> point Stripe webhook to https://<backend>/stripe-webhook
+  (event: checkout.session.completed). Paid plan activates only from the
+  signed webhook; duplicate events are ignored.
+- Until keys are set: choosing a paid plan charges nothing, grants nothing,
+  saves pending — exactly as before.
+SECURITY:
+- Passwords: salted PBKDF2-HMAC-SHA256, 600k iterations (old hashes still
+  verify). New passwords 8+ chars. Login rate-limit: 8 fails = 15-min lock.
+- Sessions: random tokens, only SHA-256 hash stored, 30-day expiry.
+- Admin/backend endpoints: admin sign-in required (403 otherwise); first
+  account ever = admin, one-time globally on the hosted backend.
+- Headers: nosniff, frame-deny, no-referrer, no-store; CORS localhost only.
+- Updates: sha256-verified, syntax-checked, all-or-nothing; launchers never
+  replaced while running; status visible in app + update-status.json.
+- Host backend over HTTPS only; keep STRIPE_* keys in host env, rotate if leaked.

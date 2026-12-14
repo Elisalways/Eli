@@ -1400,7 +1400,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
-           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.18.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.19.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -1681,33 +1681,30 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.18.0"
+VERSION = "1.19.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
 
 def _fetch(url):
-    """Fetch FRESH, never stale. v1.5.1: raw.githubusercontent serves
-    Cache-Control max-age=300, so a plain fetch can return the OLD
-    manifest/files for 5 minutes (Eli: "update download serves too old").
-    Fix: (1) GitHub API contents/raw first — bypasses the raw CDN,
-    (2) millisecond+random cache-bust on every URL, (3) no-cache headers,
-    (4) raw CDN bust URL as fallback. Manifest file URLs also carry
-    ?v=<version> so even pre-1.5.1 clients fetch a distinct URL."""
+    """Fetch FRESH, never stale, never rate-limited. v1.19.0 root-cause fix:
+    old code hit api.github.com FIRST for every file (23 files/update =
+    24 unauthenticated API calls; 60/hr/IP limit -> 403s, retries, silent
+    auto-update failure). Now: raw CDN with ms cache-bust FIRST (no rate
+    limit), GitHub API only as fallback if raw fails. No-cache headers."""
     import urllib.request, urllib.error, random
     if not url.startswith("http"):
         raise ValueError("bad update url: " + str(url))
     base = url.split("?")[0]
     bust = f"t={int(time.time()*1000)}-{random.randint(0,999999)}"
-    candidates = []
+    candidates = [base + "?" + bust]
     m = re.match(r"https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.+)", base)
     if m:
         candidates.append(f"https://api.github.com/repos/{m.group(1)}/{m.group(2)}"
                           f"/contents/{m.group(4)}?ref={m.group(3)}&{bust}")
-    candidates.append(base + "?" + bust)
     last = None
     for cand in candidates:
-        for attempt in range(2):
+        for attempt in range(3):
             try:
                 req = urllib.request.Request(cand, headers={
                     "User-Agent": "PortKit/" + VERSION,
@@ -1717,8 +1714,17 @@ def _fetch(url):
                 with urllib.request.urlopen(req, timeout=30) as r:
                     return r.read()
             except Exception as e:
-                last = e; time.sleep(0.5 + attempt)
+                last = e; time.sleep(0.5 * (attempt + 1))
     raise ValueError(f"could not fetch update ({url}): {last} — check Wi-Fi, then tap Get Updates again")
+
+_UPDATE_STATUS = {"state": "idle", "version": None, "detail": "not checked yet", "at": None}
+def _set_update_status(state, detail, version=None):
+    _UPDATE_STATUS.update(state=state, detail=str(detail), version=version, at=time.time())
+    try:
+        (KIT_DIR / "update-status.json").write_text(json.dumps(
+            {**_UPDATE_STATUS, "running_version": VERSION}, indent=2))
+    except Exception: pass
+    return dict(_UPDATE_STATUS)
 
 def _ver(v):
     try: return tuple(int(x) for x in str(v).split("."))
@@ -1745,7 +1751,15 @@ def restart_server(delay=0.8):
         argv=[sys.executable, str(Path(__file__).resolve()),
               "serve", "--port", str(SERVE_PORT or 8791)]
         try:
-            sys.stdout.flush(); sys.stderr.flush(); os.execv(sys.executable, argv)
+            sys.stdout.flush(); sys.stderr.flush()
+            if sys.platform == "win32":
+                # execv on Windows orphans the console/server; spawn fresh
+                # detached server, then exit so the port frees for it.
+                kw = {"close_fds": True}
+                if hasattr(subprocess, "CREATE_NEW_PROCESS_GROUP"):
+                    kw["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+                subprocess.Popen(argv, **kw); os._exit(0)
+            os.execv(sys.executable, argv)
         except Exception:
             try: subprocess.Popen(argv, close_fds=True)
             except Exception: pass
@@ -1847,7 +1861,7 @@ def _week_id(server_now): return int(server_now//(7*86400))
 # hardware, no trial/quota, admin controls online. Sign out revokes.
 ADMIN_USER = "eli"
 def _pw_hash(pw, salt):
-    return hashlib.pbkdf2_hmac("sha256", str(pw).encode(), bytes.fromhex(salt), 200_000).hex()
+    return hashlib.pbkdf2_hmac("sha256", str(pw).encode(), bytes.fromhex(salt), 600_000).hex()
 def admin_status():
     st=_state(); a=st.get("admin") or {}
     return {"admin": bool(a.get("signed_in")), "username": ADMIN_USER if a.get("signed_in") else None,
@@ -1863,7 +1877,8 @@ def admin_login(username, password):
         a["salt"]=os.urandom(16).hex(); a["pw_hash"]=_pw_hash(pw,a["salt"]); first=True
     else:
         import hmac as _hm
-        if not _hm.compare_digest(_pw_hash(pw,a["salt"]), a["pw_hash"]):
+        _legacy=hashlib.pbkdf2_hmac("sha256",pw.encode(),bytes.fromhex(a["salt"]),200_000).hex()
+        if not (_hm.compare_digest(_pw_hash(pw,a["salt"]), a["pw_hash"]) or _hm.compare_digest(_legacy, a["pw_hash"])):
             raise ValueError("wrong password for Eli")
         first=False
     a.update(signed_in=True, since=time.time()); st["admin"]=a; _save_state(st)
@@ -1906,10 +1921,19 @@ def _user_public(r):
     return d
 def _get_user(username):
     c=_db(); r=c.execute("SELECT * FROM users WHERE lower(username)=lower(?)",(str(username or "").strip(),)).fetchone(); c.close(); return r
+_LOGIN_FAILS={}
+def _login_fail(u):
+    k=str(u).lower(); n,t=_LOGIN_FAILS.get(k,(0,0)); n=n+1 if time.time()-t<900 else 1
+    _LOGIN_FAILS[k]=(n,time.time())
+    if n>=8: raise ValueError("too many failed sign-ins — wait 15 minutes")
+def _login_ok(u): _LOGIN_FAILS.pop(str(u).lower(),None)
+def _check_login_rate(u):
+    n,t=_LOGIN_FAILS.get(str(u).lower(),(0,0))
+    if n>=8 and time.time()-t<900: raise ValueError("too many failed sign-ins — wait 15 minutes")
 def db_register(username,password):
     u=str(username or "").strip(); pw=str(password or "")
     if len(u)<2: raise ValueError("username too short")
-    if len(pw)<6: raise ValueError("password too short (6+ characters)")
+    if len(pw)<8: raise ValueError("password too short (8+ characters)")
     if _get_user(u): raise ValueError("username already exists — sign in instead")
     c0=_db(); _n=c0.execute("SELECT COUNT(*) FROM users").fetchone()[0]; c0.close()
     role="admin" if _n==0 else "user"  # FIRST account ever = admin, one-time only
@@ -1919,13 +1943,16 @@ def db_register(username,password):
        json.dumps(ALL_PERMISSIONS if role=="admin" else ["ports.create"]),time.time()))
     c.commit(); c.close(); return _user_public(_get_user(u))
 def db_login(username,password):
-    u=str(username or "").strip(); r=_get_user(u)
+    u=str(username or "").strip(); _check_login_rate(u); r=_get_user(u)
     if not r:
         raise ValueError("unknown account — create one first (first account ever becomes admin)")
     if r["disabled"]: raise ValueError("account disabled by admin")
     import hmac as _hm
-    if not _hm.compare_digest(_pw_hash(str(password or ""),r["pw_salt"]),r["pw_hash"]):
-        raise ValueError("wrong password")
+    _pw=str(password or "")
+    _legacy=hashlib.pbkdf2_hmac("sha256",_pw.encode(),bytes.fromhex(r["pw_salt"]),200_000).hex()
+    if not (_hm.compare_digest(_pw_hash(_pw,r["pw_salt"]),r["pw_hash"]) or _hm.compare_digest(_legacy,r["pw_hash"])):
+        _login_fail(u); raise ValueError("wrong password")
+    _login_ok(u)
     c=_db(); c.execute("UPDATE users SET last_login=? WHERE username=?",(time.time(),r["username"])); c.commit(); c.close()
     st=_state(); st["current_user"]=r["username"]
     a=dict(st.get("admin") or {}); a["signed_in"]=(r["role"]=="admin"); st["admin"]=a; _save_state(st)
@@ -2064,20 +2091,25 @@ def require_license():
     print(f"🎟️ PortKit {st['plan']} — {st['detail']}", file=sys.stderr)
     return st
 def auto_update_once():
-    """Automatic online update, no button: check on launch + every 6h.
-    Sha256-verified all-or-nothing (do_update); restart when idle so a
-    live transfer is never killed. Returns update result or None."""
+    """Automatic online update, no button: launch + every 15 min.
+    v1.19: result is VISIBLE (update-status.json + /api/version + UI),
+    never just stderr in a minimized window (Eli: 'not working')."""
+    _set_update_status("checking", "checking update channel…")
     try:
         r = do_update()
     except Exception as e:
-        print(f"auto-update check skipped: {e}", file=sys.stderr); return None
+        _set_update_status("error", f"auto-update failed: {e} — will retry in 15 min")
+        print(f"auto-update check failed: {e}", file=sys.stderr); return {"updated": False, "error": str(e)}
     if r.get("updated"):
+        _set_update_status("updated", r.get("message",""), r.get("version"))
         print(f"⬆️ Auto-updated to v{r.get('version')} — restarting when idle", file=sys.stderr)
         restart_when_idle()
+    else:
+        _set_update_status("current", r.get("message","already latest"), VERSION)
     return r
 def _auto_update_loop():
     while True:
-        auto_update_once(); time.sleep(6 * 3600)
+        auto_update_once(); time.sleep(15 * 60)
 
 def do_update(manifest_url=UPDATE_MANIFEST):
     """Content update in place, all-or-nothing: download + sha256-verify +
@@ -2092,6 +2124,15 @@ def do_update(manifest_url=UPDATE_MANIFEST):
                 "message": "Already on latest v" + VERSION}
     staged = []
     for f in manifest.get("files", []):
+        # v1.19: launchers (.bat/.command) are RUNNING/locked on Windows —
+        # replacing them mid-update aborted the whole update part-way and
+        # it retried+failed forever. Launchers ship in the zip only.
+        if f["path"].endswith((".bat", ".command")):
+            steps.append(f"skipped launcher {f['path']} (zip-only, locked while running)"); continue
+        dest0 = (KIT_DIR / f["path"]).resolve()
+        if f.get("sha256") and dest0.is_file() and \
+                hashlib.sha256(dest0.read_bytes()).hexdigest() == f["sha256"]:
+            steps.append(f"already current {f['path']}"); continue
         data = _fetch(f["url"])
         digest = hashlib.sha256(data).hexdigest()
         if f.get("sha256") and digest != f["sha256"]:
@@ -2104,13 +2145,22 @@ def do_update(manifest_url=UPDATE_MANIFEST):
         staged.append((f, dest, data))
         steps.append(f"verified {f['path']} ({len(data)} B, sha256 ok)")
     if not staged:
-        raise ValueError("update manifest has no files — nothing replaced, still v" + VERSION)
+        # everything already identical on disk = update already applied;
+        # restart so the running server matches disk (stale-server fix).
+        return {"updated": True, "version": manifest.get("version"), "steps": steps,
+                "notes": manifest.get("notes", ""), "restart": True,
+                "message": "Updated to v" + str(manifest.get("version")) + " — restarting PortKit itself"}
     for f, dest, data in staged:
         dest.parent.mkdir(parents=True, exist_ok=True)
         if dest.exists():
             (dest.with_suffix(dest.suffix + ".bak")).write_bytes(dest.read_bytes())
         tmp = dest.with_suffix(dest.suffix + ".tmp")
-        tmp.write_bytes(data); tmp.replace(dest)
+        tmp.write_bytes(data)
+        try: tmp.replace(dest)
+        except PermissionError:
+            # locked file (Windows): queue .new, applied on next launch
+            tmp.replace(dest.with_suffix(dest.suffix + ".new"))
+            steps.append(f"queued {f['path']} (.new, applies on reopen)"); continue
         if dest.suffix in (".command", ".sh", ".py"):
             dest.chmod(0o755)  # updates must not strip the executable bit
         steps.append(f"updated {f['path']}")
@@ -3195,7 +3245,7 @@ def subscription_status():
             "checkout_url":lic.get("checkout_url") or _LICENSE.get("checkout_url") or "",
             "account":signed_in_account(),"admin_infinite":plan=="admin",
             "pending":(_state().get("pending_subscription") or None),
-            "plans":SUBSCRIPTION_PLANS}
+            "plans":SUBSCRIPTION_PLANS,"payments":payment_status()}
 def choose_subscription(plan):
     plan=str(plan or "").strip().lower()
     if plan not in ("free","mid","premium","lifetime"): raise ValueError("unknown plan: "+plan)
@@ -3210,12 +3260,45 @@ def choose_subscription(plan):
     # Paid plans are never fake-granted: checkout (when configured) or
     # pending state the backend/admin confirms after payment.
     checkout=_LICENSE.get("checkout_url") or ""
+    try:
+        _sess=request_checkout(plan,user["username"],str(_state().get("pay_method") or "card"))
+        if _sess and _sess.get("url"): checkout=_sess["url"]
+    except Exception as e:
+        return {"ok":False,"plan":plan,"requires_checkout":True,"checkout_url":"",
+                "detail":f"Checkout couldn't start ({e}) — nothing charged, plan unchanged. Try again."}
     st=_state(); st["pending_subscription"]={"plan":plan,"username":user["username"],"at":time.time(),
         "price_usd":next(x["price_usd"] for x in SUBSCRIPTION_PLANS if x["id"]==plan)}; _save_state(st)
     return {"ok":False,"plan":plan,"requires_checkout":True,"checkout_url":checkout,
             "detail":(f"Opening checkout for {plan}…" if checkout else
                       f"{plan.title()} selected — checkout isn't live yet, so nothing was charged and your plan is unchanged. "
                       "Your choice is saved as pending; it activates once payment is confirmed.")}
+
+# ---- v1.19.0 payments: legitimate processor, no raw card storage ----
+# Stripe hosted Checkout: Apple Pay (wallet) + card + PayPal + Cash App Pay
+# where eligible; money settles via Stripe to Eli's bank account on file
+# with Stripe (Apple Pay is how the BUYER pays, not a settlement account —
+# no processor can settle card/PayPal/Cash App funds "into Apple Pay").
+# Secret keys live ONLY in backend env (STRIPE_SECRET_KEY), never in app.
+PAYMENT_METHODS=[{"id":"apple_pay","name":"Apple Pay","note":"fastest on iPhone/Mac"},
+ {"id":"card","name":"Debit / Credit card","note":"Visa, Mastercard, Amex"},
+ {"id":"paypal","name":"PayPal","note":"pay with PayPal balance or card"},
+ {"id":"cashapp","name":"Cash App Pay","note":"pay from Cash App"}]
+def payment_status():
+    return {"processor":"Stripe (hosted checkout)","methods":PAYMENT_METHODS,
+      "settlement":"Stripe payouts to Eli's bank account on file with Stripe",
+      "card_storage":"none — card details go to Stripe only, never PortKit",
+      "configured":bool(os.environ.get("PORTKIT_BACKEND_URL") or _LICENSE.get("checkout_url")),
+      "setup":"Eli: create Stripe account, add bank for payouts, enable Apple Pay/PayPal/Cash App in Stripe Dashboard, set STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET on the backend host (never in chat/app)."}
+def request_checkout(plan, username, method="card"):
+    """Ask backend to create a Stripe Checkout session; returns hosted URL."""
+    backend=(os.environ.get("PORTKIT_BACKEND_URL") or "").rstrip("/")
+    if not backend: return None
+    import urllib.request
+    req=urllib.request.Request(backend+"/checkout",data=json.dumps(
+        {"plan":plan,"username":username,"method":method}).encode(),
+        headers={"Content-Type":"application/json","User-Agent":"PortKit/"+VERSION})
+    with urllib.request.urlopen(req,timeout=20) as r: return json.loads(r.read())
+
 # ---- v1.18.0 same-account auto-connect + this-computer info + torrent client ----
 def signed_in_account():
     """Username signed in on THIS machine, or None. Auto-connect only
@@ -3993,8 +4076,24 @@ def auto_build_and_launch(offer, incoming=None, out_dir=None, launcher=None,
         return status
 
 
+def _apply_queued_updates():
+    for new in KIT_DIR.rglob("*.new"):
+        try: new.replace(new.with_suffix(""))
+        except Exception: pass
 def serve(port=8791):
     global SERVE_PORT; SERVE_PORT = port
+    _apply_queued_updates()
+    # v1.19: update check BEFORE license gate — a license/manifest hiccup
+    # used to exit serve() before the auto-update thread ever started.
+    if not os.environ.get("PORTKIT_NO_AUTO"):
+        try:
+            _r = do_update()
+            if _r.get("updated"):
+                _set_update_status("updated", _r.get("message",""), _r.get("version"))
+                restart_server(delay=0.2); time.sleep(3)
+            else: _set_update_status("current", _r.get("message",""), VERSION)
+        except Exception as e:
+            _set_update_status("error", f"launch update check failed: {e} — retrying every 15 min")
     require_license()  # v1.14.0: no Wi-Fi / trial over = does not run
     if not os.environ.get("PORTKIT_NO_AUTO"):
         threading.Thread(target=_auto_update_loop, daemon=True).start()
@@ -4018,7 +4117,12 @@ def serve(port=8791):
         def _json(self, obj, code=200):
             body = json.dumps(obj).encode()
             self.send_response(code)
-            self.send_header("Access-Control-Allow-Origin", "*")
+            _origin=self.headers.get("Origin","")
+            self.send_header("Access-Control-Allow-Origin",
+                _origin if _origin.startswith(("http://127.0.0.1","http://localhost")) else "http://127.0.0.1")
+            self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("X-Frame-Options","DENY")
+            self.send_header("Referrer-Policy","no-referrer")
             self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type,X-PortKit-Code")
             self.send_header("Cache-Control", "no-store")
@@ -4065,7 +4169,7 @@ def serve(port=8791):
                 self._json(license_check())
             elif path == "/api/version":
                 self._json({"version": VERSION, "platform": sys.platform,
-                            "manifest": UPDATE_MANIFEST})
+                            "manifest": UPDATE_MANIFEST, "update_status": dict(_UPDATE_STATUS)})
             elif path == "/api/self":
                 if not self.local: return self._deny_remote()
                 info = self_info(port, include_code=True)
@@ -4145,7 +4249,12 @@ def serve(port=8791):
                 self._json({"error": "not found"}, 404)
         def do_OPTIONS(self):
             self.send_response(204)
-            self.send_header("Access-Control-Allow-Origin", "*")
+            _origin=self.headers.get("Origin","")
+            self.send_header("Access-Control-Allow-Origin",
+                _origin if _origin.startswith(("http://127.0.0.1","http://localhost")) else "http://127.0.0.1")
+            self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("X-Frame-Options","DENY")
+            self.send_header("Referrer-Policy","no-referrer")
             self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type,X-PortKit-Code")
             self.end_headers()
@@ -4313,7 +4422,10 @@ def serve(port=8791):
                 elif path == "/api/badge":
                     self._json({"dock": set_dock_badge(body.get("label", ""))})
                 elif path == "/api/subscription/choose":
+                    _st=_state(); _st["pay_method"]=body.get("method") or "card"; _save_state(_st)
                     self._json(choose_subscription(body.get("plan")))
+                elif path == "/api/payments":
+                    self._json(payment_status())
                 elif path == "/api/torrent/client":
                     self._json(ensure_torrent_client())
                 elif path == "/api/pick-folder":
