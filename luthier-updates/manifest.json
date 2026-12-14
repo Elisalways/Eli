@@ -1,6 +1,6 @@
 {
-  "version": "4.12.29",
-  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.29",
-  "sha256": "03ca0da5f7ca3f8d21017952eb06b192e73188b4a105cb577813d0eac18520e9",
-  "notes": "v4.12.29 Mac Finish Eli Pro (eli): strip to what he uses, no streaming, recording utility WAV takes, Logic in place, low latency, self-test."
+  "version": "4.12.30",
+  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.30",
+  "sha256": "9127a0d260f769828c9bcbeec2e73fc7a20d6839c2b1527bfed268264cb41bdb",
+  "notes": "v4.12.30 Eli Plugins pedalboard (eli): LC sweeper, Eli Tune autotune, whammy, LED drive, delay/verb/chorus, 10 custom presets, Logic AUv3 suite zip."
 }
