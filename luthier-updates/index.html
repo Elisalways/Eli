@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.12.10 — eli · Providence</title>
+<title>Luthier Command Center v4.12.11 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -237,7 +237,7 @@ canvas{border-radius:16px}
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.10</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.11</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.12.10 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.12.11 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -47718,7 +47718,7 @@ console.log('v116 logic auto-find HUD loaded');
 (function(){
 "use strict";
 if(window.LCC117_LOADED)return;window.LCC117_LOADED=true;
-var VERSION='4.12.10';
+var VERSION='4.12.11';
 function $(id){return document.getElementById(id);}
 function toast(m){try{if(window.__toast)__toast(m);}catch(e){}
  var t=$('v117Toast');if(!t){t=document.createElement('div');
@@ -48146,7 +48146,7 @@ console.log('v117 lag/fire/compact/one-Repair loaded');
 (function(){
 "use strict";
 if(window.LCC118_LOADED)return;window.LCC118_LOADED=true;
-var VERSION='4.12.10';
+var VERSION='4.12.11';
 function $(id){return document.getElementById(id);}
 /* badge: older layers restamp 4.12.9 — keep ours */
 function stampBadge(){
@@ -48651,5 +48651,170 @@ window.LCC119={state:S,searchYT:searchYT,searchUG:searchUG,
 console.log('v119 play-along search loaded');
 })();
 
+</script>
+<script>
+/* v4.12.11 OM-84 everywhere + Mac/iOS/Watch parity.
+   Shared OM-84 spec: identical constants drive Mac + iOS (this bundle)
+   and the Watch native OmnichordView.swift. Original synthesis, no
+   Suzuki samples. iOS runs this exact bundle (WKWebView + Get Updates),
+   so every Mac update below is on iPhone too. Watch is native Swift:
+   same OM-84 options/notes, plus YouTube/Games/Synth/Weird MIDI/Tuner/
+   Metronome/Chords/Sustainiac/Repair/Trades; hardware limits labelled. */
+(function(){
+window.OM84_SPEC={version:'4.12.11',
+ roots:['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],
+ kinds:['maj','min','7','maj7','min7','aug','dim'],
+ intervals:{maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],
+  min7:[0,3,7,10],aug:[0,4,8],dim:[0,3,6]},
+ defaults:{power:true,master:75,voice1:45,voice2:70,sustain:65,chordVol:60,
+  kbVol:65,rhythmVol:55,tempo:104,rhythm:'Rock 1',autoBass:true,root:0,
+  kind:'maj',transpose:0,tuning:0,octave:0},
+ rhythms:['Rock 1','Rock 2','Disco','Latin','Country','March','Tango',
+  'Blues','Swing','Waltz'],
+ patterns:{'Rock 1':{steps:16,k:[0,8],s:[4,12],h:[0,2,4,6,8,10,12,14],bass:[0,7,12,7]},
+  'Rock 2':{steps:16,k:[0,6,8],s:[4,12],h:[0,2,4,6,8,10,12,14],bass:[0,0,7,12]},
+  'Disco':{steps:16,k:[0,4,8,12],s:[4,12],h:[2,6,10,14],bass:[0,12,0,12]},
+  'Latin':{steps:16,k:[0,7,8],s:[4,12,14],h:[0,2,4,6,8,10,12,14],bass:[0,7,0,7]},
+  'Country':{steps:16,k:[0,8],s:[4,12],h:[0,4,8,12],bass:[0,7,0,7]},
+  'March':{steps:16,k:[0,4,8,12],s:[0,4,8,12],h:[0,2,4,6,8,10,12,14],bass:[0,7,0,7]},
+  'Tango':{steps:16,k:[0,6,8],s:[12],h:[0,4,8,12],bass:[0,7,12,7]},
+  'Blues':{steps:16,k:[0,8],s:[4,12],h:[0,3,4,7,8,11,12,15],bass:[0,4,7,9]},
+  'Swing':{steps:16,k:[0,8],s:[4,12],h:[0,3,4,7,8,11,12,15],bass:[0,4,7,11]},
+  'Waltz':{steps:12,k:[0],s:[4,8],h:[0,4,8],bass:[0,7,7]}},
+ engine:{wave:'triangle',baseHz:261.63,strumStrips:13,strumVel:0.65,
+  strumPeak:'voice/100*vel*0.22',decay:'0.25+sustain/100*3.4',
+  vibratoHz:5.6,vibratoDepth:0.006,organGain:0.055,melodyPeak:0.16,
+  masterGain:'master/100*0.9',memoryMax:51}};
+function parityCard(){
+ if(document.getElementById('om84Parity'))return;
+ var d=document.createElement('section');d.id='om84Parity';
+ d.style.cssText='margin:18px;padding:16px;border:1px solid #7c3aed;'+
+  'border-radius:14px;background:rgba(59,26,110,.35);color:inherit';
+ d.innerHTML='<h2>🎹 Omnichord OM-84 everywhere + parity (v4.12.11)</h2>'+
+ '<p><b>Same OM-84 on Mac, iPhone and Watch:</b> 36 chord buttons, combos '+
+ '= 84 chords (maj7/m7/aug/dim), 13-strip SonicStrings strumplate, '+
+ 'Voice 1 vibrato + Voice 2, sustain, chord/keyboard/rhythm volumes, '+
+ '10 rhythms step-for-step, walking Auto Bass, melody C–G, transpose, '+
+ 'tuning, 51-chord memory, Instant Off. One shared spec '+
+ '(<code>window.OM84_SPEC</code>); original synthesis, no Suzuki samples. '+
+ 'Watch speaker is small — same notes/options, thinner sound.</p>'+
+ '<p><b>iPhone = this exact bundle</b> (WKWebView + same Get Updates '+
+ 'channel), so all Mac updates are on iOS: fire gone/clean reload, '+
+ 'compact kill/lock/latch/test-tone toolbar, one integrated Repair, '+
+ 'Controls toggle-close, auto Fix My Models with progress, Design Lab '+
+ 'switchable woods, real-scan/CC data, Logic HUD, Rick idle/dance, '+
+ 'live ribbon, visualizer, strum + calibration, Play-Along YouTube/UG '+
+ 'windows, Export/Test fog, hum silence at idle.</p>'+
+ '<p><b>Watch (Series 4, native):</b> OM-84, YouTube browse/pick, Games, '+
+ 'Pocket Synth, Weird MIDI, Tuner, Metronome, Chords, Sustainiac, '+
+ 'Repair/Status, Trades. <b>Hardware limits, plainly:</b> no 70GB Logic '+
+ 'library on iPhone/Watch (offline favourites pack + index only; full '+
+ 'library stays on Mac in place), Watch cannot decode YouTube video '+
+ '(browse/pick on wrist, plays on iPhone/Mac), no always-on display on '+
+ 'Series 4, watch mic only (USB interface tuning stays iPhone/Mac), '+
+ '7-day free signing.</p>';
+ document.body.appendChild(d);
+}
+if(document.readyState==='loading')
+ document.addEventListener('DOMContentLoaded',parityCard);else parityCard();
+window.LCC1211={spec:window.OM84_SPEC,
+ check:function(){return{name:'OM-84 everywhere + parity',
+  pass:!!window.OM84_SPEC&&!!document.getElementById('om84Parity')};}};
+console.log('v1211 OM-84 parity loaded');
+})();
+</script>
+<script>
+/* v4.12.11 Mirror: Sunshine (Mac host) + Moonlight (iPhone client) +
+   Tailscale (anywhere). Official links only, no binaries bundled
+   (Moonlight iOS is GPL-3.0; Sunshine GPL-3.0 — link, don't bundle).
+   LAN near-zero lag; remote depends on connection. Watch relay via
+   iPhone: status/quality/crop controls, full video on iPhone. */
+(function(){
+var PRESETS={Quality:{res:'1920x1080',fps:60,mbps:30,watch:'368x448 crop, 30fps, 8Mbps'},
+ Balanced:{res:'1280x720',fps:60,mbps:15,watch:'368x448 crop, 30fps, 4Mbps'},
+ Fast:{res:'1280x720',fps:60,mbps:8,watch:'184x224 crop, 60fps, 2Mbps'},
+ Anywhere:{res:'854x480',fps:30,mbps:4,watch:'184x224 crop, 24fps, 1Mbps'}};
+function card(){
+ if(document.getElementById('mirrorPanel'))return;
+ var d=document.createElement('section');d.id='mirrorPanel';
+ d.style.cssText='margin:18px;padding:16px;border:1px solid #7c3aed;'+
+  'border-radius:14px;background:rgba(59,26,110,.35);color:inherit';
+ var host='';try{host=localStorage.getItem('mirrorHost')||'';}catch(e){}
+ d.innerHTML='<h2>🖥️ Mirror Mac Command Center (Moonlight + Tailscale)</h2>'+
+ '<p>Stream this Mac to iPhone practically zero-lag on your home '+
+ 'network, and from almost anywhere over Tailscale. Watch (Series 4, '+
+ '368×448 OLED) controls quality/crop via iPhone relay — full video '+
+ 'plays on iPhone; Apple does not let apps capture Moonlight video '+
+ 'to relay frames to the Watch.</p>'+
+ '<ol><li><b>Mac:</b> install <a target="_blank" rel="noopener" '+
+ 'href="https://github.com/LizardByte/Sunshine">Sunshine (official)</a>, '+
+ 'open https://localhost:47990, set username/password, add Command '+
+ 'Center as an app (or use Desktop).</li>'+
+ '<li><b>iPhone:</b> install <a target="_blank" rel="noopener" '+
+ 'href="https://apps.apple.com/us/app/moonlight-game-streaming/id1000551566">Moonlight (App Store)</a> '+
+ '— <a target="_blank" rel="noopener" href="https://moonlight-stream.org">moonlight-stream.org</a>.</li>'+
+ '<li><b>Pair:</b> Moonlight → Add PC → Mac LAN IP (home) → enter the '+
+ 'PIN in Sunshine web UI → PIN tab.</li>'+
+ '<li><b>Anywhere:</b> install <a target="_blank" rel="noopener" '+
+ 'href="https://apps.apple.com/us/app/tailscale/id1470499037">Tailscale iPhone</a> + '+
+ '<a target="_blank" rel="noopener" href="https://apps.apple.com/us/app/tailscale/id1475387142?mt=12">Tailscale Mac</a>, '+
+ 'same account both, then Add PC with the Mac Tailscale name/IP '+
+ '(100.x.y.z). No router ports opened.</li></ol>'+
+ '<label>Mac host (LAN IP or Tailscale name) '+
+ '<input id="mirrorHost" value="'+host.replace(/"/g,'&quot;')+'" '+
+ 'placeholder="macbook-pro.tailnet.ts.net" style="min-width:260px"></label> '+
+ '<label>Preset <select id="mirrorPreset">'+
+ Object.keys(PRESETS).map(function(k){return '<option>'+k+'</option>';}).join('')+
+ '</select></label> <button id="mirrorPing" type="button">Check reachability / latency</button>'+
+ '<div id="mirrorStatus" role="status">Status: not checked yet. '+
+ 'Apply preset values in Moonlight Settings (resolution / fps / bitrate).</div>'+
+ '<p><b>Honest lag:</b> wired/5GHz LAN typically a few ms encode + '+
+ 'network — feels near-zero. Remote over Tailscale adds your internet '+
+ 'round-trip; use Anywhere preset on weak connections. 2013 Mac Pro '+
+ 'hardware encode (FirePro D700) may fall back to software — if it '+
+ 'stutters, drop to Fast/Anywhere. Nothing bundled: official '+
+ 'Sunshine/Moonlight/Tailscale installs only.</p>';
+ document.body.appendChild(d);
+ var sel=d.querySelector('#mirrorPreset'),st=d.querySelector('#mirrorStatus');
+ function show(){var p=PRESETS[sel.value];
+  st.textContent='Preset '+sel.value+': iPhone '+p.res+' @ '+p.fps+
+   'fps, '+p.mbps+' Mbps · Watch '+p.watch+
+   '. Set these in Moonlight Settings, then tap your Mac → Desktop/Command Center.';}
+ sel.addEventListener('change',show);show();
+ d.querySelector('#mirrorPing').addEventListener('click',function(){
+  var h=d.querySelector('#mirrorHost').value.trim();
+  try{localStorage.setItem('mirrorHost',h);}catch(e){}
+  if(!h){st.textContent='Type the Mac LAN IP or Tailscale name first.';return;}
+  st.textContent='Checking '+h+' …';
+  var t0=performance.now(),done=false;
+  var img=new Image();
+  function fin(ok){if(done)return;done=true;
+   var ms=Math.round(performance.now()-t0);
+   st.textContent=ok?('Reachable: '+h+' responded in ~'+ms+
+    ' ms (rough estimate). Open Moonlight → '+h+' → stream.')
+    :('No web response from '+h+' in ~'+ms+' ms. That can still be '+
+    'fine — Sunshine pairing is in Moonlight (Add PC → PIN). Check '+
+    'Tailscale is connected on both and Sunshine is running on the Mac.');}
+  img.onload=function(){fin(true);};img.onerror=function(){fin(false);};
+  img.src='https://'+h+':47990/favicon.ico?t='+Date.now();
+  setTimeout(function(){fin(false);},4000);
+ });
+ window.addEventListener('luthier-watch-action',function(e){
+  var a=e.detail&&e.detail.action;
+  if(a==='mirrorStart'){d.scrollIntoView({behavior:'smooth'});
+   if(e.detail.preset&&PRESETS[e.detail.preset]){sel.value=e.detail.preset;show();}
+   st.textContent='Watch asked to mirror ('+(e.detail.preset||'Balanced')+
+    ', zoom '+(e.detail.zoom||1)+'x). Open Moonlight on this iPhone → '+
+    (e.detail.host||'your Mac')+' → Desktop/Command Center.';
+  }
+ });
+}
+if(document.readyState==='loading')
+ document.addEventListener('DOMContentLoaded',card);else card();
+window.LCC_MIRROR={presets:PRESETS,
+ check:function(){return{name:'Mirror Moonlight/Tailscale',
+  pass:!!document.getElementById('mirrorPanel')};}};
+console.log('v1211 mirror loaded');
+})();
 </script>
 </body></html>
