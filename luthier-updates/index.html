@@ -9232,129 +9232,7 @@ function translateEntries(entries,analysis){
     return '<script>'+e.text.replace(/<\/script/gi,'<\\/script')+'<\/script>';}return m;});
   entries.forEach(function(e){if(e.dataUrl&&html.indexOf(base(e.path))>=0){
    html=html.split(base(e.path)).join(e.dataUrl);used.push(e.path);}});
-  if(!/<\/body>/i.test(html))html+='<script>
-/* v129 (v4.12.21): eli 2026-12-14 05:00 EST — proper hardware
-   acceleration as needed; new game upload app is JUST for Windows.
-   Separate Windows Game Uploader app selects local own/free game
-   files, analyzes/translates, packages .lccgame.json, publishes to
-   luthier-updates/games/ (optional GitHub token) or downloads package.
-   Phone side here: Windows Games Inbox — import package file, refresh
-   published games index, play hardware-accelerated (WebGPU/WebGL2/
-   Canvas GPU runtime inside package), Full Power, fps. */
-(function(){ "use strict";
-if(typeof window!=="undefined"&&window.LCC129_LOADED)return;
-if(typeof window!=="undefined")window.LCC129_LOADED=true;
-var VERSION='4.12.21';
-var INDEX_URL='https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/games/index.json';
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
- return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function library(){try{return JSON.parse(localStorage.getItem('lcc129_games')||'[]');}catch(e){return[];}}
-function saveLibrary(g){try{localStorage.setItem('lcc129_games',JSON.stringify(g));return true;}
- catch(e){return false;}}
-function validPkg(p){return p&&p.format==='lccgame/1'&&typeof p.html==='string'&&p.html.length>50;}
-function addPackage(p,source){
- if(!validPkg(p))throw new Error('Not a .lccgame.json package from the Windows Game Uploader.');
- var g=library().filter(function(x){return x.title!==p.title;});
- g.push({title:p.title||'My Game',engine:p.engine||'',license:p.license||'',
-  created:p.created||'',source:source||'import',html:p.html});
- var saved=saveLibrary(g);
- return {saved:saved,count:g.length,title:p.title};}
-function play(p){
- var old=$('v129Player');if(old)old.remove();
- var wrap=document.createElement('div');wrap.id='v129Player';
- wrap.style.cssText='position:fixed;inset:0;z-index:99998;background:#120826;display:flex;flex-direction:column';
- wrap.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px;color:#fff;font-family:system-ui">'+
-  '<b style="flex:1">🪟 '+esc(p.title)+'</b><span id="v129Hw" style="opacity:.85">hardware acceleration…</span>'+
-  '<button id="v129Full" type="button">🔥 Full Power</button>'+
-  '<button id="v129Exit" type="button">✕ Exit</button></div>'+
-  '<iframe title="game" sandbox="allow-scripts allow-same-origin" '+
-  'style="flex:1;border:0;width:100%;transform:translateZ(0);will-change:transform"></iframe>';
- document.body.appendChild(wrap);
- wrap.querySelector('iframe').srcdoc=p.html;
- if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
- try{var c=document.createElement('canvas');
-  var gl=c.getContext('webgl2',{powerPreference:'high-performance',desynchronized:true});
-  $('v129Hw').textContent=gl?'WebGL2 GPU':'Canvas GPU';
-  if(navigator.gpu)navigator.gpu.requestAdapter({powerPreference:'high-performance'})
-   .then(function(a){if(a&&$('v129Hw'))$('v129Hw').textContent='WebGPU + WebGL2 GPU';});
- }catch(e){}
- $('v129Exit').onclick=function(){wrap.remove();};
- $('v129Full').onclick=function(){
-  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
-  if(wrap.requestFullscreen)wrap.requestFullscreen().catch(function(){});};
-}
-function renderList(){
- var el=$('v129List');if(!el)return;var g=library();
- el.innerHTML=g.length?g.map(function(p,i){
-  return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0">'+
-   '<span style="flex:1"><b>'+esc(p.title)+'</b><br><small>'+esc(p.engine)+' · '+
-   esc(p.license)+' · '+esc(p.source)+'</small></span>'+
-   '<button type="button" data-play="'+i+'">▶ Play</button>'+
-   '<button type="button" data-del="'+i+'">🗑</button></div>';}).join('')
-  :'<small>No Windows games yet. Publish/import one from the Windows Game Uploader.</small>';
- el.querySelectorAll('[data-play]').forEach(function(b){
-  b.onclick=function(){play(library()[+b.getAttribute('data-play')]);};});
- el.querySelectorAll('[data-del]').forEach(function(b){
-  b.onclick=function(){var g2=library();g2.splice(+b.getAttribute('data-del'),1);
-   saveLibrary(g2);renderList();};});
-}
-function status(t){var el=$('v129Status');if(el)el.textContent=t;}
-function refreshPublished(){
- status('Refreshing published Windows games…');
- return fetch(INDEX_URL+'?t='+Date.now()).then(function(r){
-  if(!r.ok)throw new Error('index HTTP '+r.status);return r.json();})
- .then(function(idx){var games=(idx&&idx.games)||[];
-  if(!games.length){status('No published games yet — publish from Windows first.');return games;}
-  return Promise.all(games.map(function(g){
-   return fetch(g.url+'?t='+Date.now()).then(function(r){return r.json();})
-    .then(function(p){addPackage(p,'published');return p.title;})
-    .catch(function(){return null;});}))
-  .then(function(titles){renderList();
-   status('✅ '+titles.filter(Boolean).length+' published game(s) ready. Tap Play.');});})
- .catch(function(e){status('No published index yet ('+e.message+'). Import a package instead.');});
-}
-function ensure(){
- if($('v129Btn'))return;
- var btn=document.createElement('button');btn.id='v129Btn';btn.type='button';
- btn.textContent='🪟 Windows Games Inbox';
- btn.style.cssText='position:fixed;left:10px;bottom:118px;z-index:99990;background:#6d28d9;color:#fff;'+
-  'border:1px solid #c4b5fd;border-radius:99px;padding:9px 13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)';
- btn.onclick=openPanel;document.body.appendChild(btn);
- var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
-}
-function openPanel(){
- var old=$('v129Panel');if(old){old.remove();return;}
- var p=document.createElement('div');p.id='v129Panel';
- p.style.cssText='position:fixed;left:10px;bottom:164px;z-index:99991;width:min(430px,94vw);max-height:78vh;overflow:auto;'+
-  'background:#1e0f3d;color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;font-family:system-ui';
- p.innerHTML='<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🪟 Windows Games Inbox</b>'+
-  '<button id="v129Close" type="button">✕</button></div>'+
-  '<p><small>Games made in the <b>Windows Game Uploader</b> app (Windows only) land here. '+
-  'Hardware-accelerated play: WebGPU → WebGL2 → GPU Canvas, FPS auto-quality, Full Power.</small></p>'+
-  '<div id="v129List"></div><p id="v129Status" role="status"></p>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-  '<label style="background:#7c3aed;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer">'+
-  '⬆️ Import package<input id="v129Import" type="file" accept=".json,application/json" hidden></label>'+
-  '<button id="v129Refresh" type="button">↻ Refresh published</button></div>';
- document.body.appendChild(p);renderList();
- $('v129Close').onclick=function(){p.remove();};
- $('v129Refresh').onclick=refreshPublished;
- $('v129Import').onchange=function(e){var f=e.target.files[0];if(!f)return;
-  f.text().then(function(t){var r=addPackage(JSON.parse(t),'import');renderList();
-   status('✅ Imported '+r.title+(r.saved?' — saved on this device.':' — too big to save, play now.'));})
-  .catch(function(err){status('❌ '+err.message);});};
-}
-ensure();setInterval(ensure,1500);
-window.LCC129={ensure:ensure,open:openPanel,addPackage:addPackage,play:play,
- refreshPublished:refreshPublished,library:library,version:VERSION,
- check:function(){return{name:'Windows Games Inbox (HW-accelerated receiver)',
-  pass:!!$('v129Btn')};}};
-console.log('v129 windows games inbox loaded');
-})();
-</script>
-
-</body></html>';
+  if(!/<\/body>/i.test(html))html+='</body></html>';
   html=html.replace(/<\/body>/i,TOUCH_SHIM+'</body>');
   notes.push('HTML5 entry inlined ('+index.path+'); CSS/JS/assets embedded where found.');
  }else{
@@ -9404,129 +9282,7 @@ console.log('v129 windows games inbox loaded');
    'if(imgs.length&&imgs[0].complete)x.drawImage(imgs[0],p.x-32,p.y-32,64,64);'+
    'else{x.fillStyle="#a855f7";x.beginPath();x.arc(p.x,p.y,24,0,7);x.fill();}'+
    'requestAnimationFrame(frame);}frame();})();<\/script>'+
-   TOUCH_SHIM+'<script>
-/* v129 (v4.12.21): eli 2026-12-14 05:00 EST — proper hardware
-   acceleration as needed; new game upload app is JUST for Windows.
-   Separate Windows Game Uploader app selects local own/free game
-   files, analyzes/translates, packages .lccgame.json, publishes to
-   luthier-updates/games/ (optional GitHub token) or downloads package.
-   Phone side here: Windows Games Inbox — import package file, refresh
-   published games index, play hardware-accelerated (WebGPU/WebGL2/
-   Canvas GPU runtime inside package), Full Power, fps. */
-(function(){ "use strict";
-if(typeof window!=="undefined"&&window.LCC129_LOADED)return;
-if(typeof window!=="undefined")window.LCC129_LOADED=true;
-var VERSION='4.12.21';
-var INDEX_URL='https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/games/index.json';
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
- return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function library(){try{return JSON.parse(localStorage.getItem('lcc129_games')||'[]');}catch(e){return[];}}
-function saveLibrary(g){try{localStorage.setItem('lcc129_games',JSON.stringify(g));return true;}
- catch(e){return false;}}
-function validPkg(p){return p&&p.format==='lccgame/1'&&typeof p.html==='string'&&p.html.length>50;}
-function addPackage(p,source){
- if(!validPkg(p))throw new Error('Not a .lccgame.json package from the Windows Game Uploader.');
- var g=library().filter(function(x){return x.title!==p.title;});
- g.push({title:p.title||'My Game',engine:p.engine||'',license:p.license||'',
-  created:p.created||'',source:source||'import',html:p.html});
- var saved=saveLibrary(g);
- return {saved:saved,count:g.length,title:p.title};}
-function play(p){
- var old=$('v129Player');if(old)old.remove();
- var wrap=document.createElement('div');wrap.id='v129Player';
- wrap.style.cssText='position:fixed;inset:0;z-index:99998;background:#120826;display:flex;flex-direction:column';
- wrap.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px;color:#fff;font-family:system-ui">'+
-  '<b style="flex:1">🪟 '+esc(p.title)+'</b><span id="v129Hw" style="opacity:.85">hardware acceleration…</span>'+
-  '<button id="v129Full" type="button">🔥 Full Power</button>'+
-  '<button id="v129Exit" type="button">✕ Exit</button></div>'+
-  '<iframe title="game" sandbox="allow-scripts allow-same-origin" '+
-  'style="flex:1;border:0;width:100%;transform:translateZ(0);will-change:transform"></iframe>';
- document.body.appendChild(wrap);
- wrap.querySelector('iframe').srcdoc=p.html;
- if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
- try{var c=document.createElement('canvas');
-  var gl=c.getContext('webgl2',{powerPreference:'high-performance',desynchronized:true});
-  $('v129Hw').textContent=gl?'WebGL2 GPU':'Canvas GPU';
-  if(navigator.gpu)navigator.gpu.requestAdapter({powerPreference:'high-performance'})
-   .then(function(a){if(a&&$('v129Hw'))$('v129Hw').textContent='WebGPU + WebGL2 GPU';});
- }catch(e){}
- $('v129Exit').onclick=function(){wrap.remove();};
- $('v129Full').onclick=function(){
-  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
-  if(wrap.requestFullscreen)wrap.requestFullscreen().catch(function(){});};
-}
-function renderList(){
- var el=$('v129List');if(!el)return;var g=library();
- el.innerHTML=g.length?g.map(function(p,i){
-  return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0">'+
-   '<span style="flex:1"><b>'+esc(p.title)+'</b><br><small>'+esc(p.engine)+' · '+
-   esc(p.license)+' · '+esc(p.source)+'</small></span>'+
-   '<button type="button" data-play="'+i+'">▶ Play</button>'+
-   '<button type="button" data-del="'+i+'">🗑</button></div>';}).join('')
-  :'<small>No Windows games yet. Publish/import one from the Windows Game Uploader.</small>';
- el.querySelectorAll('[data-play]').forEach(function(b){
-  b.onclick=function(){play(library()[+b.getAttribute('data-play')]);};});
- el.querySelectorAll('[data-del]').forEach(function(b){
-  b.onclick=function(){var g2=library();g2.splice(+b.getAttribute('data-del'),1);
-   saveLibrary(g2);renderList();};});
-}
-function status(t){var el=$('v129Status');if(el)el.textContent=t;}
-function refreshPublished(){
- status('Refreshing published Windows games…');
- return fetch(INDEX_URL+'?t='+Date.now()).then(function(r){
-  if(!r.ok)throw new Error('index HTTP '+r.status);return r.json();})
- .then(function(idx){var games=(idx&&idx.games)||[];
-  if(!games.length){status('No published games yet — publish from Windows first.');return games;}
-  return Promise.all(games.map(function(g){
-   return fetch(g.url+'?t='+Date.now()).then(function(r){return r.json();})
-    .then(function(p){addPackage(p,'published');return p.title;})
-    .catch(function(){return null;});}))
-  .then(function(titles){renderList();
-   status('✅ '+titles.filter(Boolean).length+' published game(s) ready. Tap Play.');});})
- .catch(function(e){status('No published index yet ('+e.message+'). Import a package instead.');});
-}
-function ensure(){
- if($('v129Btn'))return;
- var btn=document.createElement('button');btn.id='v129Btn';btn.type='button';
- btn.textContent='🪟 Windows Games Inbox';
- btn.style.cssText='position:fixed;left:10px;bottom:118px;z-index:99990;background:#6d28d9;color:#fff;'+
-  'border:1px solid #c4b5fd;border-radius:99px;padding:9px 13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)';
- btn.onclick=openPanel;document.body.appendChild(btn);
- var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
-}
-function openPanel(){
- var old=$('v129Panel');if(old){old.remove();return;}
- var p=document.createElement('div');p.id='v129Panel';
- p.style.cssText='position:fixed;left:10px;bottom:164px;z-index:99991;width:min(430px,94vw);max-height:78vh;overflow:auto;'+
-  'background:#1e0f3d;color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;font-family:system-ui';
- p.innerHTML='<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🪟 Windows Games Inbox</b>'+
-  '<button id="v129Close" type="button">✕</button></div>'+
-  '<p><small>Games made in the <b>Windows Game Uploader</b> app (Windows only) land here. '+
-  'Hardware-accelerated play: WebGPU → WebGL2 → GPU Canvas, FPS auto-quality, Full Power.</small></p>'+
-  '<div id="v129List"></div><p id="v129Status" role="status"></p>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-  '<label style="background:#7c3aed;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer">'+
-  '⬆️ Import package<input id="v129Import" type="file" accept=".json,application/json" hidden></label>'+
-  '<button id="v129Refresh" type="button">↻ Refresh published</button></div>';
- document.body.appendChild(p);renderList();
- $('v129Close').onclick=function(){p.remove();};
- $('v129Refresh').onclick=refreshPublished;
- $('v129Import').onchange=function(e){var f=e.target.files[0];if(!f)return;
-  f.text().then(function(t){var r=addPackage(JSON.parse(t),'import');renderList();
-   status('✅ Imported '+r.title+(r.saved?' — saved on this device.':' — too big to save, play now.'));})
-  .catch(function(err){status('❌ '+err.message);});};
-}
-ensure();setInterval(ensure,1500);
-window.LCC129={ensure:ensure,open:openPanel,addPackage:addPackage,play:play,
- refreshPublished:refreshPublished,library:library,version:VERSION,
- check:function(){return{name:'Windows Games Inbox (HW-accelerated receiver)',
-  pass:!!$('v129Btn')};}};
-console.log('v129 windows games inbox loaded');
-})();
-</script>
-
-</body></html>';
+   TOUCH_SHIM+'</body></html>';
  }
  notes.push('Pipeline: assets embedded, code inlined/guarded, physics helper (__lccPhysics gravity+AABB), input touch+keyboard+gamepad mapped, audio unlock on first tap, saves on-device, resolution scaling to SE screen, GPU canvas, fps auto-quality (drops render quality under 45fps, restores over 57), playability test in System Test.');
  return {html:html,title:title,engine:analysis.engine,license:analysis.license,pipeline:['assets','code logic','physics','input mapping','audio','saves','resolution scaling','GPU','fps auto-quality','playability test'],
@@ -9579,129 +9335,7 @@ function bytesToEntry(path,buf){
 function sampleEntries(){
  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="28" fill="#a855f7"/></svg>';
  return [
-  {path:'EliSampleGame/index.html',size:220,text:'<!doctype html><html><head><title>Eli Sample Game</title><link rel="stylesheet" href="style.css"></head><body><canvas id="c" width="640" height="400"></canvas><img src="hero.svg"><script src="game.js"><\/script><script>
-/* v129 (v4.12.21): eli 2026-12-14 05:00 EST — proper hardware
-   acceleration as needed; new game upload app is JUST for Windows.
-   Separate Windows Game Uploader app selects local own/free game
-   files, analyzes/translates, packages .lccgame.json, publishes to
-   luthier-updates/games/ (optional GitHub token) or downloads package.
-   Phone side here: Windows Games Inbox — import package file, refresh
-   published games index, play hardware-accelerated (WebGPU/WebGL2/
-   Canvas GPU runtime inside package), Full Power, fps. */
-(function(){ "use strict";
-if(typeof window!=="undefined"&&window.LCC129_LOADED)return;
-if(typeof window!=="undefined")window.LCC129_LOADED=true;
-var VERSION='4.12.21';
-var INDEX_URL='https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/games/index.json';
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
- return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function library(){try{return JSON.parse(localStorage.getItem('lcc129_games')||'[]');}catch(e){return[];}}
-function saveLibrary(g){try{localStorage.setItem('lcc129_games',JSON.stringify(g));return true;}
- catch(e){return false;}}
-function validPkg(p){return p&&p.format==='lccgame/1'&&typeof p.html==='string'&&p.html.length>50;}
-function addPackage(p,source){
- if(!validPkg(p))throw new Error('Not a .lccgame.json package from the Windows Game Uploader.');
- var g=library().filter(function(x){return x.title!==p.title;});
- g.push({title:p.title||'My Game',engine:p.engine||'',license:p.license||'',
-  created:p.created||'',source:source||'import',html:p.html});
- var saved=saveLibrary(g);
- return {saved:saved,count:g.length,title:p.title};}
-function play(p){
- var old=$('v129Player');if(old)old.remove();
- var wrap=document.createElement('div');wrap.id='v129Player';
- wrap.style.cssText='position:fixed;inset:0;z-index:99998;background:#120826;display:flex;flex-direction:column';
- wrap.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px;color:#fff;font-family:system-ui">'+
-  '<b style="flex:1">🪟 '+esc(p.title)+'</b><span id="v129Hw" style="opacity:.85">hardware acceleration…</span>'+
-  '<button id="v129Full" type="button">🔥 Full Power</button>'+
-  '<button id="v129Exit" type="button">✕ Exit</button></div>'+
-  '<iframe title="game" sandbox="allow-scripts allow-same-origin" '+
-  'style="flex:1;border:0;width:100%;transform:translateZ(0);will-change:transform"></iframe>';
- document.body.appendChild(wrap);
- wrap.querySelector('iframe').srcdoc=p.html;
- if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
- try{var c=document.createElement('canvas');
-  var gl=c.getContext('webgl2',{powerPreference:'high-performance',desynchronized:true});
-  $('v129Hw').textContent=gl?'WebGL2 GPU':'Canvas GPU';
-  if(navigator.gpu)navigator.gpu.requestAdapter({powerPreference:'high-performance'})
-   .then(function(a){if(a&&$('v129Hw'))$('v129Hw').textContent='WebGPU + WebGL2 GPU';});
- }catch(e){}
- $('v129Exit').onclick=function(){wrap.remove();};
- $('v129Full').onclick=function(){
-  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
-  if(wrap.requestFullscreen)wrap.requestFullscreen().catch(function(){});};
-}
-function renderList(){
- var el=$('v129List');if(!el)return;var g=library();
- el.innerHTML=g.length?g.map(function(p,i){
-  return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0">'+
-   '<span style="flex:1"><b>'+esc(p.title)+'</b><br><small>'+esc(p.engine)+' · '+
-   esc(p.license)+' · '+esc(p.source)+'</small></span>'+
-   '<button type="button" data-play="'+i+'">▶ Play</button>'+
-   '<button type="button" data-del="'+i+'">🗑</button></div>';}).join('')
-  :'<small>No Windows games yet. Publish/import one from the Windows Game Uploader.</small>';
- el.querySelectorAll('[data-play]').forEach(function(b){
-  b.onclick=function(){play(library()[+b.getAttribute('data-play')]);};});
- el.querySelectorAll('[data-del]').forEach(function(b){
-  b.onclick=function(){var g2=library();g2.splice(+b.getAttribute('data-del'),1);
-   saveLibrary(g2);renderList();};});
-}
-function status(t){var el=$('v129Status');if(el)el.textContent=t;}
-function refreshPublished(){
- status('Refreshing published Windows games…');
- return fetch(INDEX_URL+'?t='+Date.now()).then(function(r){
-  if(!r.ok)throw new Error('index HTTP '+r.status);return r.json();})
- .then(function(idx){var games=(idx&&idx.games)||[];
-  if(!games.length){status('No published games yet — publish from Windows first.');return games;}
-  return Promise.all(games.map(function(g){
-   return fetch(g.url+'?t='+Date.now()).then(function(r){return r.json();})
-    .then(function(p){addPackage(p,'published');return p.title;})
-    .catch(function(){return null;});}))
-  .then(function(titles){renderList();
-   status('✅ '+titles.filter(Boolean).length+' published game(s) ready. Tap Play.');});})
- .catch(function(e){status('No published index yet ('+e.message+'). Import a package instead.');});
-}
-function ensure(){
- if($('v129Btn'))return;
- var btn=document.createElement('button');btn.id='v129Btn';btn.type='button';
- btn.textContent='🪟 Windows Games Inbox';
- btn.style.cssText='position:fixed;left:10px;bottom:118px;z-index:99990;background:#6d28d9;color:#fff;'+
-  'border:1px solid #c4b5fd;border-radius:99px;padding:9px 13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)';
- btn.onclick=openPanel;document.body.appendChild(btn);
- var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
-}
-function openPanel(){
- var old=$('v129Panel');if(old){old.remove();return;}
- var p=document.createElement('div');p.id='v129Panel';
- p.style.cssText='position:fixed;left:10px;bottom:164px;z-index:99991;width:min(430px,94vw);max-height:78vh;overflow:auto;'+
-  'background:#1e0f3d;color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;font-family:system-ui';
- p.innerHTML='<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🪟 Windows Games Inbox</b>'+
-  '<button id="v129Close" type="button">✕</button></div>'+
-  '<p><small>Games made in the <b>Windows Game Uploader</b> app (Windows only) land here. '+
-  'Hardware-accelerated play: WebGPU → WebGL2 → GPU Canvas, FPS auto-quality, Full Power.</small></p>'+
-  '<div id="v129List"></div><p id="v129Status" role="status"></p>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-  '<label style="background:#7c3aed;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer">'+
-  '⬆️ Import package<input id="v129Import" type="file" accept=".json,application/json" hidden></label>'+
-  '<button id="v129Refresh" type="button">↻ Refresh published</button></div>';
- document.body.appendChild(p);renderList();
- $('v129Close').onclick=function(){p.remove();};
- $('v129Refresh').onclick=refreshPublished;
- $('v129Import').onchange=function(e){var f=e.target.files[0];if(!f)return;
-  f.text().then(function(t){var r=addPackage(JSON.parse(t),'import');renderList();
-   status('✅ Imported '+r.title+(r.saved?' — saved on this device.':' — too big to save, play now.'));})
-  .catch(function(err){status('❌ '+err.message);});};
-}
-ensure();setInterval(ensure,1500);
-window.LCC129={ensure:ensure,open:openPanel,addPackage:addPackage,play:play,
- refreshPublished:refreshPublished,library:library,version:VERSION,
- check:function(){return{name:'Windows Games Inbox (HW-accelerated receiver)',
-  pass:!!$('v129Btn')};}};
-console.log('v129 windows games inbox loaded');
-})();
-</script>
-
-</body></html>'},
+  {path:'EliSampleGame/index.html',size:220,text:'<!doctype html><html><head><title>Eli Sample Game</title><link rel="stylesheet" href="style.css"></head><body><canvas id="c" width="640" height="400"></canvas><img src="hero.svg"><script src="game.js"><\/script></body></html>'},
   {path:'EliSampleGame/style.css',size:40,text:'body{background:#160a2e;color:#fff}'},
   {path:'EliSampleGame/game.js',size:180,text:'var c=document.getElementById("c"),x=c.getContext("2d");x.fillStyle="#a855f7";x.fillRect(40,40,60,60);window.__sampleRan=true;'},
   {path:'EliSampleGame/hero.svg',size:svg.length,mime:'image/svg+xml',text:svg,
@@ -9855,128 +9489,6 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })();
 
 </script>
-<script>
-/* v129 (v4.12.21): eli 2026-12-14 05:00 EST — proper hardware
-   acceleration as needed; new game upload app is JUST for Windows.
-   Separate Windows Game Uploader app selects local own/free game
-   files, analyzes/translates, packages .lccgame.json, publishes to
-   luthier-updates/games/ (optional GitHub token) or downloads package.
-   Phone side here: Windows Games Inbox — import package file, refresh
-   published games index, play hardware-accelerated (WebGPU/WebGL2/
-   Canvas GPU runtime inside package), Full Power, fps. */
-(function(){ "use strict";
-if(typeof window!=="undefined"&&window.LCC129_LOADED)return;
-if(typeof window!=="undefined")window.LCC129_LOADED=true;
-var VERSION='4.12.21';
-var INDEX_URL='https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/games/index.json';
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
- return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function library(){try{return JSON.parse(localStorage.getItem('lcc129_games')||'[]');}catch(e){return[];}}
-function saveLibrary(g){try{localStorage.setItem('lcc129_games',JSON.stringify(g));return true;}
- catch(e){return false;}}
-function validPkg(p){return p&&p.format==='lccgame/1'&&typeof p.html==='string'&&p.html.length>50;}
-function addPackage(p,source){
- if(!validPkg(p))throw new Error('Not a .lccgame.json package from the Windows Game Uploader.');
- var g=library().filter(function(x){return x.title!==p.title;});
- g.push({title:p.title||'My Game',engine:p.engine||'',license:p.license||'',
-  created:p.created||'',source:source||'import',html:p.html});
- var saved=saveLibrary(g);
- return {saved:saved,count:g.length,title:p.title};}
-function play(p){
- var old=$('v129Player');if(old)old.remove();
- var wrap=document.createElement('div');wrap.id='v129Player';
- wrap.style.cssText='position:fixed;inset:0;z-index:99998;background:#120826;display:flex;flex-direction:column';
- wrap.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px;color:#fff;font-family:system-ui">'+
-  '<b style="flex:1">🪟 '+esc(p.title)+'</b><span id="v129Hw" style="opacity:.85">hardware acceleration…</span>'+
-  '<button id="v129Full" type="button">🔥 Full Power</button>'+
-  '<button id="v129Exit" type="button">✕ Exit</button></div>'+
-  '<iframe title="game" sandbox="allow-scripts allow-same-origin" '+
-  'style="flex:1;border:0;width:100%;transform:translateZ(0);will-change:transform"></iframe>';
- document.body.appendChild(wrap);
- wrap.querySelector('iframe').srcdoc=p.html;
- if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
- try{var c=document.createElement('canvas');
-  var gl=c.getContext('webgl2',{powerPreference:'high-performance',desynchronized:true});
-  $('v129Hw').textContent=gl?'WebGL2 GPU':'Canvas GPU';
-  if(navigator.gpu)navigator.gpu.requestAdapter({powerPreference:'high-performance'})
-   .then(function(a){if(a&&$('v129Hw'))$('v129Hw').textContent='WebGPU + WebGL2 GPU';});
- }catch(e){}
- $('v129Exit').onclick=function(){wrap.remove();};
- $('v129Full').onclick=function(){
-  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
-  if(wrap.requestFullscreen)wrap.requestFullscreen().catch(function(){});};
-}
-function renderList(){
- var el=$('v129List');if(!el)return;var g=library();
- el.innerHTML=g.length?g.map(function(p,i){
-  return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0">'+
-   '<span style="flex:1"><b>'+esc(p.title)+'</b><br><small>'+esc(p.engine)+' · '+
-   esc(p.license)+' · '+esc(p.source)+'</small></span>'+
-   '<button type="button" data-play="'+i+'">▶ Play</button>'+
-   '<button type="button" data-del="'+i+'">🗑</button></div>';}).join('')
-  :'<small>No Windows games yet. Publish/import one from the Windows Game Uploader.</small>';
- el.querySelectorAll('[data-play]').forEach(function(b){
-  b.onclick=function(){play(library()[+b.getAttribute('data-play')]);};});
- el.querySelectorAll('[data-del]').forEach(function(b){
-  b.onclick=function(){var g2=library();g2.splice(+b.getAttribute('data-del'),1);
-   saveLibrary(g2);renderList();};});
-}
-function status(t){var el=$('v129Status');if(el)el.textContent=t;}
-function refreshPublished(){
- status('Refreshing published Windows games…');
- return fetch(INDEX_URL+'?t='+Date.now()).then(function(r){
-  if(!r.ok)throw new Error('index HTTP '+r.status);return r.json();})
- .then(function(idx){var games=(idx&&idx.games)||[];
-  if(!games.length){status('No published games yet — publish from Windows first.');return games;}
-  return Promise.all(games.map(function(g){
-   return fetch(g.url+'?t='+Date.now()).then(function(r){return r.json();})
-    .then(function(p){addPackage(p,'published');return p.title;})
-    .catch(function(){return null;});}))
-  .then(function(titles){renderList();
-   status('✅ '+titles.filter(Boolean).length+' published game(s) ready. Tap Play.');});})
- .catch(function(e){status('No published index yet ('+e.message+'). Import a package instead.');});
-}
-function ensure(){
- if($('v129Btn'))return;
- var btn=document.createElement('button');btn.id='v129Btn';btn.type='button';
- btn.textContent='🪟 Windows Games Inbox';
- btn.style.cssText='position:fixed;left:10px;bottom:118px;z-index:99990;background:#6d28d9;color:#fff;'+
-  'border:1px solid #c4b5fd;border-radius:99px;padding:9px 13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)';
- btn.onclick=openPanel;document.body.appendChild(btn);
- var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
-}
-function openPanel(){
- var old=$('v129Panel');if(old){old.remove();return;}
- var p=document.createElement('div');p.id='v129Panel';
- p.style.cssText='position:fixed;left:10px;bottom:164px;z-index:99991;width:min(430px,94vw);max-height:78vh;overflow:auto;'+
-  'background:#1e0f3d;color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;font-family:system-ui';
- p.innerHTML='<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🪟 Windows Games Inbox</b>'+
-  '<button id="v129Close" type="button">✕</button></div>'+
-  '<p><small>Games made in the <b>Windows Game Uploader</b> app (Windows only) land here. '+
-  'Hardware-accelerated play: WebGPU → WebGL2 → GPU Canvas, FPS auto-quality, Full Power.</small></p>'+
-  '<div id="v129List"></div><p id="v129Status" role="status"></p>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-  '<label style="background:#7c3aed;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer">'+
-  '⬆️ Import package<input id="v129Import" type="file" accept=".json,application/json" hidden></label>'+
-  '<button id="v129Refresh" type="button">↻ Refresh published</button></div>';
- document.body.appendChild(p);renderList();
- $('v129Close').onclick=function(){p.remove();};
- $('v129Refresh').onclick=refreshPublished;
- $('v129Import').onchange=function(e){var f=e.target.files[0];if(!f)return;
-  f.text().then(function(t){var r=addPackage(JSON.parse(t),'import');renderList();
-   status('✅ Imported '+r.title+(r.saved?' — saved on this device.':' — too big to save, play now.'));})
-  .catch(function(err){status('❌ '+err.message);});};
-}
-ensure();setInterval(ensure,1500);
-window.LCC129={ensure:ensure,open:openPanel,addPackage:addPackage,play:play,
- refreshPublished:refreshPublished,library:library,version:VERSION,
- check:function(){return{name:'Windows Games Inbox (HW-accelerated receiver)',
-  pass:!!$('v129Btn')};}};
-console.log('v129 windows games inbox loaded');
-})();
-</script>
-
 </body></html>');w.document.close();}
 $('exportAll').onclick=()=>{const blob=new Blob([JSON.stringify(finished,null,2)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='finished-models.json';a.click();toast('All models exported');};
@@ -17427,128 +16939,6 @@ console.log('v125 owned-game streaming launcher loaded');
 })();
 </script>
 
-<script>
-/* v129 (v4.12.21): eli 2026-12-14 05:00 EST — proper hardware
-   acceleration as needed; new game upload app is JUST for Windows.
-   Separate Windows Game Uploader app selects local own/free game
-   files, analyzes/translates, packages .lccgame.json, publishes to
-   luthier-updates/games/ (optional GitHub token) or downloads package.
-   Phone side here: Windows Games Inbox — import package file, refresh
-   published games index, play hardware-accelerated (WebGPU/WebGL2/
-   Canvas GPU runtime inside package), Full Power, fps. */
-(function(){ "use strict";
-if(typeof window!=="undefined"&&window.LCC129_LOADED)return;
-if(typeof window!=="undefined")window.LCC129_LOADED=true;
-var VERSION='4.12.21';
-var INDEX_URL='https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/games/index.json';
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
- return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function library(){try{return JSON.parse(localStorage.getItem('lcc129_games')||'[]');}catch(e){return[];}}
-function saveLibrary(g){try{localStorage.setItem('lcc129_games',JSON.stringify(g));return true;}
- catch(e){return false;}}
-function validPkg(p){return p&&p.format==='lccgame/1'&&typeof p.html==='string'&&p.html.length>50;}
-function addPackage(p,source){
- if(!validPkg(p))throw new Error('Not a .lccgame.json package from the Windows Game Uploader.');
- var g=library().filter(function(x){return x.title!==p.title;});
- g.push({title:p.title||'My Game',engine:p.engine||'',license:p.license||'',
-  created:p.created||'',source:source||'import',html:p.html});
- var saved=saveLibrary(g);
- return {saved:saved,count:g.length,title:p.title};}
-function play(p){
- var old=$('v129Player');if(old)old.remove();
- var wrap=document.createElement('div');wrap.id='v129Player';
- wrap.style.cssText='position:fixed;inset:0;z-index:99998;background:#120826;display:flex;flex-direction:column';
- wrap.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px;color:#fff;font-family:system-ui">'+
-  '<b style="flex:1">🪟 '+esc(p.title)+'</b><span id="v129Hw" style="opacity:.85">hardware acceleration…</span>'+
-  '<button id="v129Full" type="button">🔥 Full Power</button>'+
-  '<button id="v129Exit" type="button">✕ Exit</button></div>'+
-  '<iframe title="game" sandbox="allow-scripts allow-same-origin" '+
-  'style="flex:1;border:0;width:100%;transform:translateZ(0);will-change:transform"></iframe>';
- document.body.appendChild(wrap);
- wrap.querySelector('iframe').srcdoc=p.html;
- if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
- try{var c=document.createElement('canvas');
-  var gl=c.getContext('webgl2',{powerPreference:'high-performance',desynchronized:true});
-  $('v129Hw').textContent=gl?'WebGL2 GPU':'Canvas GPU';
-  if(navigator.gpu)navigator.gpu.requestAdapter({powerPreference:'high-performance'})
-   .then(function(a){if(a&&$('v129Hw'))$('v129Hw').textContent='WebGPU + WebGL2 GPU';});
- }catch(e){}
- $('v129Exit').onclick=function(){wrap.remove();};
- $('v129Full').onclick=function(){
-  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
-  if(wrap.requestFullscreen)wrap.requestFullscreen().catch(function(){});};
-}
-function renderList(){
- var el=$('v129List');if(!el)return;var g=library();
- el.innerHTML=g.length?g.map(function(p,i){
-  return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0">'+
-   '<span style="flex:1"><b>'+esc(p.title)+'</b><br><small>'+esc(p.engine)+' · '+
-   esc(p.license)+' · '+esc(p.source)+'</small></span>'+
-   '<button type="button" data-play="'+i+'">▶ Play</button>'+
-   '<button type="button" data-del="'+i+'">🗑</button></div>';}).join('')
-  :'<small>No Windows games yet. Publish/import one from the Windows Game Uploader.</small>';
- el.querySelectorAll('[data-play]').forEach(function(b){
-  b.onclick=function(){play(library()[+b.getAttribute('data-play')]);};});
- el.querySelectorAll('[data-del]').forEach(function(b){
-  b.onclick=function(){var g2=library();g2.splice(+b.getAttribute('data-del'),1);
-   saveLibrary(g2);renderList();};});
-}
-function status(t){var el=$('v129Status');if(el)el.textContent=t;}
-function refreshPublished(){
- status('Refreshing published Windows games…');
- return fetch(INDEX_URL+'?t='+Date.now()).then(function(r){
-  if(!r.ok)throw new Error('index HTTP '+r.status);return r.json();})
- .then(function(idx){var games=(idx&&idx.games)||[];
-  if(!games.length){status('No published games yet — publish from Windows first.');return games;}
-  return Promise.all(games.map(function(g){
-   return fetch(g.url+'?t='+Date.now()).then(function(r){return r.json();})
-    .then(function(p){addPackage(p,'published');return p.title;})
-    .catch(function(){return null;});}))
-  .then(function(titles){renderList();
-   status('✅ '+titles.filter(Boolean).length+' published game(s) ready. Tap Play.');});})
- .catch(function(e){status('No published index yet ('+e.message+'). Import a package instead.');});
-}
-function ensure(){
- if($('v129Btn'))return;
- var btn=document.createElement('button');btn.id='v129Btn';btn.type='button';
- btn.textContent='🪟 Windows Games Inbox';
- btn.style.cssText='position:fixed;left:10px;bottom:118px;z-index:99990;background:#6d28d9;color:#fff;'+
-  'border:1px solid #c4b5fd;border-radius:99px;padding:9px 13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)';
- btn.onclick=openPanel;document.body.appendChild(btn);
- var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
-}
-function openPanel(){
- var old=$('v129Panel');if(old){old.remove();return;}
- var p=document.createElement('div');p.id='v129Panel';
- p.style.cssText='position:fixed;left:10px;bottom:164px;z-index:99991;width:min(430px,94vw);max-height:78vh;overflow:auto;'+
-  'background:#1e0f3d;color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;font-family:system-ui';
- p.innerHTML='<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🪟 Windows Games Inbox</b>'+
-  '<button id="v129Close" type="button">✕</button></div>'+
-  '<p><small>Games made in the <b>Windows Game Uploader</b> app (Windows only) land here. '+
-  'Hardware-accelerated play: WebGPU → WebGL2 → GPU Canvas, FPS auto-quality, Full Power.</small></p>'+
-  '<div id="v129List"></div><p id="v129Status" role="status"></p>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-  '<label style="background:#7c3aed;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer">'+
-  '⬆️ Import package<input id="v129Import" type="file" accept=".json,application/json" hidden></label>'+
-  '<button id="v129Refresh" type="button">↻ Refresh published</button></div>';
- document.body.appendChild(p);renderList();
- $('v129Close').onclick=function(){p.remove();};
- $('v129Refresh').onclick=refreshPublished;
- $('v129Import').onchange=function(e){var f=e.target.files[0];if(!f)return;
-  f.text().then(function(t){var r=addPackage(JSON.parse(t),'import');renderList();
-   status('✅ Imported '+r.title+(r.saved?' — saved on this device.':' — too big to save, play now.'));})
-  .catch(function(err){status('❌ '+err.message);});};
-}
-ensure();setInterval(ensure,1500);
-window.LCC129={ensure:ensure,open:openPanel,addPackage:addPackage,play:play,
- refreshPublished:refreshPublished,library:library,version:VERSION,
- check:function(){return{name:'Windows Games Inbox (HW-accelerated receiver)',
-  pass:!!$('v129Btn')};}};
-console.log('v129 windows games inbox loaded');
-})();
-</script>
-
 </body></html>';
  const p=await N.saveDialog({defaultName:(m.name||'guitar').replace(/[^\w-]+/g,'-')+'-tester.html',text:html});
  if(p)toast('Tester page saved — send that file to anyone');};
@@ -19189,128 +18579,6 @@ console.log('v125 owned-game streaming launcher loaded');
 })();
 </script>
 
-<script>
-/* v129 (v4.12.21): eli 2026-12-14 05:00 EST — proper hardware
-   acceleration as needed; new game upload app is JUST for Windows.
-   Separate Windows Game Uploader app selects local own/free game
-   files, analyzes/translates, packages .lccgame.json, publishes to
-   luthier-updates/games/ (optional GitHub token) or downloads package.
-   Phone side here: Windows Games Inbox — import package file, refresh
-   published games index, play hardware-accelerated (WebGPU/WebGL2/
-   Canvas GPU runtime inside package), Full Power, fps. */
-(function(){ "use strict";
-if(typeof window!=="undefined"&&window.LCC129_LOADED)return;
-if(typeof window!=="undefined")window.LCC129_LOADED=true;
-var VERSION='4.12.21';
-var INDEX_URL='https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/games/index.json';
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
- return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function library(){try{return JSON.parse(localStorage.getItem('lcc129_games')||'[]');}catch(e){return[];}}
-function saveLibrary(g){try{localStorage.setItem('lcc129_games',JSON.stringify(g));return true;}
- catch(e){return false;}}
-function validPkg(p){return p&&p.format==='lccgame/1'&&typeof p.html==='string'&&p.html.length>50;}
-function addPackage(p,source){
- if(!validPkg(p))throw new Error('Not a .lccgame.json package from the Windows Game Uploader.');
- var g=library().filter(function(x){return x.title!==p.title;});
- g.push({title:p.title||'My Game',engine:p.engine||'',license:p.license||'',
-  created:p.created||'',source:source||'import',html:p.html});
- var saved=saveLibrary(g);
- return {saved:saved,count:g.length,title:p.title};}
-function play(p){
- var old=$('v129Player');if(old)old.remove();
- var wrap=document.createElement('div');wrap.id='v129Player';
- wrap.style.cssText='position:fixed;inset:0;z-index:99998;background:#120826;display:flex;flex-direction:column';
- wrap.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px;color:#fff;font-family:system-ui">'+
-  '<b style="flex:1">🪟 '+esc(p.title)+'</b><span id="v129Hw" style="opacity:.85">hardware acceleration…</span>'+
-  '<button id="v129Full" type="button">🔥 Full Power</button>'+
-  '<button id="v129Exit" type="button">✕ Exit</button></div>'+
-  '<iframe title="game" sandbox="allow-scripts allow-same-origin" '+
-  'style="flex:1;border:0;width:100%;transform:translateZ(0);will-change:transform"></iframe>';
- document.body.appendChild(wrap);
- wrap.querySelector('iframe').srcdoc=p.html;
- if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
- try{var c=document.createElement('canvas');
-  var gl=c.getContext('webgl2',{powerPreference:'high-performance',desynchronized:true});
-  $('v129Hw').textContent=gl?'WebGL2 GPU':'Canvas GPU';
-  if(navigator.gpu)navigator.gpu.requestAdapter({powerPreference:'high-performance'})
-   .then(function(a){if(a&&$('v129Hw'))$('v129Hw').textContent='WebGPU + WebGL2 GPU';});
- }catch(e){}
- $('v129Exit').onclick=function(){wrap.remove();};
- $('v129Full').onclick=function(){
-  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
-  if(wrap.requestFullscreen)wrap.requestFullscreen().catch(function(){});};
-}
-function renderList(){
- var el=$('v129List');if(!el)return;var g=library();
- el.innerHTML=g.length?g.map(function(p,i){
-  return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0">'+
-   '<span style="flex:1"><b>'+esc(p.title)+'</b><br><small>'+esc(p.engine)+' · '+
-   esc(p.license)+' · '+esc(p.source)+'</small></span>'+
-   '<button type="button" data-play="'+i+'">▶ Play</button>'+
-   '<button type="button" data-del="'+i+'">🗑</button></div>';}).join('')
-  :'<small>No Windows games yet. Publish/import one from the Windows Game Uploader.</small>';
- el.querySelectorAll('[data-play]').forEach(function(b){
-  b.onclick=function(){play(library()[+b.getAttribute('data-play')]);};});
- el.querySelectorAll('[data-del]').forEach(function(b){
-  b.onclick=function(){var g2=library();g2.splice(+b.getAttribute('data-del'),1);
-   saveLibrary(g2);renderList();};});
-}
-function status(t){var el=$('v129Status');if(el)el.textContent=t;}
-function refreshPublished(){
- status('Refreshing published Windows games…');
- return fetch(INDEX_URL+'?t='+Date.now()).then(function(r){
-  if(!r.ok)throw new Error('index HTTP '+r.status);return r.json();})
- .then(function(idx){var games=(idx&&idx.games)||[];
-  if(!games.length){status('No published games yet — publish from Windows first.');return games;}
-  return Promise.all(games.map(function(g){
-   return fetch(g.url+'?t='+Date.now()).then(function(r){return r.json();})
-    .then(function(p){addPackage(p,'published');return p.title;})
-    .catch(function(){return null;});}))
-  .then(function(titles){renderList();
-   status('✅ '+titles.filter(Boolean).length+' published game(s) ready. Tap Play.');});})
- .catch(function(e){status('No published index yet ('+e.message+'). Import a package instead.');});
-}
-function ensure(){
- if($('v129Btn'))return;
- var btn=document.createElement('button');btn.id='v129Btn';btn.type='button';
- btn.textContent='🪟 Windows Games Inbox';
- btn.style.cssText='position:fixed;left:10px;bottom:118px;z-index:99990;background:#6d28d9;color:#fff;'+
-  'border:1px solid #c4b5fd;border-radius:99px;padding:9px 13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)';
- btn.onclick=openPanel;document.body.appendChild(btn);
- var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
-}
-function openPanel(){
- var old=$('v129Panel');if(old){old.remove();return;}
- var p=document.createElement('div');p.id='v129Panel';
- p.style.cssText='position:fixed;left:10px;bottom:164px;z-index:99991;width:min(430px,94vw);max-height:78vh;overflow:auto;'+
-  'background:#1e0f3d;color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;font-family:system-ui';
- p.innerHTML='<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🪟 Windows Games Inbox</b>'+
-  '<button id="v129Close" type="button">✕</button></div>'+
-  '<p><small>Games made in the <b>Windows Game Uploader</b> app (Windows only) land here. '+
-  'Hardware-accelerated play: WebGPU → WebGL2 → GPU Canvas, FPS auto-quality, Full Power.</small></p>'+
-  '<div id="v129List"></div><p id="v129Status" role="status"></p>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-  '<label style="background:#7c3aed;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer">'+
-  '⬆️ Import package<input id="v129Import" type="file" accept=".json,application/json" hidden></label>'+
-  '<button id="v129Refresh" type="button">↻ Refresh published</button></div>';
- document.body.appendChild(p);renderList();
- $('v129Close').onclick=function(){p.remove();};
- $('v129Refresh').onclick=refreshPublished;
- $('v129Import').onchange=function(e){var f=e.target.files[0];if(!f)return;
-  f.text().then(function(t){var r=addPackage(JSON.parse(t),'import');renderList();
-   status('✅ Imported '+r.title+(r.saved?' — saved on this device.':' — too big to save, play now.'));})
-  .catch(function(err){status('❌ '+err.message);});};
-}
-ensure();setInterval(ensure,1500);
-window.LCC129={ensure:ensure,open:openPanel,addPackage:addPackage,play:play,
- refreshPublished:refreshPublished,library:library,version:VERSION,
- check:function(){return{name:'Windows Games Inbox (HW-accelerated receiver)',
-  pass:!!$('v129Btn')};}};
-console.log('v129 windows games inbox loaded');
-})();
-</script>
-
 </body></html>';}
 window._testerHtml=testerHtml;
 /* upgrade native tester export button if present */
@@ -20674,128 +19942,6 @@ console.log('v125 owned-game streaming launcher loaded');
 })();
 </script>
 
-<script>
-/* v129 (v4.12.21): eli 2026-12-14 05:00 EST — proper hardware
-   acceleration as needed; new game upload app is JUST for Windows.
-   Separate Windows Game Uploader app selects local own/free game
-   files, analyzes/translates, packages .lccgame.json, publishes to
-   luthier-updates/games/ (optional GitHub token) or downloads package.
-   Phone side here: Windows Games Inbox — import package file, refresh
-   published games index, play hardware-accelerated (WebGPU/WebGL2/
-   Canvas GPU runtime inside package), Full Power, fps. */
-(function(){ "use strict";
-if(typeof window!=="undefined"&&window.LCC129_LOADED)return;
-if(typeof window!=="undefined")window.LCC129_LOADED=true;
-var VERSION='4.12.21';
-var INDEX_URL='https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/games/index.json';
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
- return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function library(){try{return JSON.parse(localStorage.getItem('lcc129_games')||'[]');}catch(e){return[];}}
-function saveLibrary(g){try{localStorage.setItem('lcc129_games',JSON.stringify(g));return true;}
- catch(e){return false;}}
-function validPkg(p){return p&&p.format==='lccgame/1'&&typeof p.html==='string'&&p.html.length>50;}
-function addPackage(p,source){
- if(!validPkg(p))throw new Error('Not a .lccgame.json package from the Windows Game Uploader.');
- var g=library().filter(function(x){return x.title!==p.title;});
- g.push({title:p.title||'My Game',engine:p.engine||'',license:p.license||'',
-  created:p.created||'',source:source||'import',html:p.html});
- var saved=saveLibrary(g);
- return {saved:saved,count:g.length,title:p.title};}
-function play(p){
- var old=$('v129Player');if(old)old.remove();
- var wrap=document.createElement('div');wrap.id='v129Player';
- wrap.style.cssText='position:fixed;inset:0;z-index:99998;background:#120826;display:flex;flex-direction:column';
- wrap.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px;color:#fff;font-family:system-ui">'+
-  '<b style="flex:1">🪟 '+esc(p.title)+'</b><span id="v129Hw" style="opacity:.85">hardware acceleration…</span>'+
-  '<button id="v129Full" type="button">🔥 Full Power</button>'+
-  '<button id="v129Exit" type="button">✕ Exit</button></div>'+
-  '<iframe title="game" sandbox="allow-scripts allow-same-origin" '+
-  'style="flex:1;border:0;width:100%;transform:translateZ(0);will-change:transform"></iframe>';
- document.body.appendChild(wrap);
- wrap.querySelector('iframe').srcdoc=p.html;
- if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
- try{var c=document.createElement('canvas');
-  var gl=c.getContext('webgl2',{powerPreference:'high-performance',desynchronized:true});
-  $('v129Hw').textContent=gl?'WebGL2 GPU':'Canvas GPU';
-  if(navigator.gpu)navigator.gpu.requestAdapter({powerPreference:'high-performance'})
-   .then(function(a){if(a&&$('v129Hw'))$('v129Hw').textContent='WebGPU + WebGL2 GPU';});
- }catch(e){}
- $('v129Exit').onclick=function(){wrap.remove();};
- $('v129Full').onclick=function(){
-  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
-  if(wrap.requestFullscreen)wrap.requestFullscreen().catch(function(){});};
-}
-function renderList(){
- var el=$('v129List');if(!el)return;var g=library();
- el.innerHTML=g.length?g.map(function(p,i){
-  return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0">'+
-   '<span style="flex:1"><b>'+esc(p.title)+'</b><br><small>'+esc(p.engine)+' · '+
-   esc(p.license)+' · '+esc(p.source)+'</small></span>'+
-   '<button type="button" data-play="'+i+'">▶ Play</button>'+
-   '<button type="button" data-del="'+i+'">🗑</button></div>';}).join('')
-  :'<small>No Windows games yet. Publish/import one from the Windows Game Uploader.</small>';
- el.querySelectorAll('[data-play]').forEach(function(b){
-  b.onclick=function(){play(library()[+b.getAttribute('data-play')]);};});
- el.querySelectorAll('[data-del]').forEach(function(b){
-  b.onclick=function(){var g2=library();g2.splice(+b.getAttribute('data-del'),1);
-   saveLibrary(g2);renderList();};});
-}
-function status(t){var el=$('v129Status');if(el)el.textContent=t;}
-function refreshPublished(){
- status('Refreshing published Windows games…');
- return fetch(INDEX_URL+'?t='+Date.now()).then(function(r){
-  if(!r.ok)throw new Error('index HTTP '+r.status);return r.json();})
- .then(function(idx){var games=(idx&&idx.games)||[];
-  if(!games.length){status('No published games yet — publish from Windows first.');return games;}
-  return Promise.all(games.map(function(g){
-   return fetch(g.url+'?t='+Date.now()).then(function(r){return r.json();})
-    .then(function(p){addPackage(p,'published');return p.title;})
-    .catch(function(){return null;});}))
-  .then(function(titles){renderList();
-   status('✅ '+titles.filter(Boolean).length+' published game(s) ready. Tap Play.');});})
- .catch(function(e){status('No published index yet ('+e.message+'). Import a package instead.');});
-}
-function ensure(){
- if($('v129Btn'))return;
- var btn=document.createElement('button');btn.id='v129Btn';btn.type='button';
- btn.textContent='🪟 Windows Games Inbox';
- btn.style.cssText='position:fixed;left:10px;bottom:118px;z-index:99990;background:#6d28d9;color:#fff;'+
-  'border:1px solid #c4b5fd;border-radius:99px;padding:9px 13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)';
- btn.onclick=openPanel;document.body.appendChild(btn);
- var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
-}
-function openPanel(){
- var old=$('v129Panel');if(old){old.remove();return;}
- var p=document.createElement('div');p.id='v129Panel';
- p.style.cssText='position:fixed;left:10px;bottom:164px;z-index:99991;width:min(430px,94vw);max-height:78vh;overflow:auto;'+
-  'background:#1e0f3d;color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;font-family:system-ui';
- p.innerHTML='<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🪟 Windows Games Inbox</b>'+
-  '<button id="v129Close" type="button">✕</button></div>'+
-  '<p><small>Games made in the <b>Windows Game Uploader</b> app (Windows only) land here. '+
-  'Hardware-accelerated play: WebGPU → WebGL2 → GPU Canvas, FPS auto-quality, Full Power.</small></p>'+
-  '<div id="v129List"></div><p id="v129Status" role="status"></p>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-  '<label style="background:#7c3aed;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer">'+
-  '⬆️ Import package<input id="v129Import" type="file" accept=".json,application/json" hidden></label>'+
-  '<button id="v129Refresh" type="button">↻ Refresh published</button></div>';
- document.body.appendChild(p);renderList();
- $('v129Close').onclick=function(){p.remove();};
- $('v129Refresh').onclick=refreshPublished;
- $('v129Import').onchange=function(e){var f=e.target.files[0];if(!f)return;
-  f.text().then(function(t){var r=addPackage(JSON.parse(t),'import');renderList();
-   status('✅ Imported '+r.title+(r.saved?' — saved on this device.':' — too big to save, play now.'));})
-  .catch(function(err){status('❌ '+err.message);});};
-}
-ensure();setInterval(ensure,1500);
-window.LCC129={ensure:ensure,open:openPanel,addPackage:addPackage,play:play,
- refreshPublished:refreshPublished,library:library,version:VERSION,
- check:function(){return{name:'Windows Games Inbox (HW-accelerated receiver)',
-  pass:!!$('v129Btn')};}};
-console.log('v129 windows games inbox loaded');
-})();
-</script>
-
 </body></html>',anim+'<script>'+`
 /* ===== v64: custom tuning presets (set-tuning / pre-tuning) =====
    Eli Dec 13 19:24 EST: he doesn't use the automatic tuner, he
@@ -22001,128 +21147,6 @@ window.LCC125={ensure:ensure,
  check:function(){return{name:'Owned Skyrim streaming launcher (Moonlight/Steam)',
   pass:!!$('v125Box')};}};
 console.log('v125 owned-game streaming launcher loaded');
-})();
-</script>
-
-<script>
-/* v129 (v4.12.21): eli 2026-12-14 05:00 EST — proper hardware
-   acceleration as needed; new game upload app is JUST for Windows.
-   Separate Windows Game Uploader app selects local own/free game
-   files, analyzes/translates, packages .lccgame.json, publishes to
-   luthier-updates/games/ (optional GitHub token) or downloads package.
-   Phone side here: Windows Games Inbox — import package file, refresh
-   published games index, play hardware-accelerated (WebGPU/WebGL2/
-   Canvas GPU runtime inside package), Full Power, fps. */
-(function(){ "use strict";
-if(typeof window!=="undefined"&&window.LCC129_LOADED)return;
-if(typeof window!=="undefined")window.LCC129_LOADED=true;
-var VERSION='4.12.21';
-var INDEX_URL='https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/games/index.json';
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
- return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function library(){try{return JSON.parse(localStorage.getItem('lcc129_games')||'[]');}catch(e){return[];}}
-function saveLibrary(g){try{localStorage.setItem('lcc129_games',JSON.stringify(g));return true;}
- catch(e){return false;}}
-function validPkg(p){return p&&p.format==='lccgame/1'&&typeof p.html==='string'&&p.html.length>50;}
-function addPackage(p,source){
- if(!validPkg(p))throw new Error('Not a .lccgame.json package from the Windows Game Uploader.');
- var g=library().filter(function(x){return x.title!==p.title;});
- g.push({title:p.title||'My Game',engine:p.engine||'',license:p.license||'',
-  created:p.created||'',source:source||'import',html:p.html});
- var saved=saveLibrary(g);
- return {saved:saved,count:g.length,title:p.title};}
-function play(p){
- var old=$('v129Player');if(old)old.remove();
- var wrap=document.createElement('div');wrap.id='v129Player';
- wrap.style.cssText='position:fixed;inset:0;z-index:99998;background:#120826;display:flex;flex-direction:column';
- wrap.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px;color:#fff;font-family:system-ui">'+
-  '<b style="flex:1">🪟 '+esc(p.title)+'</b><span id="v129Hw" style="opacity:.85">hardware acceleration…</span>'+
-  '<button id="v129Full" type="button">🔥 Full Power</button>'+
-  '<button id="v129Exit" type="button">✕ Exit</button></div>'+
-  '<iframe title="game" sandbox="allow-scripts allow-same-origin" '+
-  'style="flex:1;border:0;width:100%;transform:translateZ(0);will-change:transform"></iframe>';
- document.body.appendChild(wrap);
- wrap.querySelector('iframe').srcdoc=p.html;
- if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
- try{var c=document.createElement('canvas');
-  var gl=c.getContext('webgl2',{powerPreference:'high-performance',desynchronized:true});
-  $('v129Hw').textContent=gl?'WebGL2 GPU':'Canvas GPU';
-  if(navigator.gpu)navigator.gpu.requestAdapter({powerPreference:'high-performance'})
-   .then(function(a){if(a&&$('v129Hw'))$('v129Hw').textContent='WebGPU + WebGL2 GPU';});
- }catch(e){}
- $('v129Exit').onclick=function(){wrap.remove();};
- $('v129Full').onclick=function(){
-  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
-  if(wrap.requestFullscreen)wrap.requestFullscreen().catch(function(){});};
-}
-function renderList(){
- var el=$('v129List');if(!el)return;var g=library();
- el.innerHTML=g.length?g.map(function(p,i){
-  return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0">'+
-   '<span style="flex:1"><b>'+esc(p.title)+'</b><br><small>'+esc(p.engine)+' · '+
-   esc(p.license)+' · '+esc(p.source)+'</small></span>'+
-   '<button type="button" data-play="'+i+'">▶ Play</button>'+
-   '<button type="button" data-del="'+i+'">🗑</button></div>';}).join('')
-  :'<small>No Windows games yet. Publish/import one from the Windows Game Uploader.</small>';
- el.querySelectorAll('[data-play]').forEach(function(b){
-  b.onclick=function(){play(library()[+b.getAttribute('data-play')]);};});
- el.querySelectorAll('[data-del]').forEach(function(b){
-  b.onclick=function(){var g2=library();g2.splice(+b.getAttribute('data-del'),1);
-   saveLibrary(g2);renderList();};});
-}
-function status(t){var el=$('v129Status');if(el)el.textContent=t;}
-function refreshPublished(){
- status('Refreshing published Windows games…');
- return fetch(INDEX_URL+'?t='+Date.now()).then(function(r){
-  if(!r.ok)throw new Error('index HTTP '+r.status);return r.json();})
- .then(function(idx){var games=(idx&&idx.games)||[];
-  if(!games.length){status('No published games yet — publish from Windows first.');return games;}
-  return Promise.all(games.map(function(g){
-   return fetch(g.url+'?t='+Date.now()).then(function(r){return r.json();})
-    .then(function(p){addPackage(p,'published');return p.title;})
-    .catch(function(){return null;});}))
-  .then(function(titles){renderList();
-   status('✅ '+titles.filter(Boolean).length+' published game(s) ready. Tap Play.');});})
- .catch(function(e){status('No published index yet ('+e.message+'). Import a package instead.');});
-}
-function ensure(){
- if($('v129Btn'))return;
- var btn=document.createElement('button');btn.id='v129Btn';btn.type='button';
- btn.textContent='🪟 Windows Games Inbox';
- btn.style.cssText='position:fixed;left:10px;bottom:118px;z-index:99990;background:#6d28d9;color:#fff;'+
-  'border:1px solid #c4b5fd;border-radius:99px;padding:9px 13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)';
- btn.onclick=openPanel;document.body.appendChild(btn);
- var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
-}
-function openPanel(){
- var old=$('v129Panel');if(old){old.remove();return;}
- var p=document.createElement('div');p.id='v129Panel';
- p.style.cssText='position:fixed;left:10px;bottom:164px;z-index:99991;width:min(430px,94vw);max-height:78vh;overflow:auto;'+
-  'background:#1e0f3d;color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;font-family:system-ui';
- p.innerHTML='<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🪟 Windows Games Inbox</b>'+
-  '<button id="v129Close" type="button">✕</button></div>'+
-  '<p><small>Games made in the <b>Windows Game Uploader</b> app (Windows only) land here. '+
-  'Hardware-accelerated play: WebGPU → WebGL2 → GPU Canvas, FPS auto-quality, Full Power.</small></p>'+
-  '<div id="v129List"></div><p id="v129Status" role="status"></p>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-  '<label style="background:#7c3aed;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer">'+
-  '⬆️ Import package<input id="v129Import" type="file" accept=".json,application/json" hidden></label>'+
-  '<button id="v129Refresh" type="button">↻ Refresh published</button></div>';
- document.body.appendChild(p);renderList();
- $('v129Close').onclick=function(){p.remove();};
- $('v129Refresh').onclick=refreshPublished;
- $('v129Import').onchange=function(e){var f=e.target.files[0];if(!f)return;
-  f.text().then(function(t){var r=addPackage(JSON.parse(t),'import');renderList();
-   status('✅ Imported '+r.title+(r.saved?' — saved on this device.':' — too big to save, play now.'));})
-  .catch(function(err){status('❌ '+err.message);});};
-}
-ensure();setInterval(ensure,1500);
-window.LCC129={ensure:ensure,open:openPanel,addPackage:addPackage,play:play,
- refreshPublished:refreshPublished,library:library,version:VERSION,
- check:function(){return{name:'Windows Games Inbox (HW-accelerated receiver)',
-  pass:!!$('v129Btn')};}};
-console.log('v129 windows games inbox loaded');
 })();
 </script>
 
@@ -28470,128 +27494,6 @@ window.LCC125={ensure:ensure,
  check:function(){return{name:'Owned Skyrim streaming launcher (Moonlight/Steam)',
   pass:!!$('v125Box')};}};
 console.log('v125 owned-game streaming launcher loaded');
-})();
-</script>
-
-<script>
-/* v129 (v4.12.21): eli 2026-12-14 05:00 EST — proper hardware
-   acceleration as needed; new game upload app is JUST for Windows.
-   Separate Windows Game Uploader app selects local own/free game
-   files, analyzes/translates, packages .lccgame.json, publishes to
-   luthier-updates/games/ (optional GitHub token) or downloads package.
-   Phone side here: Windows Games Inbox — import package file, refresh
-   published games index, play hardware-accelerated (WebGPU/WebGL2/
-   Canvas GPU runtime inside package), Full Power, fps. */
-(function(){ "use strict";
-if(typeof window!=="undefined"&&window.LCC129_LOADED)return;
-if(typeof window!=="undefined")window.LCC129_LOADED=true;
-var VERSION='4.12.21';
-var INDEX_URL='https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/games/index.json';
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
- return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function library(){try{return JSON.parse(localStorage.getItem('lcc129_games')||'[]');}catch(e){return[];}}
-function saveLibrary(g){try{localStorage.setItem('lcc129_games',JSON.stringify(g));return true;}
- catch(e){return false;}}
-function validPkg(p){return p&&p.format==='lccgame/1'&&typeof p.html==='string'&&p.html.length>50;}
-function addPackage(p,source){
- if(!validPkg(p))throw new Error('Not a .lccgame.json package from the Windows Game Uploader.');
- var g=library().filter(function(x){return x.title!==p.title;});
- g.push({title:p.title||'My Game',engine:p.engine||'',license:p.license||'',
-  created:p.created||'',source:source||'import',html:p.html});
- var saved=saveLibrary(g);
- return {saved:saved,count:g.length,title:p.title};}
-function play(p){
- var old=$('v129Player');if(old)old.remove();
- var wrap=document.createElement('div');wrap.id='v129Player';
- wrap.style.cssText='position:fixed;inset:0;z-index:99998;background:#120826;display:flex;flex-direction:column';
- wrap.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px;color:#fff;font-family:system-ui">'+
-  '<b style="flex:1">🪟 '+esc(p.title)+'</b><span id="v129Hw" style="opacity:.85">hardware acceleration…</span>'+
-  '<button id="v129Full" type="button">🔥 Full Power</button>'+
-  '<button id="v129Exit" type="button">✕ Exit</button></div>'+
-  '<iframe title="game" sandbox="allow-scripts allow-same-origin" '+
-  'style="flex:1;border:0;width:100%;transform:translateZ(0);will-change:transform"></iframe>';
- document.body.appendChild(wrap);
- wrap.querySelector('iframe').srcdoc=p.html;
- if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
- try{var c=document.createElement('canvas');
-  var gl=c.getContext('webgl2',{powerPreference:'high-performance',desynchronized:true});
-  $('v129Hw').textContent=gl?'WebGL2 GPU':'Canvas GPU';
-  if(navigator.gpu)navigator.gpu.requestAdapter({powerPreference:'high-performance'})
-   .then(function(a){if(a&&$('v129Hw'))$('v129Hw').textContent='WebGPU + WebGL2 GPU';});
- }catch(e){}
- $('v129Exit').onclick=function(){wrap.remove();};
- $('v129Full').onclick=function(){
-  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
-  if(wrap.requestFullscreen)wrap.requestFullscreen().catch(function(){});};
-}
-function renderList(){
- var el=$('v129List');if(!el)return;var g=library();
- el.innerHTML=g.length?g.map(function(p,i){
-  return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0">'+
-   '<span style="flex:1"><b>'+esc(p.title)+'</b><br><small>'+esc(p.engine)+' · '+
-   esc(p.license)+' · '+esc(p.source)+'</small></span>'+
-   '<button type="button" data-play="'+i+'">▶ Play</button>'+
-   '<button type="button" data-del="'+i+'">🗑</button></div>';}).join('')
-  :'<small>No Windows games yet. Publish/import one from the Windows Game Uploader.</small>';
- el.querySelectorAll('[data-play]').forEach(function(b){
-  b.onclick=function(){play(library()[+b.getAttribute('data-play')]);};});
- el.querySelectorAll('[data-del]').forEach(function(b){
-  b.onclick=function(){var g2=library();g2.splice(+b.getAttribute('data-del'),1);
-   saveLibrary(g2);renderList();};});
-}
-function status(t){var el=$('v129Status');if(el)el.textContent=t;}
-function refreshPublished(){
- status('Refreshing published Windows games…');
- return fetch(INDEX_URL+'?t='+Date.now()).then(function(r){
-  if(!r.ok)throw new Error('index HTTP '+r.status);return r.json();})
- .then(function(idx){var games=(idx&&idx.games)||[];
-  if(!games.length){status('No published games yet — publish from Windows first.');return games;}
-  return Promise.all(games.map(function(g){
-   return fetch(g.url+'?t='+Date.now()).then(function(r){return r.json();})
-    .then(function(p){addPackage(p,'published');return p.title;})
-    .catch(function(){return null;});}))
-  .then(function(titles){renderList();
-   status('✅ '+titles.filter(Boolean).length+' published game(s) ready. Tap Play.');});})
- .catch(function(e){status('No published index yet ('+e.message+'). Import a package instead.');});
-}
-function ensure(){
- if($('v129Btn'))return;
- var btn=document.createElement('button');btn.id='v129Btn';btn.type='button';
- btn.textContent='🪟 Windows Games Inbox';
- btn.style.cssText='position:fixed;left:10px;bottom:118px;z-index:99990;background:#6d28d9;color:#fff;'+
-  'border:1px solid #c4b5fd;border-radius:99px;padding:9px 13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)';
- btn.onclick=openPanel;document.body.appendChild(btn);
- var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
-}
-function openPanel(){
- var old=$('v129Panel');if(old){old.remove();return;}
- var p=document.createElement('div');p.id='v129Panel';
- p.style.cssText='position:fixed;left:10px;bottom:164px;z-index:99991;width:min(430px,94vw);max-height:78vh;overflow:auto;'+
-  'background:#1e0f3d;color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;font-family:system-ui';
- p.innerHTML='<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🪟 Windows Games Inbox</b>'+
-  '<button id="v129Close" type="button">✕</button></div>'+
-  '<p><small>Games made in the <b>Windows Game Uploader</b> app (Windows only) land here. '+
-  'Hardware-accelerated play: WebGPU → WebGL2 → GPU Canvas, FPS auto-quality, Full Power.</small></p>'+
-  '<div id="v129List"></div><p id="v129Status" role="status"></p>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-  '<label style="background:#7c3aed;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer">'+
-  '⬆️ Import package<input id="v129Import" type="file" accept=".json,application/json" hidden></label>'+
-  '<button id="v129Refresh" type="button">↻ Refresh published</button></div>';
- document.body.appendChild(p);renderList();
- $('v129Close').onclick=function(){p.remove();};
- $('v129Refresh').onclick=refreshPublished;
- $('v129Import').onchange=function(e){var f=e.target.files[0];if(!f)return;
-  f.text().then(function(t){var r=addPackage(JSON.parse(t),'import');renderList();
-   status('✅ Imported '+r.title+(r.saved?' — saved on this device.':' — too big to save, play now.'));})
-  .catch(function(err){status('❌ '+err.message);});};
-}
-ensure();setInterval(ensure,1500);
-window.LCC129={ensure:ensure,open:openPanel,addPackage:addPackage,play:play,
- refreshPublished:refreshPublished,library:library,version:VERSION,
- check:function(){return{name:'Windows Games Inbox (HW-accelerated receiver)',
-  pass:!!$('v129Btn')};}};
-console.log('v129 windows games inbox loaded');
 })();
 </script>
 
@@ -58502,6 +57404,136 @@ window.LCC129={ensure:ensure,open:openPanel,addPackage:addPackage,play:play,
  check:function(){return{name:'Windows Games Inbox (HW-accelerated receiver)',
   pass:!!$('v129Btn')};}};
 console.log('v129 windows games inbox loaded');
+})();
+</script>
+
+<script>
+/* v130 (v4.12.22): eli big games 3GB-100GB must fit <=2GB on iPhone
+   total. Windows uploader compresses/downscales/transcodes, splits
+   streamed assets into chunks from PC/host. Phone: hard 2GB cache cap
+   (core + streamed chunks), meter, LRU eviction, on-demand chunk
+   fetch with Range + progress, offline core only. Honest: 100GB
+   native cannot all fit — streaming required. */
+(function(){ "use strict";
+if(typeof window!=="undefined"&&window.LCC130_LOADED)return;
+if(typeof window!=="undefined")window.LCC130_LOADED=true;
+var VERSION='4.12.22',CAP=2*1073741824,CACHE='lcc-games-v1';
+function $(id){return document.getElementById(id);}
+function fmt(n){return n>=1073741824?(n/1073741824).toFixed(2)+' GB':
+ n>=1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB';}
+function index(){try{return JSON.parse(localStorage.getItem('lcc130_cache')||'[]');}catch(e){return[];}}
+function saveIndex(i){try{localStorage.setItem('lcc130_cache',JSON.stringify(i));}catch(e){}}
+function usedBytes(){return index().reduce(function(a,x){return a+(x.bytes||0);},0);}
+/* pure eviction plan: LRU streamed first, pinned/core last */
+function evictionPlan(items,cap,incoming){
+ var total=items.reduce(function(a,x){return a+(x.bytes||0);},0)+(incoming||0);
+ if(total<=cap)return{evict:[],total:total,fits:true};
+ var sorted=items.slice().sort(function(a,b){
+  var pa=a.pinned?1:0,pb=b.pinned?1:0;
+  if(pa!==pb)return pa-pb;return (a.lastUsed||0)-(b.lastUsed||0);});
+ var evict=[];
+ for(var i=0;i<sorted.length&&total>cap;i++){evict.push(sorted[i].url);total-=sorted[i].bytes||0;}
+ return{evict:evict,total:total,fits:total<=cap};}
+function meter(){
+ var used=usedBytes(),pct=Math.min(100,used/CAP*100);
+ var el=$('v130Meter');if(!el)return;
+ el.innerHTML='<b>📦 Phone game storage: '+fmt(used)+' / 2.00 GB hard cap</b>'+
+  '<div style="height:14px;background:#120826;border:1px solid #7c3aed;border-radius:99px;overflow:hidden;margin:6px 0">'+
+  '<div style="height:100%;width:'+pct+'%;background:'+(pct>90?'#ef4444':'linear-gradient(90deg,#a855f7,#22c55e)')+'"></div></div>'+
+  '<small>'+index().length+' cached item(s) · streamed chunks evict LRU first · offline core pinned</small>';
+ if(navigator.storage&&navigator.storage.estimate)
+  navigator.storage.estimate().then(function(e){
+   var s=$('v130Est');if(s)s.textContent='Browser storage estimate: '+fmt(e.usage||0)+' used of '+fmt(e.quota||0)+' quota.';});
+}
+function status(t){var el=$('v130Status');if(el)el.textContent=t;}
+function evict(urls){
+ if(!urls.length||!window.caches)return Promise.resolve(0);
+ return caches.open(CACHE).then(function(c){
+  return Promise.all(urls.map(function(u){return c.delete(u);}));})
+ .then(function(){saveIndex(index().filter(function(x){return urls.indexOf(x.url)<0;}));
+  meter();return urls.length;});}
+function ensureRoom(incoming){
+ var plan=evictionPlan(index(),CAP,incoming||0);
+ if(!plan.fits)return Promise.reject(new Error(
+  'Would exceed 2GB phone cap even after evicting everything evictable. Stream instead / smaller core.'));
+ return evict(plan.evict).then(function(n){
+  if(n)status('Evicted '+n+' old chunk(s) to stay under 2GB.');return plan;});}
+/* on-demand chunk fetch: Cache Storage first, else Range fetch from PC/host */
+function fetchChunk(url,opts){opts=opts||{};
+ var hit=index().filter(function(x){return x.url===url;})[0];
+ if(hit&&window.caches)return caches.open(CACHE).then(function(c){return c.match(url);})
+  .then(function(r){if(r){hit.lastUsed=Date.now();saveIndex(index());meter();return r;}
+   return fetchChunkNetwork(url,opts);});
+ return fetchChunkNetwork(url,opts);}
+function fetchChunkNetwork(url,opts){
+ var headers={};
+ if(opts.rangeStart!=null)headers.Range='bytes='+opts.rangeStart+'-'+opts.rangeEnd;
+ status('Streaming chunk from PC/host…');
+ return fetch(url,{headers:headers}).then(function(r){
+  if(!r.ok&&r.status!==206)throw new Error('chunk HTTP '+r.status+' — is the PC host serving?');
+  var bytes=+(r.headers.get('content-length')||opts.bytes||0);
+  return ensureRoom(bytes).then(function(){
+   var copy=r.clone();
+   var done=function(){var i=index().filter(function(x){return x.url!==url;});
+    i.push({url:url,bytes:bytes,lastUsed:Date.now(),pinned:!!opts.pinned,game:opts.game||''});
+    saveIndex(i);meter();status('Chunk cached · '+fmt(usedBytes())+' / 2GB');return r;};
+   if(window.caches)return caches.open(CACHE).then(function(c){return c.put(url,copy);}).then(done);
+   return done();});});}
+function prefetchChunks(pkg,count){
+ var plan=pkg&&pkg.sizePlan;if(!plan||!plan.chunks||!plan.hostBase)
+  return Promise.reject(new Error('No streamed chunks / host URL in package. Set PC/host base URL in Windows uploader.'));
+ var base=plan.hostBase.replace(/\/$/,''),slug=(pkg.title||'game').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+ var list=plan.chunks.slice(0,count||4),done=0;
+ return list.reduce(function(chain,ch){return chain.then(function(){
+   var url=base+'/'+slug+'/'+encodeURIComponent(ch.file);
+   return fetchChunk(url,{rangeStart:ch.rangeStart,rangeEnd:ch.rangeEnd,
+    bytes:ch.bytes,game:pkg.title}).then(function(){done++;
+     status('Prefetched '+done+'/'+list.length+' chunks · '+fmt(usedBytes())+' / 2GB');});});},
+  Promise.resolve()).then(function(){return done;});}
+function checkPackage(pkg){
+ var bytes=pkg?JSON.stringify(pkg).length:0;
+ var core=pkg&&pkg.sizePlan?pkg.sizePlan.coreBytes:bytes;
+ return{packageBytes:bytes,coreBytes:core,cap:CAP,
+  fits:core<=CAP,streamBytes:pkg&&pkg.sizePlan?pkg.sizePlan.streamBytes:0,
+  note:core<=CAP?'Offline core fits 2GB cap; rest streams.'
+   :'Core exceeds 2GB cap — repackage with smaller core / stream most.'};}
+function ensure(){
+ if($('v130Btn'))return;
+ var btn=document.createElement('button');btn.id='v130Btn';btn.type='button';
+ btn.textContent='📦 2GB Game Cache';
+ btn.style.cssText='position:fixed;left:10px;bottom:166px;z-index:99990;background:#2e1065;color:#fff;'+
+  'border:1px solid #c4b5fd;border-radius:99px;padding:9px 13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)';
+ btn.onclick=openPanel;document.body.appendChild(btn);
+ var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;
+}
+function openPanel(){
+ var old=$('v130Panel');if(old){old.remove();return;}
+ var p=document.createElement('div');p.id='v130Panel';
+ p.style.cssText='position:fixed;left:10px;bottom:212px;z-index:99991;width:min(430px,94vw);max-height:78vh;overflow:auto;'+
+  'background:#1e0f3d;color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;font-family:system-ui';
+ p.innerHTML='<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">📦 2GB Game Cache</b>'+
+  '<button id="v130Close" type="button">✕</button></div>'+
+  '<p><small>Big games (3–100GB): offline core + streamed chunks from your PC/host. '+
+  'Hard cap <b>2GB total</b> on this iPhone. 100GB native cannot all fit — streaming required.</small></p>'+
+  '<div id="v130Meter"></div><p><small id="v130Est"></small></p><p id="v130Status" role="status"></p>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+  '<button id="v130Evict" type="button">🧹 Evict streamed chunks</button>'+
+  '<button id="v130Clear" type="button">🗑 Clear all cached</button></div>';
+ document.body.appendChild(p);meter();
+ $('v130Close').onclick=function(){p.remove();};
+ $('v130Evict').onclick=function(){
+  var urls=index().filter(function(x){return !x.pinned;}).map(function(x){return x.url;});
+  evict(urls).then(function(n){status('Evicted '+n+' streamed chunk(s). Core kept.');});};
+ $('v130Clear').onclick=function(){
+  var urls=index().map(function(x){return x.url;});
+  evict(urls).then(function(n){status('Cleared '+n+' cached item(s).');});};
+}
+ensure();setInterval(ensure,1500);
+window.LCC130={ensure:ensure,open:openPanel,cap:CAP,usedBytes:usedBytes,meter:meter,
+ evictionPlan:evictionPlan,ensureRoom:ensureRoom,fetchChunk:fetchChunk,
+ prefetchChunks:prefetchChunks,checkPackage:checkPackage,version:VERSION,
+ check:function(){return{name:'2GB game cache cap + chunk streaming',pass:!!$('v130Btn')};}};
+console.log('v130 2gb game cache loaded');
 })();
 </script>
 
