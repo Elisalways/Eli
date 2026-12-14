@@ -1,16 +1,16 @@
 {
-  "version": "1.2.1",
-  "notes": "PortKit v1.2.1: scanner reads EVERY file recursively (no extension filter/cap), stages Counting/Scanning/Detecting/Building routes, verifies scanned=total recursive and reports mismatch by name. Intel 2013 Mac Pro only \u2014 Wine route, GPTK (Apple Silicon only) not offered. No progress bar: spinner + amber badge + status text only. LAN default+fastest discovery/pairing, Bluetooth nearby check, AirDrop-style Accept popup + LAN transfer (from v1.2.0).",
+  "version": "1.3.0",
+  "notes": "PortKit v1.3.0 zero-config: Windows+Mac auto-discover, pair once (one Accept), remember each other, auto-reconnect/sync/send queue, green Connected badge, no codes/setup \u2014 only click Get Updates. Whole game folder send: every file/subfolder full size, totals verified before queue, structure intact, receiver verifies every file. Firewall hint only if not found after 45s.",
   "files": [
     {
       "path": "app/index.html",
       "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html",
-      "sha256": "d58ec009ea4a1f8caeb68539379de0f0bdcc23027ec7a51210b87dcfbf373e27"
+      "sha256": "afe42a80522b08278c4fc4ca702502924bd6c3294ec8e8b09b4650f86439cb04"
     },
     {
       "path": "portkit.py",
       "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py",
-      "sha256": "5916ab2fb91f3c0377b56e08a7fa89c5032c12f81b503b2d0c0da0e82f5bf1c3"
+      "sha256": "95b01a7f010474bd9788bf52e972866b7a55c3d6be9f77e2502c5ffa8f01f011"
     }
   ]
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.2.1
+"""Forever Repairs — Windows to Mac Porting Kit v1.3.0
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
 Boot Camp fallback), and build a double-clickable macOS .app wrapper.
@@ -405,7 +405,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.2.1"
+VERSION = "1.3.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -472,7 +472,7 @@ def _start_analyze_job(path):
     threading.Thread(target=run, daemon=True).start()
     return job_id
 
-# ---- v1.2.1: LAN-first discovery, Bluetooth handshake aid, AirDrop-style offers ----
+# ---- v1.3.0: LAN-first discovery, Bluetooth handshake aid, AirDrop-style offers ----
 # Heavy bytes ALWAYS travel over LAN (fastest). Bluetooth is discovery /
 # nearby-confirmation only: BLE from a stdlib Python app needs a native
 # helper (bleak/CoreBluetooth/WinRT) and moves ~1-2 Mbps vs LAN's 100s.
@@ -480,6 +480,51 @@ DISCOVERY_PORT = 8792
 PAIRING_CODE = str(100000 + int(uuid.uuid4().hex[:8], 16) % 900000)
 OFFERS = {}
 TRANSFERS = {}
+PAIR_REQUESTS = {}
+CONNECTION = {"state":"searching","peer":None,"since":time.time(),
+              "searching_since":time.time(),"last_seen":0,"detail":"Looking for the other PortKit on your Wi-Fi…"}
+_STATE_LOCK = threading.Lock()
+def _state_file():
+    return Path(os.environ.get("PORTKIT_STATE", str(KIT_DIR/".portkit-state.json")))
+def _state():
+    try: st=json.loads(_state_file().read_text())
+    except Exception: st={}
+    changed=False
+    if not st.get("device_id"): st["device_id"]=uuid.uuid4().hex; changed=True
+    if not st.get("secret"): st["secret"]=uuid.uuid4().hex+uuid.uuid4().hex; changed=True
+    st.setdefault("peers",{})
+    if changed: _save_state(st)
+    return st
+def _save_state(st):
+    try:
+        f=_state_file(); f.parent.mkdir(parents=True,exist_ok=True)
+        tmp=f.with_suffix(".tmp"); tmp.write_text(json.dumps(st,indent=2)); tmp.replace(f)
+    except Exception: pass
+def _remember_peer(info, token):
+    with _STATE_LOCK:
+        st=_state(); did=str(info.get("device_id") or info.get("address") or "")
+        if not did: return None
+        peer={"device_id":did,"name":str(info.get("name") or "PortKit")[:80],
+              "platform":str(info.get("platform") or "")[:40],
+              "address":str(info.get("address") or ""),"ip":str(info.get("ip") or ""),
+              "port":int(info.get("port") or 8791),"token":str(token or ""),
+              "last_seen":time.time()}
+        st["peers"][did]=peer; _save_state(st); return peer
+def _known_peer(device_id):
+    return _state().get("peers",{}).get(str(device_id or ""))
+def _trusted(device_id, token):
+    peer=_known_peer(device_id)
+    return bool(peer and token and peer.get("token")==token)
+def _queue_dir():
+    d=Path(os.environ.get("PORTKIT_QUEUE", str(KIT_DIR/".portkit-queue")))
+    d.mkdir(parents=True,exist_ok=True); return d
+def _safe_rel(path):
+    parts=[]
+    for part in str(path or "").replace("\\","/").split("/"):
+        part=part.strip()
+        if part in ("",".",".."): continue
+        parts.append(_safe_name(part))
+    return "/".join(parts) or "file"
 def _incoming_dir():
     return Path(os.environ.get("PORTKIT_INCOMING",
                 str(Path.home() / "Downloads" / "PortKit-Incoming")))
@@ -491,7 +536,7 @@ def _lan_ip():
     except OSError:
         return "127.0.0.1"
 def self_info(port=8791, include_code=False):
-    info = {"app": "PortKit", "name": socket.gethostname(),
+    info = {"app": "PortKit", "device_id": _state()["device_id"], "name": socket.gethostname(),
             "platform": sys.platform, "version": VERSION,
             "ip": _lan_ip(), "port": port,
             "address": f"{_lan_ip()}:{port}"}
@@ -509,9 +554,12 @@ def _fmt_size(n):
             return f"{n:.1f} {unit}" if unit != "B" else f"{int(n)} B"
         n /= 1024
 def create_offer(body, sender_ip="", native_popup=True):
-    files = [{"name": _safe_name(f.get("name")), "size": int(f.get("size") or 0)}
-             for f in (body.get("files") or [])[:500]]
-    size = int(body.get("size") or sum(f["size"] for f in files))
+    files = []
+    for f in (body.get("files") or []):
+        rel = _safe_rel(f.get("path") or f.get("name"))
+        files.append({"name": rel.rsplit("/",1)[-1], "path": rel,
+                      "size": int(f.get("size") or 0)})
+    size = sum(f["size"] for f in files)  # verified total, never trust claimed size
     offer = {"id": uuid.uuid4().hex[:12], "token": uuid.uuid4().hex,
              "state": "pending",
              "sender": str(body.get("sender") or sender_ip or "Unknown device")[:80],
@@ -519,9 +567,12 @@ def create_offer(body, sender_ip="", native_popup=True):
              "sender_ip": sender_ip,
              "package": _safe_name(body.get("package") or "PortKit package"),
              "size": size, "size_text": _fmt_size(size), "files": files,
-             "created": time.time(), "expires": time.time() + 180}
+             "created": time.time(), "expires": time.time() + 180,
+             "received": {}, "device_id": str(body.get("device_id") or "")}
+    if _trusted(body.get("device_id"), body.get("token")):
+        offer["state"] = "accepted"; offer["auto_accepted"] = True  # remembered peer: zero clicks
     OFFERS[offer["id"]] = offer
-    if native_popup and sys.platform == "darwin" and not os.environ.get("PORTKIT_NO_POPUP"):
+    if offer["state"] == "pending" and native_popup and sys.platform == "darwin" and not os.environ.get("PORTKIT_NO_POPUP"):
         threading.Thread(target=_native_accept_popup, args=(offer,), daemon=True).start()
     return offer
 def answer_offer(offer_id, accept):
@@ -535,6 +586,7 @@ def answer_offer(offer_id, accept):
 def offer_public(o, with_token=False):
     out = {k: o[k] for k in ("id", "state", "sender", "sender_platform",
            "package", "size", "size_text", "files", "created")}
+    out["file_count"]=len(o["files"]); out["auto_accepted"]=bool(o.get("auto_accepted"))
     if with_token:
         out["token"] = o["token"]
     return out
@@ -613,7 +665,7 @@ def bluetooth_scan(timeout=6):
             continue
     return {"available": False, "tool": None, "note": note, "devices": [],
             "message": "No Bluetooth scan tool found on this machine — LAN discovery still works."}
-def discover_peers(timeout=2.0, port=8791):
+def discover_peers(timeout=2.0, port=8791, sweep=True):
     """LAN auto-discovery: UDP broadcast (works Win+Mac, no setup) — the
     Bonjour/mDNS registration in _mdns_register makes us visible to
     Bonjour browsers too. Returns other PortKits on this network."""
@@ -623,7 +675,7 @@ def discover_peers(timeout=2.0, port=8791):
     sk.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     sk.settimeout(0.3)
     msg = f"PORTKIT_DISCOVER/1 {nonce} {port}".encode()
-    targets = {"255.255.255.255"}
+    targets = {"255.255.255.255", "127.0.0.1"}
     ip = _lan_ip()
     if ip.count(".") == 3:
         targets.add(ip.rsplit(".", 1)[0] + ".255")
@@ -641,7 +693,9 @@ def discover_peers(timeout=2.0, port=8791):
                 info = json.loads(data.decode())
             except Exception:
                 continue
-            if info.get("app") != "PortKit" or info.get("nonce") == nonce:
+            if info.get("app") != "PortKit":
+                continue
+            if info.get("device_id") and info.get("device_id") == _state()["device_id"]:
                 continue
             key = (addr[0], info.get("port"))
             if key in seen or (addr[0] == ip and info.get("port") == port):
@@ -652,7 +706,7 @@ def discover_peers(timeout=2.0, port=8791):
             peers.append(info)
     finally:
         sk.close()
-    if not peers:
+    if not peers and sweep:
         peers = _subnet_sweep(port, ip)  # broadcast blocked on some Wi-Fi
     return peers
 def _subnet_candidates(ip):
@@ -677,7 +731,7 @@ def _subnet_sweep(port, ip):
     if not cands:
         return []
     with ThreadPoolExecutor(max_workers=64) as ex:
-        found = list(ex.map(lambda h: _probe_peer(h, 8791), cands))
+        found = list(ex.map(lambda h: _probe_peer(h, 8791) or (_probe_peer(h, port) if port != 8791 else None), cands))
     return [f for f in found if f and f["address"] != f"{ip}:{port}"]
 def _discovery_responder(port):
     try:
@@ -717,11 +771,219 @@ def _mdns_register(port):
     return None
 
 
+def create_pair_request(body, sender_ip="", native_popup=True):
+    did=str(body.get("device_id") or "")
+    if not did: raise ValueError("device_id required")
+    info=dict(body); info["ip"]=sender_ip
+    info["address"]=f"{sender_ip}:{int(body.get('port') or 8791)}"
+    known=_known_peer(did)
+    if known:  # remembered: auto-reconnect, refresh address, no code, no clicks
+        peer=_remember_peer(info, known.get("token") or body.get("token"))
+        return {"id":"known","state":"accepted","peer":peer,
+                "self":self_info(int(body.get("port") or 8791)),"token":known.get("token")}
+    for r in PAIR_REQUESTS.values():
+        if r["device_id"]==did and r["state"]=="pending": return r
+    req={"id":uuid.uuid4().hex[:12],"token":uuid.uuid4().hex,"state":"pending",
+         "device_id":did,"name":str(body.get("name") or "PortKit")[:80],
+         "platform":str(body.get("platform") or "")[:40],"ip":sender_ip,
+         "port":int(body.get("port") or 8791),"address":info["address"],
+         "peer_token":str(body.get("token") or ""),"created":time.time()}
+    PAIR_REQUESTS[req["id"]]=req
+    if native_popup and sys.platform=="darwin" and not os.environ.get("PORTKIT_NO_POPUP"):
+        threading.Thread(target=_native_pair_popup,args=(req,),daemon=True).start()
+    return req
+def answer_pair(req_id, accept):
+    r=PAIR_REQUESTS.get(req_id)
+    if not r: return None
+    if r["state"]=="pending":
+        r["state"]="accepted" if accept else "declined"
+        if accept:
+            _remember_peer(r, r.get("peer_token"))
+            CONNECTION.update(state="connected",peer={k:r[k] for k in ("device_id","name","platform","address")},
+                              last_seen=time.time(),detail="Connected — auto-sync on")
+    return r
+def pair_public(r):
+    if not r: return None
+    out={k:r.get(k) for k in ("id","state","device_id","name","platform","address","created")}
+    if r.get("state")=="accepted":
+        out["self"]=self_info(); out["token"]=_state()["secret"]
+    return out
+def _native_pair_popup(req):
+    msg=(f"{req['name']} ({req['platform']}) wants to connect PortKit automatically. "
+         "Accept once — after that both machines reconnect and sync with no setup.")
+    script=('display dialog '+json.dumps(msg)+' with title "PortKit — connect automatically?" '
+            'buttons {"Decline","Accept"} default button "Accept" giving up after 120')
+    try:
+        r=subprocess.run(["osascript","-e",script],capture_output=True,text=True,timeout=130)
+        if "Accept" in r.stdout: answer_pair(req["id"],True)
+        elif "Decline" in r.stdout: answer_pair(req["id"],False)
+    except Exception: pass
+def create_queue(body):
+    files=[]
+    for f in (body.get("files") or []):
+        rel=_safe_rel(f.get("path") or f.get("name"))
+        files.append({"path":rel,"name":rel.rsplit("/",1)[-1],"size":int(f.get("size") or 0)})
+    if not files: raise ValueError("no files — pick the whole game folder")
+    total=sum(f["size"] for f in files)
+    if body.get("size") is not None and int(body["size"])!=total:
+        raise ValueError(f"total mismatch: claimed {body['size']} vs files {total} — nothing queued")
+    qid=uuid.uuid4().hex[:12]; d=_queue_dir()/qid; (d/"files").mkdir(parents=True,exist_ok=True)
+    manifest={"id":qid,"package":_safe_name(body.get("package") or "Game"),
+              "files":files,"file_count":len(files),"size":total,
+              "size_text":_fmt_size(total),"state":"staging","created":time.time(),
+              "uploaded":{},"detail":f"Staging whole folder: {len(files)} files · {_fmt_size(total)}"}
+    (d/"manifest.json").write_text(json.dumps(manifest,indent=2))
+    return manifest
+def _load_queue(qid):
+    d=_queue_dir()/_safe_name(qid); f=d/"manifest.json"
+    return (d,json.loads(f.read_text())) if f.exists() else (d,None)
+def _save_queue(d,m): (d/"manifest.json").write_text(json.dumps(m,indent=2))
+def queue_list():
+    out=[]
+    for d in sorted(_queue_dir().iterdir()) if _queue_dir().exists() else []:
+        f=d/"manifest.json"
+        if f.exists():
+            try: out.append(json.loads(f.read_text()))
+            except Exception: pass
+    return sorted(out,key=lambda m:-m.get("created",0))[:20]
+def verify_queue(qid):
+    d,m=_load_queue(qid)
+    if not m: return None
+    missing=[]; wrong=[]; got=0
+    for f in m["files"]:
+        p=d/"files"/Path(f["path"])
+        if not p.exists(): missing.append(f["path"])
+        elif p.stat().st_size!=f["size"]: wrong.append(f["path"])
+        else: got+=f["size"]
+    ok=not missing and not wrong and got==m["size"]
+    m["verified"]=ok; m["verified_bytes"]=got
+    m["state"]="ready" if ok else m.get("state","staging")
+    m["detail"]=(f"✅ Whole folder verified: {m['file_count']} files · {_fmt_size(m['size'])} — counts and bytes match. "
+                 "It sends itself when the other machine is connected." if ok else
+                 f"⏳ Staging {len(m.get('uploaded',{}))}/{m['file_count']} files · missing {len(missing)} · wrong-size {len(wrong)}")
+    _save_queue(d,m); return m
+def _http_json(url, body=None, token="", timeout=8):
+    import urllib.request
+    data=json.dumps(body).encode() if body is not None else None
+    req=urllib.request.Request(url,data=data,headers={"Content-Type":"application/json",
+        "X-PortKit-Token":token or "","User-Agent":"PortKit/"+VERSION})
+    with urllib.request.urlopen(req,timeout=timeout) as r: return json.loads(r.read() or b"{}")
+def _send_queue_item(m, peer, port):
+    import urllib.request, urllib.parse
+    d,_=_load_queue(m["id"]); base=f"http://{peer['address']}"
+    st=_state()
+    offer=_http_json(base+"/api/offer",{"sender":socket.gethostname(),"platform":sys.platform,
+        "package":m["package"],"size":m["size"],"files":m["files"],
+        "device_id":st["device_id"],"token":st["secret"]},timeout=15)
+    if offer.get("error"): raise ValueError(offer["error"])
+    deadline=time.time()+180
+    while offer.get("state")=="pending" and time.time()<deadline:
+        time.sleep(2)
+        offer=_http_json(base+f"/api/offer/status?id={offer['id']}&token={offer['token']}")
+    if offer.get("state")!="accepted": raise ValueError("not accepted ("+str(offer.get("state"))+")")
+    sent=0
+    for f in m["files"]:
+        p=d/"files"/Path(f["path"])
+        url=base+f"/api/transfer/{offer['id']}?token={offer['token']}&name="+urllib.parse.quote(f["path"])
+        req=urllib.request.Request(url,data=p.read_bytes(),method="POST",
+            headers={"Content-Type":"application/octet-stream"})
+        with urllib.request.urlopen(req,timeout=3600) as r: ack=json.loads(r.read() or b"{}")
+        if ack.get("bytes")!=f["size"]:
+            raise ValueError(f"byte mismatch {f['path']}: sent {f['size']} ack {ack.get('bytes')}")
+        sent+=f["size"]
+        m["detail"]=f"⏳ Sending whole folder — {100*sent/m['size'] if m['size'] else 100:.1f}% · {_fmt_size(sent)} / {_fmt_size(m['size'])} · {f['path']}"
+        _save_queue(d,m)
+    done=_http_json(base+"/api/offer/complete",{"id":offer["id"],"token":offer["token"]},timeout=30)
+    if done.get("state")!="done": raise ValueError("receiver verification failed: "+json.dumps(done)[:300])
+    m["state"]="done"; m["detail"]=f"✅ Sent whole folder: {m['file_count']} files · {_fmt_size(m['size'])} — receiver verified every file."
+    _save_queue(d,m); return m
+def _auto_connect(port, sync_file):
+    """Zero-config: discover, pair once (one Accept), remember, reconnect,
+    auto-sync, drain send queue. Eli only clicks Get Updates."""
+    pending={}; last_sync=0; loops=0
+    while True:
+        loops+=1
+        try:
+            peers=discover_peers(timeout=1.2,port=port,sweep=(loops%6==1))
+            if not peers:
+                for rp in list(_state().get("peers",{}).values()):
+                    if rp.get("address"):
+                        host=rp["address"].rsplit(":",1)[0]
+                        found=_probe_peer(host,int(rp.get("port") or 8791))
+                        if found: peers.append(found)
+            connected=None
+            for peer in peers:
+                did=peer.get("device_id"); known=_known_peer(did)
+                if known:
+                    _remember_peer(peer,known.get("token")); connected=_known_peer(did)
+                elif did in pending:
+                    pr=pending[did]
+                    try:
+                        s=_http_json(f"http://{peer['address']}/api/pair/status?id={pr['id']}&token={pr['token']}")
+                        if s.get("state")=="accepted":
+                            _remember_peer(peer,s.get("token")); connected=_known_peer(did); pending.pop(did,None)
+                        elif s.get("state")=="declined": pending.pop(did,None)
+                    except Exception: pass
+                else:
+                    try:
+                        st=_state()
+                        r=_http_json(f"http://{peer['address']}/api/pair/request",
+                            {"device_id":st["device_id"],"name":socket.gethostname(),
+                             "platform":sys.platform,"port":port,"token":st["secret"]},timeout=5)
+                        if r.get("state")=="accepted":
+                            _remember_peer(peer,r.get("token")); connected=_known_peer(did)
+                        elif r.get("id"): pending[did]=r
+                    except Exception: pass
+            if connected:
+                CONNECTION.update(state="connected",last_seen=time.time(),
+                    peer={k:connected.get(k) for k in ("device_id","name","platform","address")},
+                    detail=f"🟢 Connected to {connected.get('name')} — auto-sync + auto-send on, no setup")
+                if time.time()-last_sync>30:
+                    last_sync=time.time()
+                    try:
+                        base=f"http://{connected['address']}"; tok=_state()["secret"]
+                        remote=_http_json(base+"/api/sync",token=tok,timeout=5)
+                        local=json.loads(sync_file.read_text()) if sync_file.exists() else {}
+                        if str(remote.get("syncedAt",""))>str(local.get("syncedAt","")):
+                            sync_file.parent.mkdir(parents=True,exist_ok=True)
+                            sync_file.write_text(json.dumps(remote,indent=2))
+                        elif local:
+                            _http_json(base+"/api/sync",local,token=tok,timeout=5)
+                    except Exception: pass
+                for m in queue_list():
+                    if m.get("state")=="ready":
+                        try: _send_queue_item(m,connected,port)
+                        except Exception as e:
+                            d,mm=_load_queue(m["id"])
+                            if mm: mm["detail"]="⏳ Queued — will retry automatically: "+str(e); _save_queue(d,mm)
+            else:
+                state="pairing" if pending else "searching"
+                if CONNECTION.get("state")=="connected": CONNECTION["searching_since"]=time.time()
+                CONNECTION.update(state=state,peer=None,
+                    detail=("🟡 Found the other machine — tap Accept once over there, then it connects itself forever."
+                            if pending else "🟡 Looking for the other PortKit on your Wi-Fi… open PortKit there, nothing else to set up."))
+        except Exception:
+            pass
+        time.sleep(4)
+def connection_status():
+    out=dict(CONNECTION); out["queue"]=queue_list()
+    out["pair_requests"]=[pair_public(r) for r in PAIR_REQUESTS.values() if r["state"]=="pending"]
+    out["peers_remembered"]=len(_state().get("peers",{}))
+    out["firewall_hint"]=bool(out.get("state")=="searching" and
+        time.time()-out.get("searching_since",time.time())>45)
+    if out["firewall_hint"]:
+        out["detail"]+=(" Still not found: same Wi-Fi? If Windows asked, allow Python/PortKit on Private networks; "
+                        "on Mac allow incoming connections for PortKit/Python. That's the only setup that can block it.")
+    return out
+
+
 def serve(port=8791):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     from urllib.parse import urlparse, parse_qs
     sync_file = KIT_DIR / "sync" / "portkit-sync.json"
     threading.Thread(target=_discovery_responder, args=(port,), daemon=True).start()
+    if not os.environ.get("PORTKIT_NO_AUTO"):
+        threading.Thread(target=_auto_connect, args=(port, sync_file), daemon=True).start()
     mdns = _mdns_register(port)
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -740,7 +1002,9 @@ def serve(port=8791):
         def _deny_remote(self):
             self._json({"error": "local only — open PortKit on that machine"}, 403)
         def _paired(self):
-            return self.local or self.headers.get("X-PortKit-Code") == PAIRING_CODE
+            if self.local or self.headers.get("X-PortKit-Code") == PAIRING_CODE: return True
+            tok=self.headers.get("X-PortKit-Token") or ""
+            return any(p.get("token")==tok and tok for p in _state().get("peers",{}).values())
         def do_GET(self):
             path = urlparse(self.path).path
             q = parse_qs(urlparse(self.path).query)
@@ -767,6 +1031,17 @@ def serve(port=8791):
                 self._json({"self": self_info(port, include_code=True),
                             "peers": discover_peers(port=port),
                             "channel": "LAN (fastest) — UDP broadcast + Bonjour/mDNS advert"})
+            elif path == "/api/connection":
+                if not self.local: return self._deny_remote()
+                self._json(connection_status())
+            elif path == "/api/queue":
+                if not self.local: return self._deny_remote()
+                self._json({"queue": queue_list(), "connection": connection_status()})
+            elif path == "/api/pair/status":
+                r = PAIR_REQUESTS.get(q.get("id", [""])[0])
+                if not r or q.get("token", [""])[0] != r["token"]:
+                    return self._json({"error": "unknown pair request"}, 404)
+                self._json(pair_public(r))
             elif path == "/api/bluetooth":
                 if not self.local: return self._deny_remote()
                 self._json(bluetooth_scan())
@@ -811,10 +1086,24 @@ def serve(port=8791):
             q = parse_qs(urlparse(self.path).query)
             if path.startswith("/api/transfer/"):
                 return self._receive_transfer(path.rsplit("/", 1)[1], q)
+            if path == "/api/queue/upload":
+                return self._queue_upload(q)
             length = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(length) or b"{}")
             try:
-                if path == "/api/offer":  # AirDrop-style: peer asks, Mac pops Accept/Decline
+                if path == "/api/pair/request":
+                    r = create_pair_request(body, sender_ip=self.client_address[0])
+                    out = pair_public(r); out["token"] = r.get("token")
+                    self._json(out)
+                elif path == "/api/pair/answer":
+                    if not self.local: return self._deny_remote()
+                    r = answer_pair(body.get("id", ""), bool(body.get("accept")))
+                    self._json(pair_public(r) if r else {"error": "unknown pair request"},
+                               200 if r else 404)
+                elif path == "/api/queue/create":
+                    if not self.local: return self._deny_remote()
+                    self._json(create_queue(body))
+                elif path == "/api/offer":  # AirDrop-style: peer asks, Mac pops Accept/Decline
                     o = create_offer(body, sender_ip=self.client_address[0])
                     self._json(offer_public(o, with_token=True))
                 elif path == "/api/offer/answer":
@@ -826,6 +1115,14 @@ def serve(port=8791):
                     o = OFFERS.get(body.get("id", ""))
                     if not o or body.get("token") != o["token"]:
                         return self._json({"error": "unknown offer"}, 404)
+                    exp = {f["path"]: f["size"] for f in o["files"]}
+                    got = o.get("received", {})
+                    bad = [k for k, v in exp.items() if got.get(k) != v]
+                    if bad or sum(got.values()) != o["size"]:
+                        o["state"] = "incomplete"
+                        return self._json({**offer_public(o), "error":
+                            f"verification failed: {len(got)}/{len(exp)} files, "
+                            f"{sum(got.values())}/{o['size']} bytes, bad/missing: {bad[:10]}"}, 409)
                     o["state"] = "done"
                     if o["id"] in TRANSFERS:
                         TRANSFERS[o["id"]].update(state="done", percent=100.0,
@@ -867,11 +1164,12 @@ def serve(port=8791):
                 return self._json({"error": "unknown offer"}, 404)
             if o["state"] not in ("accepted", "receiving"):
                 return self._json({"error": "not accepted yet (state: " + o["state"] + ")"}, 403)
-            name = _safe_name(q.get("name", ["file"])[0])
+            name = _safe_rel(q.get("name", ["file"])[0])
             total = int(self.headers.get("Content-Length", 0))
             dest_dir = _incoming_dir() / o["package"]
             dest_dir.mkdir(parents=True, exist_ok=True)
-            dest = dest_dir / name
+            dest = dest_dir / Path(name)
+            dest.parent.mkdir(parents=True, exist_ok=True)
             o["state"] = "receiving"
             tr = TRANSFERS.setdefault(o["id"], {"id": o["id"], "package": o["package"],
                 "sender": o["sender"], "done_bytes": 0, "total_bytes": o["size"],
@@ -895,7 +1193,32 @@ def serve(port=8791):
                         status=(f"⏳ Receiving {name} — {pct:.1f}% · "
                                 f"{_fmt_size(tr['done_bytes'])} / {_fmt_size(tr['total_bytes'])} · "
                                 f"{_fmt_size(speed)}/s · ETA {eta:.0f}s"))
-            self._json({"saved": str(dest), "bytes": got, "seconds": round(time.time() - t0, 2)})
+            o.setdefault("received", {})[name] = got
+            exp = next((f["size"] for f in o["files"] if f["path"] == name), None)
+            self._json({"saved": str(dest), "bytes": got, "expected": exp,
+                        "verified": exp == got,
+                        "seconds": round(time.time() - t0, 2)},
+                       200 if exp == got else 409)
+        def _queue_upload(self, q):
+            if not self.local: return self._deny_remote()
+            d, m = _load_queue(q.get("id", [""])[0])
+            if not m: return self._json({"error": "unknown queue item"}, 404)
+            rel = _safe_rel(q.get("path", ["file"])[0])
+            exp = next((f["size"] for f in m["files"] if f["path"] == rel), None)
+            if exp is None: return self._json({"error": "file not in manifest: " + rel}, 400)
+            total = int(self.headers.get("Content-Length", 0))
+            dest = d / "files" / Path(rel); dest.parent.mkdir(parents=True, exist_ok=True)
+            got = 0
+            with open(dest, "wb") as fh:
+                rem = total
+                while rem > 0:
+                    chunk = self.rfile.read(min(262144, rem))
+                    if not chunk: break
+                    fh.write(chunk); got += len(chunk); rem -= len(chunk)
+            if got != exp:
+                return self._json({"error": f"byte mismatch {rel}: got {got} expected {exp}"}, 409)
+            m.setdefault("uploaded", {})[rel] = got; _save_queue(d, m)
+            self._json(verify_queue(m["id"]))
     info = self_info(port, include_code=True)
     print(f"PortKit v{VERSION} app: http://127.0.0.1:{port}  (Ctrl-C to stop)")
     print(f"LAN (fastest, default): peers find this machine at {info['address']} "
