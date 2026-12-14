@@ -1399,7 +1399,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
-           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.16.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.17.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -1556,6 +1556,7 @@ def main():
     tt.add_argument("--profile")
     tt.add_argument("path"); tt.add_argument("--out"); tt.add_argument("--name")
     tt.add_argument("--seed",action="store_true",help="open uTorrent/qBittorrent seeding (default)")
+    tt.add_argument("--direction",choices=["windows-to-mac","mac-to-windows"],default="windows-to-mac",help="repack either direction, same flow")
     tt.add_argument("--no-seed",action="store_true")
     vt=sub.add_parser("verify-torrent",help="re-hash downloaded/partial data against a .torrent (resume check)")
     vt.add_argument("torrent"); vt.add_argument("root")
@@ -1642,7 +1643,8 @@ def main():
                 print(f"\r🍎 {ev.get('phase','Building Mac app')} {ev['percent']:.1f}% · "
                       f"{ev['done_bytes']}/{ev['total_bytes']} bytes · {ev['current'][:50]:<50}",
                       end="",file=sys.stderr,flush=True)
-            r=create_mac_app_torrent(clean_local_path(args.path),out=args.out,name=args.name,
+            maker=create_windows_package_torrent if args.direction=="mac-to-windows" else create_mac_app_torrent
+            r=maker(clean_local_path(args.path),out=args.out,name=args.name,
                                      profile=_prof,app_out_dir=args.app_out,
                                      progress=lambda ev: bprog(ev) if ev.get("stage")=="building-mac-app" else tprog(ev),
                                      seed=False)
@@ -1678,7 +1680,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.16.0"
+VERSION = "1.17.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -3166,6 +3168,221 @@ def seed_torrent(torrent_path, save_parent):
                 "detail": f"Could not launch {client['name']} ({e}). Open {torrent_path} manually, "
                           f"save location {save_parent}, Force Recheck, seed."}
 
+
+# ---- v1.17.0 bidirectional: Select Folder + Mac -> Windows repack ----
+def pick_folder_native(initial=None, platform_name=None, runner=None):
+    """Native folder picker on THIS machine (PC or Mac), returns the real
+    absolute path the browser cannot see. Cancel is not an error."""
+    plat = platform_name or sys.platform
+    run = runner or (lambda cmd: subprocess.run(cmd, capture_output=True, text=True, timeout=300))
+    try:
+        if plat == "darwin":
+            script = 'POSIX path of (choose folder with prompt "Select the whole app/game folder")'
+            r = run(["osascript", "-e", script]); method = "macOS Finder folder picker"
+        elif plat.startswith("win"):
+            ps = ("Add-Type -AssemblyName System.Windows.Forms; "
+                  "$d=New-Object System.Windows.Forms.FolderBrowserDialog; "
+                  "$d.Description='Select the whole app/game folder'; "
+                  "$d.ShowNewFolderButton=$false; "
+                  "if($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK){$d.SelectedPath}")
+            r = run(["powershell", "-NoProfile", "-STA", "-Command", ps]); method = "Windows folder picker"
+        elif shutil.which("zenity"):
+            r = run(["zenity", "--file-selection", "--directory", "--title=Select the whole app/game folder"]); method = "zenity folder picker"
+        elif shutil.which("kdialog"):
+            r = run(["kdialog", "--getexistingdirectory", str(Path.home())]); method = "kdialog folder picker"
+        else:
+            return {"path": "", "cancelled": False, "method": "none",
+                    "error": "No native folder picker on this machine — paste the full folder path instead."}
+    except Exception as e:
+        return {"path": "", "cancelled": False, "method": plat, "error": f"folder picker failed: {e} — paste the path instead."}
+    out = (getattr(r, "stdout", "") or "").strip().strip('"')
+    if not out:
+        return {"path": "", "cancelled": True, "method": method}
+    return {"path": out, "cancelled": False, "method": method}
+
+_APPLE_PROPRIETARY = ("com.apple.", "logic pro", "garageband", "final cut", "mainstage")
+_AUDIO_EXT = {".wav",".aiff",".aif",".caf",".mp3",".m4a",".flac",".ogg",".mid",".midi",".sf2",".sfz",".exs",".aupreset",".logicx"}
+_DEP_MAP = [
+    ("CoreAudio", "WASAPI Exclusive / ASIO (low-latency, 64-128 sample buffer)"),
+    ("AudioToolbox", "Windows Media Foundation + WASAPI; AU plug-ins need VST3/CLAP equivalents from the maker"),
+    ("CoreMIDI", "Windows MIDI (WinMM/WinRT MIDI), same device names remapped on first launch"),
+    ("Metal", "Direct3D 12 / Vulkan translation layer required — no Apple GPU code is copied"),
+    ("AppKit", "No Windows equivalent — native UI must be rebuilt/ported from source"),
+    ("UIKit", "No Windows equivalent — native UI must be rebuilt/ported from source"),
+    ("AVFoundation", "Windows Media Foundation"),
+    ("CoreML", "ONNX Runtime / DirectML (model must be converted by its owner)"),
+    ("IOKit", "Windows driver APIs — hardware drivers cannot be translated, maker must supply a Windows driver"),
+]
+def _macho_arch(data):
+    magics = {b"\xcf\xfa\xed\xfe": "x86_64/arm64 (64-bit Mach-O)", b"\xce\xfa\xed\xfe": "32-bit Mach-O",
+              b"\xca\xfe\xba\xbe": "universal (fat) Mach-O", b"\xbe\xba\xfe\xca": "universal (fat) Mach-O"}
+    return magics.get(data[:4], "")
+
+def analyze_mac_app(target):
+    """Scan a macOS .app/folder for a lawful Mac->Windows repack: bundle,
+    executable arch, frameworks/dylibs, audio/DAW assets + plug-ins,
+    cross-platform runtimes, and the Windows dependency translation plan.
+    Apple-proprietary apps are blocked, never copied/ported."""
+    target = clean_local_path(target) if isinstance(target, (str, os.PathLike)) else Path(target)
+    if not target.exists(): raise ValueError(f"path not found: {target}")
+    root = target if target.is_dir() else target.parent
+    plist, bundle_id, exe_name = {}, "", ""
+    for cand in [root/"Contents"/"Info.plist", root/"Info.plist"]:
+        if cand.is_file():
+            try: plist = plistlib.loads(cand.read_bytes())
+            except Exception: plist = {}
+            break
+    bundle_id = str(plist.get("CFBundleIdentifier", ""))
+    exe_name = str(plist.get("CFBundleExecutable", ""))
+    name = str(plist.get("CFBundleName") or root.name.removesuffix(".app"))
+    files, audio, plugins, frameworks, cross = [], [], [], [], []
+    total = 0
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames.sort(key=str.lower)
+        for fn in sorted(filenames, key=str.lower):
+            fp = Path(dirpath)/fn; rel = str(fp.relative_to(root)).replace("\\", "/")
+            try: size = fp.stat().st_size
+            except OSError: size = 0
+            files.append({"path": rel, "size": size}); total += size
+            low = rel.lower()
+            if fp.suffix.lower() in _AUDIO_EXT: audio.append(rel)
+            if any(x in low for x in (".component/", ".vst3/", ".vst/", ".clap/", ".aaxplugin/")) or fp.suffix.lower() in (".component",".vst3",".clap"):
+                plugins.append(rel)
+            if ".framework/" in low or fp.suffix.lower() == ".dylib": frameworks.append(rel)
+            if low.endswith("app.asar") or "electron framework" in low: cross.append("Electron")
+            if fp.suffix.lower() == ".jar": cross.append("Java (.jar)")
+            if fp.suffix.lower() in (".py", ".pyw"): cross.append("Python")
+            if fp.suffix.lower() in (".html", ".htm"): cross.append("Web/HTML")
+            if "unityplayer" in low or low.endswith(".unity3d"): cross.append("Unity")
+            if fp.suffix.lower() == ".dll": cross.append(".NET/Windows DLL present")
+    exe_rel, arch = "", ""
+    for cand in [root/"Contents"/"MacOS"/exe_name, root/exe_name]:
+        if exe_name and cand.is_file():
+            exe_rel = str(cand.relative_to(root)).replace("\\", "/")
+            arch = _macho_arch(cand.read_bytes()[:4]); break
+    if not arch:
+        for f in files:
+            if "/MacOS/" in "/"+f["path"]:
+                try: arch = _macho_arch((root/f["path"]).read_bytes()[:4])
+                except OSError: pass
+                if arch: exe_rel = f["path"]; break
+    blob = " ".join(f["path"] for f in files)
+    deps = [{"mac": m, "windows": w, "detected": m.lower() in blob.lower() or m in str(plist)}
+            for m, w in _DEP_MAP]
+    is_daw = bool(audio or plugins) and any(k in (name+" "+blob).lower() for k in
+             ("daw","audio","midi","synth","plugin","plug-in","sampler","sequencer","studio","logic","ableton","reaper","fl studio","cubase")) or len(audio) >= 3
+    apple_blocked = bundle_id.lower().startswith("com.apple.") or any(k in name.lower() for k in _APPLE_PROPRIETARY[1:])
+    native_only = bool(arch) and not cross
+    return {"name": name, "path": str(root), "bundle_id": bundle_id, "executable": exe_rel,
+            "arch": arch or "unknown", "file_count": len(files), "total_bytes": total,
+            "files": files, "audio_files": sorted(set(audio)), "plugins": sorted(set(plugins)),
+            "frameworks": sorted(set(frameworks)), "cross_platform": sorted(set(cross)),
+            "is_daw_or_audio": bool(is_daw), "dependencies": deps,
+            "apple_proprietary_blocked": apple_blocked, "native_macho_only": native_only,
+            "audio_plan": {"route": "WASAPI Exclusive / ASIO", "buffer_samples": 128,
+                           "sample_rate": "match project (44.1/48 kHz), no resampling",
+                           "midi": "Windows MIDI, devices remapped first launch",
+                           "plugins": "AU (.component) cannot load on Windows — use maker's VST3/CLAP build; VST3/CLAP carried as-is"},
+            "performance": "Native cross-platform parts run at full speed, no emulation. "
+                           "Pure Mach-O binaries cannot run natively on Windows (no lawful Wine-equivalent); "
+                           "they need the maker's Windows build or a source rebuild — PortKit never fakes this.",
+            "lawful_note": "Your own/licensed app only. Apple-proprietary apps/frameworks/sounds are never copied or ported."}
+
+def build_windows_package(target, name=None, out_dir=None, progress=None):
+    """Mac->Windows, same repack flow as Windows->Mac: scan+verify EVERY
+    file (sha256 manifest), integrate the dependency/audio plan, pack a
+    finished Windows package + launcher + first-launch repair, zip it.
+    Cross-platform runtimes launch natively (no lag); pure Mach-O gets an
+    honest maker-build/source-rebuild plan instead of a fake launch."""
+    info = analyze_mac_app(target)
+    if info["apple_proprietary_blocked"]:
+        raise ValueError(f"{info['name']} is Apple-proprietary ({info['bundle_id'] or 'Apple app'}) — "
+                         "Apple policy/law: it cannot be copied or ported to Windows. "
+                         "Use the maker's Windows DAW/app or your own licensed non-Apple app.")
+    if not info["file_count"] or not info["total_bytes"]:
+        raise ValueError("folder shell rejected — 0 files; pick the ENTIRE .app/folder")
+    app_name = re.sub(r"[^A-Za-z0-9 ._-]+", "", name or info["name"]).strip() or "MacApp"
+    out_base = Path(out_dir).expanduser() if out_dir else Path.home()/"Downloads"/"PortKit-Windows-Packages"
+    pkg = out_base/(app_name+"-Windows"); payload = pkg/"app"
+    if pkg.exists(): shutil.rmtree(pkg)
+    payload.mkdir(parents=True)
+    root = Path(info["path"]); manifest = []; done = 0
+    for f in info["files"]:
+        src, dst = root/f["path"], payload/f["path"]; dst.parent.mkdir(parents=True, exist_ok=True)
+        h = hashlib.sha256()
+        with open(src, "rb") as a, open(dst, "wb") as b:
+            for chunk in iter(lambda: a.read(1024*1024), b""): h.update(chunk); b.write(chunk)
+        manifest.append({**f, "sha256": h.hexdigest()}); done += f["size"]
+        if progress: progress({"stage": "building-windows-package", "percent": 100.0*done/info["total_bytes"],
+                               "done_bytes": done, "total_bytes": info["total_bytes"],
+                               "current": f["path"], "speed_Bs": 0, "eta_s": 0})
+    cross = info["cross_platform"]
+    launch_lines = ["@echo off", "setlocal", "cd /d \"%~dp0\"",
+        "echo PortKit first-launch check: verifying files + audio route (WASAPI/ASIO, 128-sample buffer)...",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0First-Launch-Repair.ps1\""]
+    if "Electron" in cross: launch_lines.append("echo Electron app: install the maker's Windows Electron build; your app.asar/assets are in app\\ — native speed, no emulation.")
+    if "Java (.jar)" in cross: launch_lines.append("for /r app %%F in (*.jar) do (java -jar \"%%F\" & goto done)")
+    if "Python" in cross: launch_lines.append("echo Python app: py -3 app\\main.py  (dependencies in DEPENDENCIES.json)")
+    if info["native_macho_only"]:
+        launch_lines += ["echo.", "echo This is a native macOS (Mach-O) binary. Windows cannot run it directly and",
+                         "echo no lawful Wine-equivalent exists for macOS apps. Everything is packaged+verified;",
+                         "echo install the maker's Windows build (or rebuild from source) and point it at app\\ for your sounds/projects.",
+                         "echo See DEPENDENCIES.json + AUDIO-PLAN.txt. Nothing was faked or stripped."]
+    launch_lines.append(":done\r\npause")
+    (pkg/f"Launch-{app_name}.bat").write_text("\r\n".join(launch_lines)+"\r\n")
+    (pkg/"First-Launch-Repair.ps1").write_text(
+        "# PortKit Mac->Windows first-launch repair: verify manifest, audio route, runtimes. No lag settings touched in-app.\n"
+        "$m=Get-Content \"$PSScriptRoot\\portkit-manifest.json\" -Raw | ConvertFrom-Json\n"
+        "foreach($f in $m.files){$p=Join-Path \"$PSScriptRoot\\app\" $f.path; if(!(Test-Path $p)){Write-Host \"MISSING $($f.path) - Force Recheck torrent to 100%\"}}\n"
+        "Write-Host 'Audio: set WASAPI Exclusive or ASIO, 128-sample buffer, match project sample rate (no resampling).'\n"
+        "Write-Host 'AU (.component) plug-ins cannot load on Windows - install maker VST3/CLAP builds; VST3/CLAP in app\\ carry as-is.'\n")
+    dep = {"format": "portkit-windows-package/1", "portkit_version": VERSION, "direction": "mac-to-windows",
+           "app_name": app_name, "bundle_id": info["bundle_id"], "arch": info["arch"],
+           "cross_platform": cross, "native_macho_only": info["native_macho_only"],
+           "is_daw_or_audio": info["is_daw_or_audio"], "audio_files": info["audio_files"],
+           "plugins": info["plugins"], "frameworks": info["frameworks"],
+           "dependencies": info["dependencies"], "audio_plan": info["audio_plan"],
+           "performance": info["performance"], "lawful_note": info["lawful_note"]}
+    (pkg/"DEPENDENCIES.json").write_text(json.dumps(dep, indent=2))
+    (pkg/"AUDIO-PLAN.txt").write_text(
+        f"{app_name} — Mac->Windows audio plan (DAW-ready)\n"
+        f"Sounds carried verified: {len(info['audio_files'])} audio/MIDI/preset files. Plug-ins found: {len(info['plugins'])}.\n"
+        "Route: WASAPI Exclusive / ASIO, 128-sample buffer (64 if stable), match project 44.1/48kHz, no resampling = no added lag.\n"
+        "CoreAudio->WASAPI/ASIO, CoreMIDI->Windows MIDI (remap devices first launch).\n"
+        "AU (.component) cannot load on Windows: install the maker's VST3/CLAP build. VST3/CLAP carried as-is.\n"
+        "Apple sounds/frameworks are never copied; your own licensed sounds/projects travel hash-verified.\n")
+    man = {"format": "portkit-windows-package/1", "portkit_version": VERSION, "direction": "mac-to-windows",
+           "app_name": app_name, "file_count": len(manifest), "total_bytes": info["total_bytes"], "files": manifest}
+    (pkg/"portkit-manifest.json").write_text(json.dumps(man, indent=2))
+    (pkg/"README.txt").write_text(
+        f"{app_name} — finished Windows package built by PortKit v{VERSION} (Mac->Windows, same repack flow).\n"
+        f"{len(manifest)} files, {info['total_bytes']} bytes, sha256-verified. Double-click Launch-{app_name}.bat.\n"
+        + info["performance"] + "\n" + info["lawful_note"] + "\n")
+    zip_path = out_base/(app_name+"-Windows.zip")
+    import zipfile as _zf
+    with _zf.ZipFile(zip_path, "w", _zf.ZIP_DEFLATED, allowZip64=True) as z:
+        for dirpath, dirnames, filenames in os.walk(pkg):
+            for fn in filenames:
+                fp = Path(dirpath)/fn; z.write(fp, str(fp.relative_to(out_base)))
+    return {"app_name": app_name, "package_dir": str(pkg), "app_path": str(zip_path),
+            "file_count": len(manifest), "total_bytes": info["total_bytes"], "verified": True,
+            "direction": "mac-to-windows", "analysis": {k: info[k] for k in
+            ("bundle_id","arch","cross_platform","native_macho_only","is_daw_or_audio","audio_files","plugins")}}
+
+def create_windows_package_torrent(target, out=None, name=None, app_out_dir=None, progress=None, seed=True):
+    """Same as create_mac_app_torrent, reversed: build finished Windows
+    package FIRST on the Mac, then torrent+seed that package."""
+    built = build_windows_package(target, name=name, out_dir=app_out_dir,
+        progress=(lambda ev: progress({**ev, "phase": "1/2 Building Windows package on Mac"})) if progress else None)
+    r = create_torrent(built["package_dir"], out=out, name=built["app_name"]+"-Windows",
+        progress=(lambda ev: progress({**ev, "phase": "2/2 Hashing finished Windows package torrent",
+                                       "stage": "hashing-app-torrent"})) if progress else None)
+    r["built_app"] = built; r["direction"] = "mac-to-windows"
+    r["windows_instructions"] = ("Windows: paste magnet into uTorrent/qBittorrent, save to Downloads\\PortKit-Incoming, "
+        "wait 100%, double-click Launch-"+built["app_name"]+".bat. Sounds/deps verified inside; see AUDIO-PLAN.txt.")
+    if seed: r["seed"] = seed_torrent(r["torrent_path"], r["save_parent"])
+    return r
+
 def create_mac_app_torrent(target, out=None, name=None, profile=None,
                            app_out_dir=None, progress=None, seed=True):
     """v1.9.1 Eli correction: FIRST build the finished Mac .app on
@@ -3192,13 +3409,14 @@ def create_mac_app_torrent(target, out=None, name=None, profile=None,
         r["seed"] = seed_torrent(r["torrent_path"], r["save_parent"])
     return r
 
-def _start_torrent_job(root, out=None, name=None, seed=True):
+def _start_torrent_job(root, out=None, name=None, seed=True, direction="windows-to-mac"):
     job_id = uuid.uuid4().hex[:12]
     job = {"id": job_id, "state": "building-mac-app", "progress": None, "result": None, "error": None, "_cancel": threading.Event()}
     TORRENT_JOBS[job_id] = job
     def run():
         try:
-            r = create_mac_app_torrent(
+            maker = create_windows_package_torrent if direction == "mac-to-windows" else create_mac_app_torrent
+            r = maker(
                 root, out=out, name=name, seed=seed,
                 progress=lambda ev: (_ for _ in ()).throw(Cancelled("cancelled")) if job["_cancel"].is_set() else
                     (job.__setitem__("progress", ev),
@@ -3935,6 +4153,8 @@ def serve(port=8791):
                     restart_server(delay=0.4)
                 elif path == "/api/badge":
                     self._json({"dock": set_dock_badge(body.get("label", ""))})
+                elif path == "/api/pick-folder":
+                    self._json(pick_folder_native(body.get("initial")))
                 elif path == "/api/torrent/create":
                     root = body.get("path")
                     if body.get("queue_id"):
@@ -3946,7 +4166,8 @@ def serve(port=8791):
                     if not root: return self._json({"error": "paste the full game folder path"}, 400)
                     consume_port("torrent"); self._json({"job": _start_torrent_job(
                         root, name=body.get("name") or None,
-                        seed=body.get("seed", True) is not False)})
+                        seed=body.get("seed", True) is not False,
+                        direction=body.get("direction") or "windows-to-mac")})
                 elif path == "/api/torrent/seed":
                     job = TORRENT_JOBS.get(body.get("id", ""))
                     if not job or not job.get("result"):

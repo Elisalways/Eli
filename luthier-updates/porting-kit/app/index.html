@@ -57,7 +57,7 @@ details.advanced{opacity:.92}summary{cursor:pointer;font-weight:700;padding:10px
 <header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
 <h1>🪟→🍎 PortKit</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
 <p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p>
-<div class="badges"><span class="badge" id="versionBadge">v1.16.0</span>
+<div class="badges"><span class="badge" id="versionBadge">v1.17.0</span>
 <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span>
 <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span>
 <span class="badge" id="trialBadge">🎟️ checking plan…</span>
@@ -93,7 +93,8 @@ details.advanced{opacity:.92}summary{cursor:pointer;font-weight:700;padding:10px
 <div class="plan"><b>Lifetime</b><div class="price">$85</div>Unlimited + max, one-time.</div>
 </div><p><small>Premium unlocks hardware reach only — game menu settings never locked, no lag added. This window IS the PortKit app; it stays in your Dock. Updates install automatically online, both machines find each other — no token, no code, no pairing.</small></p></details>
 </section>
-<section class="card" id="torrentFlow"><h2>🍎🧲 Build Mac app FIRST, then torrent it — full-speed uTorrent</h2>
+<section class="card" id="torrentFlow"><h2>🧲 Build the finished app FIRST, then torrent it — either direction, full-speed uTorrent</h2>
+<p><b>Direction:</b> <select id="directionSel" aria-label="Repack direction"><option value="windows-to-mac">🪟 Windows → 🍎 Mac</option><option value="mac-to-windows">🍎 Mac → 🪟 Windows</option></select> Same repack flow both ways, on PC or Mac: scan+verify every file, integrate dependencies/sounds, build finished package, then torrent+seed.</p>
 <p><b>Windows FIRST builds the finished Mac app</b> — whole game folder copied inside
 <b>&lt;Game&gt;.app</b> (Intel Mac Pro Wine wrapper, DirectX/redistributables detected + bundled
 installers included, relative paths, verified file count/bytes). <b>Then</b> it torrents that
@@ -105,8 +106,9 @@ wait 100%, then double-click <b>Launch &lt;Game&gt;.command</b> in the downloade
 (or drag the .app to Applications). <b>Ready-made app — the Mac builds nothing.</b>
 Trackerless DHT+PEX+Local Peer Discovery, port <b>6881</b>, Windows stays open seeding until Mac = 100%.</p>
 <p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-<input id="torrentPath" placeholder="Full game folder path, e.g. C:\Games\MyGame" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:10px;flex:1;min-width:260px">
-<button id="torrentBtn" type="button">🍎🧲 Build Mac app + torrent &amp; seed</button></p>
+<input id="torrentPath" placeholder="Full folder path, e.g. C:\Games\MyGame or /Applications/MyDAW.app" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:10px;flex:1;min-width:260px">
+<button id="selectFolderBtn" type="button">📁 Select Folder</button>
+<button id="torrentBtn" type="button">🧲 Build finished app + torrent &amp; seed</button></p>
 <div id="torrentStatus" aria-live="polite"></div>
 <div id="torrentOut" style="display:none">
 <p><label>🧲 Magnet link (paste into uTorrent/qBittorrent on the Mac)<br>
@@ -312,7 +314,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.16.0";
+const KIT_VERSION="1.17.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -662,14 +664,24 @@ async function pollConnection(){if(!location.protocol.startsWith("http"))return;
 
 /* v1.14.0 torrent mode */
 let torrentJob=null;
+$("selectFolderBtn").onclick=async()=>{const st=$("torrentStatus");st.textContent="📁 Opening folder picker on this machine…";
+ try{const r=await (await fetch("/api/pick-folder",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).json();
+  if(r.error)throw new Error(r.error);
+  if(r.cancelled){st.textContent="Folder pick cancelled — paste the path or tap Select Folder again.";return;}
+  $("torrentPath").value=r.path;st.textContent="📁 Selected: "+r.path+" ("+r.method+") — check direction, then Build.";}
+ catch(e){st.textContent="❌ "+e.message;}};
+$("directionSel").onchange=()=>{const mac=$("directionSel").value==="mac-to-windows";
+ $("torrentPath").placeholder=mac?"Full .app/folder path, e.g. /Applications/MyDAW.app":"Full game folder path, e.g. C:\\Games\\MyGame";
+ $("torrentBtn").textContent=mac?"🪟🧲 Build Windows package + torrent & seed":"🍎🧲 Build Mac app + torrent & seed";};
+
 $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
  try{
   if(!location.protocol.startsWith("http"))throw new Error("Open via the PortKit app (server) so it can hash the folder on this machine.");
   const path=$("torrentPath").value.trim();
   if(!path)throw new Error("Paste the full game folder path first (Copy as path — quotes/parentheses are fine).");
-  st.innerHTML="<span class='spin'></span> ⏳ 1/2 Building finished Mac app on Windows…";
+  st.innerHTML="<span class='spin'></span> ⏳ 1/2 Building finished "+($("directionSel").value==="mac-to-windows"?"Windows package on Mac":"Mac app on Windows")+"…";
   const r=await (await fetch("/api/torrent/create",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({path,seed:true})})).json();
+   body:JSON.stringify({path,seed:true,direction:$("directionSel").value})})).json();
   if(r.error)throw new Error(r.error);
   torrentJob=r.job;
   for(let i=0;i<7200;i++){
@@ -683,7 +695,7 @@ $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
     +" · "+fmtSize(pr.speed_Bs)+"/s · ETA "+Math.ceil(pr.eta_s)+"s · "+esc(pr.current);
    if(j.state==="done"){
     const res=j.result;
-    st.innerHTML="🍎✅ Built finished Mac app first: <b>"+esc(res.built_app?res.built_app.app_path:res.name)+"</b>"
+    st.innerHTML="✅ Built finished app first: <b>"+esc(res.built_app?res.built_app.app_path:res.name)+"</b>"
      +(res.built_app?" ("+res.built_app.file_count+" game files inside, exe "+esc(res.built_app.exe_rel)+")":"")
      +"<br>🧲 Torrent of that app: <b>"+esc(res.name)+"</b> · "+res.file_count+" files · "+res.total_bytes.toLocaleString()
      +" bytes ("+esc(res.size_text)+") · "+res.piece_count+" pieces · infohash "+esc(res.infohash)

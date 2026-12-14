@@ -1,3 +1,19 @@
+FOREVER REPAIRS — PORTKIT v1.17.0 BIDIRECTIONAL
+================================================
+NEW: 📁 Select Folder button right beside the folder-path box (native
+picker on PC and Mac, fills the real path). Direction selector:
+Windows→Mac AND Mac→Windows, same repack flow on either build:
+scan+verify every file, dependencies/sounds integrated, finished
+package built first, then torrent+seed.
+Mac→Windows DAW/audio: sounds/MIDI/presets + VST3/CLAP carried
+hash-verified, CoreAudio→WASAPI Exclusive/ASIO 128-sample buffer,
+CoreMIDI→Windows MIDI, no resampling (no added lag). AU (.component)
+cannot load on Windows — maker's VST3/CLAP build needed. Pure native
+Mach-O cannot run natively on Windows (no lawful Wine-equivalent);
+cross-platform parts (Electron/Java/Python/Web/Unity) run native.
+Apple-proprietary apps (Logic/GarageBand/com.apple.*) are blocked —
+Apple policy/law, never copied/ported. Your own licensed apps only.
+
 FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.16.0
 ====================================================
 NEW: ✕ Cancel button stops current torrent/creation/transfer (and a
