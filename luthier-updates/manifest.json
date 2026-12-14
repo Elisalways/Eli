@@ -1,6 +1,6 @@
 {
- "version": "4.12.22",
- "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.22",
- "sha256": "5412c6473acd8ad4a02229082537cc43586dea5fcfbbe7d3ca93615eba640949",
- "notes": "v4.12.22 Big games 3GB-100GB fit <=2GB iPhone (eli): Windows uploader asset compression/downscale (WebP textures in-app), audio/video transcode estimates + ffmpeg transcode.ps1, size report before/after, core vs streamed chunk plan (8/16/32MB, Range on-demand from PC/host), large files metadata-only. Phone: 2GB hard cache cap meter, LRU eviction streamed first/core pinned, chunk fetch/prefetch, offline core check. Honest: 100GB native cannot all fit, streaming required. Also fixed v129 layer duplication. Tests: 100GB synthetic -> 1.63GB core + 23.46GB streamed/1575 chunks; 3GB -> 533MB fits offline; eviction plan pass."
+ "version": "4.12.23",
+ "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.23",
+ "sha256": "b89fafdf18e4a798fe8b66db42d7018080120c7a9ccf8b18a0e00982c2e881e3",
+ "notes": "v4.12.23 Controls + readiness (eli): customizable on-screen controls (joystick/D-pad/buttons, layout/size/opacity/haptics/left-handed, per-game save), Bluetooth controller via Gamepad API (pair status, per-frame poll, latency/poll meter, remap, deadzone), input latency test, framework readiness checker (fps/frame time, input lag, audio, hardware accel, assets, cache <=2GB, controls, save) with auto-fix + pass/fail checklist HUD + export report. Windows Uploader v1.2 same controls/readiness. Synthetic test pass (audio fail only in Node stub, no WebAudio)."
 }
