@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.10.0
+"""Forever Repairs — Windows to Mac Porting Kit v1.10.1
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
 Boot Camp fallback), and build a double-clickable macOS .app wrapper.
 GPTK/D3DMetal is Apple Silicon only — NOT offered, it cannot run here.
 
-No DRM bypass. v1.10.0: Wine + DXVK-macOS + VC++ redists are BUNDLED
+No DRM bypass. v1.10.1: Wine + DXVK-macOS + VC++ redists are BUNDLED
 inside the built .app (fetched once at build time, cached). NO Homebrew,
 NO Xcode, NO system Wine needed on the Mac. If the build machine was
 offline, first launch downloads the same pinned Wine itself.
@@ -275,13 +275,18 @@ RUNTIME_RULES = [
     (r"^steam_api(64)?\.dll$", "Steamworks (needs your licensed Steam copy)", None),
 ]
 BUNDLED_REDISTS = [
-    (r"vc_?redist\.(x64|x86)\.exe$|vcredist_(x64|x86).*\.exe$",
+    (r"vc_?redist\.(x64|x86)\.exe$",
      "Visual C++ redistributable installer (bundled)", "/install /quiet /norestart"),
-    (r"dxsetup\.exe$|dxwebsetup\.exe$", "DirectX End-User Runtime installer (bundled)", "/silent"),
+    (r"vcredist_(x64|x86).*\.exe$",
+     "Visual C++ redistributable installer (bundled, pre-2015)", "/q"),
+    # dxwebsetup REJECTS /silent ("Command line options syntax error",
+    # eli 2026-12-14); web installer takes /Q, DXSETUP redist takes /silent.
+    (r"dxwebsetup\.exe$", "DirectX End-User Runtime web installer (bundled)", "/Q"),
+    (r"dxsetup\.exe$", "DirectX End-User Runtime installer (bundled)", "/silent"),
     (r"dotnetfx\d*.*\.exe$|ndp\d+.*\.exe$|windowsdesktop-runtime.*\.exe$",
      ".NET installer (bundled)", "/q /norestart"),
     (r"xnafx\d+.*\.msi$", "XNA Framework installer (bundled)", "/quiet"),
-    (r"oalinst\.exe$", "OpenAL installer (bundled)", "/silent"),
+    (r"oalinst\.exe$", "OpenAL installer (bundled)", "/S"),
     (r"physx.*\.exe$", "PhysX installer (bundled)", "/quiet"),
     (r"directx.*\.exe$", "DirectX installer (bundled)", "/silent"),
 ]
@@ -581,21 +586,25 @@ def check_runtimes():
             "target": "Intel 2013 Mac Pro (x86_64) — Wine route only",
             "hardware": MAC_PRO, "accessibility": ACCESSIBILITY_DEFAULTS}
 
-# ---- v1.10.0 bundled runtime (Eli: app "cannot be opened", Launch.command
+# ---- v1.10.1 bundled runtime (Eli: app "cannot be opened", Launch.command
 # access-privileges error, Wine not installed, Homebrew installer refused
 # his Intel Mac). Root causes: (1) launcher demanded system Wine,
 # (2) torrent stripped +x from BOTH the .app executable and Launch.command.
 # Fix: Wine/DXVK/redists ride INSIDE the .app; the torrent carries the app
 # as a .zip (zip stores Unix modes, torrent does not) so +x survives.
-WINE_RUNTIME = {"name": "wine-stable", "version": "11.0_1",
-    "filename": "wine-stable-11.0_1-osx64.tar.xz",
-    "url": "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.0_1/wine-stable-11.0_1-osx64.tar.xz",
-    "source": "Gcenx/macOS_Wine_builds (official WineHQ macOS packages), x86_64"}
+WINE_RUNTIME = {"name": "wine-staging", "version": "11.23",
+    "filename": "wine-staging-11.23-macos-x64.tar.xz",
+    "url": "https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.23/wine-staging-11.23-macos-x64.tar.xz",
+    "sha256": "a0ed1eb91bdb90e255c62c4ad60521ac4b7b88bbb8759775c61d8921ef5eed63",
+    "source": "Gcenx/macOS_Wine_builds 11.23, macos-x64 (Intel x86_64); verified live 2026-12-14, old 11.0_1 stable asset removed (404)"}
 DXVK_API = "https://api.github.com/repos/Gcenx/DXVK-macOS/releases/latest"
 VC_REDIST_URLS = {"vc_redist.x64.exe": "https://aka.ms/vs/17/release/vc_redist.x64.exe",
                   "vc_redist.x86.exe": "https://aka.ms/vs/17/release/vc_redist.x86.exe"}
 
 def _runtime_cache_dir():
+    local = Path(__file__).resolve().parent / "runtime"
+    if local.is_dir() and any(local.glob("wine-*.tar.xz")):
+        return local
     d = Path(os.environ.get("PORTKIT_RUNTIME_CACHE") or
              Path.home() / "Downloads" / "PortKit-Runtime")
     d.mkdir(parents=True, exist_ok=True)
@@ -638,10 +647,12 @@ def _download_cached(url, filename, min_bytes, progress=None, label=""):
 def fetch_bundled_runtime(want_dxvk=True, want_vc=(), progress=None):
     """Fetch (cached) Wine tarball + DXVK-macOS archive + VC++ redists to
     embed in the .app. Any piece may be None if offline; launcher covers."""
+    _local_dxvk = sorted((Path(__file__).resolve().parent / "runtime").glob("*dxvk*.tar.*")) \
+        if (Path(__file__).resolve().parent / "runtime").is_dir() else []
     out = {"wine": _download_cached(WINE_RUNTIME["url"], WINE_RUNTIME["filename"],
                                     50 * 1024**2, progress, "Wine " + WINE_RUNTIME["version"]),
-           "dxvk": None, "vc": {}}
-    if want_dxvk and not os.environ.get("PORTKIT_SKIP_RUNTIME"):
+           "dxvk": (_local_dxvk[0] if _local_dxvk else None), "vc": {}}
+    if want_dxvk and not out["dxvk"] and not os.environ.get("PORTKIT_SKIP_RUNTIME"):
         try:
             import urllib.request
             req = urllib.request.Request(DXVK_API, headers={
@@ -713,17 +724,26 @@ def zip_app_preserving_modes(app, zip_path, progress=None):
 
 
 LAUNCHER = r"""#!/bin/bash
-# Forever Repairs wrapper v1.10.0 — game + Wine + DXVK + redists live
+# Forever Repairs wrapper v1.14.0 — game + Wine + DXVK + redists live
 # INSIDE this .app. No Homebrew, no Xcode, no system Wine. First launch
 # extracts the bundled Wine, creates the prefix, installs redists.
 set -u
 APP_DIR="$(cd "$(dirname "$0")/../Resources" && pwd)"
 source "$APP_DIR/config.sh"
+# v1.14.0: hold off sleep/screensaver for setup+repair+launch (screensaver
+# interrupted v1.10.5 mid-repair). Re-exec once under caffeinate.
+if [ -z "${PORTKIT_CAFFEINATED:-}" ] && command -v caffeinate >/dev/null 2>&1; then
+  exec caffeinate -dimsu env PORTKIT_CAFFEINATED=1 "$0" "$@"
+fi
+if ls "$APP_DIR/bins/"data-*.bin >/dev/null 2>&1 && [ ! -f "$APP_DIR/game/$WIN_EXE_REL" ]; then
+  echo "Unpacking data-*.bin (repack bins, hash-verified)…"
+  python3 "$APP_DIR/repair/unpack-bins.py" || { echo "BIN UNPACK FAILED — Force Recheck torrent to 100%"; osascript -e "display alert \"$APP_NAME bins corrupt\" message \"Force Recheck the torrent to 100%, then reopen.\"" 2>/dev/null; exit 1; }
+fi
 WIN_EXE="$APP_DIR/game/$WIN_EXE_REL"
 LOG="$HOME/Library/Logs/${APP_NAME}-portkit.log"
 mkdir -p "$(dirname "$LOG")" "$PREFIX"
 exec >>"$LOG" 2>&1
-echo "=== $(date) $APP_NAME v1.10.0 arch=$(uname -m) exe=$WIN_EXE ==="
+echo "=== $(date) $APP_NAME v1.14.0 arch=$(uname -m) exe=$WIN_EXE ==="
 fail() {
   echo "PORTKIT ERROR: $1"
   osascript -e "display alert \"$APP_NAME could not start\" message \"$1\n\nLog: $LOG\"" 2>/dev/null || true
@@ -731,11 +751,28 @@ fail() {
   exit 1
 }
 notify() { osascript -e "display notification \"$1\" with title \"$APP_NAME\"" 2>/dev/null || true; echo "$1"; }
-[ -f "$WIN_EXE" ] || fail "Game file missing inside the app: $WIN_EXE_REL. Re-download the app zip and unzip it again."
+# v1.10.2 exe recovery: torrent/case/backslash path drift must not dead-end.
+WIN_EXE_REL="${WIN_EXE_REL//\\//}"
+WIN_EXE="$APP_DIR/game/$WIN_EXE_REL"
+if [ ! -f "$WIN_EXE" ]; then
+  echo "Configured exe missing: $WIN_EXE_REL — searching game folder…"
+  BASE="$(basename "$WIN_EXE_REL")"
+  FOUND="$(find "$APP_DIR/game" -iname "$BASE" -type f 2>/dev/null | head -1)"
+  if [ -z "$FOUND" ]; then
+    # largest .exe that is not a redist/installer/unins
+    FOUND="$(find "$APP_DIR/game" -iname '*.exe' -type f 2>/dev/null | grep -viE 'redist|setup|install|unins|dxsetup|vcredist' | while read -r f; do echo "$(stat -f%z "$f" 2>/dev/null || stat -c%s "$f") $f"; done | sort -rn | head -1 | cut -d' ' -f2-)"
+  fi
+  if [ -n "$FOUND" ] && [ -f "$FOUND" ]; then
+    WIN_EXE="$FOUND"; echo "Recovered game exe: $WIN_EXE"
+  else
+    COUNT="$(find "$APP_DIR/game" -type f 2>/dev/null | wc -l | tr -d ' ')"
+    fail "Game file missing inside the app: $WIN_EXE_REL (game folder has $COUNT files). Torrent likely incomplete — in uTorrent right-click the torrent > Force Recheck, let it reach 100%, then reopen. Do NOT re-download from scratch."
+  fi
+fi
 export WINEPREFIX="$PREFIX"
 export WINEDEBUG="${WINEDEBUG:--all}"
 RUNTIME_HOME="$HOME/Library/Application Support/PortKit/runtime"
-WINE_HOME="$RUNTIME_HOME/wine-stable-${WINE_VERSION:-11.0_1}"
+WINE_HOME="$RUNTIME_HOME/wine-${WINE_VERSION:-11.23}"
 find_wine() {
   for c in "$WINE_HOME"/*/Contents/Resources/wine/bin/wine64 \
            "$WINE_HOME"/*/Contents/Resources/wine/bin/wine \
@@ -750,9 +787,9 @@ if [ -z "$WINE_BIN" ]; then
   notify "First launch: setting up bundled Wine (one time)…"
   mkdir -p "$WINE_HOME"
   TARBALL=""
-  for t in "$APP_DIR/runtime/"wine-stable-*.tar.xz; do [ -f "$t" ] && TARBALL="$t"; done
+  for t in "$APP_DIR/runtime/"wine-*.tar.xz; do [ -f "$t" ] && TARBALL="$t"; done
   if [ -z "$TARBALL" ]; then
-    TARBALL="$RUNTIME_HOME/${WINE_TARBALL:-wine-stable-11.0_1-osx64.tar.xz}"
+    TARBALL="$RUNTIME_HOME/${WINE_TARBALL:-wine-staging-11.23-macos-x64.tar.xz}"
     mkdir -p "$RUNTIME_HOME"
     echo "No bundled Wine tarball (build machine was offline) — downloading pinned Wine: $WINE_URL"
     curl -fL --progress-bar -o "$TARBALL.part" "$WINE_URL" || fail "Could not download Wine. Check Wi-Fi, then reopen $APP_NAME. No Homebrew/Xcode needed."
@@ -768,7 +805,7 @@ fi
 echo "Wine: $WINE_BIN"
 chmod +x "$WINE_BIN" 2>/dev/null || true
 cd "$(dirname "$WIN_EXE")" || fail "Game folder missing inside the app."
-if [ ! -f "$PREFIX/.portkit-init-v2" ]; then
+if [ ! -f "$PREFIX/.portkit-init-v3" ]; then
   notify "First launch: creating Wine prefix + installing DirectX/redists…"
   "$WINE_BIN" wineboot --init || fail "Wine prefix creation failed (wineboot). See log."
   "$WINE_BIN" reg add 'HKCU\Software\Wine\Direct3D' /v VideoMemorySize /t REG_SZ /d "${VRAM_MB:-6144}" /f || true
@@ -801,18 +838,416 @@ if [ ! -f "$PREFIX/.portkit-init-v2" ]; then
     echo "DXVK not enabled/bundled (DXVK=${DXVK:-0} tar=${DXVK_TAR:-none} molten=${MOLTEN:-none}) — WineD3D route."
   fi
   [ -n "${INSTALLER_REL:-}" ] && "$WINE_BIN" "$APP_DIR/game/$INSTALLER_REL" ${INSTALLER_ARGS:-}
-  touch "$PREFIX/.portkit-init-v2"
+  touch "$PREFIX/.portkit-init-v3"
   notify "Setup done — launching $APP_NAME"
 fi
-[ -f "$PREFIX/.portkit-dxvk" ] && export WINEDLLOVERRIDES="d3d11,d3d10core=n,b"
+# ===== v1.14.0 embedded Diagnose+Auto-Repair: auto-run NECESSARILY =====
+# Every finished Mac app carries repair/Fix-My-Game.py + DXVK-extra inside
+# itself (built in on Windows). It auto-runs on first launch, whenever no
+# verified render route is saved, or with --repair. It diagnoses logs,
+# checks OpenCore/Tahoe + AMD D700 Metal, installs redists (correct silent
+# flags), wires DXVK FL11_0/SM5 -> Vulkan -> MoltenVK -> Metal, translates
+# maxed Windows config, then monitored-launches route ladder + saves winner.
+# On PASS the game is ALREADY running (repair launched it) — do not exec a
+# second copy. On FAIL fall through to saved-route launch as last resort.
+APP_BUNDLE="$(cd "$APP_DIR/../.." && pwd)"
+NEED_REPAIR=0; WHY=""
+[ "${1:-}" = "--repair" ] && { NEED_REPAIR=1; WHY="--repair requested"; }
+[ -f "$PREFIX/.portkit-repair-v1130" ] || { NEED_REPAIR=1; WHY="first launch / repair not completed"; }
+grep -q '^RENDER_ROUTE="[^"]' "$APP_DIR/config.sh" 2>/dev/null || { NEED_REPAIR=1; WHY="no verified render route saved"; }
+if [ "$NEED_REPAIR" = "1" ] && [ -f "$APP_DIR/repair/Fix-My-Game.py" ]; then
+  notify "Diagnose + auto-repair ($WHY) — checklist running, game launches itself on PASS"
+  # Visible checklist/progress: tail the repair log in Terminal (best effort).
+  osascript -e "tell application \"Terminal\" to do script \"echo PortKit Diagnose+Auto-Repair checklist; tail -f '$LOG'\"" >/dev/null 2>&1 || true
+  echo "=== AUTO-REPAIR v1.14.0: $WHY ==="
+  if python3 "$APP_DIR/repair/Fix-My-Game.py" "$APP_BUNDLE"; then
+    echo "AUTO-REPAIR PASS — game already launched by repair route ladder."
+    exit 0
+  fi
+  echo "AUTO-REPAIR FAIL — falling back to saved-route launch. Logs: ~/Library/Logs/PortKit-Repair.log + PortKit-Diagnosis.txt"
+  source "$APP_DIR/config.sh"
+fi
+# Normal launch: saved verified route (RENDER_ROUTE/GAME_ARGS from repair).
+[ -f "$PREFIX/.portkit-dxvk" ] && export WINEDLLOVERRIDES="d3d11,d3d10core,dxgi=n,b"
+if [ -z "${MOLTENVK:-}" ]; then MOLTENVK="$(find "$WINE_HOME" -name 'MoltenVK_icd.json' 2>/dev/null | head -1)"; fi
 [ -n "${MOLTENVK:-}" ] && export VK_ICD_FILENAMES="$MOLTENVK"
-echo "Launching: $WINE_BIN $WIN_EXE ${APP_ARGS:-}"
-exec "$WINE_BIN" "$WIN_EXE" ${APP_ARGS:-}
+export MVK_CONFIG_SYNCHRONOUS_QUEUE_SUBMITS=1 MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS=0
+export DXVK_ASYNC=1 DXVK_STATE_CACHE=1 WINEESYNC=1 WINEMSYNC=1 WINE_CPU_TOPOLOGY=12
+export DXVK_CONFIG_FILE="$(dirname "$WIN_EXE")/dxvk.conf"
+DXVK_CONF="$(dirname "$WIN_EXE")/dxvk.conf"
+[ -f "$DXVK_CONF" ] || printf 'd3d11.maxFeatureLevel = 11_0\ndxgi.customVendorId = 1002\ndxgi.maxDeviceMemory = 6144\n' > "$DXVK_CONF" 2>/dev/null || true
+echo "Launching route=${RENDER_ROUTE:-default}: $WINE_BIN $WIN_EXE ${GAME_ARGS:-} ${APP_ARGS:-}"
+exec "$WINE_BIN" "$WIN_EXE" ${GAME_ARGS:-} ${APP_ARGS:-}
 """
 
 
 def _shq(v):
     return str(v).replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$").replace("`", "\\`")
+
+# ---- v1.14.0 repack: fixing tools embedded in EVERY finished Mac app ----
+# Windows tool builds the app with Diagnose+Auto-Repair inside it; first
+# launch auto-runs it (see LAUNCHER gate). Source rides gzip+b64 here so a
+# single-file Get-Updates portkit.py still embeds it; readable copy ships
+# in repair/ and dxvk-extra DLLs in runtime/ beside this file.
+REPAIR_TOOL_GZIP_B64 = (
+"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"
+"YEavM5rHeL9fFr9SyTUjCrH2X1gEcJoyjQAA"
+)
+def embed_repair_tools(res):
+    """Copy Diagnose+Auto-Repair + DXVK-extra into app Resources/repair."""
+    import base64 as _b64, gzip as _gz
+    kit = Path(__file__).resolve().parent
+    rdir = Path(res) / "repair"; rdir.mkdir(parents=True, exist_ok=True)
+    src = kit / "repair" / "Fix-My-Game.py"
+    if src.is_file():
+        shutil.copy2(src, rdir / "Fix-My-Game.py"); origin = "repair/ beside portkit.py"
+    else:
+        (rdir / "Fix-My-Game.py").write_bytes(_gz.decompress(_b64.b64decode(REPAIR_TOOL_GZIP_B64)))
+        origin = "embedded gzip+b64 in portkit.py"
+    (rdir / "Fix-My-Game.py").chmod(0o755)
+    extra = kit / "runtime" / "dxvk-extra"; extra_files = []
+    if extra.is_dir():
+        for f in sorted(extra.rglob("*.dll")):
+            d = rdir / "runtime" / "dxvk-extra" / f.parent.name
+            d.mkdir(parents=True, exist_ok=True); shutil.copy2(f, d / f.name)
+            extra_files.append(f"{f.parent.name}/{f.name}")
+    cmd = rdir / "Diagnose-And-Repair.command"
+    cmd.write_text("#!/bin/bash\n# Manual re-run (normally auto-runs first launch).\n"
+                   "APP=\"$(cd \"$(dirname \"$0\")/../../..\" && pwd)\"\n"
+                   "caffeinate -dimsu python3 \"$(dirname \"$0\")/Fix-My-Game.py\" \"$APP\"\n"
+                   "echo Done. Logs: ~/Library/Logs/PortKit-Repair.log; read -r _\n")
+    cmd.chmod(0o755)
+    (rdir/"unpack-bins.py").write_text(UNPACK_BINS_PY); (rdir/"unpack-bins.py").chmod(0o755)
+    return {"embedded": True, "auto_run": "first-launch + no-verified-route + --repair",
+            "origin": origin, "dxvk_extra": extra_files,
+            "tool": "Contents/Resources/repair/Fix-My-Game.py"}
+
+
+# ---- v1.14.0 Windows-app update: repack scan/translate/bin-pack ----
+# Get Updates (not a repair command) delivers this. On WINDOWS, before
+# anything reaches torrent form, the build now: (1) scans+verifies every
+# game file like a repack installer (counts/bytes/sha256, PE arch+imports,
+# engine/config/redist detection, missing-DLL report), (2) reads+translates
+# game files to Mac-Pro-ready standard (OpenCore/Tahoe, AMD D700 6GB,
+# DXVK FL11_0/SM5, maxed config translated not downgraded), (3) packs the
+# game into data-XX.bin archives (verified, smaller torrent), which the
+# Mac launcher unpacks+hash-verifies on first launch, then auto-repair.
+def materialize_b64_assets(kit=None):
+    """Update manifest ships binaries as .b64 text (GitHub snapshot is
+    UTF-8 only); decode any *.b64 beside us whose target is missing/stale."""
+    import base64 as _b64
+    kit = Path(kit or Path(__file__).resolve().parent)
+    done=[]
+    for f in kit.rglob("*.b64"):
+        target=f.with_suffix("")
+        try:
+            data=_b64.b64decode(f.read_bytes())
+            if not target.is_file() or target.stat().st_size!=len(data):
+                target.parent.mkdir(parents=True,exist_ok=True); target.write_bytes(data); done.append(str(target.relative_to(kit)))
+        except Exception:
+            pass
+    return done
+
+UNPACK_BINS_PY = r"""#!/usr/bin/env python3
+# PortKit bin unpacker: data-XX.bin (zip-format) -> game/, sha256 per file.
+import hashlib, json, sys, zipfile
+from pathlib import Path
+res=Path(__file__).resolve().parent.parent
+bins_dir, game = res/"bins", res/"game"
+meta=json.loads((bins_dir/"bins.json").read_text())
+want={f["path"]:f for f in meta["files"]}
+game.mkdir(parents=True,exist_ok=True)
+for d in meta.get("dirs",[]): (game/d).mkdir(parents=True,exist_ok=True)
+done=0
+for b in meta["bins"]:
+    bp=bins_dir/b["name"]
+    print(f"Unpacking {b['name']} ({b['entries']} files)…",flush=True)
+    with zipfile.ZipFile(bp) as z:
+        bad=z.testzip()
+        if bad: sys.exit(f"bin corrupt: {b['name']} entry {bad} — Force Recheck torrent to 100%")
+        for name in z.namelist():
+            if name.endswith("/"): continue
+            dst=game/name; dst.parent.mkdir(parents=True,exist_ok=True)
+            h=hashlib.sha256()
+            with z.open(name) as fin, open(dst,"wb") as fout:
+                while True:
+                    c=fin.read(16*1024**2)
+                    if not c: break
+                    fout.write(c); h.update(c)
+            exp=want.get(name,{}).get("sha256")
+            if exp and h.hexdigest()!=exp: sys.exit(f"hash mismatch unpacking {name} — Force Recheck torrent")
+            done+=1
+if done!=len(want): sys.exit(f"bin unpack incomplete {done}/{len(want)}")
+for b in meta["bins"]: (bins_dir/b["name"]).unlink(missing_ok=True)
+(bins_dir/".bins-unpacked").write_text(f"{done} files verified\n")
+print(f"Bins unpacked + verified: {done} files. Bins removed to free space.")
+"""
+
+_SYSTEM_DLLS={"kernel32.dll","user32.dll","gdi32.dll","advapi32.dll","shell32.dll","ole32.dll","oleaut32.dll","winmm.dll","ws2_32.dll","d3d11.dll","d3d12.dll","d3d9.dll","dxgi.dll","opengl32.dll","vulkan-1.dll","xinput1_3.dll","xinput1_4.dll","dinput8.dll","dsound.dll","setupapi.dll","version.dll","shlwapi.dll","comctl32.dll","rpcrt4.dll","bcrypt.dll","crypt32.dll","wininet.dll","winhttp.dll","msvcrt.dll","ucrtbase.dll","ntdll.dll","sechost.dll","powrprof.dll","cfgmgr32.dll","hid.dll","imm32.dll","psapi.dll","iphlpapi.dll","dnsapi.dll","mswsock.dll","kernelbase.dll","gdi32full.dll","msvcp_win.dll","win32u.dll","combase.dll","uxtheme.dll","dwmapi.dll","xaudio2_9.dll","mfplat.dll","mf.dll","mfreadwrite.dll","propsys.dll","avrt.dll","dxcore.dll","d3d10core.dll","d3d10.dll","d3d10_1.dll","wintrust.dll","cryptbase.dll","sspicli.dll","profapi.dll","wldp.dll","clbcatq.dll","kernel.appcore.dll","api-ms-win-crt-runtime-l1-1-0.dll"}
+
+def repack_scan(src_files, exe_rel, progress=None):
+    """Repack-style scan on Windows BEFORE torrent: every file counted,
+    exe PE arch/imports read, engine + configs + redists detected,
+    imported DLLs checked against folder (missing = named, not hidden)."""
+    if progress: progress({"stage":"repack-scan","percent":2.0,"done_bytes":0,"total_bytes":0,"current":"scanning game files (repack verify)","speed_Bs":0,"eta_s":0})
+    exts={}; names=set(); total=0
+    for fp,rel in src_files:
+        exts[Path(rel).suffix.lower() or "(none)"]=exts.get(Path(rel).suffix.lower() or "(none)",0)+1
+        names.add(Path(rel).name.lower()); total+=fp.stat().st_size
+    exe_path=next((fp for fp,rel in src_files if rel==exe_rel),None)
+    pe={}
+    if exe_path:
+        try: pe=parse_pe(exe_path.read_bytes()[:8*1024**2])
+        except Exception as e: pe={"is_pe":False,"note":str(e)}
+    imports=[str(i).lower() for i in pe.get("imports",[])] if isinstance(pe,dict) else []
+    missing=sorted({i for i in imports if i not in names and i not in _SYSTEM_DLLS and not i.startswith("api-ms-")})
+    rels=[r.lower() for _,r in src_files]
+    engine=("Unreal Engine" if any("win64-shipping" in r or r.endswith(".pak") for r in rels)
+            else "Unity" if any(r.endswith("unityplayer.dll") or "_data/" in r for r in rels) else "unknown")
+    configs=[r for _,r in src_files if Path(r).name.lower() in ("gameusersettings.ini","engine.ini","scalability.ini") or Path(r).suffix.lower() in (".ini",".cfg",".json") and any(k in r.lower() for k in ("config","settings","saved"))]
+    return {"file_count":len(src_files),"total_bytes":total,"extensions":dict(sorted(exts.items(),key=lambda x:-x[1])[:20]),
+            "exe":exe_rel,"pe":{k:pe.get(k) for k in ("is_pe","machine","bitness","subsystem","note") if isinstance(pe,dict)},
+            "imports":imports,"missing_dlls":missing,"engine":engine,"configs":configs[:20],
+            "shipping_exe":next((r for _,r in src_files if "win64-shipping" in r.lower()),None),
+            "verified":bool(exe_path)}
+
+def translate_ready(res, game_dst, scan, exe_rel, hw):
+    """Read game config, write Mac-Pro-ready standard into ready/ AND
+    beside the exe, still on Windows, before torrent form."""
+    ready=Path(res)/"ready"; ready.mkdir(parents=True,exist_ok=True)
+    dxvk=("d3d11.maxFeatureLevel = 11_0\ndxgi.customVendorId = 1002\n"
+          "dxgi.customDeviceId = 67DF\ndxgi.customDeviceDesc = AMD Radeon RX 580\n"
+          f"dxgi.maxDeviceMemory = {hw.get('vram_mb',6144)}\ndxgi.deferSurfaceCreation = True\n")
+    (ready/"dxvk.conf").write_text(dxvk)
+    for rel in {exe_rel, scan.get("shipping_exe")}:
+        if rel:
+            d=(Path(game_dst)/rel).parent
+            if d.is_dir(): (d/"dxvk.conf").write_text(dxvk)
+    # UE GameUserSettings: keep maxed tiers, cap res/window for D700.
+    src_ini=None
+    for c in scan.get("configs",[]):
+        if Path(c).name.lower()=="gameusersettings.ini" and (Path(game_dst)/c).is_file():
+            src_ini=(Path(game_dst)/c).read_text(errors="ignore"); break
+    ini=src_ini or "[/Script/Engine.GameUserSettings]\n"
+    def _set(txt,key,val):
+        return re.sub(rf"(?im)^{re.escape(key)}=.*$",f"{key}={val}",txt) if re.search(rf"(?im)^{re.escape(key)}=",txt) else txt.rstrip()+"\n"+f"{key}={val}\n"
+    for k,v in [("ResolutionSizeX","1920"),("ResolutionSizeY","1080"),("FullscreenMode","2"),
+                ("LastConfirmedFullscreenMode","2"),("bUseVSync","True"),("FrameRateLimit","60.000000"),
+                ("sg.ResolutionQuality","100.000000")]:
+        ini=_set(ini,k,v)
+    ini=re.sub(r"(?im)^(r\.RayTracing.*|r\.RayTracing\.Enable.*)=.*$",r"\1=0",ini)
+    (ready/"GameUserSettings.ini").write_text(ini)
+    (ready/"registry-overrides.reg").write_text(
+        "Windows Registry Editor Version 5.00\n\n[HKEY_CURRENT_USER\\Software\\Wine\\DllOverrides]\n"
+        '"d3d11"="native,builtin"\n"dxgi"="native,builtin"\n"d3d10core"="native,builtin"\n'
+        f'\n[HKEY_CURRENT_USER\\Software\\Wine\\Direct3D]\n"VideoMemorySize"="{hw.get("vram_mb",6144)}"\n"Renderer"="vulkan"\n')
+    info={"standard":"Mac Pro 2013 ready (pre-torrent, translated on Windows)",
+          "hardware":{"model":"MacPro6,1 2013 Xeon 12-core","gpu":"AMD FirePro D700","vram_mb":hw.get("vram_mb",6144),
+                      "ram_gb":64,"opencore_tahoe":True,"metal":"via MoltenVK (post-root patches)"},
+          "render":"D3D11 -> DXVK FL11_0/SM5 -> Vulkan -> MoltenVK -> Metal -> D700",
+          "config":"maxed tiers kept; 1920x1080 windowed, vsync on, 60fps cap, RT/DLSS off",
+          "scan":scan}
+    (ready/"portkit-ready.json").write_text(json.dumps(info,indent=2))
+    return info
+
+def pack_bins(game_dst, manifest_files, res, src_dirs, bin_mb=2048, progress=None):
+    """Pack loose game/ into verified data-XX.bin (repack style).
+    Compressible files deflated, already-compressed stored. Each bin
+    re-opened + testzip + entry set verified before loose files go."""
+    import zipfile as _zf
+    bins_dir=Path(res)/"bins"; bins_dir.mkdir(parents=True,exist_ok=True)
+    store={".pak",".mp4",".mkv",".zip",".7z",".rar",".jpg",".jpeg",".png",".ogg",".mp3",".wav",".bin",".uasset",".umap",".bank",".wem",".bik",".bk2"}
+    limit=max(16,int(bin_mb))*1024**2; groups=[]; cur=[]; cur_bytes=0
+    for f in sorted(manifest_files,key=lambda x:x["path"].lower()):
+        if cur and cur_bytes+f["size"]>limit: groups.append(cur); cur=[]; cur_bytes=0
+        cur.append(f); cur_bytes+=f["size"]
+    if cur: groups.append(cur)
+    bins=[]; total=sum(f["size"] for f in manifest_files); done=0
+    for i,group in enumerate(groups,1):
+        name=f"data-{i:02d}.bin"; bp=bins_dir/name
+        with _zf.ZipFile(bp,"w",allowZip64=True) as z:
+            for f in group:
+                ct=_zf.ZIP_STORED if Path(f["path"]).suffix.lower() in store else _zf.ZIP_DEFLATED
+                z.write(Path(game_dst)/f["path"],f["path"],compress_type=ct,compresslevel=6 if ct==_zf.ZIP_DEFLATED else None)
+                done+=f["size"]
+                if progress: progress({"stage":"packing-bins","percent":100.0*done/total if total else 100,"done_bytes":done,"total_bytes":total,"current":name+" <- "+f["path"],"speed_Bs":0,"eta_s":0})
+        with _zf.ZipFile(bp) as z:
+            bad=z.testzip(); got=set(z.namelist())
+        want={f["path"] for f in group}
+        if bad or got!=want: raise ValueError(f"bin verify failed {name}: bad={bad} entries {len(got)}/{len(want)} — NOT torrenting")
+        bins.append({"name":name,"entries":len(group),"bytes":bp.stat().st_size,
+                     "sha256":hashlib.sha256(bp.read_bytes()).hexdigest()})
+    meta={"format":"portkit-bins/1","bins":bins,"files":manifest_files,"dirs":src_dirs,
+          "file_count":len(manifest_files),"total_bytes":total}
+    (bins_dir/"bins.json").write_text(json.dumps(meta,indent=2))
+    for f in manifest_files: (Path(game_dst)/f["path"]).unlink(missing_ok=True)
+    return {"bins":bins,"bin_count":len(bins),"packed_bytes":sum(b["bytes"] for b in bins),
+            "unpacked_bytes":total,"verified":True}
+
 
 def build_mac_app_package(target, name=None, profile=None, out_dir=None, progress=None, archive=False):
     """v1.9.1 (Eli correction): build the FINISHED Mac app FIRST, on
@@ -836,6 +1271,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
         game_root = None; installer_rel = target.name
     else:
         game_root = target.parent
+    materialize_b64_assets()
     files, main, stats = collect(game_root or target)
     if game_root is not None and stats["total_recursive"] == 0:
         raise ValueError("folder shell rejected — 0 files; pick the ENTIRE game folder")
@@ -941,7 +1377,15 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
     hw = {**MAC_PRO, **profile.get("hardware", {})}
     acc = {**ACCESSIBILITY_DEFAULTS, **profile.get("accessibility", {})}
     if not profile.get("graphics"):
-        g = {"dxvk": any("DirectX 11" in r for r in rt["directx"])}
+        g = {"dxvk": True}  # v1.14.0: DXVK FL11 route always built in; profile graphics.dxvk=false opts out
+    scan = repack_scan(src_files, exe_rel, progress=progress)
+    ready_info = translate_ready(res, game_dst, scan, exe_rel, hw)
+    # dxvk.conf written beside exe is a translated file: add to manifest
+    for _rel in {str(Path(exe_rel).parent/"dxvk.conf").replace("\\","/"),
+                 str(Path(scan["shipping_exe"]).parent/"dxvk.conf").replace("\\","/") if scan.get("shipping_exe") else None}:
+        if _rel and (game_dst/_rel).is_file() and _rel not in {f["path"] for f in manifest_files}:
+            _b=(game_dst/_rel).read_bytes(); manifest_files.append({"path":_rel,"size":len(_b),"sha256":hashlib.sha256(_b).hexdigest()}); total+=len(_b)
+    manifest_files.sort(key=lambda f: f["path"].lower())
     prefix = fs.get("prefix") or f"$HOME/Library/Application Support/PortKit/{app_name}/prefix"
     cfg = [f'APP_NAME="{_shq(app_name)}"', 'ROUTE="wine"',
            f'WIN_EXE_REL="{_shq(exe_rel)}"', f'INSTALLER_REL="{_shq(installer_rel)}"',
@@ -955,6 +1399,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.14.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -967,7 +1412,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
         f"\nMac Pro: {hw['ram_budget_gb']} GB RAM budget of {hw['ram_total_gb']} GB, "
         f"{hw['gpu']} {hw['vram_mb']} MB VRAM.\n")
 
-    # v1.10.0: bundle Wine + DXVK + VC++ redists INSIDE the app so the
+    # v1.10.1: bundle Wine + DXVK + VC++ redists INSIDE the app so the
     # Mac needs nothing installed. Cached on the build machine; if the
     # fetch fails (offline) the launcher downloads pinned Wine itself.
     runtime_info = {"wine_bundled": False, "dxvk_bundled": False, "vc_bundled": [],
@@ -993,6 +1438,10 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
                 shutil.copy2(fp, vc_dir / fn)
                 runtime_info["vc_bundled"].append(fn)
     (res / "runtime.json").write_text(json.dumps(runtime_info, indent=2))
+    repair_info = embed_repair_tools(res)  # v1.14.0: fixing tools inside the app
+    bins_info = None
+    if fs.get("bins") is not False:
+        bins_info = pack_bins(game_dst, manifest_files, res, src_dirs, bin_mb=fs.get("bin_size_mb",2048), progress=progress)
     launcher = macos / app_name
     launcher.write_text(LAUNCHER); launcher.chmod(0o755)
     plist = {"CFBundleName": app_name, "CFBundleDisplayName": app_name,
@@ -1010,9 +1459,9 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
                 "file_count": len(manifest_files), "total_bytes": total,
                 "runtimes": [e["runtime"] for e in rt["runtimes"]],
                 "directx": rt["directx"], "bundled_redists": redist_lines,
-                "runtime": runtime_info, "files": manifest_files}
+                "runtime": runtime_info, "repair": repair_info, "repack": {"scan": scan, "ready": ready_info, "bins": bins_info}, "files": manifest_files}
     (res / "portkit-manifest.json").write_text(json.dumps(manifest, indent=2))
-    # v1.10.0: torrent strips +x, so the app travels as a .zip (modes
+    # v1.10.1: torrent strips +x, so the app travels as a .zip (modes
     # stored inside). Launch.command (for after unzip / LAN copies)
     # unzips if needed, restores +x, strips quarantine, opens the app.
     launch = pkg / f"Launch {app_name}.command"
@@ -1024,6 +1473,13 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
         f'xattr -dr com.apple.quarantine "{app_name}.app" 2>/dev/null || true\n'
         f'open "{app_name}.app"\n')
     launch.chmod(0o755)
+    diag = pkg / "Diagnose-And-Repair.command"
+    diag.write_text("#!/bin/bash\n# Manual diagnose+repair (auto-runs on first launch anyway).\n"
+        "cd \"$(dirname \"$0\")\"\n"
+        f'if [ ! -d "{app_name}.app" ] && [ -f "{app_name}.app.zip" ]; then ditto -x -k "{app_name}.app.zip" .; fi\n'
+        f'caffeinate -dimsu python3 "{app_name}.app/Contents/Resources/repair/Fix-My-Game.py" "{app_name}.app"\n'
+        "echo Done. Logs: ~/Library/Logs/PortKit-Repair.log + PortKit-Diagnosis.txt; read -r _\n")
+    diag.chmod(0o755)
     (pkg / "READ-ME-FIRST.txt").write_text(
         f"{app_name} — FINISHED Mac app (built on Windows by PortKit v{VERSION}, torrented ready-made).\n"
         "Wine + DXVK + redistributables are BUNDLED inside the app. "
@@ -1032,9 +1488,12 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
         f"2. Double-click '{app_name}.app.zip' to unzip it (this keeps the app executable — "
         "torrents strip that permission, zips don't).\n"
         f"3. Double-click {app_name}.app (or drag it to Applications first).\n"
-        "4. First launch sets up bundled Wine + prefix + DirectX/redists automatically "
+        "4. First launch AUTO-RUNS embedded Diagnose+Auto-Repair (checklist in Terminal/log): "
+        "OpenCore/Tahoe AMD Metal check, redists, DXVK FL11, config translate, verified launch. "
+        "Later launches use the saved route; re-run anytime via Diagnose-And-Repair.command.\n"
+        "5. First launch also sets up bundled Wine + prefix + DirectX/redists automatically "
         "(a minute or two; watch for the notification). After that it just opens.\n"
-        f"Game files: {len(manifest_files)} files, {total} bytes, inside {app_name}.app/Contents/Resources/game.\n"
+        f"Game files: {len(manifest_files)} files, {total} bytes, packed as verified data-*.bin inside the app (unpacked+hash-checked first launch). Scanned+translated Mac-Pro-ready on Windows before torrent.\n"
         f"Wine bundled: {runtime_info['wine_bundled']} · DXVK bundled: {runtime_info['dxvk_bundled']} · "
         f"VC++ bundled: {', '.join(runtime_info['vc_bundled']) or 'in game folder / not needed'}.\n"
         "If anything fails, the app shows the error and opens its log: "
@@ -1060,7 +1519,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
             "exe_rel": exe_rel, "file_count": len(manifest_files), "total_bytes": total,
             "size_text": _fmt_size(total) if "_fmt_size" in globals() else str(total),
             "runtimes": manifest["runtimes"], "directx": rt["directx"],
-            "bundled_redists": redist_lines, "verified": True}
+            "bundled_redists": redist_lines, "verified": True, "repack_scan": scan, "bins": bins_info}
 
 def build(target: Path, name: str, route: str, profile: dict, out_dir: Path):
     """Back-compat: build the portable .app package, return the .app."""
@@ -1090,6 +1549,7 @@ def main():
     pv = sub.add_parser("preview"); pv.add_argument("path"); pv.add_argument("--json", action="store_true")
     sv=sub.add_parser("serve"); sv.add_argument("--port",type=int,default=8791)
     sub.add_parser("update")
+    ac=sub.add_parser("account"); ac.add_argument("--token")
     tt=sub.add_parser("torrent",help="BUILD finished Mac .app first, then torrent+seed that package")
     tt.add_argument("--raw-folder",action="store_true",help="old v1.8 way: torrent the raw folder (no Mac app build)")
     tt.add_argument("--app-out",help="where to build the Mac app package")
@@ -1131,6 +1591,7 @@ def main():
                  f" ⚠️ MISMATCH — {r['files_failed']} unreadable: " + "; ".join(r["failed_files"])))
         print("Intel 2013 Mac Pro: " + r["mac_notes"]["intel_2013_mac_pro"])
     elif args.cmd == "build":
+        require_license()
         profile = json.loads(Path(args.profile).read_text()) if args.profile else {}
         app = build(Path(args.path).expanduser(), args.name, args.route, profile,
                     Path(args.out).expanduser())
@@ -1156,9 +1617,15 @@ def main():
         print(CHECKLIST)
     elif args.cmd == "serve":
         serve(args.port)
+    elif args.cmd == "account":
+        if args.token:
+            st=_state(); st["account_token"]=args.token.strip(); _save_state(st)
+            print("Account token saved. Checking trial…")
+        print(json.dumps(license_check(force=True), indent=2))
     elif args.cmd == "update":
         print(json.dumps(do_update(), indent=2))
     elif args.cmd == "torrent":
+        require_license()
         last=[-1]
         def tprog(ev):
             pct=int(ev["percent"])
@@ -1211,7 +1678,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.10.0"
+VERSION = "1.14.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1298,6 +1765,107 @@ def restart_when_idle(quiet=20.0):
         restart_server()
     threading.Thread(target=_watch, daemon=True).start()
     return "deferred"
+
+
+# ---- v1.14.0 publish: 7-day trial, internet-required, auto-update ----
+# Eli: first live app. Trial starts on first server-verified launch;
+# server Date header (not local clock) decides expiry, so rolling the
+# clock back does not extend it. No internet = app does not run
+# (anti-cheat). Subscription later: manifest license.checkout_url /
+# license.endpoint; a paid key validated against endpoint when set.
+# Owner/dev bypass: PORTKIT_DEV=1. Tests: PORTKIT_NO_AUTO=1 skips the
+# background loop only, never the gate itself.
+TRIAL_DAYS = 7
+_LICENSE = {"checked": False, "ok": False, "plan": "trial", "days_left": None,
+            "detail": "not checked yet", "checkout_url": ""}
+def _server_now_and_manifest():
+    import urllib.request, email.utils
+    bust = f"t={int(time.time()*1000)}"
+    url = UPDATE_MANIFEST + "?" + bust
+    req = urllib.request.Request(url, headers={"User-Agent": "PortKit/"+VERSION,
+        "Cache-Control": "no-cache, no-store, max-age=0", "Pragma": "no-cache"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        data = r.read(); date_hdr = r.headers.get("Date")
+    server_now = None
+    if date_hdr:
+        try: server_now = email.utils.parsedate_to_datetime(date_hdr).timestamp()
+        except Exception: server_now = None
+    return (server_now or time.time()), json.loads(data)
+def _trial_sig(st, rec):
+    import hmac
+    msg = f"{st.get('device_id')}|{rec.get('trial_start')}|{rec.get('last_seen')}"
+    return hmac.new(str(st.get("secret","")).encode(), msg.encode(), hashlib.sha256).hexdigest()
+def license_check(force=False):
+    """Internet-required trial/subscription gate. Returns status dict;
+    ok=False means: do not run builds/torrents/server features."""
+    if os.environ.get("PORTKIT_DEV") == "1":
+        _LICENSE.update(checked=True, ok=True, plan="dev", days_left=None,
+                        detail="owner/dev mode"); return dict(_LICENSE)
+    if _LICENSE["checked"] and not force: return dict(_LICENSE)
+    try:
+        server_now, manifest = _server_now_and_manifest()
+    except Exception as e:
+        _LICENSE.update(checked=True, ok=False, plan="offline", days_left=None,
+            detail=f"PortKit needs Wi-Fi/internet to run (trial + auto-update check). Connect and reopen. ({e})")
+        return dict(_LICENSE)
+    lic = manifest.get("license") or {}
+    _LICENSE["checkout_url"] = str(lic.get("checkout_url") or "")
+    trial_days = int(lic.get("trial_days") or TRIAL_DAYS)
+    key = os.environ.get("PORTKIT_LICENSE_KEY", "").strip() or _state().get("account_token","")
+    if key and lic.get("endpoint"):
+        try:
+            import urllib.request
+            req = urllib.request.Request(str(lic["endpoint"]),
+                data=json.dumps({"key": key, "app": "portkit",
+                                 "device": _state().get("device_id")}).encode(),
+                headers={"Content-Type": "application/json", "User-Agent": "PortKit/"+VERSION})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                verdict = json.loads(r.read())
+            if verdict.get("active"):
+                _LICENSE.update(checked=True, ok=True, plan=str(verdict.get("plan") or "subscription"),
+                                days_left=verdict.get("days_left"), detail="subscription active")
+                return dict(_LICENSE)
+        except Exception:
+            pass  # fall through to trial; never lock out on endpoint hiccup alone
+    st = _state(); rec = dict(st.get("license") or {})
+    if rec and rec.get("sig") != _trial_sig(st, rec):
+        rec = {}  # tampered trial record: restart trial clock from server now, flagged
+        _LICENSE["detail"] = "trial record failed integrity check"
+    if not rec.get("trial_start"):
+        rec = {"trial_start": server_now, "last_seen": server_now}
+    # clock-rollback / long-gap guard: last_seen only moves forward, server time
+    rec["last_seen"] = max(float(rec.get("last_seen") or server_now), server_now)
+    rec["sig"] = _trial_sig(st, rec); st["license"] = rec; _save_state(st)
+    elapsed_days = (rec["last_seen"] - float(rec["trial_start"])) / 86400.0
+    days_left = max(0.0, trial_days - elapsed_days)
+    ok = elapsed_days < trial_days
+    _LICENSE.update(checked=True, ok=ok, plan="trial" if ok else "trial-expired",
+        days_left=round(days_left, 2),
+        detail=(f"free trial: {days_left:.1f} of {trial_days} days left, unlimited ports" if ok else
+                f"{trial_days}-day free trial ended — subscription coming soon"
+                + (f": {_LICENSE['checkout_url']}" if _LICENSE["checkout_url"] else "")))
+    return dict(_LICENSE)
+def require_license():
+    st = license_check()
+    if not st["ok"]:
+        print("🔒 " + st["detail"], file=sys.stderr); raise SystemExit(3)
+    print(f"🎟️ PortKit {st['plan']} — {st['detail']}", file=sys.stderr)
+    return st
+def auto_update_once():
+    """Automatic online update, no button: check on launch + every 6h.
+    Sha256-verified all-or-nothing (do_update); restart when idle so a
+    live transfer is never killed. Returns update result or None."""
+    try:
+        r = do_update()
+    except Exception as e:
+        print(f"auto-update check skipped: {e}", file=sys.stderr); return None
+    if r.get("updated"):
+        print(f"⬆️ Auto-updated to v{r.get('version')} — restarting when idle", file=sys.stderr)
+        restart_when_idle()
+    return r
+def _auto_update_loop():
+    while True:
+        auto_update_once(); time.sleep(6 * 3600)
 
 def do_update(manifest_url=UPDATE_MANIFEST):
     """Content update in place, all-or-nothing: download + sha256-verify +
@@ -2817,6 +3385,9 @@ def auto_build_and_launch(offer, incoming=None, out_dir=None, launcher=None,
 
 def serve(port=8791):
     global SERVE_PORT; SERVE_PORT = port
+    require_license()  # v1.14.0: no Wi-Fi / trial over = does not run
+    if not os.environ.get("PORTKIT_NO_AUTO"):
+        threading.Thread(target=_auto_update_loop, daemon=True).start()
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     from urllib.parse import urlparse, parse_qs
     sync_file = KIT_DIR / "sync" / "portkit-sync.json"
@@ -2862,6 +3433,9 @@ def serve(port=8791):
                 self.wfile.write(data)
             elif path == "/api/hello":  # discovery handshake, no secrets
                 self._json(self_info(port))
+            elif path == "/api/license":
+                if not self.local: return self._deny_remote()
+                self._json(license_check())
             elif path == "/api/version":
                 self._json({"version": VERSION, "platform": sys.platform,
                             "manifest": UPDATE_MANIFEST})

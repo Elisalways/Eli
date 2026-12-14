@@ -1,0 +1,40 @@
+{
+  "graphics": {
+    "dxvk": false,
+    "metal_hud": false,
+    "resolution": "native"
+  },
+  "input": {
+    "args": "",
+    "gamepad": false
+  },
+  "files": {
+    "prefix": "$HOME/Library/Application Support/PortKit/prefix-app",
+    "bottle": "OfficeApp"
+  },
+  "hardware": {
+    "model": "Mac Pro 2013 (Intel Xeon 12-core)",
+    "ram_total_gb": 64,
+    "ram_budget_gb": 16,
+    "gpu": "AMD FirePro D700",
+    "vram_mb": 6144,
+    "chunk_bytes": 8388608
+  },
+  "accessibility": {
+    "text_scale": 1.0,
+    "high_contrast": false,
+    "reduce_motion": false,
+    "focus_highlight": true,
+    "keyboard_nav": true,
+    "screen_reader_labels": true,
+    "captions_reminder": true,
+    "windowed": true,
+    "mouse_warp": "disable",
+    "colorblind_palette": false,
+    "auto_launch": true
+  },
+  "runtimes": {
+    "install_bundled_redistributables": true,
+    "note": "DirectX/VC++/.NET/XNA/OpenAL/PhysX detected from imports+filenames; bundled installers run silent into the Wine prefix on first launch, rest listed as winetricks verbs in INSTALL-PLAN.txt"
+  }
+}

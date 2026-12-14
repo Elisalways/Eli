@@ -31,7 +31,7 @@ details.advanced{opacity:.85}summary{cursor:pointer;font-weight:700;padding:8px 
 .badge{background:#22c55e;color:#052e12;border-radius:99px;padding:3px 10px;font-weight:800}</style></head><body>
 <header><h1>🪟→🍎 Windows to Mac Porting Kit</h1>
 <div>Drop a Windows <b>.exe / installer / app folder</b> you own. Get the right route + build a double-clickable Mac app.</div>
-<span class="badge" id="versionBadge">v1.10.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus" aria-live="polite"></span><div>🍎 <b>This browser window IS the PortKit app</b> — PortKit.app stays running in your Dock (dot underneath) while this is open. Closing this tab does not stop PortKit; quit it from the Dock icon.</div><div><b>Click ⬇️ Get Updates on BOTH machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. Same Wi-Fi = auto-trusted, remembered forever.</div></header>
+<span class="badge" id="versionBadge">v1.14.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <span class="badge" id="trialBadge">🎟️ checking trial…</span> <span class="badge">⬆️ updates automatic</span> <span id="updateStatus" aria-live="polite"></span><div>🍎 <b>This browser window IS the PortKit app</b> — PortKit.app stays running in your Dock (dot underneath) while this is open. Closing this tab does not stop PortKit; quit it from the Dock icon.</div><div><b>Updates install automatically online — no button. Just open PortKit on both machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. Same Wi-Fi = auto-trusted, remembered forever.</div></header>
 <main>
 <section class="card" id="torrentFlow"><h2>🍎🧲 Build Mac app FIRST, then torrent it — full-speed uTorrent</h2>
 <p><b>Windows FIRST builds the finished Mac app</b> — whole game folder copied inside
@@ -93,7 +93,7 @@ PortKit verifies file count + total bytes before queueing, then sends itself aut
 <p>Route: <b>wine</b> (free, native x86_64 on your Intel 2013 Mac Pro). GPTK is Apple Silicon only — not offered, cannot run on this Mac.
 Wrapper lands in ~/Applications, double-click to run. It calls your installed runtime — nothing bundled, nothing redistributed.</p></details></section>
 <section class="card"><h2>🔄 Connection</h2>
-<p><b>Zero setup:</b> Get Updates on both, open PortKit on both (same Wi-Fi) — bam, connected.
+<p><b>Zero setup:</b> Open PortKit on both (same Wi-Fi) — bam, connected.
 Same private Wi-Fi = auto-trusted and remembered: everything auto-accepts, auto-syncs and auto-sends.
 No GitHub token. No code. No pairing. No manual select. Nothing to turn on.</p>
 <p id="connStatus" aria-live="polite">🟡 Connecting…</p>
@@ -262,7 +262,7 @@ function saveLocalSync(o){o.syncedAt=new Date().toISOString();
  if(location.protocol.startsWith("http"))
   fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).catch(()=>{});
  return o;}
-$("updateBtn").onclick=async()=>{const st=$("updateStatus");setWorkBadge("⏳ Checking updates…",0);
+if($("updateBtn"))$("updateBtn").onclick=async()=>{const st=$("updateStatus");setWorkBadge("⏳ Checking updates…",0);
  st.textContent="Checking update channel…";
  try{
   if(location.protocol.startsWith("http")){
@@ -361,18 +361,18 @@ async function peerSync(o){
  let host=o.peer.replace(/^https?:\/\//,"").replace(/\/.*$/,"");
  if(!host){try{const c=await (await fetch("/api/connection")).json();
    host=(c.peer&&c.peer.address)||"";}catch(e){}}
- if(!host)throw new Error("Other machine not found yet — open PortKit there on same Wi-Fi, tap Get Updates on both, wait 10s. Nothing to type.");
+ if(!host)throw new Error("Other machine not found yet — open PortKit there on same Wi-Fi, wait 10s. Nothing to type.");
  const base="http://"+host+(host.includes(":")?"":":8791");
  if(o.dir!=="pull"){const t=transferRow("⬆️ Push → "+host+" ("+o.channel+")");
   try{t.pct(30,"connecting…");
    const r=await fetch(base+"/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify(scopedSync(saveLocalSync(localSync()),o))});
-   if(r.status===401)throw new Error("other machine not reachable — open PortKit there on same Wi-Fi, tap Get Updates on both");
+   if(r.status===401)throw new Error("other machine not reachable — open PortKit there on same Wi-Fi, open PortKit on both");
    t.pct(80,"sending…");if(!r.ok)throw new Error("peer HTTP "+r.status);t.done();}
   catch(e){t.fail(e.message+" — is PortKit open on the other machine?");throw e;}}
  if(o.dir!=="push"){const t=transferRow("⬇️ Pull ← "+host+" ("+o.channel+")");
   try{t.pct(30,"connecting…");const r=await fetch(base+"/api/sync",{headers:{}});
-   if(r.status===401)throw new Error("other machine not reachable — open PortKit there on same Wi-Fi, tap Get Updates on both");
+   if(r.status===401)throw new Error("other machine not reachable — open PortKit there on same Wi-Fi, open PortKit on both");
    t.pct(70,"receiving…");if(!r.ok)throw new Error("peer HTTP "+r.status);
    saveLocalSync(scopedSync(await r.json(),o));t.done();}
   catch(e){t.fail(e.message);throw e;}}}
@@ -600,7 +600,7 @@ async function pollConnection(){if(!location.protocol.startsWith("http"))return;
    $("sendStatus").textContent=doneQ.detail;}
  }catch(e){}}
 
-/* v1.10.0 torrent mode */
+/* v1.14.0 torrent mode */
 let torrentJob=null;
 $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
  try{
@@ -653,4 +653,4 @@ $("verifyBtn").onclick=async()=>{const st=$("verifyStatus");
 
 setInterval(pollConnection,3000);pollConnection();
 loadSelf();setInterval(pollOffers,2000);pollOffers();
-</script></body></html>
+</script><script>fetch("/api/license").then(r=>r.json()).then(j=>{var e=document.getElementById("trialBadge");if(e)e.textContent="🎟️ "+j.plan+(j.days_left!=null?" · "+j.days_left+" days left":"");}).catch(()=>{});</script></body></html>

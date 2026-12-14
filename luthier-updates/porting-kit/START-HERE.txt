@@ -1,4 +1,24 @@
-FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.10.0
+FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.13.0 REPACK
+============================================================
+NEW v1.13.0 WINDOWS-APP UPDATE (tap Get Updates — no repair command):
+Windows build now scans+verifies every game file like a repack, reads+
+translates it Mac-Pro-ready (OpenCore/Tahoe D700, DXVK FL11), and packs
+it into verified data-*.bin archives — all BEFORE torrent form, inside
+Windows. Mac first launch unpacks bins (hash-verified), then embedded
+auto-repair runs. ALL fixing tools auto-run necessarily, in the app.
+Windows builds the FINISHED Mac app with Diagnose+Auto-Repair EMBEDDED
+(Contents/Resources/repair/Fix-My-Game.py + DXVK-extra DLLs). Torrent that
+finished app as before. On the Mac just unzip + double-click the .app:
+first launch (and any launch with no verified render route, or --repair)
+AUTO-RUNS repair under caffeinate (no sleep/screensaver interrupt):
+checklist/progress in Terminal+log, diagnose logs first, OpenCore/Tahoe +
+AMD FirePro D700 Metal check, redists silent correct flags, DXVK
+FL11_0/SM5 -> Vulkan -> MoltenVK -> Metal, maxed Windows config translated
+(not downgraded), 6-route monitored launch, winner saved. Later launches
+use saved route directly. Manual re-run: Diagnose-And-Repair.command
+(beside the app, and inside it). Nothing extra to download/install.
+
+FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.10.1
 Standalone app on BOTH Windows and macOS. Install once each side.
 
 THE WHOLE FLOW (eli, Dec 14)
@@ -50,7 +70,7 @@ INSTALL (once)
        (first time right-click → Open if Gatekeeper asks).
   Windows: double-click PortKit-Windows.bat.
   Needs Python 3 (Mac built-in; Windows python.org, "Add to PATH").
-  Purple badge shows v1.10.0. NO Wine/Homebrew/Xcode install on the
+  Purple badge shows v1.10.1. NO Wine/Homebrew/Xcode install on the
   Mac — Wine + DXVK + redists are bundled inside each built game app.
   Game app already downloaded but "cannot be opened" / access
   privileges / Wine not installed? Double-click Fix-My-Game.command —
@@ -65,19 +85,19 @@ ANALYZE / BUILD MANUALLY (optional)
   Profiles carry hardware (64 GB/16 GB budget/D700 6 GB) + accessibility
   + runtime settings. Wrapper logs: ~/Library/Logs/<App>.log
 
-GET UPDATES (no zips, no token) — v1.10.0 fresh-fetch fix
+GET UPDATES (no zips, no token) — v1.10.1 fresh-fetch fix
   ⬇️ Get Updates downloads + sha256-verifies everything first, replaces,
   then RESTARTS PortKit itself and reloads the page. Badge must show the
   NEW version. (Before 1.5.0 the old server kept running in memory, so
   the Mac stuck at v1.0.1 darwin and pairing/send never appeared.)
-  UPDATE SERVES TOO OLD? v1.10.0 fetches via GitHub API + ms cache-bust, bypassing the raw CDN 5-min cache. STUCK ON OLD VERSION? Install this zip once: drag PortKit.app to
+  UPDATE SERVES TOO OLD? v1.10.1 fetches via GitHub API + ms cache-bust, bypassing the raw CDN 5-min cache. STUCK ON OLD VERSION? Install this zip once: drag PortKit.app to
   Applications (Replace), open it — the new launcher kills any stale
   old server automatically. Same on Windows: PortKit-Windows.bat.
   Then Get Updates on BOTH. Zip is backup after that.
 
 EXACT STEPS (one flow, nothing else)
   1. Both machines: open PortKit, tap ⬇️ Get Updates, wait for badge
-     v1.10.0. Header should turn 🟢 Connected (Accept once first time).
+     v1.10.1. Header should turn 🟢 Connected (Accept once first time).
   2. Windows: 📁 Pick WHOLE game folder -> preview lists .exe + every
      file/folder/size -> tick "I checked the list".
   3. Tap 📤 Queue whole folder. It sends itself. Mac popup Accept
@@ -89,7 +109,7 @@ RULES
   Wine/redistributables are NOT bundled — official sources / the
   installers already inside your game folder only.
 
-v1.10.0 SPEED — DO NOT CANCEL A LIVE TRANSFER
+v1.10.1 SPEED — DO NOT CANCEL A LIVE TRANSFER
   6 files in parallel (largest first) in BOTH phases: browser queueing
   and LAN send. 16 MiB chunks, keep-alive connections, rolling ETA.
   Update during a transfer: files download, restart DEFERS until chunks
@@ -102,7 +122,7 @@ v1.10.0 SPEED — DO NOT CANCEL A LIVE TRANSFER
   parallel speed for the rest. Never cancel/re-queue: that restarts
   staging from a new queue.
 
-v1.10.0 ETHERNET — cable plugged in but still slow?
+v1.10.1 ETHERNET — cable plugged in but still slow?
   PortKit + BOOST now enumerate EVERY network interface and prefer
   wired: discovery broadcasts from Ethernet first, peers dedupe to the
   wired route, header shows 🔌 Ethernet (wired) + speed + IPs, and
@@ -116,13 +136,13 @@ v1.10.0 ETHERNET — cable plugged in but still slow?
   reopen PortKit both sides / drag the folder onto Boost-Windows.bat
   again — it resumes from .part offsets, nothing re-sends.
 
-v1.10.0 FAST STREAMING — MB/s on the wire, no data loss
+v1.10.1 FAST STREAMING — MB/s on the wire, no data loss
 Receiver streams straight to .part (no whole-chunk RAM buffer), HTTP/1.1
 keep-alive, 4 MiB socket buffers, TCP_NODELAY, async verify. BOOST v1.3.0
 streams whole files, hashes in background, 12 parallel. A live transfer
 is never restarted: update defers until quiet, resume from .part.
 
-v1.10.0 BUILD MAC APP FIRST, THEN TORRENT IT (Eli correction, Dec 14)
+v1.10.1 BUILD MAC APP FIRST, THEN TORRENT IT (Eli correction, Dec 14)
   NOT raw-folder-then-build-on-Mac. Windows FIRST builds the finished
   Mac app, THEN torrents that package:
   Windows: drag the WHOLE game folder onto Torrent-Windows.bat (or
@@ -147,5 +167,19 @@ v1.10.0 BUILD MAC APP FIRST, THEN TORRENT IT (Eli correction, Dec 14)
   CLI: python portkit.py torrent "C:\Games\MyGame" [--no-seed]
        (--raw-folder = old v1.8 raw torrent, not the Mac-app flow)
 
-v1.10.0 SPEED: binaries-only head scan (assets stat-only), 8 parallel
+v1.10.1 SPEED: binaries-only head scan (assets stat-only), 8 parallel
 copies + 16 MiB buffers, parallel piece hashing, throttled progress.
+
+
+v1.10.1 FIX: Wine 11.23 (wine-staging-11.23-macos-x64) is PRE-INTEGRATED in runtime/ — Fix-My-Game.command copies it in, no download, no 404. Old 11.0_1 URL removed upstream.
+
+v1.14.0 — FIRST LIVE RELEASE
+- 7-day free trial starts on first launch. Wi-Fi/internet required to run
+  (trial + security check); no internet = PortKit will not start.
+- Updates are AUTOMATIC online — no Get Updates button anymore. When Eli
+  ships an update, your PortKit downloads, verifies (sha256) and installs
+  it by itself, restarting when idle.
+- Subscription comes later; your full 7-day trial is yours either way.
+- Everything from v1.13: Windows builds finished Mac app with embedded
+  Diagnose+Auto-Repair, bin-packed verified game files, OpenCore/Tahoe
+  Mac Pro + AMD D700 aware, DXVK FL11 -> MoltenVK -> Metal.
