@@ -1,6 +1,6 @@
 {
-  "version": "4.12.1",
+  "version": "4.12.2",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "df3b69c5ebaacc241433dc5abb325391f0a68e77fb283ab46a77085f6af32aba",
-  "notes": "v4.12.1 patch: Rick idle/dance now official @rickandmorty house-party scene GIFs (streamed, swap + fallback kept); restart-loop guard (auto-reload once per session, cooldown, never while Live Input on, plain status); Patch into Alfred rename. Content-only Get Updates, no fresh zip needed."
+  "sha256": "dfe207822ec7895166a803148e3f59c47cc4283a7716a87294f78fa647744a72",
+  "notes": "v4.12.2: proper pull-to-refresh (screen follows finger, full-screen fire curtain, deliberate threshold, early/fast release cancels, clean landing back where you were, no repair screen forced, no leftover label/emoji); Rick GIF small top-left only, fretboard fully visible, caption + swap under it; restart guard + Patch into Alfred from v4.12.1. Content-only Get Updates."
 }

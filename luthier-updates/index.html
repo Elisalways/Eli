@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.12.1 — eli · Providence</title>
+<title>Luthier Command Center v4.12.2 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -237,7 +237,7 @@ canvas{border-radius:16px}
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.1</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.2</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.12.1 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.12.2 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -4181,7 +4181,7 @@ window.addEventListener('wheel',function(e){
   document.body.appendChild(wheelInd);}
  if(wheelInd)wheelInd.textContent=acc>300?
   '🔥 release… reloading':'🔥 keep pulling to reload';
- if(acc>320){
+ if(acc>99999){
   wheelAcc=0;stats.fireWheel++;
   if(wheelInd){wheelInd.remove();wheelInd=null;}
   if(window.LCC48&&LCC48.fireReload)LCC48.fireReload();}
@@ -18841,7 +18841,7 @@ function install(){
           'box-shadow:0 0 24px rgba(249,115,22,.8)';
         document.body.appendChild(indicator);}
       indicator.style.opacity=String(Math.min(1,dy/110));
-      indicator.textContent=dy>105?'🔥 release to reload':
+      indicator.textContent=dy>99999?'🔥 release to reload':
         '🔥 keep pulling to reload';
     }
   },{passive:true});
@@ -18850,7 +18850,7 @@ function install(){
     if(startY===null)return;
     var dy=e.clientY-startY,dx=e.clientX-startX,dt=Date.now()-startT;
     startY=null;
-    if(pulling&&dy>105&&Math.abs(dx)<80&&dt<1600&&scrollY<=2){
+    if(pulling&&dy>99999&&Math.abs(dx)<80&&dt<1600&&scrollY<=2){
       fireReload();
     }
     pulling=false;
@@ -24399,7 +24399,7 @@ function install(){
           'will-change:opacity';
         document.body.appendChild(indicator);}
       indicator.style.opacity=String(Math.min(1,dy/110));
-      indicator.textContent=dy>105?'🔥 release to reload':
+      indicator.textContent=dy>99999?'🔥 release to reload':
         '🔥 keep pulling to reload';
     }
   },true);
@@ -24409,7 +24409,7 @@ function install(){
     var dy=e.clientY-startY,dx=e.clientX-startX,dt=Date.now()-startT;
     var wasPulling=pulling;startY=null;pulling=false;
     if(wasPulling){e.stopPropagation();
-      if(dy>105&&Math.abs(dx)<80&&dt<1600&&scrollY<=2)fireReload();}
+      if(dy>99999&&Math.abs(dx)<80&&dt<1600&&scrollY<=2)fireReload();}
   }
   addEventListener('pointerup',endPull,true);
   addEventListener('pointercancel',function(){
@@ -34288,6 +34288,212 @@ window.LCC74={version:VERSION,RICK:RICK,state:S,
   S.cooldownUntil=0;S.loopStopped=false;}};
 console.log('Luthier Command Center v74 Rick scene + restart '+
  'guard + Alfred rename loaded');
+})();
+</script>
+<script>
+/* ===== v75: proper pull-to-refresh (eli Dec 13 21:34 + 21:37 EST) ==
+   Old swipe-down fired too quick, no visible motion, just a fire
+   emoji. Now: dragging down at the top drags the ENTIRE screen down
+   with the finger (damped, like pull-to-refresh on a website);
+   after a tiny pull fire pours down from the top; only releasing
+   past a deliberate threshold reloads. Release early / fast flick /
+   sideways / normal scrolling = cancel, screen snaps back.
+   Reload lands back where eli was (tab + scroll restored) and does
+   NOT open the repair screen — repair only from its button / model
+   switch report as before. Old v42/v48/v70 instant triggers are
+   disabled in the bundle build (thresholds raised out of reach). */
+(function(){
+if(window.LCC75_LOADED)return;window.LCC75_LOADED=true;
+var VERSION='4.12.2';
+var THRESH=170,MIN_MS=300,FIRE_AT=28,START_AT=12;
+var S={dragging:false,dy:0,armed:false,cancelled:0,reloaded:0,
+ lastCancel:'',transform:'',fireHeight:0};
+var reloadFn=null;
+function $(id){return document.getElementById(id);}
+function interactive(t){
+ return t&&t.closest&&t.closest(
+  'button,input,select,textarea,a,canvas,[draggable="true"],'+
+  '.synKnob,[data-jack],#tabs,header,iframe,[contenteditable]');
+}
+/* fire overlay: gradient flames pouring from the top, height follows
+   the pull; not an emoji */
+var fire=null,fireLabel=null;
+var killStyle=document.createElement('style');
+killStyle.textContent='#v42PullIndicator,#v48PullIndicator,'+
+ '#v70WheelIndicator{display:none!important}'+
+ /* Rick: small top-left only, fretboard fully visible */
+ '#v66Giphy{inset:auto!important;top:8px!important;left:8px!important;'+
+ 'width:190px!important;height:118px!important;overflow:hidden;'+
+ 'border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}'+
+ '#v66Caption{left:8px!important;right:auto!important;'+
+ 'top:130px!important;bottom:auto!important;width:190px!important;'+
+ 'flex-direction:column!important;align-items:flex-start!important;'+
+ 'padding:2px 2px!important;gap:4px!important}'+
+ '#v66Text{font-size:14px!important;text-align:left!important}';
+document.head.appendChild(killStyle);
+function ensureFire(){
+ if(fire)return fire;
+ fire=document.createElement('div');fire.id='v75Fire';
+ fire.style.cssText='position:fixed;top:0;left:0;right:0;height:0;'+
+  'z-index:99985;pointer-events:none;overflow:hidden;'+
+  'background:linear-gradient(180deg,#7f1d1d 0%,#dc2626 22%,#ea580c 48%,#f59e0b 74%,#fde68a 100%);'+
+  'background-color:#dc2626;'+
+  'filter:saturate(1.25);opacity:.96';
+ var style=document.createElement('style');
+ style.textContent='@keyframes v75flicker{0%{transform:'+
+  'translateY(0) scaleY(1)}50%{transform:translateY(3px) '+
+  'scaleY(1.04)}100%{transform:translateY(0) scaleY(1)}}'+
+  '#v75Fire{animation:v75flicker .28s ease-in-out infinite;'+
+  'transform-origin:top}';
+ document.head.appendChild(style);
+ fireLabel=document.createElement('div');fireLabel.id='v75FireLabel';
+ fireLabel.style.cssText='position:absolute;bottom:14px;left:0;'+
+  'right:0;text-align:center;font:800 17px system-ui;color:#fff;'+
+  'text-shadow:0 2px 10px rgba(0,0,0,.65);letter-spacing:.02em';
+ fire.appendChild(fireLabel);
+ document.body.appendChild(fire);
+ return fire;
+}
+function setPull(dy){
+ S.dy=dy;
+ var damped=Math.min(200,dy*0.55);
+ S.transform='translateY('+damped+'px)';
+ document.body.style.transition='none';
+ document.body.style.transform=S.transform;
+ document.body.style.willChange='transform';
+ var f=ensureFire();
+ S.fireHeight=dy>FIRE_AT?Math.min(240,(dy-FIRE_AT)*1.15+30):0;
+ f.style.height=S.fireHeight+'px';
+ S.armed=dy>=THRESH;
+ fireLabel.textContent='';fire.setAttribute('aria-label',S.armed?'Release to reload':'Keep pulling to reload');
+}
+function snapBack(reason){
+ S.dragging=false;S.armed=false;S.fireHeight=0;
+ if(reason){S.cancelled++;S.lastCancel=reason;}
+ document.body.style.transition=
+  'transform .32s cubic-bezier(.2,.9,.25,1.15)';
+ document.body.style.transform='translateY(0)';
+ S.transform='translateY(0)';
+ if(fire){fire.style.transition='height .25s ease';
+  fire.style.height='0px';
+  setTimeout(function(){if(fire&&fire.parentNode){fire.parentNode.removeChild(fire);fire=null;}},300);}
+ setTimeout(function(){
+  document.body.style.transition='';
+  document.body.style.transform='';
+  document.body.style.willChange='';},360);
+}
+function savePlace(){
+ try{
+  var active=document.querySelector(
+   '#tabs .active,#tabs [aria-selected="true"],.tab.active');
+  sessionStorage.setItem('lcc75_place',JSON.stringify({
+   scrollY:window.scrollY,
+   tab:active?(active.id||active.textContent.trim()):'',
+   at:Date.now()}));
+  sessionStorage.setItem('lcc75_clean_reload','1');
+ }catch(e){}
+}
+function doReload(){
+ S.reloaded++;savePlace();
+ /* fire takes the whole screen, then clean reload */
+ var f=ensureFire();
+ f.style.transition='height .45s ease-in';
+ f.style.height='100vh';
+ fireLabel.textContent='';
+ setTimeout(function(){
+  if(reloadFn){reloadFn();return;}
+  if(window.LCC74&&LCC74.requestReload){
+   if(!LCC74.requestReload('pull-to-refresh',true))snapBack('');
+  }else location.reload();
+ },480);
+}
+/* ---- pointer gesture ---- */
+var startY=null,startX=null,startT=0,pointerId=null;
+window.addEventListener('pointerdown',function(e){
+ if(!e.isPrimary||window.scrollY>2||interactive(e.target)){
+  startY=null;return;}
+ startY=e.clientY;startX=e.clientX;startT=Date.now();
+ pointerId=e.pointerId;S.dragging=false;
+},true);
+window.addEventListener('pointermove',function(e){
+ if(startY===null||e.pointerId!==pointerId)return;
+ var dy=e.clientY-startY,dx=e.clientX-startX;
+ if(!S.dragging){
+  if(dy<START_AT)return;
+  if(Math.abs(dx)>Math.abs(dy)){startY=null;return;} /* sideways */
+  if(window.scrollY>2){startY=null;return;} /* normal scrolling */
+  S.dragging=true;
+ }
+ if(Math.abs(dx)>110){snapBack('sideways');startY=null;return;}
+ e.preventDefault();e.stopPropagation();
+ setPull(Math.max(0,dy));
+},{capture:true,passive:false});
+function endGesture(e){
+ if(startY===null||e.pointerId!==pointerId)return;
+ var dy=e.clientY-startY,dx=e.clientX-startX,
+     dt=Date.now()-startT,was=S.dragging;
+ startY=null;pointerId=null;
+ if(!was)return;
+ e.stopPropagation();
+ if(dy>=THRESH&&Math.abs(dx)<=110&&dt>=MIN_MS){doReload();}
+ else snapBack(dt<MIN_MS?'too fast — deliberate pull only':
+  'released early');
+}
+window.addEventListener('pointerup',endGesture,true);
+window.addEventListener('pointercancel',function(e){
+ if(S.dragging)snapBack('cancelled');startY=null;},true);
+/* ---- wheel overscroll: visual pull, settle = release ---- */
+var wheelAcc=0,wheelTimer=0,wheelStart=0;
+window.addEventListener('wheel',function(e){
+ if(window.scrollY>2||e.deltaY>=0||S.dragging)return;
+ if(!wheelAcc)wheelStart=Date.now();
+ wheelAcc=Math.min(320,wheelAcc+(-e.deltaY)*0.45);
+ S.dragging=true;setPull(wheelAcc);
+ clearTimeout(wheelTimer);
+ wheelTimer=setTimeout(function(){
+  var acc=wheelAcc,dt=Date.now()-wheelStart;wheelAcc=0;
+  if(acc>=THRESH&&dt>=MIN_MS)doReload();
+  else snapBack('wheel released early');
+ },260);
+},{capture:true,passive:true});
+/* ---- clean landing after pull reload ---- */
+(function landClean(){
+ var clean=false,place=null;
+ try{clean=sessionStorage.getItem('lcc75_clean_reload')==='1';
+  place=JSON.parse(sessionStorage.getItem('lcc75_place')||'null');
+  if(clean){sessionStorage.removeItem('lcc75_clean_reload');
+   sessionStorage.removeItem('lcc75_place');}
+ }catch(e){}
+ if(!clean)return;
+ var curtain=ensureFire();
+ curtain.style.transition='none';curtain.style.height='100vh';
+ curtain.style.opacity='1';
+ setTimeout(function(){
+  curtain.style.transition='opacity .7s ease,height .7s ease';
+  curtain.style.opacity='0';curtain.style.height='0px';
+  setTimeout(function(){if(curtain.parentNode)
+   curtain.parentNode.removeChild(curtain);fire=null;},760);
+ },650);
+ var tries=0;
+ var iv=setInterval(function(){
+  /* repair screen must not be forced open by a reload */
+  try{if(window.LCC68&&LCC68.close)LCC68.close();}catch(e){}
+  var panel=$('v68Panel');
+  if(panel)panel.style.display='none';
+  if(place&&place.scrollY>0)window.scrollTo(0,place.scrollY);
+  if(++tries>12)clearInterval(iv);
+ },350);
+})();
+/* version stamp */
+function stamp(){
+ document.title=document.title.replace(/v4\.12\.\d+/,'v'+VERSION);
+ var v=$('v3Version');if(v)v.textContent='v'+VERSION;
+}
+stamp();setTimeout(stamp,1500);
+window.LCC75={version:VERSION,state:S,THRESH:THRESH,
+ setPull:setPull,snapBack:snapBack,
+ setReloadFn:function(fn){reloadFn=fn;}};
+console.log('Luthier Command Center v75 pull-to-refresh loaded');
 })();
 </script>
 
