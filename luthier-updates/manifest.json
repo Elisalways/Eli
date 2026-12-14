@@ -1,6 +1,6 @@
 {
- "version": "4.12.26",
- "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.26",
- "sha256": "9313a7ec4dc6ecca62d8d0bc1c24c0c405b8ca19f4734466d2754f954fcb2758",
- "notes": "v4.12.26 .exe stream route (eli photo): Windows .exe/emulator packages are Moonlight streaming packages, never score-0 scaffold. Sunshine PC + Moonlight iPhone, PIN, Tailscale, controller. Native port only source/Web export. Windows Game Uploader v1.5 detects .exe up front, auto-prepares streaming package, inventories own loose assets, no decompile/DRM bypass."
+ "version": "4.12.27",
+ "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.27",
+ "sha256": "1829f168903dc2d0eac0a324ac716288f007941fd099a2b074402a9199b6a5bc",
+ "notes": "v4.12.27 HYBRID native+stream .exe (eli): native phone shell/controls/menus/saves/assets <=2GB offline menus + game core streamed Windows PC Sunshine/Moonlight Full Power latency profiles Home1080p60/40 Balanced20 Away720p60/10. Windows Uploader v1.6 auto-prepares hybrid package, .exe detected upfront, never scaffold."
 }

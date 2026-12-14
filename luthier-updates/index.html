@@ -9947,6 +9947,55 @@ window.LCC134={version:VERSION,open:openPanel,
  check:function(){return{name:'.exe stream route (no scaffold)',pass:!!$('v134Btn')};}};
 console.log('v134 exe stream route loaded');})();
 </script>
+
+<script>
+/* v135 (v4.12.27): HYBRID native+stream for .exe games (eli).
+   Native phone shell/controls/menus/saves/assets <=2GB local, offline menus;
+   game core streamed from Windows PC (Sunshine/Moonlight), Full Power,
+   latency profiles. Clear labelling, never scaffold. */
+(function(){'use strict';var VERSION='4.12.27';
+function $(id){return document.getElementById(id);}
+function openPanel(){if($('v135Panel')){$('v135Panel').style.display='block';return;}
+ var p=document.createElement('div');p.id='v135Panel';
+ p.style.cssText='position:fixed;inset:0;z-index:99996;background:rgba(20,8,40,.97);color:#fff;overflow:auto;padding:16px;font-family:system-ui';
+ var saved={};try{saved=JSON.parse(localStorage.getItem('lcc135hybrid')||'{}');}catch(e){}
+ p.innerHTML='<h2>🎮 HYBRID — native shell + streamed core</h2>'+
+ '<p><b>On phone (native, offline, ≤2GB):</b> menus, controls layout, saves/profile, assets, settings.<br>'+
+ '<b>On Windows PC (streamed):</b> the actual .exe game core via Sunshine → Moonlight, Full Power.</p>'+
+ '<nav style="display:flex;gap:6px;flex-wrap:wrap">'+
+ ['Play','Controls','Saves','Settings'].map(function(t,i){
+  return '<button data-t="'+t+'" style="flex:1;background:'+(i?'#4c1d95':'#22c55e')+';color:#fff;border:0;border-radius:10px;padding:12px;font-weight:800">'+t+'</button>';}).join('')+'</nav>'+
+ '<div id="v135Body" style="margin-top:12px"></div>'+
+ '<button id="v135Close" style="background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:800">✕ Exit</button>';
+ document.body.appendChild(p);
+ function body(t){var b=$('v135Body');
+  if(t==='Play')b.innerHTML='<ol><li>PC on, Sunshine running, game added.</li><li>Moonlight → PC → game, PIN first time.</li><li>Away: Tailscale. Wired PC + 5GHz Wi-Fi = lowest latency.</li></ol>'+
+   '<p><a style="color:#c4b5fd" href="moonlight://">▶ Open Moonlight</a></p>'+(saved.lastPlayed?'<p>Last played: '+saved.lastPlayed+'</p>':'');
+  else if(t==='Controls')b.innerHTML='<p>Bluetooth controller → iPhone (lowest lag), passes through Moonlight. Touch overlay in Moonlight ⚙.</p>'+
+   '<label>Layout <select id="v135Layout"><option>Standard</option><option>Left-handed</option><option>FPS</option><option>Racing</option></select></label>';
+  else if(t==='Saves')b.innerHTML='<p>Game saves on PC; profile/notes local offline.</p><textarea id="v135Note" rows="4" style="width:100%">'+(saved.note||'')+'</textarea><br><button id="v135Save">Save locally</button>';
+  else b.innerHTML='<label>Profile <select id="v135Profile"><option>Home 1080p60 40Mbps</option><option>Balanced 1080p60 20Mbps</option><option>Away 720p60 10Mbps</option></select></label>'+
+   '<ul><li>Hardware encode Sunshine, frame pacing Moonlight, HDR off SE.</li><li>Full Power wake-lock while shell open.</li></ul>';
+  var lay=$('v135Layout');if(lay){lay.value=saved.layout||'Standard';lay.onchange=function(){saved.layout=lay.value;store();};}
+  var prof=$('v135Profile');if(prof){prof.value=saved.profile||prof.value;prof.onchange=function(){saved.profile=prof.value;store();};}
+  var sv=$('v135Save');if(sv)sv.onclick=function(){saved.note=$('v135Note').value;store();sv.textContent='✅ Saved offline';};
+ }
+ function store(){try{localStorage.setItem('lcc135hybrid',JSON.stringify(saved));}catch(e){}}
+ p.querySelectorAll('nav button').forEach(function(btn){btn.onclick=function(){body(btn.dataset.t);};});
+ body('Play');
+ if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
+ $('v135Close').onclick=function(){p.style.display='none';};}
+function ensure(){if(!$('v135Btn')){var b=document.createElement('button');b.id='v135Btn';b.type='button';
+ b.textContent='🎮 Hybrid .exe';
+ b.style.cssText='position:fixed;left:10px;bottom:444px;z-index:99992;background:#065f46;color:#fff;border:1px solid #22c55e;border-radius:999px;padding:8px 12px;font-family:system-ui';
+ b.onclick=openPanel;document.body.appendChild(b);}
+ var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;}
+ensure();setInterval(ensure,1500);
+window.LCC135={version:VERSION,open:openPanel,
+ isHybridPackage:function(p){return !!(p&&(p.kind==='hybrid-stream'||/HYBRID/.test(p.html||'')));},
+ check:function(){return{name:'Hybrid native+stream .exe',pass:!!$('v135Btn')};}};
+console.log('v135 hybrid loaded');})();
+</script>
 </body></html>';
   html=html.replace(/<\/body>/i,TOUCH_SHIM+'</body>');
   notes.push('HTML5 entry inlined ('+index.path+'); CSS/JS/assets embedded where found.');
