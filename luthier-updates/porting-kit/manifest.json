@@ -1,16 +1,16 @@
 {
-  "version": "1.7.1",
-  "notes": "PortKit v1.7.1 ETHERNET: wired-first interfaces (incl direct Mac-Windows cable link-local/self-assigned), discovery from every interface, cable plug/unplug re-discovers, header shows route+speed+IPs. Live transfer never interrupted; wired route applies next queue/on resume/on chunk retry. Badge v1.7.1 darwin/win32.",
+  "version": "1.7.2",
+  "notes": "PortKit v1.7.2 FAST STREAMING: receiver streams to .part in 4MiB blocks (no whole-chunk RAM), HTTP/1.1 keep-alive, 4MiB socket buffers, TCP_NODELAY, async sha256 finalize, repair endpoint, wired-IP peer selection. BOOST v1.3.0 whole-file streaming, background hash, 12 parallel. Live transfer never restarted (deferred), resume from .part, no data loss. Badge v1.7.2.",
   "files": [
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.7.1",
-      "sha256": "66578e9455628f814f9649fbdabfd6cca7e5b1c7a3060c8751ba61518d200efc"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.7.2",
+      "sha256": "63370944311961ef15183bace767615f12f858e0ee65af3c8e86fc288e89232e"
     },
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.7.1",
-      "sha256": "234f42ebe5bdd77e95966c0b0ecbac7b8b60515fd0a245541169e3c9c8b05a9e"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.7.2",
+      "sha256": "fe4416712cc630307c048b39965601348af157865267eea166288714f8d432ec"
     }
   ]
 }

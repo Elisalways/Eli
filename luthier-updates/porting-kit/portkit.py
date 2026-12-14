@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.7.1
+"""Forever Repairs — Windows to Mac Porting Kit v1.7.2
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
 Boot Camp fallback), and build a double-clickable macOS .app wrapper.
@@ -221,7 +221,7 @@ def collect(target: Path, progress=None):
 
 # ---- v1.4.0: boot runtimes, Mac Pro budget, preview, chunk/resume ----
 CHUNK_BYTES = 16 * 1024 * 1024  # v1.7.0: 16 MiB chunks, never loads game into RAM
-TRANSFER_WORKERS = 6  # parallel files both phases (staging + LAN send)
+TRANSFER_WORKERS = 8  # parallel files both phases (staging + LAN send)
 MAC_PRO = {"model": "Mac Pro 2013 (Intel Xeon 12-core)", "ram_total_gb": 64,
            "ram_budget_gb": 16, "gpu": "AMD FirePro D700", "vram_mb": 6144,
            "note": "Use a decent slice, never hog all 64 GB: transfers stream in "
@@ -396,6 +396,111 @@ def finalize_part(part_path, dest, expected_size, expected_sha256=None):
     dest.parent.mkdir(parents=True, exist_ok=True)
     part_path.replace(dest)
     return {"ok": True, "bytes": got, "sha256": digest, "saved": str(dest)}
+
+
+# ---- v1.7.2: FAST streaming transfer (177 KB/s on gigabit fix) ----
+# Old receiver read() the WHOLE 16 MiB chunk into RAM through an 8 KiB
+# socket buffer, HTTP/1.0 reconnect per chunk, sha256-finalize blocked
+# the ack, status re-stat'ed every file. Now: stream to .part in 4 MiB
+# blocks as bytes arrive, 4 MiB socket buffers, TCP_NODELAY, HTTP/1.1
+# keep-alive, finalize (hash+rename) async, /complete waits for it.
+# Protocol/offsets/.part truth unchanged: old senders, live transfers
+# and resume all keep working, nothing re-sends, no data loss.
+STREAM_BLOCK = 4 * 1024 * 1024
+OLD_RECEIVER_CHUNK = 64 * 1024 * 1024
+SOCK_BUF = 4 * 1024 * 1024
+def _tune_sock(sock):
+    try: sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    except OSError: pass
+    for opt in (socket.SO_SNDBUF, socket.SO_RCVBUF):
+        try: sock.setsockopt(socket.SOL_SOCKET, opt, SOCK_BUF)
+        except OSError: pass
+    try: sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+    except OSError: pass
+    return sock
+def stream_write(rfile, total, part_path, offset, progress=None):
+    """Stream total bytes from rfile into part_path at offset (append
+    truth: offset must equal current .part size, checked by caller
+    BEFORE body is consumed). Flushes periodically + before return,
+    so .part size on disk is always a safe resume point. Returns
+    (now, sha256_or_None); hash is incremental only when offset==0."""
+    part_path = Path(part_path)
+    part_path.parent.mkdir(parents=True, exist_ok=True)
+    h = hashlib.sha256() if offset == 0 else None
+    got = 0; last_flush = time.time()
+    with _lock_for(part_path):
+        current = part_path.stat().st_size if part_path.exists() else 0
+        if offset != current:
+            raise ValueError(current)
+        with open(part_path, "ab", buffering=STREAM_BLOCK) as fh:
+            while got < total:
+                data = rfile.read1(min(STREAM_BLOCK, total - got)) \
+                    if hasattr(rfile, "read1") else rfile.read(min(STREAM_BLOCK, total - got))
+                if not data:
+                    fh.flush()
+                    raise ConnectionError(f"sender dropped at {offset+got} bytes; .part kept for resume")
+                fh.write(data); got += len(data)
+                if h: h.update(data)
+                if progress: progress(offset + got)
+                if time.time() - last_flush > 0.5:
+                    fh.flush(); last_flush = time.time()
+            fh.flush()
+    _touch_activity()
+    return offset + got, (h.hexdigest() if h else None)
+def finalize_part_fast(part_path, dest, expected_size, expected_sha256=None, known_sha256=None):
+    part_path, dest = Path(part_path), Path(dest)
+    got = part_path.stat().st_size if part_path.exists() else 0
+    if got != expected_size:
+        return {"ok": False, "bytes": got, "expected": expected_size,
+                "error": f"size mismatch: {got} != {expected_size}"}
+    digest = known_sha256 or (sha256_file(part_path) if expected_size
+                              else hashlib.sha256(b"").hexdigest())
+    if expected_sha256 and digest != expected_sha256:
+        # keep corrupt bytes for forensics, clear the resume slot so a
+        # re-send starts clean instead of skipping a full-size .part
+        bad = part_path.with_suffix(part_path.suffix + f".bad-{int(time.time())}")
+        try: part_path.replace(bad)
+        except OSError: pass
+        return {"ok": False, "bytes": got, "sha256": digest,
+                "error": "sha256 mismatch — kept as .part.bad, re-send it"}
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if part_path.exists():
+        with open(part_path, "rb") as fh: os.fsync(fh.fileno())
+        part_path.replace(dest)
+    elif not dest.exists():
+        dest.parent.mkdir(parents=True, exist_ok=True); dest.touch()
+    return {"ok": True, "bytes": got, "sha256": digest, "saved": str(dest)}
+_FINALIZE_LOCK = threading.Lock()
+def finalize_offer_async(o, name, part, dest, entry, known_sha256=None):
+    """Hash+rename off the ack path; /complete waits for pending."""
+    with _FINALIZE_LOCK:
+        if name in o.setdefault("_finalizing_names", set()):
+            return
+        o["_finalizing_names"].add(name)
+        o["_pending_finalize"] = o.get("_pending_finalize", 0) + 1
+    def _go():
+        try:
+            fin = finalize_part_fast(part, dest, entry["size"],
+                                     entry.get("sha256"), known_sha256)
+            if fin["ok"]:
+                o["received"][name] = fin["bytes"]
+                o["received_sha256"][name] = fin["sha256"]
+                o.get("finalize_errors", {}).pop(name, None)
+            else:
+                o.setdefault("finalize_errors", {})[name] = fin["error"]
+        except Exception as e:
+            o.setdefault("finalize_errors", {})[name] = str(e)
+        finally:
+            with _FINALIZE_LOCK:
+                o.get("_finalizing_names", set()).discard(name)
+                o["_pending_finalize"] = max(0, o.get("_pending_finalize", 1) - 1)
+    threading.Thread(target=_go, daemon=True).start()
+def wait_finalize(o, timeout=600):
+    end = time.time() + timeout
+    while o.get("_pending_finalize", 0) > 0 and time.time() < end:
+        time.sleep(0.2)
+    return o.get("_pending_finalize", 0) == 0
+
 
 def routes_for(info, files):
     markers = set(info.get("markers", [])) if info else set()
@@ -645,7 +750,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.7.1"
+VERSION = "1.7.2"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1103,7 +1208,13 @@ def offer_public(o, with_token=False):
            "exes", "created")}
     out["file_count"] = len(o["files"]); out["auto_accepted"] = bool(o.get("auto_accepted"))
     out["received"] = dict(o.get("received", {}))
-    out["part_bytes"] = offer_part_bytes(o)  # sender resumes from these offsets
+    out["received_sha256"] = dict(o.get("received_sha256", {}))
+    out["finalize_errors"] = dict(o.get("finalize_errors", {}))
+    out["pending_finalize"] = o.get("_pending_finalize", 0)
+    _now = time.time()
+    if _now - o.get("_part_cache_at", 0) > 0.75 or "_part_cache" not in o:
+        o["_part_cache"] = offer_part_bytes(o); o["_part_cache_at"] = _now
+    out["part_bytes"] = o["_part_cache"]  # sender resumes from these offsets
     out["auto_launch"] = o.get("auto_launch")
     out["received_files"] = len(o.get("received", {}))
     out["received_bytes"] = sum(o.get("received", {}).values())
@@ -1213,11 +1324,25 @@ def discover_peers(timeout=2.0, port=8791, sweep=True):
         if info.get("app") != "PortKit": return
         if info.get("device_id") and info.get("device_id") == _state()["device_id"]: return
         if addr_ip in [i["ip"] for i in ifaces] and info.get("port") == port: return
+        # v1.7.2: answering ip may be peer Wi-Fi; pick peer ip sharing a
+        # subnet with our wired iface (incl. 169.254 direct cable).
+        cands = [addr_ip] + [str(i.get("ip")) for i in (info.get("interfaces") or [])
+                             if i.get("ip") and i.get("kind") != "skip"]
+        def _cs(ip):
+            best = -1
+            for mine in ifaces:
+                same = ip.rsplit(".",1)[0] == mine["ip"].rsplit(".",1)[0]
+                ll = ip.startswith("169.254.") and mine["ip"].startswith("169.254.")
+                sc = mine.get("score",0) + (50 if same or ll else 0)
+                if mine.get("kind") == "wired" and not (same or ll): sc -= 60
+                best = max(best, sc)
+            return best
+        addr_ip = max(dict.fromkeys(cands), key=_cs)
         info = dict(info); info["ip"] = addr_ip
         info["address"] = f"{addr_ip}:{info.get('port', 8791)}"
         info["via"] = {"interface": iface.get("name"), "kind": iface.get("kind"),
                        "local_ip": iface.get("ip"), "speed_mbps": iface.get("speed_mbps") or 0,
-                       "score": iface.get("score", 0)}
+                       "score": _cs(addr_ip)}
         key = info.get("device_id") or info["address"]
         prev = by_device.get(key)
         if not prev or info["via"]["score"] > prev["via"]["score"]:
@@ -1456,33 +1581,74 @@ def _post_chunk(base, offer, rel, data, offset):
             return body  # resume point moved — caller re-syncs offset
         raise
 _THREAD_CONN = threading.local()
-def _post_chunk_persistent(base, offer, rel, data, offset):
-    """Keep-alive HTTP per worker thread: no new TCP+HTTP handshake per
-    chunk. Falls back to one-shot _post_chunk on any connection error."""
-    import http.client, urllib.parse
-    hostport = base.split("://", 1)[1]
-    host, _, prt = hostport.partition(":")
+def _read_http_response(sock, buf):
+    while b"\r\n\r\n" not in buf:
+        d = sock.recv(65536)
+        if not d: raise ConnectionError("receiver closed connection")
+        buf += d
+    head, buf = buf.split(b"\r\n\r\n", 1)
+    lines = head.decode("latin1").split("\r\n")
+    status = int(lines[0].split()[1]); hdr = {}
+    for ln in lines[1:]:
+        if ":" in ln:
+            k, v = ln.split(":", 1); hdr[k.strip().lower()] = v.strip()
+    length = int(hdr.get("content-length", 0))
+    while len(buf) < length:
+        d = sock.recv(min(1048576, length - len(buf)))
+        if not d: raise ConnectionError("receiver closed mid-response")
+        buf += d
+    keep = hdr.get("connection", "").lower() != "close" and not lines[0].startswith("HTTP/1.0")
+    return status, json.loads(buf[:length] or b"{}"), buf[length:], keep
+def _stream_post_persistent(base, offer, rel, disk_path, offset, length, progress=None):
+    """v1.7.2: stream length bytes in ONE POST, sendfile/4 MiB blocks,
+    4 MiB socket buffers, TCP_NODELAY, keep-alive. Drop = resume from
+    receiver .part size, no data loss."""
+    import urllib.parse
+    hostport = base.split("://", 1)[1]; host, _, prt = hostport.partition(":")
     path = (f"/api/transfer/{offer['id']}?token={offer['token']}&name="
             + urllib.parse.quote(rel))
-    for attempt in (1, 2):
-        try:
-            conn = getattr(_THREAD_CONN, "conn", None)
-            if conn is None or getattr(_THREAD_CONN, "host", None) != hostport:
-                conn = http.client.HTTPConnection(host, int(prt or 80), timeout=300)
-                _THREAD_CONN.conn = conn; _THREAD_CONN.host = hostport
-            conn.request("POST", path, body=data, headers={
-                "Content-Type": "application/octet-stream",
-                "X-PortKit-Offset": str(offset)})
-            r = conn.getresponse(); body = r.read()
-            out = json.loads(body or b"{}")
-            if r.status == 409 and "received_bytes" in out: return out
-            if r.status >= 400: raise ValueError(out.get("error") or f"HTTP {r.status}")
-            return out
-        except Exception:
-            try: _THREAD_CONN.conn.close()
+    sock = getattr(_THREAD_CONN, "s", None)
+    if sock is None or getattr(_THREAD_CONN, "h", None) != hostport:
+        if sock:
+            try: sock.close()
             except Exception: pass
-            _THREAD_CONN.conn = None
-            if attempt == 2: raise
+        sock = _tune_sock(socket.create_connection((host, int(prt or 80)), timeout=60))
+        sock.settimeout(300); _THREAD_CONN.s = sock
+        _THREAD_CONN.h = hostport; _THREAD_CONN.buf = b""
+    head = (f"POST {path} HTTP/1.1\r\nHost: {hostport}\r\n"
+            f"Content-Type: application/octet-stream\r\n"
+            f"X-PortKit-Offset: {offset}\r\nContent-Length: {length}\r\n"
+            f"Connection: keep-alive\r\nUser-Agent: PortKit/{VERSION}\r\n\r\n").encode()
+    try:
+        sock.sendall(head); sent = 0
+        with open(disk_path, "rb") as fh:
+            while sent < length:
+                want = min(STREAM_BLOCK, length - sent); done = 0
+                if hasattr(sock, "sendfile"):
+                    try: done = sock.sendfile(fh, offset + sent, want)
+                    except (OSError, ValueError): done = 0
+                if not done:
+                    fh.seek(offset + sent); data = fh.read(want)
+                    if not data: raise IOError(f"file shrank while sending: {rel}")
+                    sock.sendall(data); done = len(data)
+                sent += done
+                if progress: progress(done)
+        status, out, _THREAD_CONN.buf, keep = _read_http_response(
+            sock, getattr(_THREAD_CONN, "buf", b""))
+    except Exception:
+        try: sock.close()
+        except Exception: pass
+        _THREAD_CONN.s = None; _THREAD_CONN.buf = b""
+        raise
+    if not keep:
+        try: sock.close()
+        except Exception: pass
+        _THREAD_CONN.s = None; _THREAD_CONN.buf = b""
+    if status == 409 and "received_bytes" in out: return out
+    if status >= 400: raise ValueError(out.get("error") or f"HTTP {status}")
+    return out
+def _post_chunk_persistent(base, offer, rel, data, offset):
+    raise RuntimeError("retired in v1.7.2; use _stream_post_persistent")
 def _send_queue_item(m, peer, port):
     """Chunked (16 MiB, 6 parallel), resumable, streaming — a 9.86 GB file never enters
     RAM. Interruption resumes from the receiver's .part size per file."""
@@ -1524,6 +1690,14 @@ def _send_queue_item(m, peer, port):
                            f"({TRANSFER_WORKERS} parallel, resumable)")
             if now - prog["last_save"] > 2:
                 prog["last_save"] = now; _save_queue(d, m)
+    try:
+        _hello = _http_json(base + "/api/hello", timeout=5)
+    except Exception:
+        _hello = {}
+    def _vt(v):
+        try: return tuple(int(x) for x in str(v).split(".")[:3])
+        except Exception: return (0,)
+    streaming_receiver = _vt(_hello.get("version")) >= (1, 7, 2)
     def _send_one(f):
         nonlocal base, peer
         p = d/"files"/Path(f["path"])
@@ -1531,37 +1705,35 @@ def _send_queue_item(m, peer, port):
         if offset >= f["size"] and f["size"] > 0:
             with plock: prog["files_done"] += 1
             return
+        sent_upto = [offset]
+        def _prog(done):
+            sent_upto[0] += done
+            with plock: prog["sent"] = min(prog["sent"] + done, m["size"])
+            _touch_activity(); _progress(f["path"])
         retries = 0
-        with open(p, "rb") as fh:
-            fh.seek(offset)
-            while offset < f["size"] or (f["size"] == 0 and offset == 0):
-                data = fh.read(min(CHUNK_BYTES, f["size"] - offset)) if f["size"] else b""
+        while offset < f["size"] or (f["size"] == 0 and offset == 0):
+            length = (f["size"] - offset) if streaming_receiver else min(OLD_RECEIVER_CHUNK, f["size"] - offset)
+            try:
+                ack = _stream_post_persistent(base, offer, f["path"], p, offset, length, _prog)
+            except Exception:
+                retries += 1
+                if retries > 12: raise
+                time.sleep(min(0.5 * retries, 5))
                 try:
-                    ack = _post_chunk_persistent(base, offer, f["path"], data, offset)
-                except Exception:
-                    retries += 1
-                    if retries > 8: raise
-                    time.sleep(min(2 ** retries, 30))
-                    # Route may have changed (Ethernet plugged in / Wi-Fi
-                    # dropped): re-discover and resume on fastest route.
-                    try:
-                        for cand in discover_peers(timeout=1.5, port=port):
-                            if cand.get("device_id") in (peer.get("device_id"), None) or cand["address"] != peer["address"]:
-                                base = f"http://{cand['address']}"; peer = {**peer, **cand}; break
-                    except Exception: pass
-                    st2 = _http_json(base + f"/api/offer/status?id={offer['id']}&token={offer['token']}")
-                    new_off = min(int(st2.get("part_bytes", {}).get(f["path"], offset)), f["size"])
-                    with plock: prog["sent"] = max(0, prog["sent"] + new_off - offset)
-                    offset = new_off; fh.seek(offset); continue
-                if "received_bytes" in ack and ack.get("bytes") is None and int(ack["received_bytes"]) != offset + len(data):
-                    new_off = min(int(ack["received_bytes"]), f["size"])
-                    with plock: prog["sent"] = max(0, prog["sent"] + new_off - offset)
-                    offset = new_off; fh.seek(offset); continue
-                offset = int(ack.get("received_bytes", offset + len(data)))
-                with plock: prog["sent"] = min(prog["sent"] + len(data), m["size"])
-                _touch_activity(); retries = 0
-                _progress(f["path"])
-                if f["size"] == 0: break
+                    for cand in discover_peers(timeout=1.5, port=port):
+                        if cand.get("device_id") in (peer.get("device_id"), None) or cand["address"] != peer["address"]:
+                            base = f"http://{cand['address']}"; peer = {**peer, **cand}; break
+                except Exception: pass
+                st2 = _http_json(base + f"/api/offer/status?id={offer['id']}&token={offer['token']}")
+                new_off = min(int(st2.get("part_bytes", {}).get(f["path"], offset)), f["size"])
+                with plock: prog["sent"] = max(0, prog["sent"] + new_off - sent_upto[0])
+                offset = new_off; sent_upto[0] = new_off; continue
+            received = int(ack.get("received_bytes", offset + length))
+            with plock: prog["sent"] = max(0, min(prog["sent"] + received - sent_upto[0], m["size"]))
+            offset = min(received, f["size"]); sent_upto[0] = offset
+            _touch_activity(); retries = 0
+            _progress(f["path"])
+            if f["size"] == 0: break
         with plock: prog["files_done"] += 1
         _progress(f["path"])
     ordered = sorted(m["files"], key=lambda f: -f["size"])
@@ -1571,7 +1743,7 @@ def _send_queue_item(m, peer, port):
             fu.result()  # first failure aborts; queue retry resumes all
     _save_queue(d, m)
     done = _http_json(base + "/api/offer/complete",
-                      {"id": offer["id"], "token": offer["token"]}, timeout=120)
+                      {"id": offer["id"], "token": offer["token"]}, timeout=600)
     if done.get("state") != "done":
         raise ValueError("receiver verification failed: " + json.dumps(done)[:300])
     v = done.get("verification", {})
@@ -1810,6 +1982,11 @@ def serve(port=8791):
         threading.Thread(target=_auto_connect, args=(port, sync_file), daemon=True).start()
     mdns = _mdns_register(port)
     class H(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"  # keep-alive, no reconnect per chunk
+        rbufsize = STREAM_BLOCK
+        wbufsize = -1
+        def setup(self):
+            super().setup(); _tune_sock(self.connection)
         def log_message(self, *a): pass
         @property
         def local(self):
@@ -1942,10 +2119,33 @@ def serve(port=8791):
                     o = answer_offer(body.get("id", ""), bool(body.get("accept")))
                     self._json(offer_public(o) if o else {"error": "unknown offer"},
                                200 if o else 404)
+                elif path == "/api/offer/repair":
+                    # sha-mismatched file: move dest/.part aside (.bad-<ts>,
+                    # never deleted), clear marks so sender re-sends clean.
+                    o = OFFERS.get(body.get("id", ""))
+                    if not o or body.get("token") != o["token"]:
+                        return self._json({"error": "unknown offer"}, 404)
+                    wait_finalize(o, timeout=120)
+                    name = _safe_rel(body.get("name", ""))
+                    base_dir = _offer_base(o)
+                    moved = []
+                    for cand in (base_dir / Path(name), base_dir / (name + ".part")):
+                        if cand.exists():
+                            bad = cand.with_suffix(cand.suffix + f".bad-{int(time.time())}")
+                            cand.replace(bad); moved.append(str(bad))
+                    o.get("received", {}).pop(name, None)
+                    o.get("received_sha256", {}).pop(name, None)
+                    o.get("finalize_errors", {}).pop(name, None)
+                    o["_part_cache_at"] = 0
+                    if "_done_bytes" in o:
+                        o["_done_bytes"] = sum(offer_part_bytes(o).values())
+                    o["state"] = "receiving"
+                    self._json({"repaired": name, "moved_aside": moved})
                 elif path == "/api/offer/complete":
                     o = OFFERS.get(body.get("id", ""))
                     if not o or body.get("token") != o["token"]:
                         return self._json({"error": "unknown offer"}, 404)
+                    wait_finalize(o)  # async hash+rename must land first
                     v = verify_offer(o)
                     if not v["ok"]:
                         o["state"] = "incomplete"
@@ -2022,17 +2222,21 @@ def serve(port=8791):
             except Exception as e:  # plain error to UI
                 self._json({"error": str(e)}, 400)
         def _receive_transfer(self, offer_id, q):
-            """One 16 MiB chunk at X-PortKit-Offset into <file>.part.
-            Wrong offset -> 409 + received_bytes (resume point). Final chunk
-            verifies size+sha256 and renames into place. Status text only."""
+            """Stream one POST body straight to <file>.part (v1.7.2).
+            Whole-remainder or chunk, same offset protocol: wrong offset
+            -> 409 + received_bytes BEFORE body is consumed. Final bytes
+            finalize async (hash+rename); /complete waits for it."""
             o = OFFERS.get(offer_id)
             if not o or q.get("token", [""])[0] != o["token"]:
+                self.close_connection = True
                 return self._json({"error": "unknown offer"}, 404)
-            if o["state"] not in ("accepted", "receiving"):
+            if o["state"] not in ("accepted", "receiving", "incomplete"):
+                self.close_connection = True
                 return self._json({"error": "not accepted yet (state: " + o["state"] + ")"}, 403)
             name = _safe_rel(q.get("name", ["file"])[0])
             entry = next((f for f in o["files"] if f["path"] == name), None)
             if entry is None:
+                self.close_connection = True
                 return self._json({"error": "file not in offer: " + name}, 400)
             total = int(self.headers.get("Content-Length", 0))
             offset = int(self.headers.get("X-PortKit-Offset", 0))
@@ -2046,47 +2250,59 @@ def serve(port=8791):
             o["state"] = "receiving"
             tr = TRANSFERS.setdefault(o["id"], {"id": o["id"], "package": o["package"],
                 "sender": o["sender"], "started": time.time()})
-            data = self.rfile.read(total) if total else b""
-            if dest.exists() and dest.stat().st_size == entry["size"] and offset == 0 and total == 0:
+            if dest.exists() and dest.stat().st_size == entry["size"]:
+                if total:
+                    self.close_connection = True
                 o["received"][name] = entry["size"]
                 return self._json({"saved": str(dest), "bytes": entry["size"],
-                                   "received_bytes": entry["size"], "verified": True})
+                                   "received_bytes": entry["size"], "verified": True,
+                                   "sha256": o.get("received_sha256", {}).get(name)})
+            current = part.stat().st_size if part.exists() else 0
+            if offset != current or offset + total > entry["size"]:
+                self.close_connection = True
+                return self._json({"error": "offset mismatch — resume from received_bytes",
+                                   "received_bytes": current}, 409)
+            if "_done_bytes" not in o:
+                o["_done_bytes"] = sum(offer_part_bytes(o).values())
+            base_done = o["_done_bytes"]
+            last_prog = [0.0]
+            def _prog(now_bytes):
+                now_t = time.time()
+                if now_t - last_prog[0] < 0.25 and now_bytes < entry["size"]:
+                    return
+                last_prog[0] = now_t
+                done_bytes = min(base_done + (now_bytes - offset), o["size"])
+                tr.setdefault("samples", []).append((now_t, done_bytes))
+                tr["samples"] = [x for x in tr["samples"] if now_t - x[0] <= 10] or tr["samples"][-1:]
+                _t0, _b0 = tr["samples"][0]
+                speed = (done_bytes - _b0) / max(now_t - _t0, 0.001)
+                pct = 100.0 * done_bytes / o["size"] if o["size"] else 100.0
+                eta = (o["size"] - done_bytes) / speed if speed else 0
+                tr.update(file=name, percent=round(min(pct, 100.0), 1),
+                    done_bytes=done_bytes, total_bytes=o["size"],
+                    speed_text=_fmt_size(speed) + "/s", eta_s=round(eta), state="receiving",
+                    status=(f"⏳ Receiving {o['package']} — {len(o['received'])}/{len(o['files'])} files · "
+                            f"{pct:.1f}% · {_fmt_size(done_bytes)} / {_fmt_size(o['size'])} · "
+                            f"{_fmt_size(speed)}/s · ETA {eta:.0f}s · {name} (resumable)"))
             try:
-                now = write_chunk(part, offset, data)
+                now, known_sha = stream_write(self.rfile, total, part, offset, _prog)
             except ValueError as e:
+                self.close_connection = True
                 return self._json({"error": "offset mismatch — resume from received_bytes",
                                    "received_bytes": int(str(e))}, 409)
-            if "_done_bytes" not in o:
-                o["_done_bytes"] = sum(offer_part_bytes(o).values()) - len(data)
-            o["_done_bytes"] += len(data)
-            done_bytes = min(o["_done_bytes"], o["size"])
-            now_t = time.time()
-            tr.setdefault("samples", []).append((now_t, done_bytes))
-            tr["samples"] = [x for x in tr["samples"] if now_t - x[0] <= 15] or tr["samples"][-1:]
-            _t0, _b0 = tr["samples"][0]
-            speed = (done_bytes - _b0) / max(now_t - _t0, 0.001)
-            pct = 100.0 * done_bytes / o["size"] if o["size"] else 100.0
-            eta = (o["size"] - done_bytes) / speed if speed else 0
-            tr.update(file=name, percent=round(min(pct, 100.0), 1),
-                done_bytes=done_bytes, total_bytes=o["size"],
-                speed_text=_fmt_size(speed) + "/s", eta_s=round(eta), state="receiving",
-                status=(f"⏳ Receiving {o['package']} — {len(o['received'])}/{len(o['files'])} files · "
-                        f"{pct:.1f}% · {_fmt_size(done_bytes)} / {_fmt_size(o['size'])} · "
-                        f"{_fmt_size(speed)}/s · ETA {eta:.0f}s · {name} (resumable)"))
+            except (ConnectionError, BrokenPipeError, TimeoutError):
+                o["_done_bytes"] = base_done + max(0, (part.stat().st_size if part.exists() else 0) - offset)
+                o["_part_cache_at"] = 0
+                self.close_connection = True
+                return
+            o["_done_bytes"] = base_done + (now - offset)
+            o["_part_cache_at"] = 0
+            _prog(now)
             if now == entry["size"]:
-                fin = finalize_part(part, dest, entry["size"], entry.get("sha256"))
-                if not fin["ok"]:
-                    return self._json({"error": fin["error"], "received_bytes": now}, 409)
-                o["received"][name] = fin["bytes"]
-                o["received_sha256"][name] = fin["sha256"]
-                return self._json({"saved": fin["saved"], "bytes": fin["bytes"],
-                                   "received_bytes": now, "sha256": fin["sha256"],
-                                   "verified": True,
-                                   "files_received": len(o["received"]),
+                finalize_offer_async(o, name, part, dest, entry, known_sha)
+                return self._json({"received_bytes": now, "expected": entry["size"],
+                                   "verified": False, "finalizing": True,
                                    "files_expected": len(o["files"])})
-            if now > entry["size"]:
-                return self._json({"error": "chunk overruns expected size",
-                                   "received_bytes": now}, 409)
             self._json({"received_bytes": now, "expected": entry["size"],
                         "verified": False})
         def _queue_upload(self, q):
@@ -2102,17 +2318,23 @@ def serve(port=8791):
             offset = int(self.headers.get("X-PortKit-Offset", 0))
             dest = d / "files" / Path(rel)
             part = d / "files" / (rel + ".part")
-            data = self.rfile.read(total) if total else b""
             if dest.exists() and dest.stat().st_size == entry["size"]:
+                if total: self.close_connection = True
                 return self._json({"received_bytes": entry["size"], "verified": True,
                                    "queue": verify_queue(m["id"])})
+            current = part.stat().st_size if part.exists() else 0
+            if offset != current or offset + total > entry["size"]:
+                self.close_connection = True
+                return self._json({"error": "offset mismatch — resume from received_bytes",
+                                   "received_bytes": current}, 409)
             try:
-                now = write_chunk(part, offset, data)
+                now, _known = stream_write(self.rfile, total, part, offset)
             except ValueError as e:
+                self.close_connection = True
                 return self._json({"error": "offset mismatch — resume from received_bytes",
                                    "received_bytes": int(str(e))}, 409)
             if now == entry["size"]:
-                fin = finalize_part(part, dest, entry["size"])
+                fin = finalize_part_fast(part, dest, entry["size"], known_sha256=_known)
                 if not fin["ok"]:
                     return self._json({"error": fin["error"], "received_bytes": now}, 409)
                 # v1.7.0 parallel staging: lock+reload manifest so 6
@@ -2147,7 +2369,10 @@ def serve(port=8791):
     print(f"LAN (fastest, default): peers find this machine at {info['address']} "
           f"· LAN auto-connect (no code) · Bonjour/mDNS: {mdns or 'unavailable, UDP discovery on'}")
     try:
-        httpd = ThreadingHTTPServer(("0.0.0.0", port), H)
+        class _Srv(ThreadingHTTPServer):
+            daemon_threads = True
+            request_queue_size = 128
+        httpd = _Srv(("0.0.0.0", port), H)
     except OSError as e:
         # Stale old server holding the port = the stuck-version bug. The
         # launcher kills it first; if we still land here, say so plainly.
