@@ -18,6 +18,7 @@ Usage:
 """
 import re, argparse, hashlib, json, os, plistlib, re, shutil, socket, struct, subprocess, sys, threading, time, uuid
 from pathlib import Path
+import pathlib
 
 MACHINES = {0x8664: "x86_64 (64-bit Intel/AMD)", 0x14c: "x86 (32-bit)",
             0xaa64: "ARM64", 0x1c0: "ARM", 0x200: "IA64"}
@@ -234,7 +235,7 @@ def collect(target: Path, progress=None):
 
 # ---- v1.4.0: boot runtimes, Mac Pro budget, preview, chunk/resume ----
 CHUNK_BYTES = 16 * 1024 * 1024  # v1.7.0: 16 MiB chunks, never loads game into RAM
-TRANSFER_WORKERS = 8  # parallel files both phases (staging + LAN send)
+TRANSFER_WORKERS = 12  # parallel files both phases (staging + LAN send)
 MAC_PRO = {"model": "Mac Pro 2013 (Intel Xeon 12-core)", "ram_total_gb": 64,
            "ram_budget_gb": 16, "gpu": "AMD FirePro D700", "vram_mb": 6144,
            "note": "Use a decent slice, never hog all 64 GB: transfers stream in "
@@ -424,9 +425,9 @@ def finalize_part(part_path, dest, expected_size, expected_sha256=None):
 # keep-alive, finalize (hash+rename) async, /complete waits for it.
 # Protocol/offsets/.part truth unchanged: old senders, live transfers
 # and resume all keep working, nothing re-sends, no data loss.
-STREAM_BLOCK = 4 * 1024 * 1024
+STREAM_BLOCK = 8 * 1024 * 1024
 OLD_RECEIVER_CHUNK = 64 * 1024 * 1024
-SOCK_BUF = 4 * 1024 * 1024
+SOCK_BUF = 16 * 1024 * 1024
 def _tune_sock(sock):
     try: sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
     except OSError: pass
@@ -1399,7 +1400,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
-           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.17.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.18.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -1680,7 +1681,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.17.0"
+VERSION = "1.18.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -2401,7 +2402,8 @@ def self_info(port=8791, include_code=False):
             "platform": sys.platform, "version": VERSION,
             "ip": _lan_ip(), "port": port,
             "address": f"{_lan_ip()}:{port}"}
-    info["auto_connect"] = True  # v1.6.0: LAN auto-trust, no code ever
+    acct=signed_in_account(); info["account"]=acct; info["account_key"]=account_key(acct)
+    info["auto_connect"] = bool(acct)  # v1.18.0: same signed-in account only
     info["interfaces"] = network_interfaces()  # v1.7.1 wired-first
     info["route"] = route_label()
     return info
@@ -2437,7 +2439,7 @@ def create_offer(body, sender_ip="", native_popup=True):
              "created": time.time(), "expires": time.time() + 86400,
              "received": {}, "received_sha256": {},
              "device_id": str(body.get("device_id") or "")}
-    if _is_lan_ip(sender_ip) or _trusted(body.get("device_id"), body.get("token")):
+    if same_account_peer(body) and (_is_lan_ip(sender_ip) or _trusted(body.get("device_id"), body.get("token"))):
         offer["state"] = "accepted"; offer["auto_accepted"] = True
         if body.get("device_id"):
             _remember_peer({"device_id":body.get("device_id"),"name":body.get("sender"),
@@ -2593,6 +2595,7 @@ def discover_peers(timeout=2.0, port=8791, sweep=True):
     by_device = {}
     def consider(info, addr_ip, iface):
         if info.get("app") != "PortKit": return
+        if not same_account_peer(info): return  # v1.18.0 same account only
         if info.get("device_id") and info.get("device_id") == _state()["device_id"]: return
         if addr_ip in [i["ip"] for i in ifaces] and info.get("port") == port: return
         # v1.7.2: answering ip may be peer Wi-Fi; pick peer ip sharing a
@@ -2718,7 +2721,10 @@ def create_pair_request(body, sender_ip="", native_popup=True):
     info=dict(body); info["ip"]=sender_ip
     info["address"]=f"{sender_ip}:{int(body.get('port') or 8791)}"
     known=_known_peer(did)
-    if known or _is_lan_ip(sender_ip):  # v1.6.0 LAN auto-trust: instant, no code/popup/manual
+    if not same_account_peer(body):
+        return {"id":"account-mismatch","state":"declined","auto":False,
+                "detail":"Auto-connect only between machines signed into the same PortKit account. Sign in with the same account on both."}
+    if known or _is_lan_ip(sender_ip):  # same account + LAN: instant auto-connect
         peer=_remember_peer(info, (known or {}).get("token") or body.get("token"))
         return {"id":"lan-auto","state":"accepted","peer":peer,"auto":True,
                 "self":self_info(int(body.get("port") or 8791)),
@@ -3142,12 +3148,11 @@ def seed_torrent(torrent_path, save_parent):
     client = find_torrent_client()
     torrent_path, save_parent = str(torrent_path), str(save_parent)
     if not client:
-        return {"launched": False, "client": None,
-                "detail": ("No uTorrent/qBittorrent found on this machine. Install qBittorrent "
-                           "(qbittorrent.org) or uTorrent, open the .torrent, set save location to "
-                           f"{save_parent} (the folder CONTAINING the game folder), Force Recheck — "
-                           "it should show 100% Seeding. Enable DHT, Peer Exchange and Local Peer "
-                           "Discovery; listening port 6881; allow it through the firewall.")}
+        got = ensure_torrent_client()
+        return {"launched": False, "client": None, "installer": got.get("installer"),
+                "download_url": got.get("download_url"), "torrent_path": torrent_path,
+                "detail": (got["detail"] + f" Then open the .torrent (big button in PortKit), save location {save_parent}, "
+                           "Force Recheck — 100% Seeding. DHT+PEX+Local Peer Discovery ON, port 6881, firewall allowed.")}
     try:
         if sys.platform == "darwin" and client["path"].endswith(".app"):
             cmd = ["open", "-a", client["path"], torrent_path]
@@ -3168,6 +3173,153 @@ def seed_torrent(torrent_path, save_parent):
                 "detail": f"Could not launch {client['name']} ({e}). Open {torrent_path} manually, "
                           f"save location {save_parent}, Force Recheck, seed."}
 
+
+
+
+# ---- v1.18.0 Subscription window (Xbox Ultimate-style plan picker) ----
+SUBSCRIPTION_PLANS=[
+ {"id":"free","name":"Free","price_usd":0,"period":"forever","ports_per_week":3,"hardware":"standard",
+  "tagline":"Start porting","features":["3 ports/week, resets weekly","Windows→Mac + Mac→Windows","LAN + torrent transfer","No card required"]},
+ {"id":"mid","name":"Mid","price_usd":5,"period":"2 weeks","ports_per_week":10,"hardware":"standard+",
+  "tagline":"More ports, same speed","features":["10 ports/week, resets weekly","Everything in Free","Priority queue","No stacking, no surprises"]},
+ {"id":"premium","name":"Premium","price_usd":24,"period":"month","ports_per_week":35,"hardware":"max",
+  "tagline":"Ultimate — max everything","badge":"BEST VALUE","features":["35 ports/week, resets weekly","Everything in Mid","Max hardware reach (threads/DXVK/VRAM)","Game settings never locked, no lag"]},
+ {"id":"lifetime","name":"Lifetime","price_usd":85,"period":"one-time","ports_per_week":None,"hardware":"max",
+  "tagline":"Pay once, unlimited","features":["Unlimited ports forever","Max hardware reach","Everything in Premium"]},
+]
+def subscription_status():
+    lic=license_check()
+    plan=lic.get("plan") or "free"
+    return {"plan":plan,"detail":lic.get("detail"),"ports_left":lic.get("ports_left"),
+            "ports_per_week":lic.get("ports_per_week"),"ports_used":lic.get("ports_used"),
+            "checkout_url":lic.get("checkout_url") or _LICENSE.get("checkout_url") or "",
+            "account":signed_in_account(),"admin_infinite":plan=="admin",
+            "pending":(_state().get("pending_subscription") or None),
+            "plans":SUBSCRIPTION_PLANS}
+def choose_subscription(plan):
+    plan=str(plan or "").strip().lower()
+    if plan not in ("free","mid","premium","lifetime"): raise ValueError("unknown plan: "+plan)
+    if is_admin():
+        return {"ok":True,"plan":"admin","detail":"👑 Admin Eli — infinite, no subscription needed. Nothing to buy."}
+    user=current_user()
+    if not user: raise ValueError("sign in first (top-right), then choose a subscription")
+    if plan=="free":
+        c=_db(); c.execute("UPDATE users SET plan='free' WHERE username=?",(user["username"],)); c.commit(); c.close()
+        st=_state(); st.pop("pending_subscription",None); _save_state(st); _LICENSE["checked"]=False
+        return {"ok":True,"plan":"free","detail":"Free plan active: 3 ports/week, resets weekly."}
+    # Paid plans are never fake-granted: checkout (when configured) or
+    # pending state the backend/admin confirms after payment.
+    checkout=_LICENSE.get("checkout_url") or ""
+    st=_state(); st["pending_subscription"]={"plan":plan,"username":user["username"],"at":time.time(),
+        "price_usd":next(x["price_usd"] for x in SUBSCRIPTION_PLANS if x["id"]==plan)}; _save_state(st)
+    return {"ok":False,"plan":plan,"requires_checkout":True,"checkout_url":checkout,
+            "detail":(f"Opening checkout for {plan}…" if checkout else
+                      f"{plan.title()} selected — checkout isn't live yet, so nothing was charged and your plan is unchanged. "
+                      "Your choice is saved as pending; it activates once payment is confirmed.")}
+# ---- v1.18.0 same-account auto-connect + this-computer info + torrent client ----
+def signed_in_account():
+    """Username signed in on THIS machine, or None. Auto-connect only
+    ever happens between machines signed into the SAME account."""
+    u=_state().get("current_user")
+    if u: return str(u)
+    if is_admin(): return ADMIN_USER
+    return None
+def account_key(username=None):
+    u=str(username or signed_in_account() or "").strip().lower()
+    return hashlib.sha256(("portkit-account:"+u).encode()).hexdigest()[:24] if u else ""
+def same_account_peer(info):
+    mine=account_key()
+    return bool(mine and info and info.get("account_key")==mine)
+
+_SYSINFO_CACHE={"at":0.0,"info":None}
+def _parse_system_info(d, platform_name=""):
+    d=d or {}
+    def g(*keys):
+        for k in keys:
+            v=d.get(k)
+            if v not in (None,"",0): return v
+        return ""
+    ram=g("ram_gb","total_ram_gb","memory_gb")
+    if not ram and d.get("ram_bytes"): ram=round(int(d["ram_bytes"])/1024**3,1)
+    gpus=d.get("gpus") or ([d["gpu"]] if d.get("gpu") else [])
+    if isinstance(gpus,str): gpus=[gpus]
+    model=str(g("model","computer_model","product_name") or socket.gethostname())
+    maker=str(g("manufacturer","maker","vendor") or "")
+    title=(maker+" "+model).strip() if maker and maker.lower() not in model.lower() else model
+    return {"platform":platform_name or sys.platform,"hostname":socket.gethostname(),
+      "manufacturer":maker,"model":model,"title":title,
+      "cpu":str(g("cpu","processor") or ""),"cpu_cores":int(g("cpu_cores","cores") or os.cpu_count() or 0),
+      "ram_gb":float(ram or 0),"gpus":[str(x) for x in gpus],
+      "os":str(g("os","os_name") or sys.platform),
+      "detail":" · ".join(x for x in [title,str(g("cpu","processor") or ""),
+        (f"{float(ram):.0f} GB RAM" if ram else ""),", ".join(str(x) for x in gpus)] if x)}
+def system_info(platform_name=None, runner=None, force=False):
+    """Read THIS computer (PC or Mac) live: model (e.g. MSI GF63 Thin),
+    CPU, RAM, GPU. Never assumes a Mac. Cached 5 min."""
+    plat=platform_name or sys.platform
+    if not force and _SYSINFO_CACHE["info"] and time.time()-_SYSINFO_CACHE["at"]<300 and runner is None:
+        return _SYSINFO_CACHE["info"]
+    run=runner or (lambda cmd: subprocess.run(cmd,capture_output=True,text=True,timeout=30))
+    d={}
+    try:
+        if plat.startswith("win"):
+            ps=("$cs=Get-CimInstance Win32_ComputerSystem; $cpu=Get-CimInstance Win32_Processor|Select-Object -First 1; "
+                "$gpu=Get-CimInstance Win32_VideoController; $os=Get-CimInstance Win32_OperatingSystem; "
+                "[pscustomobject]@{manufacturer=$cs.Manufacturer;model=$cs.Model;ram_bytes=[int64]$cs.TotalPhysicalMemory;"
+                "cpu=$cpu.Name;cpu_cores=$cpu.NumberOfLogicalProcessors;gpus=@($gpu|ForEach-Object{$_.Name});os=$os.Caption}|ConvertTo-Json -Compress")
+            d=json.loads(run(["powershell","-NoProfile","-Command",ps]).stdout or "{}")
+        elif plat=="darwin":
+            def sysctl(k):
+                try: return run(["sysctl","-n",k]).stdout.strip()
+                except Exception: return ""
+            d={"manufacturer":"Apple","model":sysctl("hw.model"),"cpu":sysctl("machdep.cpu.brand_string"),
+               "cpu_cores":sysctl("hw.ncpu"),"ram_bytes":int(sysctl("hw.memsize") or 0),"os":"macOS "+sysctl("kern.osrelease")}
+            try:
+                prof=run(["system_profiler","SPDisplaysDataType","-json"]).stdout
+                disp=json.loads(prof).get("SPDisplaysDataType",[])
+                d["gpus"]=[x.get("sppci_model") or x.get("_name","") for x in disp if x.get("sppci_model") or x.get("_name")]
+            except Exception: pass
+        else:
+            d={"os":plat}
+            try:
+                mem=[l for l in pathlib.Path("/proc/meminfo").read_text().splitlines() if l.startswith("MemTotal")]
+                if mem: d["ram_bytes"]=int(mem[0].split()[1])*1024
+                cpu=[l.split(":",1)[1].strip() for l in pathlib.Path("/proc/cpuinfo").read_text().splitlines() if l.startswith("model name")]
+                if cpu: d["cpu"]=cpu[0]
+            except Exception: pass
+    except Exception:
+        d={}
+    info=_parse_system_info(d,plat)
+    if runner is None: _SYSINFO_CACHE.update(at=time.time(),info=info)
+    return info
+
+UTORRENT_URLS={"win32":"https://download-new.utorrent.com/endpoint/utweb/track/stable/os/windows",
+               "darwin":"https://download-new.utorrent.com/endpoint/utweb/track/stable/os/osx"}
+def ensure_torrent_client(downloader=None, platform_name=None):
+    """Installed client wins. Missing: auto-download official uTorrent
+    installer to Downloads (user runs it — no silent install), and the
+    .torrent stays big/clickable in PortKit either way."""
+    client=find_torrent_client()
+    if client: return {"installed":True,"client":client["name"],"path":client["path"],
+                        "detail":f"{client['name']} found — torrent opens in it automatically."}
+    plat=platform_name or sys.platform
+    key="win32" if plat.startswith("win") else "darwin" if plat=="darwin" else ""
+    if not key:
+        return {"installed":False,"client":None,"detail":"No torrent client found — tap the big .torrent button in PortKit, or install qBittorrent/uTorrent."}
+    dest=Path.home()/"Downloads"/("uTorrent-Installer.exe" if key=="win32" else "uTorrent.dmg")
+    try:
+        if downloader: downloader(UTORRENT_URLS[key],dest)
+        else:
+            import urllib.request
+            req=urllib.request.Request(UTORRENT_URLS[key],headers={"User-Agent":"PortKit/"+VERSION})
+            with urllib.request.urlopen(req,timeout=120) as r, open(dest,"wb") as fh:
+                shutil.copyfileobj(r,fh,1024*1024)
+        if not dest.exists() or dest.stat().st_size<10000: raise ValueError("download too small")
+        return {"installed":False,"client":None,"installer":str(dest),"download_url":UTORRENT_URLS[key],
+                "detail":f"No torrent client found, so PortKit downloaded the official uTorrent installer to {dest} — run it once, then tap the big .torrent button in PortKit."}
+    except Exception as e:
+        return {"installed":False,"client":None,"download_url":UTORRENT_URLS[key],
+                "detail":f"No torrent client and auto-download failed ({e}). Tap the big .torrent button in PortKit, or install uTorrent from {UTORRENT_URLS[key]}"}
 
 # ---- v1.17.0 bidirectional: Select Folder + Mac -> Windows repack ----
 def pick_folder_native(initial=None, platform_name=None, runner=None):
@@ -3526,7 +3678,8 @@ def _send_queue_item(m, peer, port):
         {"sender": socket.gethostname(), "platform": sys.platform, "version": VERSION,
          "package": m["package"], "size": m["size"], "files": m["files"],
          "folders": m.get("folders", []),
-         "device_id": st["device_id"], "token": st["secret"]}, timeout=30)
+         "device_id": st["device_id"], "token": st["secret"],
+         "account": signed_in_account(), "account_key": account_key()}, timeout=30)
     if offer.get("error"): raise ValueError(offer["error"])
     deadline = time.time() + 86400
     while offer.get("state") == "pending" and time.time() < deadline:
@@ -3901,6 +4054,12 @@ def serve(port=8791):
             elif path == "/api/account/status":
                 if not self.local: return self._deny_remote()
                 self._json({**admin_status(), "user": current_user(), "license": license_check()})
+            elif path == "/api/subscription":
+                if not self.local: return self._deny_remote()
+                self._json(subscription_status())
+            elif path == "/api/system-info":
+                if not self.local: return self._deny_remote()
+                self._json(system_info())
             elif path == "/api/license":
                 if not self.local: return self._deny_remote()
                 self._json(license_check())
@@ -4153,6 +4312,10 @@ def serve(port=8791):
                     restart_server(delay=0.4)
                 elif path == "/api/badge":
                     self._json({"dock": set_dock_badge(body.get("label", ""))})
+                elif path == "/api/subscription/choose":
+                    self._json(choose_subscription(body.get("plan")))
+                elif path == "/api/torrent/client":
+                    self._json(ensure_torrent_client())
                 elif path == "/api/pick-folder":
                     self._json(pick_folder_native(body.get("initial")))
                 elif path == "/api/torrent/create":

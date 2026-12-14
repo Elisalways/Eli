@@ -1,3 +1,17 @@
+FOREVER REPAIRS — PORTKIT v1.18.0 SAME-ACCOUNT + THIS COMPUTER
+==============================================================
+Auto-connect ONLY between machines signed into the SAME PortKit
+account (sign in top-right on both). Different/no account = no
+connect, no auto-accept. Bottom system info reads THIS computer
+live (PC model e.g. MSI GF63 Thin / Mac model, CPU, RAM, GPU) —
+never assumes a Mac. Speed maxed both ways: wired-first LAN,
+12 parallel files, 16 MiB chunks, 16 MiB socket buffers; torrent
+DHT+PEX+Local Peer Discovery port 6881. Torrent auto-opens in
+uTorrent/qBittorrent; if none installed PortKit auto-downloads
+the official uTorrent installer to Downloads and the big
+🧲 OPEN .TORRENT button in the app opens the client. Select Folder
+picker + path box work on every PC/Mac, whole folder+components.
+
 FOREVER REPAIRS — PORTKIT v1.17.0 BIDIRECTIONAL
 ================================================
 NEW: 📁 Select Folder button right beside the folder-path box (native
