@@ -1400,7 +1400,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
-           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.20.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.20.1"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -1681,7 +1681,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.20.0"
+VERSION = "1.20.1"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -4553,6 +4553,65 @@ def analytics_summary(require_admin=True, now=None):
                 "Repeat opens/new tabs from the same person count once as a unique person; "
                 "views deduped per 30-minute session."}
 
+# ---- v1.20.1 admin payout destination (lawful Stripe route) ----
+# Plain limit: NO processor settles card/PayPal/Cash App money INTO an
+# Apple Pay wallet — Apple Pay is how the BUYER pays. Lawful route:
+# Stripe collects Apple Pay/card/PayPal/Cash App -> Stripe payout to
+# Eli's bank account, eligible debit card (instant payout), or Apple
+# Cash where Stripe/bank support it. Bank/card numbers are entered
+# ONLY on Stripe's hosted setup page, never in PortKit, never stored.
+PAYOUT_DESTINATIONS={
+ "bank":{"label":"Bank account (Stripe payout)","note":"Standard Stripe payout to the bank on file with Stripe."},
+ "apple_cash":{"label":"Apple Cash (where supported)","note":"Only if Stripe/your bank support payout to Apple Cash; otherwise use bank, then move it to Apple Cash yourself."},
+ "debit_card":{"label":"Eligible debit card (Stripe instant payout)","note":"Instant payout to an eligible debit card where Stripe supports it; fees/eligibility are Stripe's."}}
+PAYOUT_EXPLANATION=("Apple Pay is how buyers pay — processors do not settle card/PayPal/Cash App "
+  "money into an Apple Pay wallet. PortKit uses Stripe: buyers pay by Apple Pay/card/PayPal/Cash App, "
+  "Stripe pays out to your bank (or eligible debit card / Apple Cash where supported). "
+  "Enter bank details only on Stripe's secure hosted page — never in this app; nothing raw is stored here.")
+def payout_status():
+    st=_state(); dest=(st.get("payout") or {}).get("destination","bank")
+    return {"destination":dest,"destinations":PAYOUT_DESTINATIONS,
+      "explanation":PAYOUT_EXPLANATION,
+      "configured":bool(os.environ.get("PORTKIT_BACKEND_URL") or os.environ.get("PORTKIT_PAYOUT_SETUP_URL")),
+      "setup_url":os.environ.get("PORTKIT_PAYOUT_SETUP_URL",""),
+      "raw_details_stored":False,
+      "setup":"Admin only + password re-auth, then Stripe hosted setup: create/verify Stripe account, "
+              "add payout bank/debit there, enable Apple Pay/PayPal/Cash App. Keys stay in backend env."}
+def _reauth_admin(password):
+    if not is_admin(): raise ValueError("admin sign-in required")
+    pw=str(password or "")
+    if not pw: raise ValueError("re-enter your admin password to change payout destination")
+    import hmac as _hm
+    r=_get_user(ADMIN_USER)
+    if r:
+        legacy=hashlib.pbkdf2_hmac("sha256",pw.encode(),bytes.fromhex(r["pw_salt"]),200_000).hex()
+        if _hm.compare_digest(_pw_hash(pw,r["pw_salt"]),r["pw_hash"]) or _hm.compare_digest(legacy,r["pw_hash"]):
+            return True
+        raise ValueError("wrong admin password — payout destination unchanged")
+    a=(_state().get("admin") or {})
+    if a.get("pw_hash") and _hm.compare_digest(_pw_hash(pw,a["salt"]),a["pw_hash"]): return True
+    raise ValueError("wrong admin password — payout destination unchanged")
+def set_payout_destination(destination, password=None):
+    """Admin-only + reauth. Stores ONLY the destination type, no numbers."""
+    _reauth_admin(password)
+    dest=str(destination or "").lower()
+    if dest not in PAYOUT_DESTINATIONS: raise ValueError("destination must be bank, apple_cash or debit_card")
+    st=_state(); st["payout"]={"destination":dest,"updated":time.time()}; _save_state(st)
+    return {"ok":True,**payout_status(),
+            "detail":f"Payout destination set to {PAYOUT_DESTINATIONS[dest]['label']}. "
+                     "Finish/verify it on Stripe's secure hosted setup — no bank details were stored in PortKit."}
+def payout_setup_link(password=None):
+    _reauth_admin(password)
+    url=os.environ.get("PORTKIT_PAYOUT_SETUP_URL","")
+    backend=(os.environ.get("PORTKIT_BACKEND_URL") or "").rstrip("/")
+    return {"ok":bool(url or backend),"setup_url":url,
+      "backend_setup_endpoint":(backend+"/admin/payout/setup" if backend else ""),
+      "detail":("Open Stripe's secure hosted setup to add/verify payout bank or debit card."
+                if (url or backend) else
+                "Payout setup isn't configured yet: host portkit_backend.py, set STRIPE_SECRET_KEY + "
+                "STRIPE_CONNECTED_ACCOUNT_ID (or PORTKIT_PAYOUT_SETUP_URL) in backend env, then retry. "
+                "Nothing was charged or stored.")}
+
 def dashboard():
     lic=license_check(); user=current_user(); comm=community_list()
     return {"version":VERSION,"account":signed_in_account(),"admin":is_admin(),
@@ -4649,6 +4708,10 @@ def serve(port=8791):
             elif path == "/api/account/status":
                 if not self.local: return self._deny_remote()
                 self._json({**admin_status(), "user": current_user(), "license": license_check()})
+            elif path == "/api/admin/payout":
+                if not self.local: return self._deny_remote()
+                if not is_admin(): return self._json({"error":"admin sign-in required"},403)
+                self._json(payout_status())
             elif path == "/api/admin/analytics":
                 if not self.local: return self._deny_remote()
                 if not is_admin(): return self._json({"error":"admin sign-in required"},403)
@@ -4947,6 +5010,11 @@ def serve(port=8791):
                     self._json(ensure_torrent_client())
                 elif path == "/api/pick-folder":
                     self._json(pick_folder_native(body.get("initial")))
+                elif path == "/api/admin/payout":
+                    if body.get("action")=="setup":
+                        self._json(payout_setup_link(body.get("password")))
+                    else:
+                        self._json(set_payout_destination(body.get("destination"),body.get("password")))
                 elif path == "/api/analytics/visit":
                     self._json(analytics_record(body.get("platform"),body.get("anon_id")))
                 elif path == "/api/security/settings":

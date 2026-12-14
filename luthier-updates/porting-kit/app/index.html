@@ -54,7 +54,7 @@ details.advanced{opacity:.92}summary{cursor:pointer;font-weight:700;padding:10px
 #adminPanel{display:none;margin-top:18px}
 @media(max-width:640px){header,main{padding-left:16px;padding-right:16px}.card{padding:22px}}
 
-/* v1.20.0 lit / X / locked / pull-refresh / dashboard */
+/* v1.20.1 lit / X / locked / pull-refresh / dashboard */
 button.lit,.btn.lit,summary.lit{background:linear-gradient(145deg,#facc15,#f59e0b)!important;color:#451a03!important;box-shadow:0 0 0 3px #fff7cc,0 0 22px #facc15aa!important}
 button.momentary-lit{filter:brightness(1.45);box-shadow:0 0 0 3px #fff,0 0 26px #a78bfa!important}
 .panel-wrap{position:relative}.panel-x{position:absolute;top:10px;right:10px;z-index:5;padding:6px 12px!important;font-size:15px!important}
@@ -79,7 +79,7 @@ body.simple-layout .card{border-radius:14px;box-shadow:none}
 <header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
 <h1>🪟→🍎 PortKit</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
 <p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p>
-<div class="badges"><span class="badge" id="versionBadge">v1.20.0</span>
+<div class="badges"><span class="badge" id="versionBadge">v1.20.1</span>
 <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span>
 <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span>
 <span class="badge" id="trialBadge">🎟️ checking plan…</span>
@@ -104,6 +104,19 @@ body.simple-layout .card{border-radius:14px;box-shadow:none}
 <h3>📊 Analytics — total views + unique people (admin only)</h3>
 <p class="row"><button id="admAnalytics" type="button">📊 Refresh analytics</button></p>
 <div id="analyticsOut" aria-live="polite">Sign in as admin, then refresh. Unique people are deduped: repeat opens / new tabs from the same person, device or account count once. Hashed ID only — no raw MAC/IP/name.</div>
+<h3>💸 Payout destination (admin only)</h3>
+<p><b>Plain limit:</b> Apple Pay is how buyers pay — processors don't settle card/PayPal/Cash App money
+into an Apple Pay wallet. Lawful route: <b>Stripe</b> collects Apple Pay / card / PayPal / Cash App, then
+pays out to your <b>bank</b>, eligible <b>debit card</b>, or <b>Apple Cash where supported</b>.
+Bank details go only on Stripe's secure hosted page — never type them here, nothing raw is stored.</p>
+<p class="row"><select id="payoutDest" aria-label="Payout destination">
+<option value="bank">🏦 Bank account (Stripe payout)</option>
+<option value="apple_cash">🍎 Apple Cash (where supported)</option>
+<option value="debit_card">💳 Eligible debit card (instant payout)</option></select>
+<input id="payoutPass" type="password" placeholder="Re-enter admin password" autocomplete="current-password">
+<button id="payoutSave" type="button">💸 Save payout destination</button>
+<button id="payoutSetup" type="button">🔐 Open secure Stripe payout setup</button></p>
+<p id="payoutStatus" aria-live="polite"></p>
 <h3>👥 Users</h3><div id="usersList">Loading…</div>
 <h3>🌐 My websites / apps</h3>
 <p class="row"><input id="webName" placeholder="Name" style="flex:1;min-width:140px">
@@ -426,7 +439,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.20.0";
+const KIT_VERSION="1.20.1";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -953,7 +966,7 @@ const _accRefresh=accRefresh;accRefresh=async()=>{await _accRefresh();
   if(j.admin){loadUsers();loadWebsites();}}catch(e){}};
 accRefresh();
 </script><script>
-/* ===== v1.20.0: panels X/lit, subscription auto-open, cancel-only-when-job,
+/* ===== v1.20.1: panels X/lit, subscription auto-open, cancel-only-when-job,
    pull-to-refresh, auto settings, accessibility tiers, security,
    repair, dashboard, community ===== */
 function openSubscription(instant){const m=$("subscriptionModal");m.style.display="block";
@@ -1182,5 +1195,23 @@ async function loadAnalytics(){const out=$("analyticsOut");if(!out)return;
 if($("admAnalytics"))$("admAnalytics").onclick=()=>{$("admAnalytics").classList.add("lit");loadAnalytics();};
 const _accA=accRefresh;accRefresh=async()=>{await _accA();
  try{const j=await (await fetch("/api/account/status")).json();if(j.admin)loadAnalytics();}catch(e){}};
+</script>
+<script>
+async function loadPayout(){try{const p=await (await fetch("/api/admin/payout")).json();
+ if(p.destination)$("payoutDest").value=p.destination;
+ $("payoutStatus").textContent=p.explanation+" Current: "+p.destination+(p.configured?" · Stripe setup configured.":" · Stripe setup not configured yet (backend env).");
+}catch(e){}}
+if($("payoutSave"))$("payoutSave").onclick=async()=>{
+ const r=await (await fetch("/api/admin/payout",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({action:"destination",destination:$("payoutDest").value,password:$("payoutPass").value})})).json();
+ $("payoutPass").value="";$("payoutStatus").textContent=r.error?("❌ "+r.error):("✅ "+r.detail);};
+if($("payoutSetup"))$("payoutSetup").onclick=async()=>{
+ const r=await (await fetch("/api/admin/payout",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({action:"setup",password:$("payoutPass").value})})).json();
+ $("payoutPass").value="";
+ if(r.setup_url)window.open(r.setup_url,"_blank");
+ $("payoutStatus").textContent=r.error?("❌ "+r.error):r.detail;};
+const _accP=accRefresh;accRefresh=async()=>{await _accP();
+ try{const j=await (await fetch("/api/account/status")).json();if(j.admin)loadPayout();}catch(e){}};
 </script>
 </body></html>

@@ -14,6 +14,7 @@ def db():
  role TEXT,plan TEXT,permissions TEXT,disabled INT DEFAULT 0,created REAL,last_login REAL);
  CREATE TABLE IF NOT EXISTS websites(id INTEGER PRIMARY KEY,name TEXT,url TEXT,category TEXT,notes TEXT);
  CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,username TEXT,created REAL);
+ CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);
  CREATE TABLE IF NOT EXISTS analytics_visitors(visitor_hash TEXT PRIMARY KEY,platform TEXT,first_seen REAL,last_seen REAL,views INT DEFAULT 0,opens INT DEFAULT 0,last_view_at REAL DEFAULT 0);
  CREATE TABLE IF NOT EXISTS analytics_platform_views(visitor_hash TEXT,platform TEXT,views INT DEFAULT 0,PRIMARY KEY(visitor_hash,platform));
  CREATE TABLE IF NOT EXISTS community_ports(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,platform TEXT,category TEXT,description TEXT,creator TEXT,magnet TEXT,torrent_name TEXT,torrent_upload INT DEFAULT 1,version TEXT,created REAL,updated REAL);""")
@@ -65,6 +66,20 @@ class H(BaseHTTPRequestHandler):
    if self.path=="/checkout":
     try:return self.j(stripe_checkout(str(b.get("plan","")),str(b.get("username","")),str(b.get("method","card"))))
     except Exception as e:return self.j({"error":str(e)},503)
+   if self.path in ("/admin/payout","/admin/payout/setup","/admin/payout/destination"):
+    u=self.user()
+    if not u or u["role"]!="admin":return self.j({"error":"backend: admin sign-in required"},403)
+    if not reauth(c,u,str(b.get("password",""))):
+     return self.j({"error":"re-enter your admin password — payout unchanged"},401)
+    if self.path=="/admin/payout/destination":
+     dest=str(b.get("destination","")).lower()
+     if dest not in PAYOUT_DESTINATIONS:return self.j({"error":"destination must be bank, apple_cash or debit_card"},400)
+     c.execute("INSERT INTO settings VALUES('payout_destination',?) ON CONFLICT(key) DO UPDATE SET value=?",(dest,dest));c.commit()
+     return self.j({"ok":True,**payout_status(c)})
+    if self.path=="/admin/payout/setup":
+     try:return self.j(stripe_payout_setup_link())
+     except Exception as e:return self.j({"error":str(e),"configured":False},503)
+    return self.j(payout_status(c))
    if self.path=="/analytics/visit":
     return self.j(analytics_record(c,b.get("platform"),b.get("anon_id"),
       (self.user()["username"] if self.user() else None)))
@@ -210,3 +225,35 @@ def analytics_summary(c,now=None):
       "new_people_24h":c.execute("SELECT COUNT(*) FROM analytics_visitors WHERE first_seen>=?",(now-86400,)).fetchone()[0],
       "new_people_7d":c.execute("SELECT COUNT(*) FROM analytics_visitors WHERE first_seen>=?",(now-7*86400,)).fetchone()[0],
       "by_platform":by,"privacy":"Hashed visitor ID only; repeat opens/new tabs deduped."}
+
+# ---- v1.20.1 admin payout destination (Stripe hosted, no raw details) ----
+PAYOUT_DESTINATIONS=("bank","apple_cash","debit_card")
+PAYOUT_EXPLANATION=("Apple Pay is how buyers pay; processors do not settle card/PayPal/Cash App "
+ "money into an Apple Pay wallet. Stripe collects Apple Pay/card/PayPal/Cash App and pays out to "
+ "your bank, eligible debit card, or Apple Cash where supported. Bank details go only on Stripe's "
+ "hosted setup page, never stored here.")
+def reauth(c,u,password):
+    if not password:return False
+    r=c.execute("SELECT * FROM users WHERE username=?",(u["username"],)).fetchone()
+    return bool(r and hmac.compare_digest(pw(password,r["pw_salt"]),r["pw_hash"]))
+def payout_status(c):
+    r=c.execute("SELECT value FROM settings WHERE key='payout_destination'").fetchone()
+    return {"destination":(r[0] if r else "bank"),"destinations":list(PAYOUT_DESTINATIONS),
+      "explanation":PAYOUT_EXPLANATION,"raw_details_stored":False,
+      "configured":bool(os.environ.get("STRIPE_SECRET_KEY") and os.environ.get("STRIPE_CONNECTED_ACCOUNT_ID"))}
+def stripe_payout_setup_link():
+    """Stripe hosted account-link for payout bank/debit setup. Keys and
+    account id from backend env only; no bank data touches PortKit."""
+    import urllib.request,urllib.parse
+    key=os.environ.get("STRIPE_SECRET_KEY",""); acct=os.environ.get("STRIPE_CONNECTED_ACCOUNT_ID","")
+    if not key or not acct:
+        raise ValueError("payout setup not configured: set STRIPE_SECRET_KEY + STRIPE_CONNECTED_ACCOUNT_ID in backend env")
+    data={"account":acct,"type":"account_onboarding",
+      "refresh_url":os.environ.get("PORTKIT_PAYOUT_REFRESH_URL","https://example.com/portkit/payout"),
+      "return_url":os.environ.get("PORTKIT_PAYOUT_RETURN_URL","https://example.com/portkit/payout-done")}
+    req=urllib.request.Request("https://api.stripe.com/v1/account_links",
+      data=urllib.parse.urlencode(data).encode(),
+      headers={"Authorization":"Bearer "+key,"Content-Type":"application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(req,timeout=20) as r: link=json.loads(r.read())
+    return {"ok":True,"setup_url":link.get("url"),"expires_at":link.get("expires_at"),
+            "detail":"Open Stripe secure setup to add/verify payout bank or debit card."}

@@ -1,4 +1,4 @@
-v1.20.0: DASHBOARD + REPAIR + COMMUNITY + ACCESSIBILITY TIERS.
+v1.20.1: ADMIN PAYOUT DESTINATION + v1.20.0 DASHBOARD + REPAIR + COMMUNITY + ACCESSIBILITY TIERS.
 Dashboard (My Ports / My Tier / Community / Repair / Accessibility /
 Security). Accessibility basics (28 controls) free for everyone;
 only crazy/non-essential extras are Premium, greyed + crown.
@@ -23,6 +23,11 @@ people across Windows/Mac/Oculus/website, deduped — repeat opens
 and new tabs from the same person/device/account count once;
 hashed visitor ID only, no raw MAC/IP/name. Breakdown by platform
 + new people 24h/7d.
+Payout: admin-only + password re-auth; Apple Pay is how buyers
+pay, processors do not settle into an Apple Pay wallet — Stripe
+collects Apple Pay/card/PayPal/Cash App and pays out to bank /
+eligible debit / Apple Cash where supported. Bank details only on
+Stripe hosted setup, never stored in PortKit.
 Preserved: liquid glass, sign-in top-right first-admin infinite,
 bidirectional, subscription gold/purple/free, Stripe payments,
 slim-manifest auto-update.

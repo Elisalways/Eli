@@ -1,6 +1,6 @@
 {
-  "version": "1.20.0",
-  "notes": "Dashboard + repair + community PC/Mac/Oculus + accessibility basics free/premium crown + subscription auto-open + cancel-only-when-job + pull refresh + auto hardware/tier settings + security + X/lit panels + admin analytics (deduped unique people, hashed); slim manifest, raw-CDN first, launchers zip-only",
+  "version": "1.20.1",
+  "notes": "v1.20 dashboard/repair/community/accessibility/analytics + admin payout destination (Stripe lawful route, admin+reauth, no raw bank details); slim manifest, raw-CDN first, launchers zip-only",
   "license": {
     "checkout_url": "",
     "tiers": {}
@@ -8,27 +8,27 @@
   "files": [
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.20.0",
-      "sha256": "15ff0afea05e94a36b73393c0c3a96a8fe7af5e7cb1d0810806382e2d9a8ef3d",
-      "size": 308710
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.20.1",
+      "sha256": "aec3c6c46afbda6d27f9f54fc1982c71bd40f27030023a2440e388534ebe9472",
+      "size": 313441
     },
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.20.0",
-      "sha256": "c7731977324ce4710889d9f7e5af70f5f741bcff0de6cb89b8b3d0c38bb3eb6e",
-      "size": 100933
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.20.1",
+      "sha256": "c79f4f426ccdf8a24b1cc42e2e48e11760b17b792fd73bd549b91a6fe0a93957",
+      "size": 103291
     },
     {
       "path": "START-HERE.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.20.0",
-      "sha256": "fda01ecef9d5bb129e033b51e2ac49d762f8b7fd679d7a27ce373850611e49e2",
-      "size": 16935
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.20.1",
+      "sha256": "7b2912653f85b77eacb21e5362410d35e78c582e7fcd2987d59b88da7fe30cfe",
+      "size": 17274
     },
     {
       "path": "portkit_backend.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.20.0",
-      "sha256": "87b1bbebd55ff6f6a2e042522eef1886b843e9832c96bc41603c84c2edc86913",
-      "size": 15235
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.20.1",
+      "sha256": "553bc068721d6824785c897e61141edfc4bfda0b10ae0fb8a16051a7816b2f01",
+      "size": 18544
     }
   ]
 }
