@@ -1,6 +1,6 @@
 {
-  "version": "4.12.30",
-  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.30",
-  "sha256": "9127a0d260f769828c9bcbeec2e73fc7a20d6839c2b1527bfed268264cb41bdb",
-  "notes": "v4.12.30 Eli Plugins pedalboard (eli): LC sweeper, Eli Tune autotune, whammy, LED drive, delay/verb/chorus, 10 custom presets, Logic AUv3 suite zip."
+  "version": "4.12.31",
+  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.31",
+  "sha256": "6a13c90b077de02413183a35b50318bcbcb6820f49437a4d3ee7667b51ee725e",
+  "notes": "v4.12.31 Eli Plugins Library fix: AUv3 sandbox/registration, Library User Patches > Eli Plugins, BMO 100+ manifest, zip v1.1.0."
 }

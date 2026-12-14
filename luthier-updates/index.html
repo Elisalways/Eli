@@ -10526,11 +10526,12 @@ function openPanel(){
    {type:'application/json'}));
   a.download=(state.name||'eli-preset').replace(/[^\w-]+/g,'-')+'.json';a.click();};
  $('v138Logic').onclick=function(){$('v138LogicOut').innerHTML=
-  '<ol><li>On Mac Pro: unzip <b>Eli-Plugins-Logic-AUv3-v1.0.0.zip</b> (Drive/chat).</li>'+
+  '<ol><li>On Mac Pro: unzip <b>Eli-Plugins-Logic-AUv3-v1.1.0-library-fix.zip</b> (Drive/chat).</li>'+
   '<li>Double-click <b>Install-Eli-Plugins.command</b> — builds with Xcode, installs app + AUv3, copies presets.</li>'+
   '<li>Open Logic Pro → Settings → Plug-in Manager → Reset &amp; Rescan Selection.</li>'+
   '<li>Track → Audio FX → <b>Eli Plugins</b>: LC Sweeper, Eli Tune, Whammy, Pedalboard.</li>'+
-  '<li>Presets appear in plug-in preset menu; same names as here.</li></ol>';};}
+  '<li>Library (Y) → User Patches → <b>Eli Plugins</b>: 10 presets beside factory categories.</li>'+
+  '<li>BMO 100+ tools: 🤖 BMO Tools button in this app.</li></ol>';};}
 function ensure(){if($('v138Btn'))return;
  var b=document.createElement('button');b.id='v138Btn';b.type='button';
  b.textContent='🎛 Pedalboard + Plugins';
