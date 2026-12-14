@@ -62711,4 +62711,161 @@ console.log('v132 emulators loaded');
 })();
 
 </script>
+
+<script>
+/* v136 (v4.12.28): eli 2026-12-14 — fix Windows porting upload properly,
+   fully native no computer/streaming. Phone receiver v2: IndexedDB
+   storage (localStorage ~5MB silently dropped big packages), plain
+   import errors + progress, native-offline badge, play offline.
+   Uploader v1.7 packages kind=native-offline; old hybrid packages
+   still import and are labelled streaming honestly. */
+(function(){"use strict";
+if(typeof window!=="undefined"&&window.LCC136_LOADED)return;
+if(typeof window!=="undefined")window.LCC136_LOADED=true;
+var VERSION='4.12.28';
+var INDEX_URL='https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/games/index.json';
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function fmt(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB';}
+/* IndexedDB, localStorage fallback */
+function idb(){return new Promise(function(res,rej){
+ if(!window.indexedDB)return rej(new Error('no IndexedDB'));
+ var r=indexedDB.open('lcc-native-games',1);
+ r.onupgradeneeded=function(){r.result.createObjectStore('games',{keyPath:'title'});};
+ r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});}
+function store(mode){return idb().then(function(db){
+ return db.transaction('games',mode).objectStore('games');});}
+function reqP(r){return new Promise(function(res,rej){
+ r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};});}
+var memFallback=null;
+function listGames(){
+ return store('readonly').then(function(s){return reqP(s.getAll());})
+ .catch(function(){try{return JSON.parse(localStorage.getItem('lcc134_games')||'[]');}
+  catch(e){return memFallback||[];}});}
+function saveGame(p){
+ var rec={title:p.title||'My Game',engine:p.engine||'',license:p.license||'',
+  kind:p.kind||'native-offline',created:p.created||'',html:p.html,
+  bytes:p.html?p.html.length:0,savedAt:Date.now()};
+ return store('readwrite').then(function(s){return reqP(s.put(rec));})
+ .then(function(){return{rec:rec,saved:true,where:'phone storage (IndexedDB)'};})
+ .catch(function(){
+  return listGames().then(function(g){
+   g=g.filter(function(x){return x.title!==rec.title;});g.push(rec);
+   try{localStorage.setItem('lcc134_games',JSON.stringify(g));
+    return{rec:rec,saved:true,where:'phone storage'};}
+   catch(e){memFallback=g;
+    return{rec:rec,saved:false,where:'memory only — too big to save, play now'};}});});}
+function deleteGame(title){
+ return store('readwrite').then(function(s){return reqP(s.delete(title));})
+ .catch(function(){memFallback=(memFallback||[]).filter(function(x){return x.title!==title;});});}
+function validPkg(p){
+ if(!p||typeof p!=='object')throw new Error('That file is not a game package. Pick the .lccgame.json from the Windows Game Uploader.');
+ if(p.format!=='lccgame/1')throw new Error('Wrong package format. Rebuild it in Windows Game Uploader v1.7 (Build native package → Download).');
+ if(typeof p.html!=='string'||p.html.length<50)throw new Error('Package has no game inside. Rebuild it in the uploader — a source folder or .exe alone cannot be packaged.');
+ return p;}
+function status(t){var el=$('v136Status');if(el)el.textContent=t;}
+function play(rec){
+ var old=$('v136Player');if(old)old.remove();
+ var wrap=document.createElement('div');wrap.id='v136Player';
+ wrap.style.cssText='position:fixed;inset:0;z-index:99999;background:#120826;display:flex;flex-direction:column';
+ var native=rec.kind!=='hybrid-stream';
+ wrap.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:8px;color:#fff;font-family:system-ui">'+
+  '<b style="flex:1">🎮 '+esc(rec.title)+'</b>'+
+  '<span style="opacity:.85">'+(native?'✅ native · offline · no PC':'🪟 streaming shell (needs PC)')+'</span>'+
+  '<button id="v136Full" type="button">🔥 Full Power</button>'+
+  '<button id="v136Exit" type="button">✕ Exit</button></div>'+
+  '<iframe title="game" sandbox="allow-scripts allow-same-origin" '+
+  'style="flex:1;border:0;width:100%;transform:translateZ(0);will-change:transform"></iframe>';
+ document.body.appendChild(wrap);
+ wrap.querySelector('iframe').srcdoc=rec.html;
+ if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});
+ $('v136Exit').onclick=function(){wrap.remove();};
+ $('v136Full').onclick=function(){
+  if(window.LCC124&&LCC124.setFullPower)LCC124.setFullPower(true);
+  if(wrap.requestFullscreen)wrap.requestFullscreen().catch(function(){});};}
+function renderList(){
+ var el=$('v136List');if(!el)return;
+ listGames().then(function(g){
+  g.sort(function(a,b){return (b.savedAt||0)-(a.savedAt||0);});
+  el.innerHTML=g.length?g.map(function(p,i){
+   var native=p.kind!=='hybrid-stream';
+   return '<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #4c1d95">'+
+    '<span style="flex:1"><b>'+esc(p.title)+'</b><br><small>'+
+    (native?'✅ native offline':'🪟 hybrid streaming')+' · '+esc(p.engine)+' · '+fmt(p.bytes||0)+
+    '</small></span>'+
+    '<button type="button" data-play="'+i+'">▶ Play</button>'+
+    '<button type="button" data-del="'+i+'">🗑</button></div>';}).join('')
+   :'<small>No native games yet. On Windows: Game Uploader v1.7 → pick Web export folder → Build → Download package → import it here.</small>';
+  el.querySelectorAll('[data-play]').forEach(function(b){
+   b.onclick=function(){play(g[+b.getAttribute('data-play')]);};});
+  el.querySelectorAll('[data-del]').forEach(function(b){
+   b.onclick=function(){var t=g[+b.getAttribute('data-del')].title;
+    deleteGame(t).then(renderList);status('Deleted '+t+'.');};});
+ });}
+function importFile(f){
+ status('Reading '+f.name+' ('+fmt(f.size)+')…');
+ return f.text().then(function(t){
+  var p;try{p=JSON.parse(t);}catch(e){
+   throw new Error(f.name+' is not readable JSON. Pick the .lccgame.json file exactly as downloaded — do not rename or unzip it.');}
+  validPkg(p);status('Saving '+p.title+' on this phone…');
+  return saveGame(p);})
+ .then(function(r){renderList();
+  status('✅ '+r.rec.title+' '+(r.saved?'saved in '+r.where:'imported ('+r.where+')')+
+   (r.rec.kind==='hybrid-stream'
+    ?' — note: this is an old streaming package, it still needs your PC. Rebuild from source/Web export for fully native.'
+    :' — tap ▶ Play. Offline, no computer needed.'));})
+ .catch(function(e){status('❌ '+e.message);});}
+function refreshPublished(){
+ status('Refreshing published games…');
+ return fetch(INDEX_URL+'?t='+Date.now()).then(function(r){
+  if(!r.ok)throw new Error('no published games yet (index HTTP '+r.status+') — import a package instead');
+  return r.json();})
+ .then(function(idx){var games=(idx&&idx.games)||[];
+  if(!games.length){status('No published games yet — publish from Windows, or import a package.');return;}
+  var done=0;
+  return games.reduce(function(chain,g){return chain.then(function(){
+   status('Downloading '+(done+1)+' / '+games.length+': '+g.title+'…');
+   return fetch(g.url+'?t='+Date.now()).then(function(r){return r.json();})
+    .then(function(p){validPkg(p);return saveGame(p);})
+    .then(function(){done++;})
+    .catch(function(){status('⚠️ Skipped '+g.title+' (download failed) — others continue.');});
+  });},Promise.resolve())
+  .then(function(){renderList();
+   status('✅ '+done+' published game(s) saved on phone. Tap ▶ Play — offline after this.');});})
+ .catch(function(e){status('❌ '+e.message);});}
+function openPanel(){
+ var old=$('v136Panel');if(old){old.remove();return;}
+ var p=document.createElement('div');p.id='v136Panel';
+ p.style.cssText='position:fixed;left:10px;bottom:164px;z-index:99993;width:min(440px,94vw);max-height:80vh;overflow:auto;'+
+  'background:#1e0f3d;color:#fff;border:1px solid #a855f7;border-radius:16px;padding:14px;font-family:system-ui';
+ p.innerHTML='<div style="display:flex;gap:8px;align-items:center"><b style="flex:1">🎮 My Native Games</b>'+
+  '<button id="v136Close" type="button">✕</button></div>'+
+  '<p><small>Fully native, saved on this phone, <b>offline — no computer, no streaming</b>. '+
+  'Build packages in <b>Windows Game Uploader v1.7</b> from a Web/HTML5 export folder.</small></p>'+
+  '<div id="v136List"></div><p id="v136Status" role="status"></p>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+  '<label style="background:#7c3aed;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer">'+
+  '⬆️ Import package<input id="v136Import" type="file" accept=".json,application/json" hidden></label>'+
+  '<button id="v136Refresh" type="button">↻ Refresh published</button></div>';
+ document.body.appendChild(p);renderList();
+ $('v136Close').onclick=function(){p.remove();};
+ $('v136Refresh').onclick=refreshPublished;
+ $('v136Import').onchange=function(e){var f=e.target.files[0];e.target.value='';
+  if(f)importFile(f);};}
+function ensure(){
+ if($('v136Btn'))return;
+ var btn=document.createElement('button');btn.id='v136Btn';btn.type='button';
+ btn.textContent='🎮 My Native Games';
+ btn.style.cssText='position:fixed;right:10px;bottom:118px;z-index:99993;background:#15803d;color:#fff;'+
+  'border:1px solid #86efac;border-radius:99px;padding:9px 13px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.45)';
+ btn.onclick=openPanel;document.body.appendChild(btn);
+ var badge=$('v3Version');if(badge)badge.textContent='v'+VERSION;}
+ensure();setInterval(ensure,1500);
+window.LCC136={ensure:ensure,open:openPanel,play:play,listGames:listGames,
+ saveGame:saveGame,validPkg:validPkg,importFile:importFile,version:VERSION,
+ check:function(){return{name:'My Native Games (offline, IndexedDB)',pass:!!$('v136Btn')};}};
+console.log('v136 native games loaded');
+})();
+</script>
 </body></html>

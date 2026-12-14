@@ -1,6 +1,6 @@
 {
- "version": "4.12.27",
- "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.27",
- "sha256": "1829f168903dc2d0eac0a324ac716288f007941fd099a2b074402a9199b6a5bc",
- "notes": "v4.12.27 HYBRID native+stream .exe (eli): native phone shell/controls/menus/saves/assets <=2GB offline menus + game core streamed Windows PC Sunshine/Moonlight Full Power latency profiles Home1080p60/40 Balanced20 Away720p60/10. Windows Uploader v1.6 auto-prepares hybrid package, .exe detected upfront, never scaffold."
+  "version": "4.12.28",
+  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.28",
+  "sha256": "5a5d83bc8b931af8f23786fa892754382bc0d947a24cbe49769913ac8896b1cf",
+  "notes": "v4.12.28 My Native Games (eli): IndexedDB offline native packages, plain import errors/progress. Windows Uploader v1.7 native upload. PortKit v1.0.0 Win+Mac Get Updates/sync."
 }
