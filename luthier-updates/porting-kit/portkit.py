@@ -1399,7 +1399,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
-           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.15.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.16.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -1678,7 +1678,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.15.0"
+VERSION = "1.16.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1790,6 +1790,7 @@ TIERS = {
  "mid":      {"ports_per_week": 10,   "price_usd": 5,  "period": "2 weeks",  "hardware": "standard+"},
  "premium":  {"ports_per_week": 35,   "price_usd": 24, "period": "month",    "hardware": "max"},
  "lifetime": {"ports_per_week": None, "price_usd": 85, "period": "one-time", "hardware": "max"},
+ "admin":    {"ports_per_week": None, "price_usd": 0,  "period": "owner",    "hardware": "max"},
 }
 _LICENSE = {"checked": False, "ok": False, "plan": "free", "days_left": None,
             "detail": "not checked yet", "checkout_url": "", "tiers": TIERS,
@@ -1810,7 +1811,7 @@ def device_fingerprint():
         except Exception: pass
     return hashlib.sha256(("|".join(sorted(macs)) or "no-mac").encode()).hexdigest()
 def hardware_reach(plan=None):
-    plan=plan or _LICENSE.get("plan") or "free"; mx=plan in ("premium","lifetime","dev")
+    plan=plan or _LICENSE.get("plan") or "free"; mx=plan in ("premium","lifetime","dev","admin")
     cores=os.cpu_count() or 4
     return {"plan":plan,"max":mx,"threads":cores if mx else max(2,cores//2),
       "esync":mx,"msync":mx,"dxvk_async":mx,"shader_cache":mx,
@@ -1835,9 +1836,167 @@ def _quota_sig(st, rec):
     msg = f"{st.get('device_id')}|{rec.get('fingerprint')}|{rec.get('week')}|{rec.get('used')}|{rec.get('plan')}"
     return hmac.new(str(st.get("secret","")).encode(), msg.encode(), hashlib.sha256).hexdigest()
 def _week_id(server_now): return int(server_now//(7*86400))
+
+# ---- v1.16.0 admin account: Eli signs in = full control + infinite ----
+# First sign-in as Eli SETS the password (salted PBKDF2 hash in local
+# state only; password itself never stored/logged/shipped). Later
+# sign-ins verify. Admin session = plan "admin": unlimited ports, max
+# hardware, no trial/quota, admin controls online. Sign out revokes.
+ADMIN_USER = "eli"
+def _pw_hash(pw, salt):
+    return hashlib.pbkdf2_hmac("sha256", str(pw).encode(), bytes.fromhex(salt), 200_000).hex()
+def admin_status():
+    st=_state(); a=st.get("admin") or {}
+    return {"admin": bool(a.get("signed_in")), "username": ADMIN_USER if a.get("signed_in") else None,
+            "password_set": bool(a.get("pw_hash")), "plan": "admin" if a.get("signed_in") else None,
+            "unlimited": bool(a.get("signed_in"))}
+def admin_login(username, password):
+    if str(username or "").strip().lower() != ADMIN_USER:
+        raise ValueError("unknown account — admin username is Eli")
+    pw=str(password or "")
+    if len(pw) < 6: raise ValueError("password too short (6+ characters)")
+    st=_state(); a=dict(st.get("admin") or {})
+    if not a.get("pw_hash"):
+        a["salt"]=os.urandom(16).hex(); a["pw_hash"]=_pw_hash(pw,a["salt"]); first=True
+    else:
+        import hmac as _hm
+        if not _hm.compare_digest(_pw_hash(pw,a["salt"]), a["pw_hash"]):
+            raise ValueError("wrong password for Eli")
+        first=False
+    a.update(signed_in=True, since=time.time()); st["admin"]=a; _save_state(st)
+    _LICENSE["checked"]=False
+    return {**admin_status(), "first_sign_in_password_set": first,
+            "detail": "👑 Admin Eli — full control, infinite ports, no trial/quota, max hardware"}
+def admin_logout():
+    st=_state(); a=dict(st.get("admin") or {}); a["signed_in"]=False
+    st["admin"]=a; _save_state(st); _LICENSE["checked"]=False
+    return admin_status()
+def is_admin(): return bool((_state().get("admin") or {}).get("signed_in"))
+
+# ---- v1.16.0 accounts database: users, websites, permissions ----
+# SQLite beside the kit (portkit.db, never overwritten by updates).
+# Holds login info (salted PBKDF2 hashes only, never plain passwords),
+# roles/plans/permissions, and Eli's websites/apps list. Admin (Eli)
+# = infinite ports + full control; permissions editable per user.
+import sqlite3
+def _db_path():
+    return Path(os.environ.get("PORTKIT_DB") or (KIT_DIR / "portkit.db"))
+def _db():
+    c=sqlite3.connect(_db_path()); c.row_factory=sqlite3.Row
+    c.executescript("""
+    CREATE TABLE IF NOT EXISTS users(
+      username TEXT PRIMARY KEY, pw_salt TEXT, pw_hash TEXT,
+      role TEXT DEFAULT 'user', plan TEXT DEFAULT 'free',
+      permissions TEXT DEFAULT '[]', disabled INTEGER DEFAULT 0,
+      created REAL, last_login REAL);
+    CREATE TABLE IF NOT EXISTS websites(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, url TEXT,
+      category TEXT DEFAULT '', notes TEXT DEFAULT '', created REAL);
+    """); return c
+ALL_PERMISSIONS=["ports.create","hardware.max","websites.manage","users.manage","admin.control","updates.push"]
+def _user_public(r):
+    if not r: return None
+    d=dict(r); d.pop("pw_hash",None); d.pop("pw_salt",None)
+    try: d["permissions"]=json.loads(d.get("permissions") or "[]")
+    except Exception: d["permissions"]=[]
+    if d.get("role")=="admin": d["permissions"]=list(ALL_PERMISSIONS); d["plan"]="admin"; d["unlimited"]=True
+    return d
+def _get_user(username):
+    c=_db(); r=c.execute("SELECT * FROM users WHERE lower(username)=lower(?)",(str(username or "").strip(),)).fetchone(); c.close(); return r
+def db_register(username,password):
+    u=str(username or "").strip(); pw=str(password or "")
+    if len(u)<2: raise ValueError("username too short")
+    if len(pw)<6: raise ValueError("password too short (6+ characters)")
+    if _get_user(u): raise ValueError("username already exists — sign in instead")
+    c0=_db(); _n=c0.execute("SELECT COUNT(*) FROM users").fetchone()[0]; c0.close()
+    role="admin" if _n==0 else "user"  # FIRST account ever = admin, one-time only
+    salt=os.urandom(16).hex(); c=_db()
+    c.execute("INSERT INTO users(username,pw_salt,pw_hash,role,plan,permissions,created) VALUES(?,?,?,?,?,?,?)",
+      (u,salt,_pw_hash(pw,salt),role,"admin" if role=="admin" else "free",
+       json.dumps(ALL_PERMISSIONS if role=="admin" else ["ports.create"]),time.time()))
+    c.commit(); c.close(); return _user_public(_get_user(u))
+def db_login(username,password):
+    u=str(username or "").strip(); r=_get_user(u)
+    if not r:
+        raise ValueError("unknown account — create one first (first account ever becomes admin)")
+    if r["disabled"]: raise ValueError("account disabled by admin")
+    import hmac as _hm
+    if not _hm.compare_digest(_pw_hash(str(password or ""),r["pw_salt"]),r["pw_hash"]):
+        raise ValueError("wrong password")
+    c=_db(); c.execute("UPDATE users SET last_login=? WHERE username=?",(time.time(),r["username"])); c.commit(); c.close()
+    st=_state(); st["current_user"]=r["username"]
+    a=dict(st.get("admin") or {}); a["signed_in"]=(r["role"]=="admin"); st["admin"]=a; _save_state(st)
+    _LICENSE["checked"]=False
+    pub=_user_public(_get_user(u))
+    return {**pub,"signed_in":True,"admin":r["role"]=="admin",
+            "detail":("👑 Admin Eli — full control, infinite ports, no trial/quota, max hardware"
+                      if r["role"]=="admin" else f"Signed in as {r['username']} ({r['plan']})")}
+def current_user():
+    u=_state().get("current_user"); return _user_public(_get_user(u)) if u else None
+def has_permission(perm):
+    u=current_user(); return bool(u and perm in (u.get("permissions") or []))
+def db_logout():
+    st=_state(); st.pop("current_user",None)
+    a=dict(st.get("admin") or {}); a["signed_in"]=False; st["admin"]=a; _save_state(st)
+    _LICENSE["checked"]=False; return {"signed_in":False,"admin":False}
+def admin_users():
+    c=_db(); rows=c.execute("SELECT * FROM users ORDER BY role='admin' DESC, username").fetchall(); c.close()
+    return [_user_public(r) for r in rows]
+def admin_user_action(action,username,**kw):
+    if not is_admin(): raise ValueError("admin sign-in required")
+    r=_get_user(username)
+    if not r: raise ValueError("unknown user")
+    c=_db()
+    if action=="set_role":
+        role=kw.get("role"); assert role in ("admin","user")
+        c.execute("UPDATE users SET role=?,plan=? WHERE username=?",(role,"admin" if role=="admin" else "free",r["username"]))
+    elif action=="set_plan":
+        plan=kw.get("plan"); assert plan in TIERS
+        c.execute("UPDATE users SET plan=? WHERE username=?",(plan,r["username"]))
+    elif action=="set_permissions":
+        perms=[x for x in (kw.get("permissions") or []) if x in ALL_PERMISSIONS]
+        c.execute("UPDATE users SET permissions=? WHERE username=?",(json.dumps(perms),r["username"]))
+    elif action=="disable":
+        c.execute("UPDATE users SET disabled=? WHERE username=?",(1 if kw.get("disabled",True) else 0,r["username"]))
+    elif action=="reset_password":
+        pw=str(kw.get("password") or "")
+        if len(pw)<6: raise ValueError("password too short (6+ characters)")
+        salt=os.urandom(16).hex()
+        c.execute("UPDATE users SET pw_salt=?,pw_hash=? WHERE username=?",(salt,_pw_hash(pw,salt),r["username"]))
+    elif action=="delete":
+        if r["username"].lower()==ADMIN_USER: raise ValueError("cannot delete admin Eli")
+        c.execute("DELETE FROM users WHERE username=?",(r["username"],))
+    else: raise ValueError("unknown user action")
+    c.commit(); c.close(); _LICENSE["checked"]=False
+    return {"ok":True,"action":action,"users":admin_users()}
+def websites_list():
+    c=_db(); rows=c.execute("SELECT * FROM websites ORDER BY category,name").fetchall(); c.close()
+    return [dict(r) for r in rows]
+def website_action(action,**kw):
+    if not (is_admin() or has_permission("websites.manage")):
+        raise ValueError("admin / websites.manage permission required")
+    c=_db()
+    if action=="add":
+        if not str(kw.get("name") or "").strip() or not str(kw.get("url") or "").strip():
+            raise ValueError("website name + url required")
+        c.execute("INSERT INTO websites(name,url,category,notes,created) VALUES(?,?,?,?,?)",
+          (kw["name"].strip(),kw["url"].strip(),str(kw.get("category") or ""),str(kw.get("notes") or ""),time.time()))
+    elif action=="update":
+        c.execute("UPDATE websites SET name=?,url=?,category=?,notes=? WHERE id=?",
+          (kw.get("name"),kw.get("url"),kw.get("category",""),kw.get("notes",""),kw.get("id")))
+    elif action=="delete":
+        c.execute("DELETE FROM websites WHERE id=?",(kw.get("id"),))
+    else: raise ValueError("unknown website action")
+    c.commit(); c.close(); return {"ok":True,"action":action,"websites":websites_list()}
+
 def license_check(force=False):
     """Internet-required weekly-port gate. ok=True = app runs; creating a
     port additionally needs quota (consume_port)."""
+    if is_admin():
+        _LICENSE.update(checked=True, ok=True, plan="admin", ports_left=None,
+                        ports_per_week=None, ports_used=0, hardware=hardware_reach("admin"),
+                        detail="👑 Admin Eli — infinite ports, no trial/quota, max hardware, full control")
+        return dict(_LICENSE)
     if os.environ.get("PORTKIT_DEV") == "1":
         _LICENSE.update(checked=True, ok=True, plan="dev", ports_left=None,
                         ports_per_week=None, detail="owner/dev mode — unlimited")
@@ -1852,6 +2011,8 @@ def license_check(force=False):
     _LICENSE["checkout_url"] = str(lic.get("checkout_url") or "")
     tiers = {**TIERS, **(lic.get("tiers") or {})}; _LICENSE["tiers"]=tiers
     plan, server_used = "free", None
+    _cu=current_user()
+    if _cu and _cu.get("plan") in TIERS: plan=_cu["plan"]
     key = os.environ.get("PORTKIT_LICENSE_KEY", "").strip() or _state().get("account_token","")
     fp = device_fingerprint()
     if lic.get("endpoint"):
@@ -3511,6 +3672,17 @@ def serve(port=8791):
                 self.wfile.write(data)
             elif path == "/api/hello":  # discovery handshake, no secrets
                 self._json(self_info(port))
+            elif path == "/api/admin/users":
+                if not self.local: return self._deny_remote()
+                if not is_admin(): return self._json({"error":"admin sign-in required"},403)
+                self._json({"users":admin_users(),"permissions":ALL_PERMISSIONS})
+            elif path == "/api/websites":
+                if not self.local: return self._deny_remote()
+                if not is_admin(): return self._json({"error":"backend: admin sign-in required"},403)
+                self._json({"websites":websites_list()})
+            elif path == "/api/account/status":
+                if not self.local: return self._deny_remote()
+                self._json({**admin_status(), "user": current_user(), "license": license_check()})
             elif path == "/api/license":
                 if not self.local: return self._deny_remote()
                 self._json(license_check())
@@ -3706,6 +3878,39 @@ def serve(port=8791):
                         restart_when_idle()  # never into a live transfer
                 elif not self.local:
                     return self._deny_remote()
+                elif path == "/api/account/login":
+                    if not self.local: return self._deny_remote()
+                    self._json(db_login(body.get("username"), body.get("password")))
+                elif path == "/api/account/register":
+                    if not self.local: return self._deny_remote()
+                    self._json(db_register(body.get("username"), body.get("password")))
+                elif path == "/api/account/logout":
+                    if not self.local: return self._deny_remote()
+                    self._json(db_logout())
+                elif path == "/api/admin/users":
+                    if not self.local: return self._deny_remote()
+                    self._json(admin_user_action(body.get("action"),body.get("username"),
+                        role=body.get("role"),plan=body.get("plan"),permissions=body.get("permissions"),
+                        disabled=body.get("disabled"),password=body.get("password")))
+                elif path == "/api/websites":
+                    if not self.local: return self._deny_remote()
+                    self._json(website_action(body.get("action"),id=body.get("id"),name=body.get("name"),
+                        url=body.get("url"),category=body.get("category"),notes=body.get("notes")))
+                elif path == "/api/admin/control":
+                    if not self.local: return self._deny_remote()
+                    if not is_admin(): return self._json({"error":"admin sign-in required"},403)
+                    act=str(body.get("action") or "")
+                    if act=="reset_quota":
+                        st=_state(); rec=dict(st.get("license") or {}); rec["used"]=0
+                        rec["sig"]=_quota_sig(st,rec); st["license"]=rec; _save_state(st)
+                        _LICENSE["checked"]=False; self._json({"ok":True,"action":act,"license":license_check(force=True)})
+                    elif act=="check_update":
+                        self._json({"ok":True,"action":act,"update":auto_update_once()})
+                    elif act=="status":
+                        self._json({"ok":True,"action":act,"version":VERSION,"platform":sys.platform,
+                                    "license":license_check(force=True),"connection":connection_status(),
+                                    "hardware":hardware_reach("admin")})
+                    else: self._json({"error":"unknown admin action"},400)
                 elif path == "/api/update":
                     res = do_update(body.get("manifestUrl") or UPDATE_MANIFEST)
                     if res.get("updated") and transfer_active():

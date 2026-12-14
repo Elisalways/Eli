@@ -1,4 +1,4 @@
-FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.15.0
+FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.16.0
 ====================================================
 NEW: ✕ Cancel button stops current torrent/creation/transfer (and a
 deferred update restart). 🔄 Force refresh reopens PortKit properly
@@ -196,3 +196,15 @@ v1.14.0 — FIRST LIVE RELEASE
 - Everything from v1.13: Windows builds finished Mac app with embedded
   Diagnose+Auto-Repair, bin-packed verified game files, OpenCore/Tahoe
   Mac Pro + AMD D700 aware, DXVK FL11 -> MoltenVK -> Metal.
+
+v1.16.0 — LIQUID GLASS + ADMIN
+Spacious polished liquid-glass UI, decluttered. Sign in as Eli (Account
+card, top): first sign-in sets your admin password on that machine.
+Admin = full control online (status / push update check / reset quota /
+cancel / force refresh), INFINITE ports, no trial/quota, max hardware.
+Sign out revokes admin on that machine.
+Sign-in (top right): Create account + Sign in. FIRST account ever
+created becomes admin (Eli), one-time only — globally via
+portkit_backend.py hosted once (PORTKIT_BACKEND_URL), so reinstalls/
+new downloads can never create a second first-admin. Backend (users,
+websites, permissions, controls) opens only with correct admin sign-in.

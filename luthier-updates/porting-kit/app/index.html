@@ -1,42 +1,98 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Windows → Mac Porting Kit — Analyzer</title>
-<style>body{margin:0;background:#120826;color:#f5f0ff;font-family:-apple-system,system-ui,sans-serif}
-header{padding:18px 22px;background:linear-gradient(90deg,#3b1470,#6d28d9)}h1{margin:0;font-size:24px}
-main{max-width:1000px;margin:auto;padding:18px;display:grid;gap:14px}
-.card{background:#1e0f3d;border:1px solid #7c3aed;border-radius:16px;padding:16px}
-#drop{border:2px dashed #a855f7;border-radius:14px;padding:34px;text-align:center;font-size:18px}
-#drop.over{background:#3b1470}button,.btn{background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;display:inline-block}
-pre{white-space:pre-wrap;background:#0d051f;padding:12px;border-radius:10px}
-.route{border:1px solid #7c3aed;border-radius:12px;padding:12px;margin:8px 0}
-.spin{display:inline-block;width:16px;height:16px;border:3px solid #7c3aed;border-top-color:#22c55e;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px}
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;color:#f7f3ff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;
+background:radial-gradient(1100px 600px at 15% -10%,#7c3aed66,transparent 60%),radial-gradient(900px 550px at 90% 0%,#06b6d455,transparent 55%),radial-gradient(800px 700px at 50% 110%,#db277744,transparent 60%),linear-gradient(160deg,#160a33,#0d051f 70%);background-attachment:fixed;min-height:100vh;line-height:1.55}
+header{max-width:1080px;margin:0 auto;padding:44px 28px 8px}
+h1{margin:0 0 8px;font-size:clamp(30px,5vw,44px);letter-spacing:-.02em;font-weight:800}
+.sub{color:#d8ccff;font-size:17px;max-width:640px;margin:0 0 22px}
+main{max-width:1080px;margin:auto;padding:20px 28px 64px;display:grid;gap:26px}
+.card{background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.22);
+border-radius:26px;padding:30px;backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+box-shadow:0 24px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.card h2{margin:0 0 12px;font-size:23px;letter-spacing:-.01em}.card p{color:#e9e2ff;margin:10px 0}
+button,.btn{background:linear-gradient(145deg,rgba(167,139,250,.9),rgba(109,40,217,.9));color:#fff;border:1px solid rgba(255,255,255,.35);
+border-radius:999px;padding:13px 22px;font-weight:700;cursor:pointer;display:inline-block;font-size:15px;
+box-shadow:0 10px 26px rgba(109,40,217,.4),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .15s,box-shadow .15s}
+button:hover,.btn:hover{transform:translateY(-1px);box-shadow:0 14px 32px rgba(109,40,217,.5),inset 0 1px 0 rgba(255,255,255,.6)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+input,select,textarea{background:rgba(13,5,31,.55)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important;
+border-radius:14px!important;padding:13px 16px!important;font-size:15px;backdrop-filter:blur(12px)}
+input:focus,select:focus,textarea:focus{outline:2px solid #a78bfa;outline-offset:1px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.badges{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}
+.badge{background:rgba(34,197,94,.85);color:#052e12;border-radius:999px;padding:6px 14px;font-weight:800;font-size:13px;
+border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+#drop{border:2px dashed rgba(196,181,253,.7);border-radius:22px;padding:48px 24px;text-align:center;font-size:18px;background:rgba(255,255,255,.05)}
+#drop.over{background:rgba(124,58,237,.35)}
+pre{white-space:pre-wrap;background:rgba(13,5,31,.6);padding:16px;border-radius:16px;border:1px solid rgba(255,255,255,.15)}
+.route{border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:16px;margin:10px 0;background:rgba(255,255,255,.06)}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid #a78bfa;border-top-color:#22c55e;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
-#progWrap{display:none;margin:12px 0}
-#offerModal{display:none;position:fixed;inset:0;background:rgba(10,4,28,.78);z-index:50;align-items:center;justify-content:center}
-#offerCard{background:#24104d;border:2px solid #a855f7;border-radius:20px;padding:26px;max-width:440px;width:90%;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6)}
-#offerCard h2{margin:6px 0}#offerCard button{font-size:17px;margin:6px;padding:13px 26px}
-#declineBtn{background:#3b1470}
-.peer{border:1px solid #7c3aed;border-radius:12px;padding:10px;margin:6px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}
-#progMeta{font-size:15px;margin:6px 0}#progFile{color:#c4b5fd;font-size:13px;word-break:break-all}
-#stages{list-style:none;padding:0;margin:8px 0;display:grid;gap:3px;font-size:14px}
+#progWrap{display:none;margin:16px 0}
+#offerModal{display:none;position:fixed;inset:0;background:rgba(10,4,28,.6);backdrop-filter:blur(14px);z-index:50;align-items:center;justify-content:center}
+#offerCard{background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.3);border-radius:28px;padding:34px;max-width:460px;width:92%;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.5);backdrop-filter:blur(24px)}
+#offerCard h2{margin:8px 0}#offerCard button{font-size:17px;margin:6px;padding:14px 28px}
+#declineBtn{background:rgba(255,255,255,.14)}
+.peer{border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:14px;margin:8px 0;display:flex;justify-content:space-between;gap:10px;align-items:center;background:rgba(255,255,255,.06)}
+#progMeta{font-size:15px;margin:8px 0}#progFile{color:#c4b5fd;font-size:13px;word-break:break-all}
+#stages{list-style:none;padding:0;margin:10px 0;display:grid;gap:5px;font-size:14px}
 #stages li{opacity:.45}#stages li.on{opacity:1;font-weight:700}#stages li.done{opacity:1;color:#86efac}
-#preview{max-height:340px;overflow:auto;background:#0d051f;border:1px solid #7c3aed;border-radius:10px;padding:10px;font-family:ui-monospace,monospace;font-size:13px;white-space:pre}
+#preview{max-height:360px;overflow:auto;background:rgba(13,5,31,.65);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:14px;font-family:ui-monospace,monospace;font-size:13px;white-space:pre}
 #preview .exe{color:#86efac;font-weight:800}
 :focus-visible{outline:3px solid #facc15;outline-offset:2px}
-body.bigtext{font-size:19px}body.bigtext button,body.bigtext .btn{font-size:18px;padding:14px 20px}
+body.bigtext{font-size:19px}body.bigtext button,body.bigtext .btn{font-size:18px;padding:16px 24px}
 body.contrast{background:#000;color:#fff}body.contrast .card{background:#000;border-color:#fff}
 body.reduce-motion *{animation:none!important;transition:none!important}
 body.colorblind .badge{background:#38bdf8!important;color:#082f49!important}
-details.advanced{opacity:.85}summary{cursor:pointer;font-weight:700;padding:8px 0}
-.badge{background:#22c55e;color:#052e12;border-radius:99px;padding:3px 10px;font-weight:800}</style></head><body>
-<header><h1>🪟→🍎 Windows to Mac Porting Kit</h1>
-<div>Drop a Windows <b>.exe / installer / app folder</b> you own. Get the right route + build a double-clickable Mac app.</div>
-<span class="badge" id="versionBadge">v1.15.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <span class="badge" id="trialBadge">🎟️ checking plan…</span> <span class="badge">⬆️ updates automatic</span> <span id="updateStatus" aria-live="polite"></span>
-<div style="margin:10px 0;display:flex;gap:10px;flex-wrap:wrap">
-<button id="cancelCurrentBtn" type="button" style="background:#dc2626">✕ Cancel current torrent / creation / transfer</button>
-<button id="forceRefreshBtn" type="button">🔄 Force refresh — reopen PortKit</button></div>
-<div class="card"><b>Plans:</b> Free <b>3 ports/week</b> · Mid <b>10/week</b> ($5 / 2 weeks) · Premium <b>35/week</b> ($24/mo, max hardware reach) · Lifetime <b>$85 one-time</b> (unlimited + max). Weekly ports reset, unused don't stack. Premium unlocks hardware reach only — game menu settings never locked, no lag added.</div><div>🍎 <b>This browser window IS the PortKit app</b> — PortKit.app stays running in your Dock (dot underneath) while this is open. Closing this tab does not stop PortKit; quit it from the Dock icon.</div><div><b>Updates install automatically online — no button. Just open PortKit on both machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. Same Wi-Fi = auto-trusted, remembered forever.</div></header>
+details.advanced{opacity:.92}summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:16px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:16px}
+.plan{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px}
+.plan b{font-size:19px}.plan .price{font-size:26px;font-weight:800;margin:6px 0}
+#adminPanel{display:none;margin-top:18px}
+@media(max-width:640px){header,main{padding-left:16px;padding-right:16px}.card{padding:22px}}
+</style></head><body>
+<header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
+<h1>🪟→🍎 PortKit</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
+<p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p>
+<div class="badges"><span class="badge" id="versionBadge">v1.16.0</span>
+<span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span>
+<span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span>
+<span class="badge" id="trialBadge">🎟️ checking plan…</span>
+<span class="badge">⬆️ updates automatic</span><span id="updateStatus" aria-live="polite"></span></div>
+<div class="row"><button id="cancelCurrentBtn" type="button" style="background:linear-gradient(145deg,#ef4444,#b91c1c)">✕ Cancel current</button>
+<button id="forceRefreshBtn" type="button">🔄 Force refresh</button></div></header>
 <main>
+<section class="card" id="accountCard"><h2>👤 Account</h2>
+<div id="signedOut">
+<p><b>First account ever created becomes admin (Eli)</b> — one-time only, globally. Admin = full control online, <b>infinite ports, no trial/quota</b>, backend access. Later accounts are normal users.</p>
+<p class="row"><input id="accUser" placeholder="Username" autocomplete="username" style="flex:1;min-width:180px">
+<input id="accPass" type="password" placeholder="Password" autocomplete="current-password" style="flex:1;min-width:180px">
+<button id="accLogin" type="button">Sign in</button> <button id="accRegister" type="button">Create account</button></p>
+<p id="accStatus" aria-live="polite"></p></div>
+<div id="adminPanel"><p><b>👑 Admin Eli — full control.</b> Infinite ports, max hardware reach, no trial.</p>
+<p class="row"><button id="admStatus" type="button">📊 Status</button>
+<button id="admUpdate" type="button">⬆️ Push update check</button>
+<button id="admReset" type="button">♻️ Reset quota</button>
+<button id="accLogout" type="button">Sign out</button></p>
+<pre id="admOut" aria-live="polite"></pre>
+<h3>👥 Users</h3><div id="usersList">Loading…</div>
+<h3>🌐 My websites / apps</h3>
+<p class="row"><input id="webName" placeholder="Name" style="flex:1;min-width:140px">
+<input id="webUrl" placeholder="https://…" style="flex:2;min-width:200px">
+<input id="webCat" placeholder="Category" style="flex:1;min-width:120px">
+<button id="webAdd" type="button">➕ Add website</button></p>
+<div id="websitesList"></div></div>
+<details class="advanced"><summary>Plans</summary>
+<div class="plans">
+<div class="plan"><b>Free</b><div class="price">3 / week</div>Ports reset weekly, unused don't stack.</div>
+<div class="plan"><b>Mid</b><div class="price">$5</div>10 ports/week · 2 weeks.</div>
+<div class="plan"><b>Premium</b><div class="price">$24/mo</div>35 ports/week · max hardware reach.</div>
+<div class="plan"><b>Lifetime</b><div class="price">$85</div>Unlimited + max, one-time.</div>
+</div><p><small>Premium unlocks hardware reach only — game menu settings never locked, no lag added. This window IS the PortKit app; it stays in your Dock. Updates install automatically online, both machines find each other — no token, no code, no pairing.</small></p></details>
+</section>
 <section class="card" id="torrentFlow"><h2>🍎🧲 Build Mac app FIRST, then torrent it — full-speed uTorrent</h2>
 <p><b>Windows FIRST builds the finished Mac app</b> — whole game folder copied inside
 <b>&lt;Game&gt;.app</b> (Intel Mac Pro Wine wrapper, DirectX/redistributables detected + bundled
@@ -256,7 +312,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.10.0";
+const KIT_VERSION="1.16.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -668,4 +724,53 @@ $("forceRefreshBtn").onclick=async()=>{const st=$("updateStatus");st.textContent
    if(v.version){st.textContent="✅ PortKit reopened v"+v.version+" — reloading…";setTimeout(()=>location.reload(),400);return;}}catch(e){}}
  st.textContent="⚠️ PortKit didn't answer — reopen the PortKit app.";};
 fetch("/api/license").then(r=>r.json()).then(j=>{if(j.detail)$("trialBadge").textContent="🎟️ "+j.detail;}).catch(()=>{});
+</script><script>
+async function accRefresh(){try{const j=await (await fetch("/api/account/status")).json();
+ const on=!!j.admin;$("adminPanel").style.display=on?"block":"none";$("signedOut").style.display=on?"none":"block";
+ if(on)$("trialBadge").textContent="👑 Admin Eli · ∞ infinite";
+ else if(j.license&&j.license.detail)$("trialBadge").textContent="🎟️ "+j.license.detail;
+ 
+}catch(e){}}
+$("accLogin").onclick=async()=>{$("accStatus").textContent="Signing in…";
+ try{const r=await fetch("/api/account/login",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({username:$("accUser").value,password:$("accPass").value})});
+  const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||"sign-in failed");
+  $("accPass").value="";$("accStatus").textContent=j.detail;accRefresh();
+ }catch(e){$("accStatus").textContent="⚠️ "+e.message;}};
+$("accPass").addEventListener("keydown",e=>{if(e.key==="Enter")$("accLogin").click();});
+$("accLogout").onclick=async()=>{await fetch("/api/account/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});accRefresh();};
+async function adm(act){$("admOut").textContent="Working…";
+ try{const r=await fetch("/api/admin/control",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:act})});
+  $("admOut").textContent=JSON.stringify(await r.json(),null,2);}catch(e){$("admOut").textContent="⚠️ "+e.message;}}
+$("admStatus").onclick=()=>adm("status");$("admUpdate").onclick=()=>adm("check_update");$("admReset").onclick=()=>adm("reset_quota");
+accRefresh();
+$("signInBtn").onclick=()=>{$("accountCard").scrollIntoView({behavior:"smooth"});setTimeout(()=>$("accUser").focus(),400);};
+$("accRegister").onclick=async()=>{try{const r=await fetch("/api/account/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("accUser").value,password:$("accPass").value})});
+ const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||"failed");
+ $("accStatus").textContent="Account created — now sign in.";}catch(e){$("accStatus").textContent="⚠️ "+e.message;}};
+async function loadUsers(){try{const j=await (await fetch("/api/admin/users")).json();
+ $("usersList").innerHTML=(j.users||[]).map(u=>`<div class="peer"><span><b>${esc(u.username)}</b> · ${esc(u.role)} · ${esc(u.plan)}${u.unlimited?" · ∞":""}${u.disabled?" · disabled":""}<br><small>${esc((u.permissions||[]).join(", "))}</small></span>
+ <span class="row"><select data-u="${esc(u.username)}" class="uPlan">${["free","mid","premium","lifetime","admin"].map(pl=>`<option ${pl===u.plan?"selected":""}>${pl}</option>`).join("")}</select>
+ <button data-u="${esc(u.username)}" class="uRole" type="button">${u.role==="admin"?"Make user":"Make admin"}</button>
+ <button data-u="${esc(u.username)}" class="uPerm" type="button">Permissions</button>
+ <button data-u="${esc(u.username)}" class="uDis" type="button">${u.disabled?"Enable":"Disable"}</button></span></div>`).join("")||"No users yet.";
+ document.querySelectorAll(".uPlan").forEach(el=>el.onchange=()=>userAct("set_plan",el.dataset.u,{plan:el.value}));
+ document.querySelectorAll(".uRole").forEach(el=>el.onclick=()=>userAct("set_role",el.dataset.u,{role:el.textContent.includes("admin")?"admin":"user"}));
+ document.querySelectorAll(".uDis").forEach(el=>el.onclick=()=>userAct("disable",el.dataset.u,{disabled:el.textContent==="Disable"}));
+ document.querySelectorAll(".uPerm").forEach(el=>el.onclick=()=>{const v=prompt("Permissions, comma-separated:\nports.create, hardware.max, websites.manage, users.manage, admin.control, updates.push");
+   if(v!==null)userAct("set_permissions",el.dataset.u,{permissions:v.split(",").map(x=>x.trim()).filter(Boolean)});});
+}catch(e){}}
+async function userAct(action,username,extra){await fetch("/api/admin/users",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,username,...extra})});loadUsers();accRefresh();}
+async function loadWebsites(){try{const j=await (await fetch("/api/websites")).json();
+ $("websitesList").innerHTML=(j.websites||[]).map(w=>`<div class="peer"><span><b>${esc(w.name)}</b> · ${esc(w.category||"")}<br><a href="${esc(w.url)}" target="_blank" rel="noopener" style="color:#c4b5fd">${esc(w.url)}</a></span>
+ <button data-id="${w.id}" class="wDel" type="button">Delete</button></div>`).join("")||"<p>No websites yet.</p>";
+ document.querySelectorAll(".wDel").forEach(el=>el.onclick=async()=>{await fetch("/api/websites",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete",id:+el.dataset.id})});loadWebsites();});
+}catch(e){}}
+$("webAdd").onclick=async()=>{const r=await fetch("/api/websites",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"add",name:$("webName").value,url:$("webUrl").value,category:$("webCat").value})});
+ const j=await r.json();if(j.error)$("admOut").textContent="⚠️ "+j.error;loadWebsites();};
+const _accRefresh=accRefresh;accRefresh=async()=>{await _accRefresh();
+ try{const j=await (await fetch("/api/account/status")).json();
+  $("signInBtn").textContent=j.user?("👤 "+j.user.username+(j.admin?" 👑":"")):"👤 Sign in";
+  if(j.admin){loadUsers();loadWebsites();}}catch(e){}};
+accRefresh();
 </script></body></html>
