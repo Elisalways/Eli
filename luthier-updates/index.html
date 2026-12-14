@@ -7810,14 +7810,14 @@ console.log('v123 system test loaded');
 </script>
 
 <script>
-/* v124 (v4.12.18): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+/* v124 (v4.12.19): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
    Cannot port copyrighted Skyrim/assets/code/music. Original
    open-world RPG instead: Emberfall Realms — no Bethesda assets,
    names or music. Full-power mode: pauses heavy app modules,
    max quality/fps, keyboard + touch joystick + gamepad, save. */
 (function(){ "use strict";
 if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
-var VERSION='4.12.18';
+var VERSION='4.12.19';
 function $(id){return document.getElementById(id);}
 var SAVEKEY='lcc124_emberfall_save';
 var W=2400,H=2400; /* world size */
@@ -8064,7 +8064,7 @@ console.log('v124 Emberfall Realms original RPG loaded');
 </script>
 
 <script>
-/* v125 (v4.12.18): eli owns Skyrim on Steam. Streaming launcher for
+/* v125 (v4.12.19): eli owns Skyrim on Steam. Streaming launcher for
    HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
    assets/code/music bundled. Original Emberfall RPG = offline
    fallback. Full-power mode reuses v124. */
@@ -8141,7 +8141,7 @@ console.log('v125 owned-game streaming launcher loaded');
 </script>
 
 <script>
-/* v126 (v4.12.18): eli 2026-12-14 04:50-04:51 EST wants well-known
+/* v126 (v4.12.19): eli 2026-12-14 04:50-04:51 EST wants well-known
    free-to-play games he knows (Portal 2 / Skate 3 named).
    Portal 2 (Valve) and Skate 3 (EA) are copyrighted: NOT ported,
    no assets/names/music bundled. Streaming launchers for eli's
@@ -8160,7 +8160,7 @@ console.log('v125 owned-game streaming launcher loaded');
 (function(){
 "use strict";
 if(window.LCC126_LOADED)return;window.LCC126_LOADED=true;
-var VERSION='4.12.18';
+var VERSION='4.12.19';
 function $(id){return document.getElementById(id);}
 var SAVEKEY='lcc126_freegames_save';
 var save={scores:{},done:{}};
@@ -8817,6 +8817,253 @@ window.LCC126={ensure:ensure,open:openPanel,start:startGame,press:press,
  check:function(){return{name:'Free games (7 legal originals)',
   pass:!!$('v126Btn')&&GAMES.length===7};}};
 console.log('v126 free games loaded');
+})();
+
+</script>
+<script>
+/* v127 (v4.12.19): eli 2026-12-14 — patch Alfred into Windows PC,
+   select which games transfer/port, ready via upload button.
+   Game section Upload/Pick Games: pair Windows host
+   (Sunshine/Moonlight/Tailscale), upload game list / library
+   export / screenshots, select titles, app prepares streaming
+   launcher + original/open-source port where legal, queue with
+   progress. NO copyrighted game files copied into bundle —
+   titles/metadata only; owned games stream from eli's PC. */
+(function(){
+"use strict";
+if(window.LCC127_LOADED)return;window.LCC127_LOADED=true;
+var VERSION='4.12.19';
+function $(id){return document.getElementById(id);}
+var KEY='lcc127_windows_games';
+var store={host:'',titles:[],queue:[]};
+try{var s=JSON.parse(localStorage.getItem(KEY)||'null');
+ if(s&&s.titles)store=s;}catch(e){}
+function persist(){try{localStorage.setItem(KEY,
+ JSON.stringify(store));}catch(e){}}
+var OPEN={
+ freedoom:['freedoom','BSD-3-Clause assets'],
+ doom:['freedoom','Freedoom remake (BSD-3) — not id Software assets'],
+ hedgewars:['hedge','GPL-2.0-or-later'],
+ wesnoth:['wesnoth','GPL-2.0-or-later / CC BY-SA 4.0'],
+ 'battle for wesnoth':['wesnoth','GPL-2.0-or-later / CC BY-SA 4.0'],
+ supertuxkart:['kart','GPL-3.0-or-later'],
+ openttd:['ttd','GPL-2.0-only'],
+ minetest:['ttd','LGPL-2.1 engine — original remake queued'],
+ luanti:['ttd','LGPL-2.1 engine — original remake queued'],
+ xonotic:[null,'GPL — original arena remake queued'],
+ '0 a.d.':[null,'GPL-2.0 / CC BY-SA — original RTS remake queued'],
+ freecol:[null,'GPL — original remake queued']};
+var KNOWN_STREAM={portal:'steam://rungameid/620',
+ 'portal 2':'steam://rungameid/620',
+ skyrim:'steam://rungameid/489830',
+ 'skyrim special edition':'steam://rungameid/489830',
+ skate:'steam://open/games','skate 3':'steam://open/games',
+ prototype:'steam://open/games'};
+function classify(title){
+ var t=title.trim().toLowerCase();
+ if(OPEN[t])return{kind:'port',game:OPEN[t][0],lic:OPEN[t][1]};
+ for(var k in OPEN)if(t.indexOf(k)>=0)
+  return{kind:'port',game:OPEN[k][0],lic:OPEN[k][1]};
+ if(KNOWN_STREAM[t])return{kind:'stream',url:KNOWN_STREAM[t],
+  lic:'Copyrighted — stream your owned copy, no port/assets'};
+ return{kind:'stream',url:'steam://open/games',
+  lic:'Stream owned copy from your PC (original remake on request)'};
+}
+function status(m){var e=$('v127Status');if(e)e.textContent=m;}
+function hud(pct,msg){var b=$('v127Hud'),f=$('v127HudFill'),
+ t=$('v127HudTxt');if(!b)return;b.style.display='block';
+ if(f)f.style.width=pct+'%';if(t)t.textContent=msg;
+ if(pct>=100)setTimeout(function(){b.style.display='none';},1200);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){
+ return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function parseTitles(text,name){
+ var out=[];
+ try{var j=JSON.parse(text);
+  var arr=Array.isArray(j)?j:(j.games||j.library||j.titles||[]);
+  arr.forEach(function(g){
+   if(typeof g==='string')out.push(g);
+   else if(g&&(g.name||g.title))out.push(g.name||g.title);});
+ }catch(e){}
+ if(!out.length){
+  text.split(/\r?\n/).forEach(function(line){
+   line=line.replace(/^[-*\d.)\s]+/,'').split(/[,;\t|]/)[0].trim();
+   if(line.length>1&&line.length<80&&
+      !/^(name|title|game|games|library)$/i.test(line))
+    out.push(line);});}
+ return out;
+}
+function addTitles(list){
+ var added=0;
+ list.forEach(function(t){t=String(t).trim();if(!t)return;
+  if(store.titles.some(function(x){
+   return x.title.toLowerCase()===t.toLowerCase();}))return;
+  var c=classify(t);
+  store.titles.push({title:t,selected:true,kind:c.kind,
+   game:c.game||null,url:c.url||null,lic:c.lic,status:'picked'});
+  added++;});
+ persist();render();
+ status(added?('✅ Added '+added+' game(s) — tick which to prepare'):
+  'No new titles found in that file');
+ return added;
+}
+function render(){
+ var list=$('v127List');if(!list)return;
+ if(!store.titles.length){list.innerHTML=
+  '<div class="small" style="opacity:.8">No games yet — upload a list, '+
+  'library export, screenshot, or type titles below.</div>';}
+ else list.innerHTML=store.titles.map(function(g,i){
+  return '<label style="display:flex;gap:8px;align-items:flex-start;'+
+   'padding:8px;border:1px solid #4c2a7a;border-radius:12px">'+
+   '<input type="checkbox" data-v127pick="'+i+'" '+
+   (g.selected?'checked':'')+' style="width:22px;height:22px">'+
+   '<span><b>'+esc(g.title)+'</b> '+
+   (g.kind==='port'?'🟢 Legal port/remake':'🌙 Stream owned copy')+
+   '<br><span class="small" style="opacity:.75">'+esc(g.lic)+
+   '</span><br><span class="small">Status: '+esc(g.status)+'</span>'+
+   '</span></label>';}).join('');
+ list.querySelectorAll('[data-v127pick]').forEach(function(cb){
+  cb.onchange=function(){store.titles[+cb.dataset.v127pick]
+   .selected=cb.checked;persist();};});
+ var q=$('v127Queue');
+ if(q)q.innerHTML=store.queue.length?store.queue.map(function(item){
+  return '<div class="small">'+esc(item)+'</div>';}).join(''):
+  '<div class="small" style="opacity:.8">Queue empty.</div>';
+ var h=$('v127Host');if(h&&document.activeElement!==h)h.value=store.host||'';
+}
+function prepare(){
+ var picked=store.titles.filter(function(g){return g.selected;});
+ if(!picked.length){status('Tick at least one game first');return;}
+ if(!store.host)status('Tip: add your Windows host name/IP above for streaming');
+ var i=0;
+ function next(){
+  if(i>=picked.length){hud(100,'✅ Queue ready — '+picked.length+' game(s)');
+   persist();render();
+   status('✅ Ready: 🟢 ports play in Free Games, 🌙 titles stream from your PC');
+   return;}
+  var g=picked[i];
+  hud(Math.round(i/picked.length*100),
+   'Preparing '+(i+1)+'/'+picked.length+': '+g.title+'…');
+  g.status=g.kind==='port'?
+   (g.game?'✅ Port ready in 🎮 Free Games':'⏳ Original remake queued'):
+   '✅ Streaming launcher ready'+(store.host?' → '+store.host:'');
+  store.queue.push((g.kind==='port'?'🟢 ':'🌙 ')+g.title+' — '+g.status);
+  i++;persist();render();setTimeout(next,350);}
+ next();
+}
+function ensure(){
+ if($('v127Btn'))return;
+ var btn=document.createElement('button');btn.id='v127Btn';
+ btn.type='button';btn.className='btn';
+ btn.textContent='🖥️ Windows Games';
+ btn.title='Pair Windows PC, upload/pick games to stream or port legally';
+ btn.style.cssText='position:fixed;left:10px;bottom:102px;z-index:9998;'+
+  'padding:8px 12px;border-radius:999px';
+ btn.onclick=openPanel;document.body.appendChild(btn);
+ var p=document.createElement('div');p.id='v127Panel';
+ p.style.cssText='position:fixed;inset:0;z-index:9997;display:none;'+
+  'background:rgba(12,4,24,.97);color:#fff;overflow:auto;'+
+  'padding:10px;box-sizing:border-box';
+ p.innerHTML=
+ '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'+
+ '<b>🖥️ Windows Games — pair, upload, pick</b>'+
+ '<span><button class="btn" id="v127Moon" type="button">🌙 Moonlight</button> '+
+ '<button class="btn" id="v127Close" type="button">✕ Exit</button></span></div>'+
+ '<details open style="margin-top:8px"><summary><b>1 · Pair your Windows PC (one time)</b></summary>'+
+ '<ol class="small" style="margin:6px 0 6px 18px;line-height:1.55">'+
+ '<li>On Windows: install <b>Sunshine</b> (host) — github.com/LizardByte/Sunshine/releases — run it, set a username/password in its web page.</li>'+
+ '<li>Same Wi-Fi: iPhone + PC. Away from home: install <b>Tailscale</b> on both, sign in same account.</li>'+
+ '<li>On iPhone: install <b>Moonlight</b> (App Store), tap your PC, type the PIN Moonlight shows into Sunshine on the PC.</li>'+
+ '<li>Bluetooth controller pairs to iPhone, or use Moonlight touch overlay. 1080p60 home / 720p60 away.</li>'+
+ '<li>Type the PC name / Tailscale IP below so launchers know the host.</li></ol>'+
+ '<label class="small">Windows host name / IP<br>'+
+ '<input id="v127Host" type="text" placeholder="e.g. ELI-PC or 100.x.x.x" '+
+ 'style="width:100%;padding:10px;border-radius:10px;margin-top:4px"></label></details>'+
+ '<div style="margin-top:12px"><b>2 · Upload your games</b>'+
+ '<div class="small" style="opacity:.85;margin:4px 0">Game list (.txt/.csv), Steam/library export (.json), '+
+ 'or screenshots of your library. Titles only — no game files are copied into the app.</div>'+
+ '<label class="btn" style="display:inline-block;padding:12px 16px;border-radius:999px;cursor:pointer">'+
+ '⬆️ Upload game list / screenshots'+
+ '<input id="v127Upload" type="file" multiple '+
+ 'accept=".txt,.csv,.json,.md,image/*" style="display:none"></label> '+
+ '<span id="v127Shots"></span>'+
+ '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'+
+ '<input id="v127Manual" type="text" placeholder="…or type a game title" '+
+ 'style="flex:1;min-width:180px;padding:10px;border-radius:10px">'+
+ '<button class="btn" id="v127Add" type="button">＋ Add</button></div></div>'+
+ '<div style="margin-top:12px"><b>3 · Pick which games transfer</b>'+
+ '<div id="v127List" style="display:grid;gap:6px;margin-top:6px"></div></div>'+
+ '<div id="v127Hud" style="display:none;margin:10px 0"><div id="v127HudTxt" class="small">Preparing…</div>'+
+ '<div style="height:10px;background:#33224d;border-radius:99px;overflow:hidden">'+
+ '<div id="v127HudFill" style="height:100%;width:0;background:#a855f7;transition:width .25s"></div></div></div>'+
+ '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+
+ '<button class="btn" id="v127Prepare" type="button" style="padding:12px 16px">▶ Prepare selected</button>'+
+ '<button class="btn" id="v127Play" type="button">🎮 Open Free Games (ports)</button>'+
+ '<button class="btn" id="v127Export" type="button">📤 Export queue</button>'+
+ '<button class="btn" id="v127Clear" type="button">🗑 Clear list</button></div>'+
+ '<div id="v127Status" class="small" role="status" style="margin:8px 0"></div>'+
+ '<b>Queue</b><div id="v127Queue" style="margin-top:4px"></div>'+
+ '<div class="small" style="opacity:.7;margin-top:10px">Copyrighted games are never copied/ported — '+
+ 'they stream from your own PC. Open-source titles get a legal original port/remake in Free Games.</div>';
+ document.body.appendChild(p);
+ $('v127Close').onclick=function(){p.style.display='none';};
+ $('v127Host').addEventListener('change',function(){
+  store.host=this.value.trim();persist();
+  status('Host saved: '+(store.host||'(none)'));});
+ $('v127Add').onclick=function(){var v=$('v127Manual').value;
+  if(v.trim()){addTitles(v.split(','));$('v127Manual').value='';}};
+ $('v127Prepare').onclick=prepare;
+ $('v127Play').onclick=function(){
+  if(window.LCC126&&LCC126.open){p.style.display='none';LCC126.open();}
+  else status('Free Games loading — try again in a second');};
+ $('v127Clear').onclick=function(){store.titles=[];store.queue=[];
+  persist();render();status('List cleared');};
+ $('v127Export').onclick=function(){
+  var blob=new Blob([JSON.stringify({host:store.host,
+   titles:store.titles,queue:store.queue},null,2)],
+   {type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='windows-games-queue.json';a.click();
+  status('Queue exported — send it to Alfred if you want remakes built');};
+ $('v127Moon').onclick=function(){
+  status('Opening Moonlight — pick '+(store.host||'your PC')+
+   ', then your game. Install Moonlight from App Store if nothing opens.');
+  location.href='moonlight://';
+  setTimeout(function(){window.open(
+   'https://apps.apple.com/app/moonlight-game-streaming/id1000551566',
+   '_blank');},1600);};
+ $('v127Upload').addEventListener('change',function(){
+  var files=[].slice.call(this.files||[]);
+  if(!files.length)return;
+  hud(20,'Reading '+files.length+' file(s)…');
+  var done=0;
+  files.forEach(function(f){
+   if(/^image\//.test(f.type)){
+    var img=document.createElement('img');
+    img.src=URL.createObjectURL(f);
+    img.style.cssText='height:54px;border-radius:8px;margin:4px;vertical-align:middle';
+    img.title=f.name;$('v127Shots').appendChild(img);
+    addTitles([f.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ')]);
+    status('📸 Screenshot added — check the title below, edit by re-adding if wrong (no OCR on-device)');
+    done++;hud(20+done/files.length*80,'Screenshots/list read');
+    return;}
+   var r=new FileReader();
+   r.onload=function(){addTitles(parseTitles(String(r.result),f.name));
+    done++;hud(20+done/files.length*80,'List read');};
+   r.onerror=function(){done++;status('Could not read '+f.name);};
+   r.readAsText(f);});
+  this.value='';});
+ render();
+}
+function openPanel(){ensure();$('v127Panel').style.display='block';
+ hud(40,'Loading Windows games…');
+ setTimeout(function(){hud(100,'Ready — pair, upload, pick');},220);}
+ensure();setInterval(ensure,1500);
+window.LCC127={ensure:ensure,open:openPanel,addTitles:addTitles,
+ classify:classify,parseTitles:parseTitles,prepare:prepare,
+ check:function(){return{name:'Windows Upload/Pick Games',
+  pass:!!$('v127Btn')};}};
+console.log('v127 windows games loaded');
 })();
 
 </script>
@@ -15940,14 +16187,14 @@ console.log('v123 system test loaded');
 </script>
 
 <script>
-/* v124 (v4.12.18): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+/* v124 (v4.12.19): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
    Cannot port copyrighted Skyrim/assets/code/music. Original
    open-world RPG instead: Emberfall Realms — no Bethesda assets,
    names or music. Full-power mode: pauses heavy app modules,
    max quality/fps, keyboard + touch joystick + gamepad, save. */
 (function(){ "use strict";
 if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
-var VERSION='4.12.18';
+var VERSION='4.12.19';
 function $(id){return document.getElementById(id);}
 var SAVEKEY='lcc124_emberfall_save';
 var W=2400,H=2400; /* world size */
@@ -16194,7 +16441,7 @@ console.log('v124 Emberfall Realms original RPG loaded');
 </script>
 
 <script>
-/* v125 (v4.12.18): eli owns Skyrim on Steam. Streaming launcher for
+/* v125 (v4.12.19): eli owns Skyrim on Steam. Streaming launcher for
    HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
    assets/code/music bundled. Original Emberfall RPG = offline
    fallback. Full-power mode reuses v124. */
@@ -17580,14 +17827,14 @@ console.log('v123 system test loaded');
 </script>
 
 <script>
-/* v124 (v4.12.18): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+/* v124 (v4.12.19): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
    Cannot port copyrighted Skyrim/assets/code/music. Original
    open-world RPG instead: Emberfall Realms — no Bethesda assets,
    names or music. Full-power mode: pauses heavy app modules,
    max quality/fps, keyboard + touch joystick + gamepad, save. */
 (function(){ "use strict";
 if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
-var VERSION='4.12.18';
+var VERSION='4.12.19';
 function $(id){return document.getElementById(id);}
 var SAVEKEY='lcc124_emberfall_save';
 var W=2400,H=2400; /* world size */
@@ -17834,7 +18081,7 @@ console.log('v124 Emberfall Realms original RPG loaded');
 </script>
 
 <script>
-/* v125 (v4.12.18): eli owns Skyrim on Steam. Streaming launcher for
+/* v125 (v4.12.19): eli owns Skyrim on Steam. Streaming launcher for
    HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
    assets/code/music bundled. Original Emberfall RPG = offline
    fallback. Full-power mode reuses v124. */
@@ -18943,14 +19190,14 @@ console.log('v123 system test loaded');
 </script>
 
 <script>
-/* v124 (v4.12.18): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+/* v124 (v4.12.19): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
    Cannot port copyrighted Skyrim/assets/code/music. Original
    open-world RPG instead: Emberfall Realms — no Bethesda assets,
    names or music. Full-power mode: pauses heavy app modules,
    max quality/fps, keyboard + touch joystick + gamepad, save. */
 (function(){ "use strict";
 if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
-var VERSION='4.12.18';
+var VERSION='4.12.19';
 function $(id){return document.getElementById(id);}
 var SAVEKEY='lcc124_emberfall_save';
 var W=2400,H=2400; /* world size */
@@ -19197,7 +19444,7 @@ console.log('v124 Emberfall Realms original RPG loaded');
 </script>
 
 <script>
-/* v125 (v4.12.18): eli owns Skyrim on Steam. Streaming launcher for
+/* v125 (v4.12.19): eli owns Skyrim on Steam. Streaming launcher for
    HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
    assets/code/music bundled. Original Emberfall RPG = offline
    fallback. Full-power mode reuses v124. */
@@ -20151,14 +20398,14 @@ console.log('v123 system test loaded');
 </script>
 
 <script>
-/* v124 (v4.12.18): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+/* v124 (v4.12.19): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
    Cannot port copyrighted Skyrim/assets/code/music. Original
    open-world RPG instead: Emberfall Realms — no Bethesda assets,
    names or music. Full-power mode: pauses heavy app modules,
    max quality/fps, keyboard + touch joystick + gamepad, save. */
 (function(){ "use strict";
 if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
-var VERSION='4.12.18';
+var VERSION='4.12.19';
 function $(id){return document.getElementById(id);}
 var SAVEKEY='lcc124_emberfall_save';
 var W=2400,H=2400; /* world size */
@@ -20405,7 +20652,7 @@ console.log('v124 Emberfall Realms original RPG loaded');
 </script>
 
 <script>
-/* v125 (v4.12.18): eli owns Skyrim on Steam. Streaming launcher for
+/* v125 (v4.12.19): eli owns Skyrim on Steam. Streaming launcher for
    HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
    assets/code/music bundled. Original Emberfall RPG = offline
    fallback. Full-power mode reuses v124. */
@@ -26498,14 +26745,14 @@ console.log('v123 system test loaded');
 </script>
 
 <script>
-/* v124 (v4.12.18): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+/* v124 (v4.12.19): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
    Cannot port copyrighted Skyrim/assets/code/music. Original
    open-world RPG instead: Emberfall Realms — no Bethesda assets,
    names or music. Full-power mode: pauses heavy app modules,
    max quality/fps, keyboard + touch joystick + gamepad, save. */
 (function(){ "use strict";
 if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
-var VERSION='4.12.18';
+var VERSION='4.12.19';
 function $(id){return document.getElementById(id);}
 var SAVEKEY='lcc124_emberfall_save';
 var W=2400,H=2400; /* world size */
@@ -26752,7 +26999,7 @@ console.log('v124 Emberfall Realms original RPG loaded');
 </script>
 
 <script>
-/* v125 (v4.12.18): eli owns Skyrim on Steam. Streaming launcher for
+/* v125 (v4.12.19): eli owns Skyrim on Steam. Streaming launcher for
    HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
    assets/code/music bundled. Original Emberfall RPG = offline
    fallback. Full-power mode reuses v124. */
@@ -56286,14 +56533,14 @@ console.log('v123 system test loaded');
 </script>
 
 <script>
-/* v124 (v4.12.18): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
+/* v124 (v4.12.19): eli 2026-12-14 04:40 EST asked full Skyrim SE port.
    Cannot port copyrighted Skyrim/assets/code/music. Original
    open-world RPG instead: Emberfall Realms — no Bethesda assets,
    names or music. Full-power mode: pauses heavy app modules,
    max quality/fps, keyboard + touch joystick + gamepad, save. */
 (function(){ "use strict";
 if(window.LCC124_LOADED)return; window.LCC124_LOADED=true;
-var VERSION='4.12.18';
+var VERSION='4.12.19';
 function $(id){return document.getElementById(id);}
 var SAVEKEY='lcc124_emberfall_save';
 var W=2400,H=2400; /* world size */
@@ -56540,7 +56787,7 @@ console.log('v124 Emberfall Realms original RPG loaded');
 </script>
 
 <script>
-/* v125 (v4.12.18): eli owns Skyrim on Steam. Streaming launcher for
+/* v125 (v4.12.19): eli owns Skyrim on Steam. Streaming launcher for
    HIS owned copy via Moonlight/Sunshine + Steam — no port, no game
    assets/code/music bundled. Original Emberfall RPG = offline
    fallback. Full-power mode reuses v124. */
