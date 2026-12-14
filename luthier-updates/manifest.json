@@ -1,6 +1,6 @@
 {
- "version": "4.12.13",
- "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.13",
- "sha256": "0f70963ffdc4a0cea1d81dda35be1b3aa7ec93a5429ea8685a59c18a244d456c",
- "notes": "v4.12.13: Play-Along YouTube error 153 fixed/fallback (youtube-nocookie, origin+referrer policy, IFrame error handler, thumbnail+open-in-browser+built-in clock on local app); Ultimate Guitar blank fixed (UG blocks framing \u2014 plain card, search-bar UX type/click yourself, YT+UG side by side, no auto-search); ONE automatic full-manifest Repair sweep on launch/update (25 checks, progress bar, 20 pass/0 fail/5 needs-eli in test, auto-fix, re-scan, undo; REPAIR-MANIFEST.md). No Apple/Suzuki/Rick assets bundled."
+ "version": "4.12.15",
+ "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.15",
+ "sha256": "52a5b92114adda603bb775c862f43f0a59d7f55c1ab30aee7e050b545206258d",
+ "notes": "v4.12.15: iPhone SE2 fit \u2014 responsive portrait/landscape, every floating window/mode gets Exit + Dock minimize (Esc closes), no horizontal overflow, rotation preserves state; delay/speed pass \u2014 sustained-delay detection only after interaction (no false spam), low-power auto-drop rain/bubbles/blur with plain notice + Restore, fewer background scans on phone; Pro Tuner internal mic default (AGC off/locked gain, adaptive noise gate, 60Hz hum notch, confidence meter, string-by-string EADGBE, placement tips), watch mic gate+confidence. Watch pairing done \u2014 install via Xcode LuthierWatch scheme."
 }
