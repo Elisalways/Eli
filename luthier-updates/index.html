@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.12.0 — eli · Providence</title>
+<title>Luthier Command Center v4.12.1 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -237,7 +237,7 @@ canvas{border-radius:16px}
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.0</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.1</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.12.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.12.1 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -796,7 +796,7 @@ function renderFinished(){const g=$('finishedGrid');g.innerHTML='';
    (m.wiring&&m.wiring.length?'<div class="small"><b>Wiring:</b> '+m.wiring.join(' → ')+'</div>':'')+
    (m.notes?'<div class="small">'+m.notes+'</div>':'')+
    (m.audioName?'<div class="small">Tester audio: '+m.audioName+'</div>':'')+
-   '<div class="small">'+(m.published?('Published'+(m.link?' — <a href="'+m.link+'">'+m.link+'</a>':' — link coming from Bucky')):'Not published')+'</div>';
+   '<div class="small">'+(m.published?('Published'+(m.link?' — <a href="'+m.link+'">'+m.link+'</a>':' — link coming from Alfred')):'Not published')+'</div>';
   const row=document.createElement('div');row.className='row';
   const hearB=document.createElement('button');hearB.className='btn big';hearB.textContent='▶ Hear it';hearB.onclick=()=>hear('strum',m);
   const exp=document.createElement('button');exp.className='btn';exp.textContent='Export';
@@ -804,7 +804,7 @@ function renderFinished(){const g=$('finishedGrid');g.innerHTML='';
    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=m.name.replace(/[^\w-]+/g,'-')+'.json';a.click();};
   const pub=document.createElement('button');pub.className='btn';pub.textContent=m.published?'Unpublish':'Publish';
   pub.onclick=()=>{m.published=!m.published;store.set('finished',finished);renderFinished();
-   if(m.published)alert('Publish requested for '+m.name+'. Tell Bucky and he puts it live — the share link lands here.');};
+   if(m.published)alert('Publish requested for '+m.name+'. Tell Alfred and he puts it live — the share link lands here.');};
   row.append(hearB,exp,pub);d.appendChild(row);g.appendChild(d);});
  for(const id of['abA','abB']){const s=$(id);s.innerHTML='';finished.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.name;s.appendChild(o)});}}
 $('hearA').onclick=()=>hear('strum',finished.find(m=>m.id===$('abA').value));
@@ -979,7 +979,7 @@ addTab('play','Play & Practice',`<div class="card"><h2>Chord player</h2>
  <div class="row" id="refTones"></div></div>`);
 addTab('help','Help',`<div class="card"><h2>Help & cheat sheet</h2>
  <h3>Keyboard shortcuts</h3><div class="small">1–9 / 0 switch tabs · H hear it · F finish model · Ctrl+Z undo · Ctrl+S export all data · ? this page · Esc close admin</div>
- <h3>The flow</h3><div class="small">Describe the build → it auto-wires the bench → drag parts, wire to jack → turn knobs, flip the five-way, Hear it → Finish Model → Export to your files or Publish and tell Bucky for the live link.</div>
+ <h3>The flow</h3><div class="small">Describe the build → it auto-wires the bench → drag parts, wire to jack → turn knobs, flip the five-way, Hear it → Finish Model → Export to your files or Publish and tell Alfred for the live link.</div>
  <h3>Sound</h3><div class="small">Previews are modeled approximations. Add your tester recording per model to calibrate — record clean strums and single notes at each pickup position, say the position out loud.</div>
  <h3>Wood rules</h3><div class="small">Solid wood only. No MDF, no pressure-treated. Tabletops first. Raw stock you mill yourself, no pre-made blanks.</div>
  <h3>Admin</h3><div class="small">Triple-tap the dragon logo at the bottom. First time you set the username + password — whoever sets them first owns the admin, so claim it.</div>
@@ -4916,7 +4916,7 @@ function css(){
  document.head.appendChild(st);}
 function findAlfredBtn(){
  /* eli calls it Patch into Alfred; the button in index.html is
-    #patchBtn "Patch into Bucky" (fixed top-right) — match both */
+    #patchBtn "Patch into Alfred" (fixed top-right) — match both */
  var direct=$('patchBtn')||$('patchAlfredBtn');
  if(direct)return direct;
  var cands=document.querySelectorAll(
@@ -15218,7 +15218,7 @@ console.log('Physics orbit views loaded');
 })();
 </script>
 <script>
-/* v4.10.0 Patch into Bucky: in-window voice/text assistant. No window
+/* v4.10.0 Patch into Alfred: in-window voice/text assistant. No window
    swap, no layout change — glowing orb overlay, commands apply live. */
 (function(){
 "use strict";
@@ -15256,13 +15256,13 @@ css.textContent=
 +'#patchHint{font-size:12px;color:#c4b5fd;margin-top:10px;line-height:1.55}';
 document.head.appendChild(css);
 var btn=document.createElement('button');btn.id='patchBtn';btn.type='button';
-btn.innerHTML='<span class="orb"></span>Patch into Bucky';
-btn.setAttribute('aria-label','Patch into Bucky — voice assistant in this window');
+btn.innerHTML='<span class="orb"></span>Patch into Alfred';
+btn.setAttribute('aria-label','Patch into Alfred — voice assistant in this window');
 document.body.appendChild(btn);
 var panel=document.createElement('div');panel.id='patchPanel';
-panel.innerHTML='<div id="patchOrb"></div><div id="patchState">Bucky patched in, sir</div>'
+panel.innerHTML='<div id="patchOrb"></div><div id="patchState">Alfred patched in, sir</div>'
 +'<div id="patchLog"></div><div id="patchRow">'
-+'<input id="patchText" placeholder="Tell me what to make or change…" aria-label="Command for Bucky">'
++'<input id="patchText" placeholder="Tell me what to make or change…" aria-label="Command for Alfred">'
 +'<button class="patchBtn2" id="patchMic" type="button" aria-label="Talk">🎙</button>'
 +'<button class="patchBtn2" id="patchSend" type="button">Send</button></div>'
 +'<div id="patchHint">Stays in this window. Try: “load the Gio”, “volume 6”, “bridge pickup”, '
@@ -15271,7 +15271,7 @@ panel.innerHTML='<div id="patchOrb"></div><div id="patchState">Bucky patched in,
 document.body.appendChild(panel);
 var logEl=panel.querySelector('#patchLog'),stateEl=panel.querySelector('#patchState');
 function log(who,text){var d=document.createElement('div');d.className=who;
- d.textContent=(who==='me'?'You: ':'Bucky: ')+text;logEl.appendChild(d);
+ d.textContent=(who==='me'?'You: ':'Alfred: ')+text;logEl.appendChild(d);
  logEl.scrollTop=logEl.scrollHeight;}
 function setState(cls,text){panel.className='open'+(cls?' '+cls:'');
  stateEl.textContent=text;}
@@ -15281,8 +15281,8 @@ function speak(text){
   var vs=speechSynthesis.getVoices().filter(function(v){return /^en[-_]GB/i.test(v.lang);});
   var male=vs.filter(function(v){return /male|daniel|george|arthur|brian/i.test(v.name);})[0];
   if(male||vs[0])u.voice=male||vs[0];
-  u.onstart=function(){setState('speaking','Bucky speaking, sir');};
-  u.onend=function(){setState('','Bucky patched in, sir');};
+  u.onstart=function(){setState('speaking','Alfred speaking, sir');};
+  u.onend=function(){setState('','Alfred patched in, sir');};
   speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 function reply(text){log('bucky',text);speak(text);return text;}
 function tester(){try{var f=document.getElementById('etFrame');
@@ -15347,9 +15347,9 @@ async function command(raw){
   try{var ctx=window.LCC3UI&&LCC3UI.buildAiContext
     ?LCC3UI.buildAiContext(raw):raw;
    var r=await window.lccNative.aiAsk(ctx);
-   setState('','Bucky patched in, sir');
+   setState('','Alfred patched in, sir');
    return reply(String((r&&(r.text||r.answer||r.message))||r||'Done, sir.').slice(0,600));
-  }catch(e){setState('','Bucky patched in, sir');}}
+  }catch(e){setState('','Alfred patched in, sir');}}
  return reply('I can load a model, set knobs and physics, flip pickups and toggles, '
   +'add pedals, change finish and stickers, and play it, sir. '
   +'For a bigger design, download the local AI in the AI tab and I shall think it through here.');
@@ -15362,16 +15362,16 @@ function listen(){
   rec.onstart=function(){setState('listening','Listening, sir…');};
   rec.onresult=function(e){var text=e.results[0][0].transcript;
    panel.querySelector('#patchText').value=text;command(text);};
-  rec.onerror=function(){setState('','Bucky patched in, sir');
+  rec.onerror=function(){setState('','Alfred patched in, sir');
    reply('I did not catch that, sir — type it or tap the mic again.');};
   rec.onend=function(){if(panel.className.indexOf('speaking')<0)
-   setState('','Bucky patched in, sir');};
+   setState('','Alfred patched in, sir');};
   rec.start();}catch(e){reply('Microphone unavailable, sir — type it instead.');}}
 btn.onclick=function(){
  var open=panel.classList.contains('open');
  if(open){panel.classList.remove('open');
   try{speechSynthesis.cancel();if(rec)rec.stop();}catch(e){}return;}
- panel.classList.add('open');setState('','Bucky patched in, sir');
+ panel.classList.add('open');setState('','Alfred patched in, sir');
  if(!logEl.children.length)reply('Patched in, sir. Tell me what to make or change.');
  panel.querySelector('#patchText').focus();};
 panel.querySelector('#patchSend').onclick=function(){
@@ -15383,7 +15383,7 @@ window.LCCPatch={command:command,
  open:function(){if(!panel.classList.contains('open'))btn.click();},
  close:function(){if(panel.classList.contains('open'))btn.click();},
  isOpen:function(){return panel.classList.contains('open');}};
-console.log('Patch into Bucky loaded');
+console.log('Patch into Alfred loaded');
 })();
 </script>
 <!-- libheif-js 1.23.7 (libheif + libde265, LGPL-3.0) wasm bundle, embedded locally for HEIC/HEICS decoding. No CDN. Evaluated lazily on first HEIC import. -->
@@ -16556,7 +16556,7 @@ function renderMacPower(host){
   host.innerHTML=
    '<h2>⚡ Rendering power — Low / Medium / High / Ultra</h2>'+
    '<p class="small">Every control applies live to the 3D guitar — no restart, '+
-   'no asking Bucky. Settings save on this machine. Ultra raises resolution scale, '+
+   'no asking Alfred. Settings save on this machine. Ultra raises resolution scale, '+
    'shadow map size, reflections, light count and string-physics segments for real; '+
    'it will work your GPU harder.</p>'+
    '<div class="card"><h3>Detected hardware</h3><div class="small">'+
@@ -18906,7 +18906,7 @@ else setTimeout(install,420);
 
 <script id="v44-layer">
 /* ===== v4.4.0: fretboard close-up everywhere + Eli Pro DAW +
-   Patch into Bucky (Local AI / Real Bucky) with full command bridge ===== */
+   Patch into Alfred (Local AI / Real Alfred) with full command bridge ===== */
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id);};
@@ -21219,7 +21219,7 @@ window.__eliPro={
   scanned:function(){return EP._scanned||[];}
 };
 
-/* ================= Patch into Bucky: Local AI / Real Bucky ================= */
+/* ================= Patch into Alfred: Local AI / Real Alfred ================= */
 var PB44={mode:store.get('patchMode','local'),
   model:store.get('patchLocalModel','fast'),
   speed:store.get('patchSpeed','fast'),
@@ -21391,13 +21391,13 @@ function pb44ContextPacket(raw){
 async function pb44AskReal(raw){
   if(!PB44.relayUrl){
     return{ok:false,blocked:true,
-      text:'Real Bucky is not connected yet, sir — plain blocker: this '+
-      'standalone local app has no direct Bucky session/API credential '+
+      text:'Real Alfred is not connected yet, sir — plain blocker: this '+
+      'standalone local app has no direct Alfred session/API credential '+
       'to talk to me behind the scenes, and I won\u2019t fake my replies '+
       'with the local model. The panel + full command bridge are ready: '+
-      'paste a relay URL below (a small server that forwards to Bucky '+
+      'paste a relay URL below (a small server that forwards to Alfred '+
       'and returns {reply,commands}) and it works in-window, no website. '+
-      'Until then, “Copy packet for Bucky” copies your exact app state + '+
+      'Until then, “Copy packet for Alfred” copies your exact app state + '+
       'command list to paste to me anywhere, and my returned commands '+
       'can be pasted back here as JSON.'};
   }
@@ -21424,7 +21424,7 @@ function installPatch44(){
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">'+
     '<button class="patchBtn2" id="patchModeLocal" type="button">🤖 Local AI<br>'+
     '<small>on this machine</small></button>'+
-    '<button class="patchBtn2 alt" id="patchModeReal" type="button">🐉 Real Bucky<br>'+
+    '<button class="patchBtn2 alt" id="patchModeReal" type="button">🐉 Real Alfred<br>'+
     '<small>behind the scenes</small></button></div>'+
   '<div id="patchLocalBox">'+
     '<label class="small">Model <select id="patchLocalModel" style="width:100%">'+
@@ -21443,11 +21443,11 @@ function installPatch44(){
   '</div>'+
   '<div id="patchRealBox" style="display:none">'+
     '<div class="small" id="patchRealStat"></div>'+
-    '<label class="small">Relay URL (optional, when Bucky relay exists)'+
+    '<label class="small">Relay URL (optional, when Alfred relay exists)'+
     '<input id="patchRelayUrl" placeholder="https://…/bucky-relay" style="width:100%"></label>'+
     '<label class="small">Relay token <input id="patchRelayToken" type="password" style="width:100%"></label>'+
     '<div style="display:flex;gap:6px;margin:6px 0;flex-wrap:wrap">'+
-    '<button class="patchBtn2 alt" id="patchCopyPacket" type="button">Copy packet for Bucky</button>'+
+    '<button class="patchBtn2 alt" id="patchCopyPacket" type="button">Copy packet for Alfred</button>'+
     '<button class="patchBtn2 alt" id="patchSaveRelay" type="button">Save relay</button></div>'+
   '</div>'+
   '<div id="patchChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>'+
@@ -21471,12 +21471,12 @@ function installPatch44(){
     $('patchModeReal').classList.toggle('alt',mode!=='real');
     var st=$('patchState');
     if(st)st.textContent=mode==='real'
-      ?(PB44.relayUrl?'Real Bucky relay ready, sir':'Real Bucky — not connected yet, sir')
+      ?(PB44.relayUrl?'Real Alfred relay ready, sir':'Real Alfred — not connected yet, sir')
       :'Local AI patched in, sir';
     if(mode==='real'){
       $('patchRealStat').textContent=PB44.relayUrl
-        ?'Relay set — messages go to Bucky behind the scenes, commands run here with log + undo.'
-        :'No direct Bucky session is available to a standalone local app yet — no fake replies. Relay-ready + copy-packet below.';
+        ?'Relay set — messages go to Alfred behind the scenes, commands run here with log + undo.'
+        :'No direct Alfred session is available to a standalone local app yet — no fake replies. Relay-ready + copy-packet below.';
     }
   }
   $('patchModeLocal').onclick=function(){setMode('local');};
@@ -21500,7 +21500,7 @@ function installPatch44(){
     var packet=JSON.stringify(pb44ContextPacket(
       ($('patchText')||{}).value||''),null,2);
     try{await navigator.clipboard.writeText(packet);
-      pb44Log('Packet copied for Bucky');}
+      pb44Log('Packet copied for Alfred');}
     catch(e){pb44Log('Copy failed: '+e.message);}
   };
   $('patchWarm').onclick=async function(){
@@ -21567,7 +21567,7 @@ async function pb44LocalStatus(){
 }
 async function pb44Handle(raw,orig){
   raw=String(raw||'').trim();if(!raw)return'';
-  /* pasted JSON commands from Real Bucky */
+  /* pasted JSON commands from Real Alfred */
   if(raw[0]==='{'||raw[0]==='['){
     try{
       var data=JSON.parse(raw);
@@ -21577,7 +21577,7 @@ async function pb44Handle(raw,orig){
       var logEl=$('patchLog');
       if(logEl){
         var d=document.createElement('div');d.className='bucky';
-        d.textContent='Bucky: Very good, sir — '+done.join('; ')+'.';
+        d.textContent='Alfred: Very good, sir — '+done.join('; ')+'.';
         logEl.appendChild(d);
       }
       return done.join('; ');
@@ -21591,7 +21591,7 @@ async function pb44Handle(raw,orig){
       var me=document.createElement('div');me.className='me';
       me.textContent='You: '+raw;logEl2.appendChild(me);
       var bk=document.createElement('div');bk.className='bucky';
-      bk.textContent='Bucky: '+(r.ok
+      bk.textContent='Alfred: '+(r.ok
         ?'Very good, sir — '+r.result+'.'
         :'That failed, sir: '+r.error);
       logEl2.appendChild(bk);logEl2.scrollTop=logEl2.scrollHeight;
@@ -21608,12 +21608,12 @@ async function pb44Handle(raw,orig){
       var ans=await pb44AskReal(raw);
       if(logEl3){
         var bk2=document.createElement('div');bk2.className='bucky';
-        bk2.textContent='Bucky: '+ans.text;logEl3.appendChild(bk2);
+        bk2.textContent='Alfred: '+ans.text;logEl3.appendChild(bk2);
         logEl3.scrollTop=logEl3.scrollHeight;
       }
       return ans.text;
     }catch(e){
-      pb44Log('Real Bucky relay failed: '+e.message);
+      pb44Log('Real Alfred relay failed: '+e.message);
       return 'Relay failed, sir: '+e.message;
     }
   }
@@ -21680,7 +21680,7 @@ else install44();
 setInterval(install44,1600);
 window.LCC44={version:'4.4.0',eliPro:window.__eliPro,
   fretClose:window.__fretClose,patch:window.__patch44};
-console.log('Luthier Command Center v4.4.0 layer loaded — fretboard close-ups, Eli Pro, Patch into Bucky');
+console.log('Luthier Command Center v4.4.0 layer loaded — fretboard close-ups, Eli Pro, Patch into Alfred');
 })();
 </script>
 
@@ -22471,7 +22471,7 @@ console.log('Luthier Command Center v4.10.0 layer loaded — spotlight, Eli Pro 
 /* ===== v4.10.0b: System Resources import (multi-tool) =====
    Folder picker / drag-drop for system-resource folders (Logic MIDI
    Device Plug-ins, Resources, Helpers…): catalog everything, route
-   by type, export a manifest eli can send Bucky. Read from his disk;
+   by type, export a manifest eli can send Alfred. Read from his disk;
    no Apple binaries copied into the app. */
 (function(){
 "use strict";
@@ -22633,7 +22633,7 @@ async function scanFolderPath(folder,label){
   'applying to Eli Pro (purple look stays majority)');
  applyCatalog(r);
  setProgress('done',r.scans[0].scanned,r.scans[0].totalBytes,'');
- var _st=$('sysResStatus');if(_st)_st.textContent+=' Export the manifest and send it to Bucky.';
+ var _st=$('sysResStatus');if(_st)_st.textContent+=' Export the manifest and send it to Alfred.';
  return r;
 }
 async function scanPaths(paths){
@@ -22648,7 +22648,7 @@ async function scanPaths(paths){
  }
  if(merged&&paths.length>1){catalog=merged;renderCatalog();applyCatalog(merged);
   var _st=$('sysResStatus');
-  if(_st)_st.textContent+=' Export the manifest and send it to Bucky.';}
+  if(_st)_st.textContent+=' Export the manifest and send it to Alfred.';}
  return merged;
 }
 async function pickSystemResources(){
@@ -22685,7 +22685,7 @@ function exportManifest(){
  document.body.appendChild(a);a.click();a.remove();
  if(navigator.clipboard&&navigator.clipboard.writeText)
   navigator.clipboard.writeText(text).catch(function(){});
- sysStatus('Manifest exported (download + copied) — send it to Bucky.');
+ sysStatus('Manifest exported (download + copied) — send it to Alfred.');
  return text;
 }
 function applyCatalog(r){
@@ -22712,12 +22712,12 @@ function install(){
  'It catalogs names/types/sizes/counts, routes each type (surface '+
  'bundles → protocol mapping, artwork → look accents, helpers → '+
  'launchable, presets/samples/IRs → library, AUs → hosting), and '+
- 'exports a manifest you can send Bucky. Drag a folder onto the '+
+ 'exports a manifest you can send Alfred. Drag a folder onto the '+
  'button or pick it. Read from your disk; nothing copied in.</p>'+
  '<div class="row"><button class="btn big" id="sysResBtn">'+
  '🧰 System Resources…</button>'+
  '<button class="btn" id="sysResBundles">Bundles / files…</button>'+
- '<button class="btn" id="sysResExport">⬇ Export manifest for Bucky</button></div>'+
+ '<button class="btn" id="sysResExport">⬇ Export manifest for Alfred</button></div>'+
  '<div id="sysResProgress" style="display:none;margin:8px 0">'+
  '<div style="height:16px;border-radius:9px;background:rgba(0,0,0,.45);'+
  'border:1px solid rgba(216,180,254,.5);overflow:hidden">'+
@@ -33985,6 +33985,309 @@ window.LCC66={CONFIG:CONFIG,state:S,embedUrl:embedUrl,
  setOnline:function(on){S.online=!!on;render();},
  setReachable:function(on){S.reachable=!!on;render();}};
 console.log('Luthier Command Center v66 GIPHY Rick layer loaded');
+})();
+</script>
+
+<script>
+/* ===== v74: Rick scene fix + restart-loop guard + Alfred rename =====
+   Eli Dec 13 21:31 EST: wrong Rick animation; wants the party-inside-
+   the-house scene, Rick saying "somebody play something" (S1E11
+   "Ricksy Business"), dancing once playing. Also "my thing keeps on
+   restarting", and Patch into Bucky -> Patch into Alfred.
+
+   Rick: frame-checked official @rickandmorty GIPHY embeds (streamed,
+   silent, nothing downloaded; v62 canvas fallback + swap retained):
+   idle  hpditrTO62Hlu4mLg2 "Season 1 Dancing" — inside the house
+         party, crowd + Rick standing waiting/bobbing in living room
+   dance cOKjNdJDbqNCm4n0Jm "Happy Season 1" — Rick dancing
+         maniacally, same episode (front lawn, Summer joins in)
+   The exact "somebody play something" moment was NOT found as an
+   official GIPHY GIF; these are the closest official same-scene /
+   same-episode matches, not claimed exact. Old wrong pair
+   (spooky-background + desert shrug) is migrated away even if saved.
+
+   Restart guard: auto reloads (fire pull-down/overscroll, repair,
+   update) at most once per session + 60s cooldown, never while Live
+   Input is active, plain status instead of silent restart. Manual
+   explicit reload still works after cooldown. Shell already guards
+   crash/update reload once (main.js); this guards content triggers. */
+(function(){
+if(window.LCC74_LOADED)return;window.LCC74_LOADED=true;
+function $(id){return document.getElementById(id);}
+var VERSION='4.12.1';
+var RICK={idle:'hpditrTO62Hlu4mLg2',dance:'cOKjNdJDbqNCm4n0Jm'};
+var OLD=[['l41JMXnXn4E7WQR8s','l41JU9pUyosHzWyuQ'],
+         ['l41JU9pUyosHzWyuQ','l41JMXnXn4E7WQR8s']];
+var S={rickApplied:false,blocked:0,lastStatus:'',liveStreams:0,
+  reloadsThisSession:0,cooldownUntil:0,loopStopped:false};
+
+/* ---------- plain status ---------- */
+function status(msg){
+ S.lastStatus=msg;
+ try{if(window.toast)toast(msg);}catch(e){}
+ var el=$('updateStatus');if(el)el.textContent=msg;
+ var b=$('v74Status');
+ if(!b){b=document.createElement('div');b.id='v74Status';
+  b.setAttribute('role','status');
+  b.style.cssText='position:fixed;left:50%;bottom:18px;'+
+   'transform:translateX(-50%);z-index:99990;max-width:92vw;'+
+   'background:rgba(24,10,48,.94);color:#ede9fe;padding:10px 16px;'+
+   'border-radius:999px;border:1px solid rgba(196,181,253,.65);'+
+   'font:600 14px system-ui;text-align:center;display:none;'+
+   'box-shadow:0 8px 30px rgba(0,0,0,.45)';
+  document.body.appendChild(b);}
+ b.textContent=msg;b.style.display='block';
+ clearTimeout(status._t);
+ status._t=setTimeout(function(){b.style.display='none';},6000);
+}
+
+/* ---------- Live Input detection (never reload while live) ---------- */
+function liveActive(){
+ if(S.liveStreams>0)return true;
+ var stop=document.getElementById('liveStop');
+ if(stop&&!stop.disabled&&stop.offsetParent!==null)return true;
+ return false;
+}
+try{
+ if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&
+    !navigator.mediaDevices.__lcc74){
+  var gum=navigator.mediaDevices.getUserMedia.bind(
+   navigator.mediaDevices);
+  navigator.mediaDevices.getUserMedia=function(c){
+   return gum(c).then(function(stream){
+    S.liveStreams++;
+    stream.getTracks().forEach(function(t){
+     t.addEventListener('ended',function(){
+      S.liveStreams=Math.max(0,S.liveStreams-1);});});
+    return stream;});};
+  navigator.mediaDevices.__lcc74=true;
+ }
+}catch(e){}
+
+/* ---------- restart-loop guard ---------- */
+var KEY='lcc74_reload_guard';
+function guardState(){
+ try{return JSON.parse(sessionStorage.getItem(KEY)||'null')||
+  {count:0,last:0};}catch(e){return{count:0,last:0};}
+}
+function guardSave(g){
+ try{sessionStorage.setItem(KEY,JSON.stringify(g));}catch(e){}
+}
+/* On load: if we just reloaded repeatedly in a short window, stop
+   the loop loudly instead of silently restarting again. */
+(function bootCheck(){
+ var g=guardState(),now=Date.now();
+ if(g.last&&now-g.last<25000&&g.count>=2){
+  S.loopStopped=true;S.cooldownUntil=now+60000;
+  setTimeout(function(){status(
+   'Restart loop stopped — the app will not auto-restart again '+
+   'this session. Your work is saved.');},1200);
+ }
+})();
+function canReload(reason,manual){
+ var now=Date.now(),g=guardState();
+ if(liveActive()){
+  S.blocked++;status('Not restarting while Live Input is on — '+
+   'stop Live first, then try again.');return false;}
+ if(now<S.cooldownUntil){
+  S.blocked++;status('Restart paused for a minute so it cannot '+
+   'loop. Nothing is lost.');return false;}
+ if(!manual&&g.count>=1&&now-g.last<10*60*1000){
+  S.blocked++;status('Already restarted once this session — '+
+   'not auto-restarting again ('+(reason||'repair')+').');
+  return false;}
+ if(g.last&&now-g.last<60000){
+  S.blocked++;status('Just restarted — waiting a minute before '+
+   'another restart so it cannot loop.');return false;}
+ return true;
+}
+function noteReload(reason){
+ var g=guardState(),now=Date.now();
+ if(now-g.last>10*60*1000)g.count=0;
+ g.count++;g.last=now;g.reason=reason||'';
+ guardSave(g);S.reloadsThisSession=g.count;
+}
+function requestReload(reason,manual){
+ if(!canReload(reason,manual))return false;
+ noteReload(reason);
+ status('Restarting once ('+(reason||'manual')+')…');
+ setTimeout(function(){location.reload();},350);
+ return true;
+}
+/* Wrap every exposed fire-reload entry point. */
+function wrapFire(obj,name){
+ if(!obj||typeof obj.fireReload!=='function'||obj.__lcc74)return;
+ var orig=obj.fireReload;
+ obj.fireReload=function(opts){
+  opts=opts||{};
+  if(opts.noReload)return orig(opts);
+  if(!canReload('fire reload',false))return false;
+  noteReload('fire reload');
+  return orig(opts);};
+ obj.__lcc74=true;
+}
+function wrapAll(){wrapFire(window.LCC48);wrapFire(window.LCC42);}
+/* Capture-phase blockers for pull-down / overscroll triggers that
+   call internal (unexposed) fireReload copies: if guard says no,
+   swallow the gesture before it reaches them. */
+var pullStartY=null,pullStartX=null;
+document.addEventListener('pointerdown',function(e){
+ pullStartY=e.clientY;pullStartX=e.clientX;},true);
+document.addEventListener('pointerup',function(e){
+ if(pullStartY==null)return;
+ var dy=e.clientY-pullStartY,dx=e.clientX-pullStartX;
+ pullStartY=null;
+ if(dy>105&&Math.abs(dx)<80&&window.scrollY<=2){
+  if(liveActive()||Date.now()<S.cooldownUntil||
+     (guardState().count>=1&&
+      Date.now()-guardState().last<60000)){
+   e.stopPropagation();e.preventDefault();
+   canReload('pull-down reload',false); /* shows plain status */
+  }
+ }
+},true);
+var wheelAcc=0,wheelAt=0;
+document.addEventListener('wheel',function(e){
+ if(window.scrollY>2||e.deltaY>=0){wheelAcc=0;return;}
+ var now=Date.now();
+ if(now-wheelAt>1500)wheelAcc=0;
+ wheelAt=now;wheelAcc+=-e.deltaY;
+ if(wheelAcc>420){
+  wheelAcc=0;
+  if(liveActive()||Date.now()<S.cooldownUntil||
+     (guardState().count>=1&&
+      Date.now()-guardState().last<60000)){
+   e.stopPropagation();e.preventDefault();
+   canReload('overscroll reload',false);
+  }
+ }
+},{capture:true,passive:false});
+/* Get Updates: one install+reload per session is shell-side; here
+   just stop double-clicks from stacking. */
+function guardUpdateButtons(){
+ ['getUpdates','getUpdates2'].forEach(function(id){
+  var b=$(id);if(!b||b.__lcc74)return;b.__lcc74=true;
+  b.addEventListener('click',function(){
+   if(b.__lcc74busy){status('Update already running — '+
+    'one at a time so it cannot restart-loop.');return;}
+   b.__lcc74busy=true;
+   setTimeout(function(){b.__lcc74busy=false;},30000);
+  },true);});
+}
+
+/* ---------- Rick scene fix ---------- */
+function isOldPair(c){
+ return c&&OLD.some(function(p){
+  return c.idle===p[0]&&c.dance===p[1];});
+}
+function applyRick(){
+ var saved=null;
+ try{saved=JSON.parse(localStorage.getItem('lcc66_gifs')||'null');}
+ catch(e){}
+ /* Migrate the wrong pair; respect a deliberate later swap of the
+    NEW pair (saved new-pair either way round stays). */
+ var target=RICK;
+ if(saved&&!isOldPair(saved)&&
+    ((saved.idle===RICK.idle&&saved.dance===RICK.dance)||
+     (saved.idle===RICK.dance&&saved.dance===RICK.idle))){
+  target=saved;
+ }
+ try{localStorage.setItem('lcc66_gifs',JSON.stringify(target));}
+ catch(e){}
+ if(window.LCC66&&LCC66.CONFIG){
+  LCC66.CONFIG.idle=target.idle;LCC66.CONFIG.dance=target.dance;
+  var box=$('v66Giphy');
+  if(box){
+   var frames=box.querySelectorAll('iframe');
+   /* frames were built [idle,dance] in order */
+   if(frames[0])frames[0].src='https://giphy.com/embed/'+target.idle;
+   if(frames[1])frames[1].src='https://giphy.com/embed/'+target.dance;
+   frames.forEach(function(f){
+    f.title=f.title.replace('@adultswim','@rickandmorty');});
+  }
+  var link=$('v66Attr');
+  if(link){
+   link.href='https://giphy.com/gifs/'+
+    (LCC66.state&&LCC66.state.mode==='dance'?
+     target.dance:target.idle);
+   link.textContent='GIF via GIPHY · @rickandmorty';
+  }
+  if(LCC66.render)LCC66.render();
+  /* render() rewrites attribution to @adultswim; correct it after */
+  setTimeout(function(){
+   var l=$('v66Attr');
+   if(l&&/adultswim/.test(l.textContent))
+    l.textContent=l.textContent.replace('@adultswim',
+     '@rickandmorty');
+  },400);
+  S.rickApplied=true;
+  return true;
+ }
+ return false;
+}
+
+/* ---------- Patch into Alfred rename ---------- */
+function renameAlfred(){
+ var changed=0;
+ document.querySelectorAll('button,a,[role="button"]').forEach(
+  function(el){
+   if(/Patch into Bucky/.test(el.textContent||'')){
+    el.innerHTML=el.innerHTML.replace(/Patch into Bucky/g,
+     'Patch into Alfred');changed++;}
+   var al=el.getAttribute&&el.getAttribute('aria-label');
+   if(al&&/Bucky/.test(al))
+    el.setAttribute('aria-label',al.replace(/Bucky/g,'Alfred'));
+   if(el.title&&/Patch into Bucky/.test(el.title))
+    el.title=el.title.replace(/Patch into Bucky/g,
+     'Patch into Alfred');
+  });
+ document.querySelectorAll('#patchState,#patchText').forEach(
+  function(el){
+   if(el.textContent&&/Bucky/.test(el.textContent))
+    el.textContent=el.textContent.replace(/Bucky/g,'Alfred');
+   if(el.placeholder&&/Bucky/.test(el.placeholder))
+    el.placeholder=el.placeholder.replace(/Bucky/g,'Alfred');
+  });
+ return changed;
+}
+
+/* ---------- version stamp ---------- */
+function stampVersion(){
+ document.title=document.title.replace(/v4\.12\.0/,'v'+VERSION);
+ var v=$('v3Version');if(v)v.textContent='v'+VERSION;
+ document.querySelectorAll('.small').forEach(function(el){
+  if(/Luthier Command Center v4\.12\.0/.test(el.textContent))
+   el.textContent=el.textContent.replace('v4.12.0','v'+VERSION);});
+}
+
+function install(){
+ wrapAll();guardUpdateButtons();renameAlfred();stampVersion();
+ return applyRick();
+}
+var tries=0;
+var iv=setInterval(function(){
+ var done=install();
+ if(done||++tries>60)clearInterval(iv);
+},400);
+install();
+/* rename again after late layers build their buttons */
+setTimeout(renameAlfred,2500);setTimeout(renameAlfred,6000);
+var wrapTries=0;
+var wrapIv=setInterval(function(){wrapAll();
+ var l=$('v66Attr');
+ if(l&&/@adultswim/.test(l.textContent))
+  l.textContent=l.textContent.replace('@adultswim','@rickandmorty');
+ if(++wrapTries>40)clearInterval(wrapIv);},750);
+
+window.LCC74={version:VERSION,RICK:RICK,state:S,
+ applyRick:applyRick,renameAlfred:renameAlfred,
+ canReload:canReload,requestReload:requestReload,
+ liveActive:liveActive,guardState:guardState,status:status,
+ _setLiveStreams:function(n){S.liveStreams=n;},
+ _resetGuard:function(){guardSave({count:0,last:0});
+  S.cooldownUntil=0;S.loopStopped=false;}};
+console.log('Luthier Command Center v74 Rick scene + restart '+
+ 'guard + Alfred rename loaded');
 })();
 </script>
 
