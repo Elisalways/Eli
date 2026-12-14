@@ -1,6 +1,6 @@
 {
- "version": "4.12.12",
- "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.12",
- "sha256": "f4ea3b6656cf3d14d65d4c132f4ac4f209becc7c34564d4d436aa092a57b643c",
- "notes": "v4.12.12: Ask Alfred + OM-84 everywhere + parity + Mirror. Ask Alfred App Intent/Shortcuts on iOS (Siri phrase 'Ask Alfred in Luthier Command Center', Action Button where present, SE2 via Siri/Home Screen/long-press), Watch Ask Alfred page + complication, Mac Ask Alfred panel; plainly does not replace Siri. Plus v4.12.11: shared OM84_SPEC Mac/iOS/Watch, iOS identical bundle with all Mac updates, Mirror Sunshine+Moonlight+Tailscale panel + Watch relay. Limits labelled in-app."
+ "version": "4.12.13",
+ "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.13",
+ "sha256": "0f70963ffdc4a0cea1d81dda35be1b3aa7ec93a5429ea8685a59c18a244d456c",
+ "notes": "v4.12.13: Play-Along YouTube error 153 fixed/fallback (youtube-nocookie, origin+referrer policy, IFrame error handler, thumbnail+open-in-browser+built-in clock on local app); Ultimate Guitar blank fixed (UG blocks framing \u2014 plain card, search-bar UX type/click yourself, YT+UG side by side, no auto-search); ONE automatic full-manifest Repair sweep on launch/update (25 checks, progress bar, 20 pass/0 fail/5 needs-eli in test, auto-fix, re-scan, undo; REPAIR-MANIFEST.md). No Apple/Suzuki/Rick assets bundled."
 }

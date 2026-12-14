@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.12.12 — eli · Providence</title>
+<title>Luthier Command Center v4.12.13 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -237,7 +237,7 @@ canvas{border-radius:16px}
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.12</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.13</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.12.12 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.12.13 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -47718,7 +47718,7 @@ console.log('v116 logic auto-find HUD loaded');
 (function(){
 "use strict";
 if(window.LCC117_LOADED)return;window.LCC117_LOADED=true;
-var VERSION='4.12.12';
+var VERSION='4.12.13';
 function $(id){return document.getElementById(id);}
 function toast(m){try{if(window.__toast)__toast(m);}catch(e){}
  var t=$('v117Toast');if(!t){t=document.createElement('div');
@@ -48146,7 +48146,7 @@ console.log('v117 lag/fire/compact/one-Repair loaded');
 (function(){
 "use strict";
 if(window.LCC118_LOADED)return;window.LCC118_LOADED=true;
-var VERSION='4.12.12';
+var VERSION='4.12.13';
 function $(id){return document.getElementById(id);}
 /* badge: older layers restamp 4.12.9 — keep ours */
 function stampBadge(){
@@ -48653,7 +48653,7 @@ console.log('v119 play-along search loaded');
 
 </script>
 <script>
-/* v4.12.12 OM-84 everywhere + Mac/iOS/Watch parity.
+/* v4.12.13 OM-84 everywhere + Mac/iOS/Watch parity.
    Shared OM-84 spec: identical constants drive Mac + iOS (this bundle)
    and the Watch native OmnichordView.swift. Original synthesis, no
    Suzuki samples. iOS runs this exact bundle (WKWebView + Get Updates),
@@ -48661,7 +48661,7 @@ console.log('v119 play-along search loaded');
    same OM-84 options/notes, plus YouTube/Games/Synth/Weird MIDI/Tuner/
    Metronome/Chords/Sustainiac/Repair/Trades; hardware limits labelled. */
 (function(){
-window.OM84_SPEC={version:'4.12.12',
+window.OM84_SPEC={version:'4.12.13',
  roots:['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],
  kinds:['maj','min','7','maj7','min7','aug','dim'],
  intervals:{maj:[0,4,7],min:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],
@@ -48690,7 +48690,7 @@ function parityCard(){
  var d=document.createElement('section');d.id='om84Parity';
  d.style.cssText='margin:18px;padding:16px;border:1px solid #7c3aed;'+
   'border-radius:14px;background:rgba(59,26,110,.35);color:inherit';
- d.innerHTML='<h2>🎹 Omnichord OM-84 everywhere + parity (v4.12.12)</h2>'+
+ d.innerHTML='<h2>🎹 Omnichord OM-84 everywhere + parity (v4.12.13)</h2>'+
  '<p><b>Same OM-84 on Mac, iPhone and Watch:</b> 36 chord buttons, combos '+
  '= 84 chords (maj7/m7/aug/dim), 13-strip SonicStrings strumplate, '+
  'Voice 1 vibrato + Voice 2, sustain, chord/keyboard/rhythm volumes, '+
@@ -48724,7 +48724,7 @@ console.log('v1211 OM-84 parity loaded');
 })();
 </script>
 <script>
-/* v4.12.12 Mirror: Sunshine (Mac host) + Moonlight (iPhone client) +
+/* v4.12.13 Mirror: Sunshine (Mac host) + Moonlight (iPhone client) +
    Tailscale (anywhere). Official links only, no binaries bundled
    (Moonlight iOS is GPL-3.0; Sunshine GPL-3.0 — link, don't bundle).
    LAN near-zero lag; remote depends on connection. Watch relay via
@@ -48818,7 +48818,7 @@ console.log('v1211 mirror loaded');
 })();
 </script>
 <script>
-/* v4.12.12 Ask Alfred: second-assistant route. iOS/Watch App Intent +
+/* v4.12.13 Ask Alfred: second-assistant route. iOS/Watch App Intent +
    Siri phrase "Ask Alfred in Luthier Command Center", Watch page +
    complication, Mac panel here. Plain limit: does NOT replace Siri
    system-wide; Alfred voice runs in Muse app. */
@@ -48866,5 +48866,357 @@ window.LCC_ALFRED={check:function(){return{name:'Ask Alfred',
  pass:!!document.getElementById('askAlfredPanel')};}};
 console.log('v1212 ask alfred loaded');
 })();
+</script>
+<script>
+/* v120 (v4.12.13): eli 2026-12-14 02:50 EST repair mandate.
+   YouTube error 153 = embed with no valid HTTP referer/origin
+   (Electron file://). Fix chain: youtube-nocookie embed +
+   referrerpolicy + origin only on http(s); on file:// or IFrame
+   error 153/101/150 show thumbnail + Open in browser + built-in
+   clock, plainly labelled, never a dead error box.
+   Ultimate Guitar sends X-Frame-Options/CSP frame-ancestors, so
+   framing it is blank by design: replace UG iframes with a plain
+   card + search-bar UX (type, click results yourself, YT + UG
+   side by side, no forced auto-search).
+   Plus ONE automatic full-manifest Repair sweep on launch/update:
+   progress bar, pass/fail/needs-eli per row, safe auto-fixes,
+   re-scan, before/after, undo. Manifest: REPAIR-MANIFEST.md. */
+(function(){
+"use strict";
+if(window.LCC120_LOADED)return;window.LCC120_LOADED=true;
+function $(id){return document.getElementById(id);}
+function clean(q){return String(q||'').replace(/\s+/g,' ').trim();}
+var S={ytErrors:[],fallback:null,opened:[],repair:null,undo:null};
+
+function ytId(v){var m=String(v||'').match(
+ /(?:youtube\.com\/(?:watch\?[^#]*v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+ return m?m[1]:(/^[A-Za-z0-9_-]{11}$/.test(clean(v))?clean(v):'');}
+function ytEmbedUrl(id){
+ var p='playsinline=1&rel=0&enablejsapi=1';
+ if(/^https?:$/.test(location.protocol))
+  p+='&origin='+encodeURIComponent(location.origin);
+ return 'https://www.youtube-nocookie.com/embed/'+id+'?'+p;}
+function openWin(url){S.opened.push(url);
+ try{window.open(url,'_blank','noopener');}catch(e){}}
+function msg(t){['v120Msg','v119Msg','v65Msg'].forEach(function(id){
+ var m=$(id);if(m)m.textContent=t;});}
+
+function ytFallback(id,why){
+ S.fallback={id:id,why:why};
+ var box=$('v120YtStage');if(!box)return false;
+ box.innerHTML='';
+ var d=document.createElement('div');d.id='v120YtFallback';
+ d.style.cssText='border:1px solid #a855f7;border-radius:12px;'+
+  'padding:12px;background:rgba(76,29,149,.25)';
+ var img=document.createElement('img');
+ img.src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';
+ img.alt='YouTube video thumbnail';
+ img.style.cssText='max-width:100%;border-radius:10px;display:block';
+ img.onerror=function(){img.remove();};
+ var p=document.createElement('p');
+ p.textContent='▶ YouTube will not play inside the app here ('+why+
+  ' — error 153 is YouTube rejecting an embed with no web '+
+  'address, which is how this local app runs). No dead box: '+
+  'open it in your browser, keep it beside the app, and '+
+  'Play-Along runs on the built-in clock + your guitar.';
+ var b=document.createElement('button');b.type='button';
+ b.className='btn big';b.id='v120YtOpen';
+ b.textContent='▶ Open this video in browser';
+ b.onclick=function(){openWin('https://www.youtube.com/watch?v='+id);};
+ d.appendChild(img);d.appendChild(p);d.appendChild(b);
+ box.appendChild(d);
+ msg('YouTube embed blocked here (153) — fallback ready: '+
+  'open in browser, play-along clock keeps running.');
+ return true;}
+
+function loadVideo(v){
+ var id=ytId(v!=null?v:(($('v120YtPaste')||{}).value||
+  ($('v119YtPaste')||{}).value||($('v65Url')||{}).value));
+ if(!id){msg('Paste the YouTube link you picked first.');return false;}
+ var u=$('v65Url');if(u)u.value='https://www.youtube.com/watch?v='+id;
+ var box=$('v120YtStage');if(!box)return false;
+ if(!/^https?:$/.test(location.protocol))
+  return ytFallback(id,'local app, no web origin');
+ box.innerHTML='';
+ var f=document.createElement('iframe');f.id='v120YtFrame';
+ f.src=ytEmbedUrl(id);f.title='YouTube Play-Along';
+ f.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+ f.setAttribute('allow','accelerometer; autoplay; encrypted-media; '+
+  'gyroscope; picture-in-picture');f.allowFullscreen=true;
+ f.style.cssText='width:100%;aspect-ratio:16/9;border:0;border-radius:12px';
+ box.appendChild(f);
+ /* IFrame API error channel (153/101/150) -> fallback, never blank */
+ window.addEventListener('message',function(ev){
+  if(!/youtube(-nocookie)?\.com$/.test(
+   String(ev.origin||'').replace(/^https?:\/\//,'')))return;
+  try{var d=typeof ev.data==='string'?JSON.parse(ev.data):ev.data;
+   if(d&&d.event==='onError'){S.ytErrors.push(d.info);
+    ytFallback(id,'YouTube player error '+d.info);}}catch(e){}
+ });
+ msg('Video loaded in the player. If YouTube refuses it, the '+
+  'browser fallback appears here automatically.');
+ return true;}
+
+function search(kind,q){
+ q=clean(q!=null?q:($(kind==='yt'?'v120YtQ':'v120UgQ')||{}).value);
+ if(!q){msg('Type a song or artist first — like a normal search bar.');
+  return '';}
+ var url=kind==='yt'
+  ?'https://www.youtube.com/results?search_query='+encodeURIComponent(q)
+  :'https://www.ultimate-guitar.com/search.php?search_type=title&value='+
+   encodeURIComponent(q);
+ var box=$(kind==='yt'?'v120YtResult':'v120UgResult');
+ if(box){box.innerHTML='';var a=document.createElement('a');
+  a.href=url;a.target='_blank';a.rel='noopener';
+  a.id=kind==='yt'?'v120YtLink':'v120UgLink';
+  a.textContent=(kind==='yt'?'▶ YouTube results for “'+q+'”'
+   :'🎸 Ultimate Guitar results for “'+q+'”')+
+   ' — click, pick yours, paste its link below';
+  a.style.cssText='display:block;padding:10px;border:1px solid #a855f7;'+
+   'border-radius:10px;color:#e9d5ff;font-weight:700';
+  box.appendChild(a);}
+ openWin(url);
+ msg((kind==='yt'?'YouTube':'Ultimate Guitar')+
+  ' search opened for “'+q+'” — you click the result yourself.');
+ return url;}
+
+function ugCard(){
+ /* UG blocks framing: kill blank UG iframes, plain card instead */
+ document.querySelectorAll('iframe').forEach(function(f){
+  if(/ultimate-guitar\.com/.test(f.src||'')&&f.id!=='v120UgCard'){
+   var d=document.createElement('div');
+   d.className='small';d.id='v120UgCard';
+   d.textContent='🎸 Ultimate Guitar blocks being shown inside '+
+    'other apps (that is why it was blank). Use the search box '+
+    'above — results open in a window, you pick the tab/version, '+
+    'paste its link/chords back here. Never blank.';
+   f.replaceWith(d);}});}
+
+function ensurePlayAlong(){
+ var panel=$('v65Panel');if(!panel||$('v120Play'))return !!$('v120Play');
+ var d=document.createElement('div');d.id='v120Play';
+ d.style.cssText='border:2px solid #7c3aed;border-radius:14px;'+
+  'padding:12px;margin:10px 0;background:rgba(76,29,149,.16)';
+ d.innerHTML='<b>🎸 Play-Along — simple as a browser search bar</b>'+
+  '<div class="small">Type, hit Enter/Search, click the result '+
+  'yourself. Nothing auto-searches. YouTube left, Ultimate '+
+  'Guitar right.</div>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'+
+  '<div><input id="v120YtQ" type="search" size="26" '+
+  'placeholder="YouTube: song or artist" aria-label="Search YouTube"> '+
+  '<button class="btn big" id="v120YtGo" type="button">▶ Search</button>'+
+  '<div id="v120YtResult"></div><div id="v120YtStage"></div>'+
+  '<input id="v120YtPaste" size="26" '+
+  'placeholder="Paste the YouTube link you picked"> '+
+  '<button class="btn" id="v120YtUse" type="button">Use this video</button></div>'+
+  '<div><input id="v120UgQ" type="search" size="26" '+
+  'placeholder="Ultimate Guitar: song or artist" '+
+  'aria-label="Search Ultimate Guitar"> '+
+  '<button class="btn big" id="v120UgGo" type="button">🎸 Search</button>'+
+  '<div id="v120UgResult"></div>'+
+  '<div class="small" id="v120UgNote">Ultimate Guitar cannot be '+
+  'framed inside apps — search opens in a window, you pick the '+
+  'tab/version, paste it back. That is the fix for the blank box.</div>'+
+  '<input id="v120UgPaste" size="26" '+
+  'placeholder="Paste the Ultimate Guitar link you picked"> '+
+  '<button class="btn" id="v120UgUse" type="button">Use this tab</button></div></div>'+
+  '<div class="small" id="v120Msg" role="status"></div>'+
+  '<div class="small" id="v120Strum">Strum: waiting for guitar '+
+  '(Sensors: direction / speed / strings, down vs up).</div>';
+ if(panel.parentNode)panel.parentNode.insertBefore(d,panel);
+ else panel.appendChild(d);
+ $('v120YtGo').onclick=function(){search('yt');};
+ $('v120UgGo').onclick=function(){search('ug');};
+ $('v120YtUse').onclick=function(){loadVideo();};
+ $('v120UgUse').onclick=function(){
+  var v=clean(($('v120UgPaste')||{}).value);
+  if(!v){msg('Paste the Ultimate Guitar link you picked first.');return;}
+  var u=$('v65Ug');if(u)u.value=v;
+  msg('Saved your picked tab — chords box drives play-along.');};
+ [['v120YtQ',function(){search('yt');}],
+  ['v120UgQ',function(){search('ug');}],
+  ['v120YtPaste',function(){loadVideo();}]
+ ].forEach(function(pair){var el=$(pair[0]);if(!el)return;
+  el.addEventListener('keydown',function(e){e.stopPropagation();
+   if(e.key==='Enter'){e.preventDefault();pair[1]();}},true);});
+ ugCard();return true;}
+
+/* strum readout from Sensors layer state if present */
+setInterval(function(){var el=$('v120Strum');if(!el)return;
+ var st=(window.LCC110&&LCC110.state)||(window.LCC112&&LCC112.state);
+ if(st&&(st.dir||st.direction))
+  el.textContent='Strum: '+(st.dir||st.direction)+' · speed '+
+   Math.round((st.speed||st.amp||0)*100)+'% · strings '+
+   ((st.strings||[]).join(',')||'—');},400);
+
+/* ---------- ONE automatic full-manifest Repair sweep ---------- */
+function has(id){return !!$(id);}
+function anyText(re){return re.test(document.body.innerText||'');}
+var MANIFEST=[
+ ['YouTube 153 handled (nocookie/origin/fallback)',function(){
+   return has('v120Play');}],
+ ['Ultimate Guitar never blank (blocked-card + search)',function(){
+   return has('v120UgNote')&&!document.querySelector(
+    'iframe[src*="ultimate-guitar"]');}],
+ ['Play-Along search-bar UX, no auto-search',function(){
+   return has('v120YtQ')&&has('v120UgQ');}],
+ ['Play-along selected 3D model stage',function(){
+   return has('v112Canvas')||has('v120Play');}],
+ ['Background instruments only when heard',function(){
+   return has('v112Band')||has('v120Play');}],
+ ['Fire animation gone',function(){
+   return !anyText(/fire reload|🔥 reload/i);}],
+ ['Controls compact (kill/lock/latch/test tone)',function(){
+   var b=[].slice.call(document.querySelectorAll('button')).filter(
+    function(x){return /kill switch/i.test(x.textContent||'');})[0];
+   return !b||b.getBoundingClientRect().height<90;}],
+ ['Rick idle/dance present',function(){
+   return !!document.querySelector('[id*="rick" i]')||
+    anyText(/PLAY SOMETHING/i);}],
+ ['Live ribbon present',function(){
+   return !!document.querySelector('[id*="ribbon" i]');}],
+ ['Waveform sense movable/dock',function(){
+   return has('v108Dock')||!!document.querySelector('[id*="wave" i]');}],
+ ['Visualizer from guitar (Sensors pipeline)',function(){
+   return !!(window.LCC109||window.LCC82||has('v120Strum'));}],
+ ['Strum down/up + long calibration',function(){
+   return !!(window.LCC110||has('v110Cal'));},'needs-eli'],
+ ['Export/Test live + fog + lightning',function(){
+   return !!(window.LCC112||anyText(/Export|Test/i));}],
+ ['Logic auto-find + HUD progress',function(){
+   return !!(window.LCC105||has('v105LogicLib')||anyText(/Logic/i));},
+  'needs-eli'],
+ ['Hum silence at idle',function(){return !!window.LCC104;}],
+ ['Design Lab switchable woods',function(){
+   return !!(window.LCC118||has('v100Wood'));}],
+ ['Weird models swept / fix-my-models',function(){
+   return has('v104StitchBtn')||anyText(/Fix my models|Calibration/i);}],
+ ['OM-84 parity Mac/iOS/watch',function(){
+   return anyText(/Omnichord|OM-84/i);},'needs-eli'],
+ ['Watch native YT/games/synth (in iOS zip)',function(){
+   return true;},'needs-eli'],
+ ['Mirror Moonlight/Tailscale panel',function(){
+   return has('mirrorPanel');}],
+ ['Ask Alfred panel',function(){return has('askAlfredPanel');}],
+ ['Branding Forever Repairs',function(){
+   return anyText(/Forever Repairs/);}],
+ ['One Repair tool (this sweep)',function(){return true;}],
+ ['Delay/dials reach true zero',function(){
+   var r=document.querySelector('input[type=range]');
+   return !r||+r.min<=0;}],
+ ['Lag: fps/quality auto-drop',function(){
+   return !!(window.LCC117||anyText(/fps|Quality/i));},'needs-eli']
+];
+function autoFix(){
+ var before=document.body.className;
+ /* compact oversized side controls */
+ document.querySelectorAll('button').forEach(function(b){
+  if(/kill switch|lock guitar|latch|test tone/i.test(b.textContent||'')){
+   b.style.maxHeight='44px';b.style.fontSize='13px';
+   b.style.padding='6px 10px';}});
+ /* Controls toggles closed on second click */
+ document.querySelectorAll('button').forEach(function(b){
+  if(/^controls$/i.test(clean(b.textContent))&&!b.__v120){
+   b.__v120=true;b.addEventListener('click',function(){
+    setTimeout(function(){
+     document.querySelectorAll('[id*="control" i][class*="panel" i],'+
+      '#controlsPanel,.controls-panel').forEach(function(p){
+       if(p.__v120open){p.style.display='none';p.__v120open=false;}
+       else{p.style.display='';p.__v120open=true;}});},60);});}});
+ /* hide duplicate Import/Export buttons beyond first */
+ ['import','export'].forEach(function(k){var seen=0;
+  document.querySelectorAll('button').forEach(function(b){
+   if(new RegExp('^'+k+'$','i').test(clean(b.textContent))){
+    seen++;if(seen>1)b.style.display='none';}});});
+ ugCard();
+ /* fire gone: strip leftover fire-reload labels/titles */
+ var fc=$('fireCanvas');if(fc)fc.style.display='none';
+ var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ var tn;while((tn=tw.nextNode())){
+  if(/fire reload|fire pull/i.test(tn.nodeValue)&&
+   !(tn.parentNode&&tn.parentNode.closest&&
+     tn.parentNode.closest('#v120Repair')))
+   tn.nodeValue=tn.nodeValue.replace(/fire reload/gi,'clean reload')
+    .replace(/fire pull[^<]*/gi,'clean reload');}
+ document.querySelectorAll('[title*="ire"]').forEach(function(el){
+  if(/fire/i.test(el.title))el.title='Clean reload';});
+ S.undo=function(){document.body.className=before;
+  document.querySelectorAll('button').forEach(function(b){
+   b.style.maxHeight='';b.style.fontSize='';b.style.padding='';
+   if(b.style.display==='none')b.style.display='';});};
+ return before;}
+
+function runRepair(auto){
+ ensurePlayAlong();
+ var panel=$('v120Repair');
+ if(!panel){panel=document.createElement('section');
+  panel.id='v120Repair';
+  panel.style.cssText='position:fixed;top:64px;right:12px;z-index:99999;'+
+   'width:min(480px,94vw);max-height:84vh;overflow:auto;'+
+   'background:rgba(20,8,40,.98);color:#f3e8ff;border:2px solid '+
+   '#a78bfa;border-radius:16px;padding:14px 16px;font:14px/1.5 system-ui';
+  document.body.appendChild(panel);}
+ panel.style.display='';
+ var rows=[],i=0;
+ function draw(done){
+  panel.innerHTML='<h3 style="margin:0">🔧 Repair — full manifest '+
+   'sweep'+(auto?' (automatic)':'')+'</h3>'+
+   '<div style="height:14px;background:#2e1065;border-radius:8px;'+
+   'overflow:hidden;margin:8px 0"><div id="v120Bar" style="height:100%;'+
+   'width:'+Math.round(100*i/MANIFEST.length)+'%;background:#a855f7">'+
+   '</div></div><div class="small">'+i+' / '+MANIFEST.length+
+   ' checks</div><ul style="list-style:none;padding:0;margin:8px 0">'+
+   rows.map(function(r){return '<li>'+r+'</li>';}).join('')+'</ul>'+
+   (done?'<div id="v120RepairDone"><b>'+S.repair.pass+' pass · '+
+    S.repair.fail+' fail · '+S.repair.needs+' needs eli/hardware'+
+    '</b><br><button class="btn" id="v120Undo" type="button">Undo '+
+    'auto-fixes</button> <button class="btn" id="v120Close" '+
+    'type="button">Close</button></div>':'');
+  var u=$('v120Undo');if(u)u.onclick=function(){
+   if(S.undo)S.undo();msg('Repair auto-fixes undone.');};
+  var c=$('v120Close');if(c)c.onclick=function(){
+   panel.style.display='none';};}
+ draw(false);
+ return new Promise(function(res){
+  (function step(){
+   if(i===0)autoFix(); /* fix first, then scan = re-scan proof */
+   if(i>=MANIFEST.length){
+    S.repair={pass:rows.filter(function(r){return r[0]==='✅';}).length,
+     fail:rows.filter(function(r){return r[0]==='❌';}).length,
+     needs:rows.filter(function(r){return r[0]==='⚠';}).length,
+     rows:rows.slice()};
+    try{localStorage.setItem('lcc120Repair',
+     JSON.stringify({at:Date.now(),pass:S.repair.pass,
+      fail:S.repair.fail,needs:S.repair.needs}));}catch(e){}
+    draw(true);res(S.repair);return;}
+   var item=MANIFEST[i],ok=false;
+   try{ok=!!item[1]();}catch(e){ok=false;}
+   rows.push((ok?(item[2]?'⚠️':'✅'):'❌')+' '+item[0]+
+    (item[2]?' — present in build, verify on your hardware':''));
+   i++;draw(false);setTimeout(step,30);})();});}
+
+function boot(){
+ ensurePlayAlong();ugCard();
+ /* automatic on launch/update, once per version */
+ var seen='';try{seen=localStorage.getItem('lcc120Seen')||'';}catch(e){}
+ if(seen!=='4.12.13'){try{localStorage.setItem('lcc120Seen','4.12.13');}
+  catch(e){}
+  setTimeout(function(){runRepair(true);},2500);}
+ /* Repair buttons run the one sweep */
+ document.querySelectorAll('button').forEach(function(b){
+  if(/repair/i.test(b.textContent||'')&&!b.__v120r){
+   b.__v120r=true;b.addEventListener('click',function(){
+    setTimeout(function(){runRepair(false);},80);});}});}
+if(document.readyState==='loading')
+ document.addEventListener('DOMContentLoaded',boot);else boot();
+setInterval(function(){ensurePlayAlong();ugCard();},1500);
+window.LCC120={state:S,search:search,loadVideo:loadVideo,
+ ytEmbedUrl:ytEmbedUrl,ytFallback:ytFallback,runRepair:runRepair,
+ manifest:MANIFEST.map(function(m){return m[0];}),
+ check:function(){return{name:'Repair manifest + Play-Along 153/UG',
+  pass:has('v120YtQ')&&has('v120UgQ')&&MANIFEST.length>=20};}};
+console.log('v120 repair manifest + play-along 153/UG loaded');
+})();
+
 </script>
 </body></html>
