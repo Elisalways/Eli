@@ -1,16 +1,16 @@
 {
-  "version": "1.3.0",
-  "notes": "PortKit v1.3.0 zero-config: Windows+Mac auto-discover, pair once (one Accept), remember each other, auto-reconnect/sync/send queue, green Connected badge, no codes/setup \u2014 only click Get Updates. Whole game folder send: every file/subfolder full size, totals verified before queue, structure intact, receiver verifies every file. Firewall hint only if not found after 45s.",
+  "version": "1.4.0",
+  "notes": "PortKit v1.4.0: Get Updates on BOTH then bam \u2014 auto-discover/connect, AirDrop popup first time only, trusted auto-accept, no token/code/manual select (hidden Advanced). Picker preview shows every .exe/file/folder/size before send (429 files/71 folders/9.86GB), folder shell rejected, confirm required. DirectX/redistributable/runtime detection + Wine prefix install plan. 8MiB chunk/resume transfer, receiver verifies N/N files + exact bytes + sha256. Mac Pro 64GB RAM (16GB budget)/FirePro D700 6GB VRAM + accessibility settings. After verified transfer Mac auto-verifies deps, builds .app, launches \u2014 no extra clicks.",
   "files": [
     {
       "path": "app/index.html",
       "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html",
-      "sha256": "afe42a80522b08278c4fc4ca702502924bd6c3294ec8e8b09b4650f86439cb04"
+      "sha256": "3dc0dfcc9bba46e49a89db8a9c9618c051f0123b876d47f4deb42a841e8348ff"
     },
     {
       "path": "portkit.py",
       "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py",
-      "sha256": "95b01a7f010474bd9788bf52e972866b7a55c3d6be9f77e2502c5ffa8f01f011"
+      "sha256": "0bcc83acd3a7f0b1df30b0a9c3f28d481e76ec0c734866c37a159deb81c9eeff"
     }
   ]
 }

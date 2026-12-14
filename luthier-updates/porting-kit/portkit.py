@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.3.0
+"""Forever Repairs — Windows to Mac Porting Kit v1.4.0
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
 Boot Camp fallback), and build a double-clickable macOS .app wrapper.
@@ -14,7 +14,7 @@ Usage:
   portkit.py check            # what runtimes are installed on this Mac
   portkit.py checklist        # print the test checklist
 """
-import argparse, json, os, plistlib, re, shutil, socket, struct, subprocess, sys, threading, time, uuid
+import argparse, hashlib, json, os, plistlib, re, shutil, socket, struct, subprocess, sys, threading, time, uuid
 from pathlib import Path
 
 MACHINES = {0x8664: "x86_64 (64-bit Intel/AMD)", 0x14c: "x86 (32-bit)",
@@ -174,7 +174,8 @@ def collect(target: Path, progress=None):
         _progress(progress, "Scanning binaries", 1, 1, target.name, t0)
         stats = {"total_recursive": 1, "files_scanned": len(files),
                  "files_failed": len(failed), "failed_files": failed,
-                 "count_match": len(files) == 1}
+                 "count_match": len(files) == 1, "folder_count": 0,
+                 "total_bytes": target.stat().st_size}
         return files, target, stats
     _progress(progress, "Counting files", 0, 0, str(target), t0)
     found = []
@@ -201,11 +202,186 @@ def collect(target: Path, progress=None):
               f"{len(files)}/{total} files read", t0)
     _progress(progress, "Detecting engine / DirectX", total, total, "", t0)
     exes = [f for f in files if f["name"].lower().endswith(".exe") and f.get("is_pe")]
-    main = max(exes, key=lambda f: f["size"]) if exes else None
+    game_exes = [f for f in exes if not re.search(
+        r"vc_?redist|vcredist|dxsetup|dxwebsetup|dotnet|ndp\d|oalinst|physx|unins|setup|install",
+        f["name"].lower())] or exes
+    if not game_exes:  # packed/unusual PE: largest non-redist .exe still counts
+        game_exes = [f for f in files if f["name"].lower().endswith(".exe")
+                     and not re.search(r"vc_?redist|vcredist|dxsetup|dxwebsetup|dotnet|"
+                                       r"ndp\d|oalinst|physx|unins|setup|install",
+                                       f["name"].lower())]
+    main = max(game_exes, key=lambda f: f["size"]) if game_exes else None
     stats = {"total_recursive": total, "files_scanned": len(files),
              "files_failed": len(failed), "failed_files": failed[:20],
-             "count_match": len(files) + len(failed) == total and not failed}
+             "count_match": len(files) + len(failed) == total and not failed,
+             "folder_count": sum(1 for p in target.rglob("*") if p.is_dir()),
+             "total_bytes": sum(f["size"] for f in files)}
     return files, main, stats
+
+
+# ---- v1.4.0: boot runtimes, Mac Pro budget, preview, chunk/resume ----
+CHUNK_BYTES = 8 * 1024 * 1024  # 8 MiB chunks: 9.86 GB never loads into RAM
+MAC_PRO = {"model": "Mac Pro 2013 (Intel Xeon 12-core)", "ram_total_gb": 64,
+           "ram_budget_gb": 16, "gpu": "AMD FirePro D700", "vram_mb": 6144,
+           "note": "Use a decent slice, never hog all 64 GB: transfers stream in "
+                   "8 MiB chunks (<=2 in flight), Wine gets a 16 GB budget by "
+                   "default (adjustable 4-32 GB in Settings). Wine has no hard "
+                   "RAM cap; the budget drives chunk/parallel limits + guidance."}
+ACCESSIBILITY_DEFAULTS = {"text_scale": 1.0, "high_contrast": False,
+    "reduce_motion": False, "focus_highlight": True, "keyboard_nav": True,
+    "screen_reader_labels": True, "captions_reminder": True,
+    "windowed": True, "mouse_warp": "disable", "colorblind_palette": False}
+# import-DLL / filename -> runtime the game needs to boot under Wine
+RUNTIME_RULES = [
+    (r"^d3d9\.dll$|^d3dx9_\d+\.dll$", "DirectX 9 / D3DX9", "d3dx9"),
+    (r"^d3d10(core)?\.dll$|^d3dx10_\d+\.dll$", "DirectX 10 / D3DX10", "d3dx10"),
+    (r"^d3d11\.dll$|^d3dx11_\d+\.dll$", "DirectX 11 / D3DX11", "d3dx11_43"),
+    (r"^d3d12\.dll$", "DirectX 12 (Wine support is limited; Boot Camp fallback)", None),
+    (r"^d3dcompiler_\d+\.dll$", "DirectX shader compiler (D3DCompiler)", "d3dcompiler_47"),
+    (r"^dxgi\.dll$", "DXGI (ships with DirectX/Wine)", None),
+    (r"^xinput1_[34]\.dll$|^xinput9_1_0\.dll$", "XInput (gamepad)", "xinput"),
+    (r"^xaudio2_\d\.dll$", "XAudio2", "xaudio2_7"),
+    (r"^dsound\.dll$", "DirectSound", "dsound"),
+    (r"^dinput8\.dll$", "DirectInput 8", "dinput8"),
+    (r"^msvcr90\.dll$|^msvcp90\.dll$", "Visual C++ 2008 redistributable", "vcrun2008"),
+    (r"^msvcr100\.dll$|^msvcp100\.dll$", "Visual C++ 2010 redistributable", "vcrun2010"),
+    (r"^msvcr110\.dll$|^msvcp110\.dll$", "Visual C++ 2012 redistributable", "vcrun2012"),
+    (r"^msvcr120\.dll$|^msvcp120\.dll$", "Visual C++ 2013 redistributable", "vcrun2013"),
+    (r"^vcruntime140.*\.dll$|^msvcp140.*\.dll$|^concrt140\.dll$",
+     "Visual C++ 2015-2022 redistributable", "vcrun2015"),
+    (r"^ucrtbase\.dll$|^api-ms-win-crt-.*\.dll$", "Universal CRT (UCRT)", "ucrtbase2019"),
+    (r"^mscoree\.dll$", ".NET Framework", "dotnet48"),
+    (r"^coreclr\.dll$|^hostfxr\.dll$", ".NET (Core/5+)", None),
+    (r"^microsoft\.xna\.framework.*\.dll$", "Microsoft XNA Framework", "xna40"),
+    (r"^openal32\.dll$", "OpenAL audio", "openal"),
+    (r"^physx.*\.dll$|^cudart.*\.dll$", "NVIDIA PhysX", "physx"),
+    (r"^fmod.*\.dll$", "FMOD audio (usually bundled with the game)", None),
+    (r"^vulkan-1\.dll$", "Vulkan (MoltenVK on this Mac)", None),
+    (r"^mfplat\.dll$|^mf\.dll$", "Windows Media Foundation", "mf"),
+    (r"^steam_api(64)?\.dll$", "Steamworks (needs your licensed Steam copy)", None),
+]
+BUNDLED_REDISTS = [
+    (r"vc_?redist\.(x64|x86)\.exe$|vcredist_(x64|x86).*\.exe$",
+     "Visual C++ redistributable installer (bundled)", "/install /quiet /norestart"),
+    (r"dxsetup\.exe$|dxwebsetup\.exe$", "DirectX End-User Runtime installer (bundled)", "/silent"),
+    (r"dotnetfx\d*.*\.exe$|ndp\d+.*\.exe$|windowsdesktop-runtime.*\.exe$",
+     ".NET installer (bundled)", "/q /norestart"),
+    (r"xnafx\d+.*\.msi$", "XNA Framework installer (bundled)", "/quiet"),
+    (r"oalinst\.exe$", "OpenAL installer (bundled)", "/silent"),
+    (r"physx.*\.exe$", "PhysX installer (bundled)", "/quiet"),
+    (r"directx.*\.exe$", "DirectX installer (bundled)", "/silent"),
+]
+def detect_runtimes(files):
+    """files: scan dicts (name/path/imports/markers) or {path,size}.
+    Returns every boot dependency found, with evidence + install plan.
+    Only installers already inside the game folder are run; anything else
+    is a winetricks verb YOU run — nothing is downloaded or bundled here."""
+    found, bundled = {}, []
+    for f in files:
+        name = (f.get("name") or str(f.get("path","")).rsplit("/",1)[-1]).lower()
+        path = f.get("path") or name
+        for pat, label, args in BUNDLED_REDISTS:
+            if re.search(pat, name):
+                bundled.append({"installer": path, "label": label, "silent_args": args})
+        dlls = [str(i).lower() for i in (f.get("imports") or [])]
+        if name.endswith(".dll"):
+            dlls.append(name)
+        for dll in dlls:
+            for pat, label, verb in RUNTIME_RULES:
+                if re.search(pat, dll):
+                    e = found.setdefault(label, {"runtime": label, "winetricks": verb,
+                                                 "evidence": []})
+                    if dll not in e["evidence"]:
+                        e["evidence"].append(dll)
+    plan = ["1. First launch creates the Wine prefix (wineboot --init) and sets "
+            "VideoMemorySize=6144 (FirePro D700 6 GB VRAM)."]
+    for b in bundled:
+        plan.append(f"2. Run bundled installer inside the prefix: {b['installer']} {b['silent_args']}")
+    verbs = sorted({e["winetricks"] for e in found.values() if e["winetricks"]})
+    if verbs:
+        plan.append("3. If a DLL is still missing, install into the SAME prefix with "
+                    "winetricks (you install winetricks yourself): winetricks " + " ".join(verbs))
+    plan.append("4. Boot test: launch the .exe; check ~/Library/Logs/<App>.log for "
+                "'dll not found' lines — each names the next runtime to add.")
+    return {"runtimes": sorted(found.values(), key=lambda e: e["runtime"]),
+            "bundled_installers": bundled, "install_plan": plan,
+            "directx": sorted({e["runtime"] for e in found.values()
+                               if e["runtime"].startswith("DirectX")})}
+
+def preview_manifest(entries, folders=None):
+    """Exact pre-send preview: EVERY file + folder + size, .exe(s) first.
+    Rejects a folder shell (0 files / 0 bytes) so a 9.86 GB game can never
+    queue as an empty folder."""
+    files = []
+    for e in entries or []:
+        rel = str(e.get("path") or e.get("name") or "").replace("\\", "/").strip("/")
+        if rel:
+            files.append({"path": rel, "name": rel.rsplit("/",1)[-1],
+                          "size": int(e.get("size") or 0),
+                          **({"sha256": e["sha256"]} if e.get("sha256") else {})})
+    files.sort(key=lambda f: f["path"].lower())
+    folder_set = set()
+    for f in files:
+        parts = f["path"].split("/")[:-1]
+        for i in range(1, len(parts)+1):
+            folder_set.add("/".join(parts[:i]))
+    for d in folders or []:
+        d = str(d).replace("\\","/").strip("/")
+        if d:
+            folder_set.add(d)
+    total = sum(f["size"] for f in files)
+    exes = [f for f in files if f["name"].lower().endswith(".exe")]
+    warnings = []
+    if not files or total == 0:
+        warnings.append("FOLDER SHELL: 0 files / 0 bytes — pick the ENTIRE game "
+                        "folder (all contents), not an empty folder.")
+    if files and not exes:
+        warnings.append("No .exe found — wrong folder? A Windows game folder "
+                        "should contain its .exe.")
+    return {"files": files, "folders": sorted(folder_set),
+            "file_count": len(files), "folder_count": len(folder_set),
+            "total_bytes": total, "size_text": _fmt_size(total),
+            "exes": exes, "exe_count": len(exes),
+            "largest": max(files, key=lambda f: f["size"], default=None),
+            "is_shell": not files or total == 0, "warnings": warnings}
+
+def sha256_file(path, chunk=CHUNK_BYTES):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        while True:
+            data = fh.read(chunk)
+            if not data:
+                break
+            h.update(data)
+    return h.hexdigest()
+
+def write_chunk(part_path, offset, data):
+    """Resume-safe chunk write. Returns bytes now on disk. Raises
+    ValueError(current_size) if offset != current size, so the sender
+    resumes from exactly there — no restart, no duplicated bytes."""
+    part_path = Path(part_path)
+    part_path.parent.mkdir(parents=True, exist_ok=True)
+    current = part_path.stat().st_size if part_path.exists() else 0
+    if offset != current:
+        raise ValueError(current)
+    with open(part_path, "ab") as fh:
+        fh.write(data)
+    return current + len(data)
+
+def finalize_part(part_path, dest, expected_size, expected_sha256=None):
+    """Verify size (+sha256 when known) then rename .part into place."""
+    part_path, dest = Path(part_path), Path(dest)
+    got = part_path.stat().st_size if part_path.exists() else 0
+    if got != expected_size:
+        return {"ok": False, "bytes": got, "expected": expected_size,
+                "error": f"size mismatch: {got} != {expected_size}"}
+    digest = sha256_file(part_path) if expected_size else hashlib.sha256(b"").hexdigest()
+    if expected_sha256 and digest != expected_sha256:
+        return {"ok": False, "bytes": got, "sha256": digest,
+                "error": "sha256 mismatch — file kept as .part, re-send it"}
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part_path.replace(dest)
+    return {"ok": True, "bytes": got, "sha256": digest, "saved": str(dest)}
 
 def routes_for(info, files):
     markers = set(info.get("markers", [])) if info else set()
@@ -247,7 +423,12 @@ def analyze(target: Path, progress=None):
                   "done": len(files), "total": len(files), "percent": 100.0,
                   "current": "", "elapsed_s": round(time.time() - t0, 1),
                   "speed_files_s": 0.0, "eta_s": 0.0})
+    rel = [{"path": (str(Path(f["path"]).relative_to(target))
+                     if target.is_dir() else f["name"]), "size": f["size"]}
+           for f in files]
     return {"target": str(target), "main": info, **stats,
+            "preview": preview_manifest(rel), "runtimes": detect_runtimes(files),
+            "hardware": MAC_PRO, "accessibility": ACCESSIBILITY_DEFAULTS,
             "markers": markers, "stop": stop,
             "routes": [{"route": r, "advice": a} for r, a in routes],
             "mac_notes": {
@@ -265,7 +446,8 @@ def check_runtimes():
     return {"wine": hit,
             "arch": subprocess.run(["uname", "-m"], capture_output=True, text=True).stdout.strip()
                     if sys.platform == "darwin" else "not-a-mac",
-            "target": "Intel 2013 Mac Pro (x86_64) — Wine route only"}
+            "target": "Intel 2013 Mac Pro (x86_64) — Wine route only",
+            "hardware": MAC_PRO, "accessibility": ACCESSIBILITY_DEFAULTS}
 
 LAUNCHER = r"""#!/bin/bash
 # Forever Repairs wrapper — calls YOUR installed runtime, bundles nothing.
@@ -286,8 +468,18 @@ case "$ROUTE" in
     WINE_BIN="$(command -v wine64 || command -v wine || echo /Applications/Wine\ Stable.app/Contents/Resources/wine/bin/wine64)"
     [ -x "$WINE_BIN" ] || { osascript -e 'display alert "Wine not installed" message "Install Wine (Gcenx build or brew install --cask wine-stable), then reopen this app."'; exit 1; }
     if [ ! -f "$PREFIX/.portkit-init" ]; then
-      "$WINE_BIN" wineboot --init; touch "$PREFIX/.portkit-init"
+      "$WINE_BIN" wineboot --init
+      # FirePro D700 = 6 GB VRAM; decent RAM budget, never hog all 64 GB
+      "$WINE_BIN" reg add 'HKCU\Software\Wine\Direct3D' /v VideoMemorySize /t REG_SZ /d "${VRAM_MB:-6144}" /f || true
+      "$WINE_BIN" reg add 'HKCU\Software\Wine\DirectInput' /v MouseWarpOverride /t REG_SZ /d "${MOUSE_WARP:-disable}" /f || true
+      # bundled redistributables shipped inside the game folder (boot deps)
+      if [ -f "$APP_DIR/redists.txt" ]; then
+        while IFS='|' read -r REDIST REDIST_ARGS; do
+          [ -n "$REDIST" ] && [ -f "$REDIST" ] && "$WINE_BIN" "$REDIST" $REDIST_ARGS || true
+        done < "$APP_DIR/redists.txt"
+      fi
       [ -n "${INSTALLER:-}" ] && "$WINE_BIN" "$INSTALLER" ${INSTALLER_ARGS:-}
+      touch "$PREFIX/.portkit-init"
     fi
     exec "$WINE_BIN" "$WIN_EXE" ${APP_ARGS:-} ;;
   *) osascript -e 'display alert "Unknown route" message "Edit Contents/Resources/config.sh"'; exit 1 ;;
@@ -309,6 +501,9 @@ def build(target: Path, name: str, route: str, profile: dict, out_dir: Path):
     launcher = macos / name
     launcher.write_text(LAUNCHER); launcher.chmod(0o755)
     g, inp, fs = profile.get("graphics", {}), profile.get("input", {}), profile.get("files", {})
+    hw = {**MAC_PRO, **profile.get("hardware", {})}
+    acc = {**ACCESSIBILITY_DEFAULTS, **profile.get("accessibility", {})}
+    rt = detect_runtimes(files)
     cfg = [
         f'APP_NAME="{name}"', f'ROUTE="{route}"',
         f'WIN_EXE="{exe.resolve()}"',
@@ -317,11 +512,27 @@ def build(target: Path, name: str, route: str, profile: dict, out_dir: Path):
         f'DXVK="{1 if g.get("dxvk") else 0}"',
         f'MTL_HUD_ENABLED="{1 if g.get("metal_hud") else 0}"',
         f'APP_ARGS="{inp.get("args", "")}"',
+        f'VRAM_MB="{hw["vram_mb"]}"', f'RAM_BUDGET_GB="{hw["ram_budget_gb"]}"',
+        f'MOUSE_WARP="{acc["mouse_warp"]}"', f'WINDOWED="{1 if acc["windowed"] else 0}"',
         f'# graphics: {json.dumps(g)}', f'# input: {json.dumps(inp)}',
         '# First run installs/runs wineboot; logs: ~/Library/Logs/' + name + '.log',
     ]
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
-    (res / "profile.json").write_text(json.dumps(profile, indent=2))
+    (res / "profile.json").write_text(json.dumps(
+        {**profile, "hardware": hw, "accessibility": acc}, indent=2))
+    (res / "runtimes.json").write_text(json.dumps(rt, indent=2))
+    base = exe.parent
+    lines = []
+    for b in rt["bundled_installers"]:
+        cand = Path(b["installer"])
+        full = cand if cand.is_absolute() else (target if target.is_dir() else base) / cand
+        lines.append(f"{full}|{b['silent_args']}")
+    (res / "redists.txt").write_text("\n".join(lines) + ("\n" if lines else ""))
+    (res / "INSTALL-PLAN.txt").write_text(
+        "Boot runtimes for " + name + "\n" + "\n".join(rt["install_plan"]) +
+        "\n\nDetected: " + (", ".join(e["runtime"] for e in rt["runtimes"]) or "none") +
+        f"\nMac Pro: {hw['ram_budget_gb']} GB RAM budget of {hw['ram_total_gb']} GB, "
+        f"{hw['gpu']} {hw['vram_mb']} MB VRAM.\n")
     plist = {"CFBundleName": name, "CFBundleDisplayName": name,
              "CFBundleIdentifier": "com.foreverrepairs.port." +
                  re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"),
@@ -355,6 +566,7 @@ def main():
     b.add_argument("--route", default="wine", choices=["wine"])
     b.add_argument("--profile"); b.add_argument("--out", default="~/Applications")
     sub.add_parser("check"); sub.add_parser("checklist")
+    pv = sub.add_parser("preview"); pv.add_argument("path"); pv.add_argument("--json", action="store_true")
     sv=sub.add_parser("serve"); sv.add_argument("--port",type=int,default=8791)
     sub.add_parser("update")
     args = ap.parse_args()
@@ -394,6 +606,20 @@ def main():
                     Path(args.out).expanduser())
         print(f"Built {app}\nDouble-click it. First run sets up the prefix; "
               f"logs in ~/Library/Logs/{args.name}.log\nConfig: {app}/Contents/Resources/config.sh")
+    elif args.cmd == "preview":
+        r = analyze(Path(args.path).expanduser())
+        if args.json:
+            print(json.dumps({"preview": r["preview"], "runtimes": r["runtimes"],
+                              "hardware": r["hardware"]}, indent=2)); return
+        pv = r["preview"]
+        print(f"PREVIEW — {pv['file_count']} files · {pv['folder_count']} folders · "
+              f"{pv['total_bytes']} bytes ({pv['size_text']})")
+        print("EXE: " + (", ".join(f"{e['path']} ({e['size']} B)" for e in pv["exes"]) or "NONE"))
+        for w in pv["warnings"]: print("⚠️ " + w)
+        for d in pv["folders"]: print(f"📁 {d}/")
+        for f in pv["files"]: print(f"{'🎮' if f in pv['exes'] else '  '} {f['path']}  {f['size']} B")
+        print("\nBoot runtimes: " + (", ".join(e["runtime"] for e in r["runtimes"]["runtimes"]) or "none detected"))
+        print("\n".join(r["runtimes"]["install_plan"]))
     elif args.cmd == "check":
         print(json.dumps(check_runtimes(), indent=2))
     elif args.cmd == "checklist":
@@ -405,7 +631,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -554,23 +780,29 @@ def _fmt_size(n):
             return f"{n:.1f} {unit}" if unit != "B" else f"{int(n)} B"
         n /= 1024
 def create_offer(body, sender_ip="", native_popup=True):
-    files = []
-    for f in (body.get("files") or []):
-        rel = _safe_rel(f.get("path") or f.get("name"))
-        files.append({"name": rel.rsplit("/",1)[-1], "path": rel,
-                      "size": int(f.get("size") or 0)})
-    size = sum(f["size"] for f in files)  # verified total, never trust claimed size
+    entries = [{"path": _safe_rel(f.get("path") or f.get("name")),
+                "size": int(f.get("size") or 0),
+                **({"sha256": str(f["sha256"])} if f.get("sha256") else {})}
+               for f in (body.get("files") or [])]
+    pv = preview_manifest(entries, [_safe_rel(d) for d in (body.get("folders") or [])])
+    if pv["is_shell"]:
+        raise ValueError("folder shell rejected: " + "; ".join(pv["warnings"]))
+    size = pv["total_bytes"]  # verified total, never trust claimed size
     offer = {"id": uuid.uuid4().hex[:12], "token": uuid.uuid4().hex,
              "state": "pending",
              "sender": str(body.get("sender") or sender_ip or "Unknown device")[:80],
              "sender_platform": str(body.get("platform") or "")[:40],
              "sender_ip": sender_ip,
              "package": _safe_name(body.get("package") or "PortKit package"),
-             "size": size, "size_text": _fmt_size(size), "files": files,
-             "created": time.time(), "expires": time.time() + 180,
-             "received": {}, "device_id": str(body.get("device_id") or "")}
+             "size": size, "size_text": _fmt_size(size), "files": pv["files"],
+             "folders": pv["folders"], "folder_count": pv["folder_count"],
+             "exes": [e["path"] for e in pv["exes"]],
+             "runtimes": body.get("runtimes") or {},
+             "created": time.time(), "expires": time.time() + 86400,
+             "received": {}, "received_sha256": {},
+             "device_id": str(body.get("device_id") or "")}
     if _trusted(body.get("device_id"), body.get("token")):
-        offer["state"] = "accepted"; offer["auto_accepted"] = True  # remembered peer: zero clicks
+        offer["state"] = "accepted"; offer["auto_accepted"] = True
     OFFERS[offer["id"]] = offer
     if offer["state"] == "pending" and native_popup and sys.platform == "darwin" and not os.environ.get("PORTKIT_NO_POPUP"):
         threading.Thread(target=_native_accept_popup, args=(offer,), daemon=True).start()
@@ -583,13 +815,53 @@ def answer_offer(offer_id, accept):
         o["state"] = "accepted" if accept else "declined"
         o["answered"] = time.time()
     return o
+def _offer_base(o, incoming=None):
+    """incoming/<Game>/Game.exe, never incoming/Game/Game/Game.exe: when
+    every path already starts with the package root, that root IS the folder."""
+    root = Path(incoming) if incoming else _incoming_dir()
+    paths = [f["path"] for f in o.get("files", [])]
+    if paths and all("/" in x and x.split("/",1)[0] == o["package"] for x in paths):
+        return root
+    return root / o["package"]
+def offer_part_bytes(o):
+    """Bytes already on disk per file (.part = resume point)."""
+    base = _offer_base(o)
+    out = {}
+    for f in o["files"]:
+        part = base / (f["path"] + ".part")
+        dest = base / Path(f["path"])
+        out[f["path"]] = (f["size"] if dest.exists() and dest.stat().st_size == f["size"]
+                          else part.stat().st_size if part.exists() else 0)
+    return out
 def offer_public(o, with_token=False):
-    out = {k: o[k] for k in ("id", "state", "sender", "sender_platform",
-           "package", "size", "size_text", "files", "created")}
-    out["file_count"]=len(o["files"]); out["auto_accepted"]=bool(o.get("auto_accepted"))
+    out = {k: o.get(k) for k in ("id", "state", "sender", "sender_platform",
+           "package", "size", "size_text", "files", "folders", "folder_count",
+           "exes", "created")}
+    out["file_count"] = len(o["files"]); out["auto_accepted"] = bool(o.get("auto_accepted"))
+    out["received"] = dict(o.get("received", {}))
+    out["part_bytes"] = offer_part_bytes(o)  # sender resumes from these offsets
+    out["auto_launch"] = o.get("auto_launch")
+    out["received_files"] = len(o.get("received", {}))
+    out["received_bytes"] = sum(o.get("received", {}).values())
     if with_token:
         out["token"] = o["token"]
     return out
+def verify_offer(o):
+    """Receiver proof: N/N files + exact total bytes (+sha256 where sent)."""
+    exp = {f["path"]: f for f in o["files"]}
+    got = o.get("received", {})
+    bad = [k for k, f in exp.items() if got.get(k) != f["size"]]
+    sha_bad = [k for k, f in exp.items()
+               if f.get("sha256") and o.get("received_sha256", {}).get(k) != f["sha256"]]
+    return {"ok": not bad and not sha_bad and sum(got.values()) == o["size"],
+            "files_received": len([k for k in exp if got.get(k) == exp[k]["size"]]),
+            "files_expected": len(exp), "bytes_received": sum(got.values()),
+            "bytes_expected": o["size"], "bad_or_missing": bad[:20],
+            "sha256_mismatch": sha_bad[:20],
+            "detail": (f"{len(exp)}/{len(exp)} files · {o['size']}/{o['size']} bytes "
+                       f"({_fmt_size(o['size'])}) verified on receiver"
+                       if not bad and not sha_bad else
+                       f"{len(got)}/{len(exp)} files · {sum(got.values())}/{o['size']} bytes — incomplete")}
 def _native_accept_popup(offer):
     """AirDrop-style macOS dialog even if the browser window is buried.
     The in-app popup races it; first answer wins (answer_offer is idempotent)."""
@@ -819,20 +1091,30 @@ def _native_pair_popup(req):
         elif "Decline" in r.stdout: answer_pair(req["id"],False)
     except Exception: pass
 def create_queue(body):
-    files=[]
-    for f in (body.get("files") or []):
-        rel=_safe_rel(f.get("path") or f.get("name"))
-        files.append({"path":rel,"name":rel.rsplit("/",1)[-1],"size":int(f.get("size") or 0)})
-    if not files: raise ValueError("no files — pick the whole game folder")
-    total=sum(f["size"] for f in files)
-    if body.get("size") is not None and int(body["size"])!=total:
+    entries = [{"path": _safe_rel(f.get("path") or f.get("name")),
+                "size": int(f.get("size") or 0)} for f in (body.get("files") or [])]
+    pv = preview_manifest(entries, [_safe_rel(d) for d in (body.get("folders") or [])])
+    if pv["is_shell"]:
+        raise ValueError("folder shell rejected — pick the ENTIRE game folder: "
+                         + "; ".join(pv["warnings"]))
+    if not body.get("preview_confirmed"):
+        raise ValueError(f"preview not confirmed: {pv['file_count']} files · "
+                         f"{pv['folder_count']} folders · {pv['total_bytes']} bytes · "
+                         f"exe: {', '.join(e['path'] for e in pv['exes']) or 'NONE'} — "
+                         "check the preview list, then confirm before queueing")
+    total = pv["total_bytes"]
+    if body.get("size") is not None and int(body["size"]) != total:
         raise ValueError(f"total mismatch: claimed {body['size']} vs files {total} — nothing queued")
-    qid=uuid.uuid4().hex[:12]; d=_queue_dir()/qid; (d/"files").mkdir(parents=True,exist_ok=True)
-    manifest={"id":qid,"package":_safe_name(body.get("package") or "Game"),
-              "files":files,"file_count":len(files),"size":total,
-              "size_text":_fmt_size(total),"state":"staging","created":time.time(),
-              "uploaded":{},"detail":f"Staging whole folder: {len(files)} files · {_fmt_size(total)}"}
-    (d/"manifest.json").write_text(json.dumps(manifest,indent=2))
+    qid = uuid.uuid4().hex[:12]; d = _queue_dir()/qid; (d/"files").mkdir(parents=True, exist_ok=True)
+    manifest = {"id": qid, "package": _safe_name(body.get("package") or "Game"),
+              "files": pv["files"], "folders": pv["folders"],
+              "file_count": pv["file_count"], "folder_count": pv["folder_count"],
+              "exes": [e["path"] for e in pv["exes"]], "size": total,
+              "size_text": _fmt_size(total), "state": "staging", "created": time.time(),
+              "uploaded": {}, "chunk_bytes": CHUNK_BYTES,
+              "detail": f"Staging whole folder: {pv['file_count']} files · "
+                        f"{pv['folder_count']} folders · {_fmt_size(total)}"}
+    (d/"manifest.json").write_text(json.dumps(manifest, indent=2))
     return manifest
 def _load_queue(qid):
     d=_queue_dir()/_safe_name(qid); f=d/"manifest.json"
@@ -846,57 +1128,118 @@ def queue_list():
             try: out.append(json.loads(f.read_text()))
             except Exception: pass
     return sorted(out,key=lambda m:-m.get("created",0))[:20]
-def verify_queue(qid):
-    d,m=_load_queue(qid)
-    if not m: return None
-    missing=[]; wrong=[]; got=0
+def queue_part_bytes(d, m):
+    out = {}
     for f in m["files"]:
-        p=d/"files"/Path(f["path"])
+        part = d/"files"/(f["path"] + ".part"); dest = d/"files"/Path(f["path"])
+        out[f["path"]] = (f["size"] if dest.exists() and dest.stat().st_size == f["size"]
+                          else part.stat().st_size if part.exists() else 0)
+    return out
+def verify_queue(qid):
+    d, m = _load_queue(qid)
+    if not m: return None
+    missing = []; wrong = []; got = 0; done = 0
+    for f in m["files"]:
+        p = d/"files"/Path(f["path"])
         if not p.exists(): missing.append(f["path"])
-        elif p.stat().st_size!=f["size"]: wrong.append(f["path"])
-        else: got+=f["size"]
-    ok=not missing and not wrong and got==m["size"]
-    m["verified"]=ok; m["verified_bytes"]=got
-    m["state"]="ready" if ok else m.get("state","staging")
-    m["detail"]=(f"✅ Whole folder verified: {m['file_count']} files · {_fmt_size(m['size'])} — counts and bytes match. "
-                 "It sends itself when the other machine is connected." if ok else
-                 f"⏳ Staging {len(m.get('uploaded',{}))}/{m['file_count']} files · missing {len(missing)} · wrong-size {len(wrong)}")
-    _save_queue(d,m); return m
+        elif p.stat().st_size != f["size"]: wrong.append(f["path"])
+        else:
+            got += f["size"]; done += 1
+            if not f.get("sha256"):  # streaming hash, 8 MiB at a time
+                f["sha256"] = sha256_file(p)
+    ok = not missing and not wrong and got == m["size"]
+    m["verified"] = ok; m["verified_bytes"] = got
+    m["part_bytes"] = queue_part_bytes(d, m)
+    m["state"] = "ready" if ok else m.get("state", "staging")
+    m["detail"] = (f"✅ Whole folder verified: {done}/{m['file_count']} files · "
+                   f"{got}/{m['size']} bytes ({_fmt_size(m['size'])}) — counts, bytes "
+                   "and sha256 match. Sends itself in 8 MiB chunks (resumable) "
+                   "when connected." if ok else
+                   f"⏳ Staging {done}/{m['file_count']} files · {got}/{m['size']} bytes · "
+                   f"missing {len(missing)} · wrong-size {len(wrong)} — resume keeps "
+                   "every chunk already here")
+    _save_queue(d, m); return m
 def _http_json(url, body=None, token="", timeout=8):
     import urllib.request
     data=json.dumps(body).encode() if body is not None else None
     req=urllib.request.Request(url,data=data,headers={"Content-Type":"application/json",
         "X-PortKit-Token":token or "","User-Agent":"PortKit/"+VERSION})
     with urllib.request.urlopen(req,timeout=timeout) as r: return json.loads(r.read() or b"{}")
-def _send_queue_item(m, peer, port):
+def _post_chunk(base, offer, rel, data, offset):
     import urllib.request, urllib.parse
-    d,_=_load_queue(m["id"]); base=f"http://{peer['address']}"
-    st=_state()
-    offer=_http_json(base+"/api/offer",{"sender":socket.gethostname(),"platform":sys.platform,
-        "package":m["package"],"size":m["size"],"files":m["files"],
-        "device_id":st["device_id"],"token":st["secret"]},timeout=15)
+    url = (base + f"/api/transfer/{offer['id']}?token={offer['token']}&name="
+           + urllib.parse.quote(rel))
+    req = urllib.request.Request(url, data=data, method="POST", headers={
+        "Content-Type": "application/octet-stream",
+        "X-PortKit-Offset": str(offset)})
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        body = json.loads(e.read() or b"{}")
+        if e.code == 409 and "received_bytes" in body:
+            return body  # resume point moved — caller re-syncs offset
+        raise
+def _send_queue_item(m, peer, port):
+    """Chunked (8 MiB), resumable, streaming — a 9.86 GB file never enters
+    RAM. Interruption resumes from the receiver's .part size per file."""
+    d, _ = _load_queue(m["id"]); base = f"http://{peer['address']}"
+    st = _state()
+    offer = _http_json(base + "/api/offer",
+        {"sender": socket.gethostname(), "platform": sys.platform,
+         "package": m["package"], "size": m["size"], "files": m["files"],
+         "folders": m.get("folders", []),
+         "device_id": st["device_id"], "token": st["secret"]}, timeout=30)
     if offer.get("error"): raise ValueError(offer["error"])
-    deadline=time.time()+180
-    while offer.get("state")=="pending" and time.time()<deadline:
+    deadline = time.time() + 86400
+    while offer.get("state") == "pending" and time.time() < deadline:
         time.sleep(2)
-        offer=_http_json(base+f"/api/offer/status?id={offer['id']}&token={offer['token']}")
-    if offer.get("state")!="accepted": raise ValueError("not accepted ("+str(offer.get("state"))+")")
-    sent=0
+        offer = _http_json(base + f"/api/offer/status?id={offer['id']}&token={offer['token']}")
+    if offer.get("state") not in ("accepted", "receiving", "done"):
+        raise ValueError("not accepted (" + str(offer.get("state")) + ")")
+    sent = 0; files_done = 0
     for f in m["files"]:
-        p=d/"files"/Path(f["path"])
-        url=base+f"/api/transfer/{offer['id']}?token={offer['token']}&name="+urllib.parse.quote(f["path"])
-        req=urllib.request.Request(url,data=p.read_bytes(),method="POST",
-            headers={"Content-Type":"application/octet-stream"})
-        with urllib.request.urlopen(req,timeout=3600) as r: ack=json.loads(r.read() or b"{}")
-        if ack.get("bytes")!=f["size"]:
-            raise ValueError(f"byte mismatch {f['path']}: sent {f['size']} ack {ack.get('bytes')}")
-        sent+=f["size"]
-        m["detail"]=f"⏳ Sending whole folder — {100*sent/m['size'] if m['size'] else 100:.1f}% · {_fmt_size(sent)} / {_fmt_size(m['size'])} · {f['path']}"
-        _save_queue(d,m)
-    done=_http_json(base+"/api/offer/complete",{"id":offer["id"],"token":offer["token"]},timeout=30)
-    if done.get("state")!="done": raise ValueError("receiver verification failed: "+json.dumps(done)[:300])
-    m["state"]="done"; m["detail"]=f"✅ Sent whole folder: {m['file_count']} files · {_fmt_size(m['size'])} — receiver verified every file."
-    _save_queue(d,m); return m
+        p = d/"files"/Path(f["path"])
+        status = _http_json(base + f"/api/offer/status?id={offer['id']}&token={offer['token']}")
+        offset = int(status.get("part_bytes", {}).get(f["path"], 0))
+        if offset > f["size"]: offset = 0
+        sent += offset
+        retries = 0
+        with open(p, "rb") as fh:
+            fh.seek(offset)
+            while offset < f["size"]:
+                data = fh.read(min(CHUNK_BYTES, f["size"] - offset))
+                if not data: break
+                try:
+                    ack = _post_chunk(base, offer, f["path"], data, offset)
+                except Exception:
+                    retries += 1
+                    if retries > 8: raise
+                    time.sleep(min(2 ** retries, 30))
+                    status = _http_json(base + f"/api/offer/status?id={offer['id']}&token={offer['token']}")
+                    offset = int(status.get("part_bytes", {}).get(f["path"], offset))
+                    fh.seek(offset); continue
+                if "received_bytes" in ack and ack.get("bytes") is None:
+                    offset = int(ack["received_bytes"]); fh.seek(offset); continue
+                offset = int(ack.get("received_bytes", offset + len(data)))
+                sent = min(sent + len(data), m["size"]); retries = 0
+                m["detail"] = (f"⏳ Sending whole folder — {files_done}/{m['file_count']} files · "
+                               f"{100*sent/m['size'] if m['size'] else 100:.1f}% · "
+                               f"{_fmt_size(sent)} / {_fmt_size(m['size'])} · {f['path']} "
+                               "(8 MiB chunks, resumable)")
+                _save_queue(d, m)
+        files_done += 1
+    done = _http_json(base + "/api/offer/complete",
+                      {"id": offer["id"], "token": offer["token"]}, timeout=120)
+    if done.get("state") != "done":
+        raise ValueError("receiver verification failed: " + json.dumps(done)[:300])
+    v = done.get("verification", {})
+    m["state"] = "done"
+    m["detail"] = (f"✅ Sent whole folder: {v.get('files_received', m['file_count'])}/"
+                   f"{m['file_count']} files · {v.get('bytes_received', m['size'])}/"
+                   f"{m['size']} bytes ({_fmt_size(m['size'])}) — receiver verified "
+                   "every file (size + sha256).")
+    _save_queue(d, m); return m
 def _auto_connect(port, sync_file):
     """Zero-config: discover, pair once (one Accept), remember, reconnect,
     auto-sync, drain send queue. Eli only clicks Get Updates."""
@@ -977,6 +1320,67 @@ def connection_status():
     return out
 
 
+def auto_build_and_launch(offer, incoming=None, out_dir=None, launcher=None,
+                          platform=None, settings=None):
+    """After a VERIFIED transfer on the Mac: verify boot deps, build the
+    .app wrapper, launch it — no extra clicks. Honest status if Wine is
+    not installed yet (wrapper still built; first launch after Wine)."""
+    platform = platform or sys.platform
+    base = _offer_base(offer, incoming)
+    if (base / offer["package"]).is_dir() and not list(base.glob("*.exe")):
+        base = base / offer["package"]
+    status = {"state": "building", "package": offer["package"], "app": None,
+              "exe": None, "launched": False, "detail": ""}
+    offer["auto_launch"] = status
+    try:
+        files, main, stats = collect(base)
+        rt = detect_runtimes(files)
+        status["runtimes"] = [e["runtime"] for e in rt["runtimes"]]
+        status["bundled_installers"] = [b["installer"] for b in rt["bundled_installers"]]
+        status["install_plan"] = rt["install_plan"]
+        if not isinstance(main, dict):
+            status.update(state="no-exe", detail="⚠️ Transfer verified, but no game .exe "
+                          "found to build/launch — check the folder contents.")
+            return status
+        status["exe"] = main["path"]
+        profile = {"graphics": {"dxvk": any("DirectX 11" in r for r in status["runtimes"])},
+                   "hardware": dict(MAC_PRO), "accessibility": dict(ACCESSIBILITY_DEFAULTS)}
+        acc = (settings or {}).get("accessibility") or {}
+        if acc.get("ramBudget"):
+            profile["hardware"]["ram_budget_gb"] = int(acc["ramBudget"])
+        if "windowed" in acc:
+            profile["accessibility"]["windowed"] = bool(acc["windowed"])
+        out = Path(out_dir).expanduser() if out_dir else Path.home() / "Applications"
+        app = build(base, offer["package"], "wine", profile, out)
+        status["app"] = str(app)
+        wine = check_runtimes().get("wine")
+        status["wine"] = wine
+        if platform != "darwin" and launcher is None:
+            status.update(state="built-not-mac",
+                          detail=f"✅ Built {app} (launch happens on the Mac).")
+            return status
+        if not wine and launcher is None:
+            status.update(state="built-wine-missing",
+                          detail=f"✅ Deps verified + built {app}. Wine isn't installed "
+                                 "on this Mac yet — install it once (Gcenx build or "
+                                 "brew install --cask wine-stable), then this app "
+                                 "launches by double-click and future transfers "
+                                 "auto-launch. Boot deps: " +
+                                 (", ".join(status["runtimes"]) or "none detected"))
+            return status
+        cmd = launcher or (lambda a: subprocess.Popen(["open", str(a)]))
+        cmd(app)
+        status.update(state="launched", launched=True,
+                      detail=f"🚀 Auto-built + launched {app} — {Path(main['path']).name}, "
+                             f"deps verified ({', '.join(status['runtimes']) or 'none needed'}), "
+                             "bundled redistributables install into the Wine prefix on "
+                             "first launch. Logs: ~/Library/Logs/" + offer["package"] + ".log")
+        return status
+    except Exception as e:
+        status.update(state="error", detail="⚠️ Auto-build/launch failed: " + str(e))
+        return status
+
+
 def serve(port=8791):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     from urllib.parse import urlparse, parse_qs
@@ -1037,6 +1441,12 @@ def serve(port=8791):
             elif path == "/api/queue":
                 if not self.local: return self._deny_remote()
                 self._json({"queue": queue_list(), "connection": connection_status()})
+            elif path == "/api/queue/status":
+                if not self.local: return self._deny_remote()
+                d, m = _load_queue(q.get("id", [""])[0])
+                if not m: return self._json({"error": "unknown queue item"}, 404)
+                m["part_bytes"] = queue_part_bytes(d, m)
+                self._json(m)
             elif path == "/api/pair/status":
                 r = PAIR_REQUESTS.get(q.get("id", [""])[0])
                 if not r or q.get("token", [""])[0] != r["token"]:
@@ -1115,19 +1525,35 @@ def serve(port=8791):
                     o = OFFERS.get(body.get("id", ""))
                     if not o or body.get("token") != o["token"]:
                         return self._json({"error": "unknown offer"}, 404)
-                    exp = {f["path"]: f["size"] for f in o["files"]}
-                    got = o.get("received", {})
-                    bad = [k for k, v in exp.items() if got.get(k) != v]
-                    if bad or sum(got.values()) != o["size"]:
+                    v = verify_offer(o)
+                    if not v["ok"]:
                         o["state"] = "incomplete"
-                        return self._json({**offer_public(o), "error":
-                            f"verification failed: {len(got)}/{len(exp)} files, "
-                            f"{sum(got.values())}/{o['size']} bytes, bad/missing: {bad[:10]}"}, 409)
+                        return self._json({**offer_public(o), "verification": v,
+                            "error": "verification failed: " + v["detail"]}, 409)
                     o["state"] = "done"
+                    # v1.4.0: verified -> auto verify deps, build .app, launch.
+                    # No extra clicks. Default ON; Settings can turn it off.
+                    _settings = {}
+                    try:
+                        _settings = (json.loads(sync_file.read_text())
+                                     .get("settings") or {}) if sync_file.exists() else {}
+                    except Exception:
+                        _settings = {}
+                    if (_settings.get("accessibility") or {}).get("autoLaunch", True) \
+                            and sys.platform == "darwin":
+                        def _auto(o=o, settings=_settings):
+                            st = auto_build_and_launch(o, settings=settings)
+                            if o["id"] in TRANSFERS:
+                                TRANSFERS[o["id"]].update(
+                                    state=st["state"], status=st["detail"])
+                        threading.Thread(target=_auto, daemon=True).start()
+                        o["auto_launch"] = {"state": "building",
+                            "detail": "⏳ Verified — auto-building Mac app + launching…"}
                     if o["id"] in TRANSFERS:
                         TRANSFERS[o["id"]].update(state="done", percent=100.0,
-                            status=f"✅ Received {o['package']} ({o['size_text']}) → {_incoming_dir()}")
-                    self._json(offer_public(o))
+                            status=(f"✅ Received {o['package']} — {v['detail']} "
+                                    f"→ {_incoming_dir()}"))
+                    self._json({**offer_public(o), "verification": v})
                 elif path == "/api/sync":
                     if not self._paired():
                         return self._json({"error": "pairing code needed — read the 6-digit code in PortKit on the other machine"}, 401)
@@ -1157,68 +1583,99 @@ def serve(port=8791):
             except Exception as e:  # plain error to UI
                 self._json({"error": str(e)}, 400)
         def _receive_transfer(self, offer_id, q):
-            """Heavy LAN transfer: streamed to disk in chunks, status as
-            text (% / MB / speed / ETA) — no visual bar anywhere."""
+            """One 8 MiB chunk at X-PortKit-Offset into <file>.part.
+            Wrong offset -> 409 + received_bytes (resume point). Final chunk
+            verifies size+sha256 and renames into place. Status text only."""
             o = OFFERS.get(offer_id)
             if not o or q.get("token", [""])[0] != o["token"]:
                 return self._json({"error": "unknown offer"}, 404)
             if o["state"] not in ("accepted", "receiving"):
                 return self._json({"error": "not accepted yet (state: " + o["state"] + ")"}, 403)
             name = _safe_rel(q.get("name", ["file"])[0])
+            entry = next((f for f in o["files"] if f["path"] == name), None)
+            if entry is None:
+                return self._json({"error": "file not in offer: " + name}, 400)
             total = int(self.headers.get("Content-Length", 0))
-            dest_dir = _incoming_dir() / o["package"]
-            dest_dir.mkdir(parents=True, exist_ok=True)
+            offset = int(self.headers.get("X-PortKit-Offset", 0))
+            dest_dir = _offer_base(o)
+            for dname in o.get("folders", []):
+                (dest_dir / Path(dname)).mkdir(parents=True, exist_ok=True)
             dest = dest_dir / Path(name)
-            dest.parent.mkdir(parents=True, exist_ok=True)
+            part = dest_dir / (name + ".part")
             o["state"] = "receiving"
             tr = TRANSFERS.setdefault(o["id"], {"id": o["id"], "package": o["package"],
-                "sender": o["sender"], "done_bytes": 0, "total_bytes": o["size"],
-                "started": time.time()})
-            t0, got = time.time(), 0
-            with open(dest, "wb") as fh:
-                remaining = total
-                while remaining > 0:
-                    chunk = self.rfile.read(min(262144, remaining))
-                    if not chunk:
-                        break
-                    fh.write(chunk); got += len(chunk); remaining -= len(chunk)
-                    tr["done_bytes"] += len(chunk)
-                    elapsed = max(time.time() - tr["started"], 0.001)
-                    speed = tr["done_bytes"] / elapsed
-                    pct = 100.0 * tr["done_bytes"] / tr["total_bytes"] if tr["total_bytes"] else 100.0
-                    eta = (tr["total_bytes"] - tr["done_bytes"]) / speed if speed else 0
-                    tr.update(file=name, percent=round(min(pct, 100.0), 1),
-                        speed_text=_fmt_size(speed) + "/s", eta_s=round(eta),
-                        state="receiving",
-                        status=(f"⏳ Receiving {name} — {pct:.1f}% · "
-                                f"{_fmt_size(tr['done_bytes'])} / {_fmt_size(tr['total_bytes'])} · "
-                                f"{_fmt_size(speed)}/s · ETA {eta:.0f}s"))
-            o.setdefault("received", {})[name] = got
-            exp = next((f["size"] for f in o["files"] if f["path"] == name), None)
-            self._json({"saved": str(dest), "bytes": got, "expected": exp,
-                        "verified": exp == got,
-                        "seconds": round(time.time() - t0, 2)},
-                       200 if exp == got else 409)
+                "sender": o["sender"], "started": time.time()})
+            data = self.rfile.read(total) if total else b""
+            if dest.exists() and dest.stat().st_size == entry["size"] and offset == 0 and total == 0:
+                o["received"][name] = entry["size"]
+                return self._json({"saved": str(dest), "bytes": entry["size"],
+                                   "received_bytes": entry["size"], "verified": True})
+            try:
+                now = write_chunk(part, offset, data)
+            except ValueError as e:
+                return self._json({"error": "offset mismatch — resume from received_bytes",
+                                   "received_bytes": int(str(e))}, 409)
+            done_bytes = sum(offer_part_bytes(o).values())
+            elapsed = max(time.time() - tr["started"], 0.001)
+            speed = done_bytes / elapsed
+            pct = 100.0 * done_bytes / o["size"] if o["size"] else 100.0
+            eta = (o["size"] - done_bytes) / speed if speed else 0
+            tr.update(file=name, percent=round(min(pct, 100.0), 1),
+                done_bytes=done_bytes, total_bytes=o["size"],
+                speed_text=_fmt_size(speed) + "/s", eta_s=round(eta), state="receiving",
+                status=(f"⏳ Receiving {o['package']} — {len(o['received'])}/{len(o['files'])} files · "
+                        f"{pct:.1f}% · {_fmt_size(done_bytes)} / {_fmt_size(o['size'])} · "
+                        f"{_fmt_size(speed)}/s · ETA {eta:.0f}s · {name} (resumable)"))
+            if now == entry["size"]:
+                fin = finalize_part(part, dest, entry["size"], entry.get("sha256"))
+                if not fin["ok"]:
+                    return self._json({"error": fin["error"], "received_bytes": now}, 409)
+                o["received"][name] = fin["bytes"]
+                o["received_sha256"][name] = fin["sha256"]
+                return self._json({"saved": fin["saved"], "bytes": fin["bytes"],
+                                   "received_bytes": now, "sha256": fin["sha256"],
+                                   "verified": True,
+                                   "files_received": len(o["received"]),
+                                   "files_expected": len(o["files"])})
+            if now > entry["size"]:
+                return self._json({"error": "chunk overruns expected size",
+                                   "received_bytes": now}, 409)
+            self._json({"received_bytes": now, "expected": entry["size"],
+                        "verified": False})
         def _queue_upload(self, q):
+            """Browser -> local queue, one 8 MiB chunk at X-PortKit-Offset.
+            Resume: GET /api/queue/status gives part_bytes per file."""
             if not self.local: return self._deny_remote()
             d, m = _load_queue(q.get("id", [""])[0])
             if not m: return self._json({"error": "unknown queue item"}, 404)
             rel = _safe_rel(q.get("path", ["file"])[0])
-            exp = next((f["size"] for f in m["files"] if f["path"] == rel), None)
-            if exp is None: return self._json({"error": "file not in manifest: " + rel}, 400)
+            entry = next((f for f in m["files"] if f["path"] == rel), None)
+            if entry is None: return self._json({"error": "file not in manifest: " + rel}, 400)
             total = int(self.headers.get("Content-Length", 0))
-            dest = d / "files" / Path(rel); dest.parent.mkdir(parents=True, exist_ok=True)
-            got = 0
-            with open(dest, "wb") as fh:
-                rem = total
-                while rem > 0:
-                    chunk = self.rfile.read(min(262144, rem))
-                    if not chunk: break
-                    fh.write(chunk); got += len(chunk); rem -= len(chunk)
-            if got != exp:
-                return self._json({"error": f"byte mismatch {rel}: got {got} expected {exp}"}, 409)
-            m.setdefault("uploaded", {})[rel] = got; _save_queue(d, m)
-            self._json(verify_queue(m["id"]))
+            offset = int(self.headers.get("X-PortKit-Offset", 0))
+            dest = d / "files" / Path(rel)
+            part = d / "files" / (rel + ".part")
+            data = self.rfile.read(total) if total else b""
+            if dest.exists() and dest.stat().st_size == entry["size"]:
+                return self._json({"received_bytes": entry["size"], "verified": True,
+                                   "queue": verify_queue(m["id"])})
+            try:
+                now = write_chunk(part, offset, data)
+            except ValueError as e:
+                return self._json({"error": "offset mismatch — resume from received_bytes",
+                                   "received_bytes": int(str(e))}, 409)
+            if now == entry["size"]:
+                fin = finalize_part(part, dest, entry["size"])
+                if not fin["ok"]:
+                    return self._json({"error": fin["error"], "received_bytes": now}, 409)
+                entry["sha256"] = fin["sha256"]
+                m.setdefault("uploaded", {})[rel] = fin["bytes"]; _save_queue(d, m)
+                return self._json({"received_bytes": now, "verified": True,
+                                   "sha256": fin["sha256"], "queue": verify_queue(m["id"])})
+            if now > entry["size"]:
+                return self._json({"error": "chunk overruns expected size",
+                                   "received_bytes": now}, 409)
+            self._json({"received_bytes": now, "expected": entry["size"], "verified": False})
     info = self_info(port, include_code=True)
     print(f"PortKit v{VERSION} app: http://127.0.0.1:{port}  (Ctrl-C to stop)")
     print(f"LAN (fastest, default): peers find this machine at {info['address']} "

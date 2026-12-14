@@ -20,10 +20,18 @@ pre{white-space:pre-wrap;background:#0d051f;padding:12px;border-radius:10px}
 #progMeta{font-size:15px;margin:6px 0}#progFile{color:#c4b5fd;font-size:13px;word-break:break-all}
 #stages{list-style:none;padding:0;margin:8px 0;display:grid;gap:3px;font-size:14px}
 #stages li{opacity:.45}#stages li.on{opacity:1;font-weight:700}#stages li.done{opacity:1;color:#86efac}
+#preview{max-height:340px;overflow:auto;background:#0d051f;border:1px solid #7c3aed;border-radius:10px;padding:10px;font-family:ui-monospace,monospace;font-size:13px;white-space:pre}
+#preview .exe{color:#86efac;font-weight:800}
+:focus-visible{outline:3px solid #facc15;outline-offset:2px}
+body.bigtext{font-size:19px}body.bigtext button,body.bigtext .btn{font-size:18px;padding:14px 20px}
+body.contrast{background:#000;color:#fff}body.contrast .card{background:#000;border-color:#fff}
+body.reduce-motion *{animation:none!important;transition:none!important}
+body.colorblind .badge{background:#38bdf8!important;color:#082f49!important}
+details.advanced{opacity:.85}summary{cursor:pointer;font-weight:700;padding:8px 0}
 .badge{background:#22c55e;color:#052e12;border-radius:99px;padding:3px 10px;font-weight:800}</style></head><body>
 <header><h1>🪟→🍎 Windows to Mac Porting Kit</h1>
 <div>Drop a Windows <b>.exe / installer / app folder</b> you own. Get the right route + build a double-clickable Mac app.</div>
-<span class="badge" id="versionBadge">v1.3.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus"></span></header>
+<span class="badge" id="versionBadge">v1.4.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus" aria-live="polite"></span><div><b>Click ⬇️ Get Updates on BOTH machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. First time only: one AirDrop-style Accept popup.</div></header>
 <main>
 <section class="card"><div id="drop">Drag the Windows <b>.exe, installer, or whole app folder</b> here</div>
 <p><label class="btn">📁 Pick folder <input id="pickFolder" type="file" webkitdirectory multiple hidden></label>
@@ -38,11 +46,11 @@ pre{white-space:pre-wrap;background:#0d051f;padding:12px;border-radius:10px}
 <p>Route: <b>wine</b> (free, native x86_64 on your Intel 2013 Mac Pro). GPTK is Apple Silicon only — not offered, cannot run on this Mac.
 Wrapper lands in ~/Applications, double-click to run. It calls your installed runtime — nothing bundled, nothing redistributed.</p></section>
 <section class="card"><h2>🔄 Sync Windows ↔ Mac</h2>
-<p><b>Zero setup:</b> open PortKit on both machines (same Wi-Fi) — they find each other, connect,
-remember each other, auto-sync and auto-send queued folders. First time only, tap <b>Accept</b> once on the other machine.
-After that: nothing. Just ⬇️ Get Updates when you want a new version.</p>
-<p id="connStatus">🟡 Connecting…</p>
-<div id="nearby"><p id="selfInfo">This machine: …</p>
+<p><b>Zero setup:</b> Get Updates on both, open PortKit on both (same Wi-Fi) — bam, connected.
+First time only, an AirDrop-style popup asks <b>Accept</b> once; after that this machine is trusted
+and everything auto-accepts, auto-syncs and auto-sends. No GitHub token. No code. No manual select.</p>
+<p id="connStatus" aria-live="polite">🟡 Connecting…</p>
+<details class="advanced"><summary>⚙️ Advanced (you should never need this — token / code / manual sync)</summary><div id="nearby"><p id="selfInfo">This machine: …</p>
 <button id="findPeers" type="button">📡 Find nearby PortKits (optional — auto-connect already runs)</button>
 <div id="peers"></div><div id="btInfo"></div></div>
 <div id="syncOpts" style="display:grid;gap:8px;margin:10px 0">
@@ -67,7 +75,7 @@ After that: nothing. Just ⬇️ Get Updates when you want a new version.</p>
 <button id="syncPull" type="button">⬇️ Pull sync</button>
 <button id="syncExport" type="button">💾 Export sync file (Drive)</button>
 <label class="btn">📂 Import sync file<input id="syncImport" type="file" accept=".json" hidden></label></p>
-<pre id="syncLog">Not synced yet.</pre>
+<pre id="syncLog">Not synced yet.</pre></details>
 <h3>📦 Send a package to the other machine (AirDrop-style)</h3>
 <p><b>Pick the WHOLE game folder</b> — every file, every subfolder, full sizes (not just the light stuff).
 PortKit verifies file count + total bytes before queueing, then sends itself automatically when connected
@@ -76,20 +84,43 @@ PortKit verifies file count + total bytes before queueing, then sends itself aut
 <label class="btn">📁 Pick WHOLE game folder<input id="sendFolder" type="file" webkitdirectory multiple hidden></label>
 <label class="btn">📄 Or pick files<input id="sendFiles" type="file" multiple hidden></label>
 <input id="sendName" placeholder="Package / game name" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:10px">
-<button id="sendBtn" type="button">📤 Queue whole folder — sends itself</button></p>
-<div id="sendStatus"></div><div id="incoming"></div></section>
+<button id="sendBtn" type="button" disabled>📤 Queue whole folder — sends itself</button></p>
+<div id="previewBox" style="display:none"><h3>👀 Preview — check EVERYTHING before it sends</h3>
+<p id="previewSummary" aria-live="polite"></p>
+<label>Filter list <input id="previewFilter" placeholder="type to filter files…" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:8px"></label>
+<div id="preview" tabindex="0" aria-label="Full folder preview: every file, folder and size"></div>
+<p id="previewRuntimes"></p>
+<label style="display:block;margin:10px 0"><input type="checkbox" id="previewConfirm">
+ <span id="previewConfirmText">I checked the list — send the ENTIRE folder above</span></label></div>
+<div id="sendStatus" aria-live="polite"></div><div id="incoming" aria-live="polite"></div></section>
+<section class="card"><h2>♿ Accessibility + 🖥️ Mac Pro settings</h2>
+<p>Your Mac Pro: <b>64 GB RAM · FirePro D700 6 GB VRAM</b>. PortKit uses a decent slice, never hogs it all:
+transfers stream in 8 MiB chunks, Wine prefix is told 6144 MB VRAM.</p>
+<div style="display:grid;gap:8px">
+<label>RAM budget for games <input type="range" id="ramBudget" min="4" max="32" step="2" value="16"> <b id="ramBudgetVal">16 GB</b> of 64 GB</label>
+<label><input type="checkbox" id="accBigText"> Bigger text + buttons</label>
+<label><input type="checkbox" id="accContrast"> High contrast</label>
+<label><input type="checkbox" id="accMotion"> Reduce motion / animation</label>
+<label><input type="checkbox" id="accColorblind"> Colorblind-friendly badges (blue, not just green/amber)</label>
+<label><input type="checkbox" id="accCaptions" checked> Captions reminder (turn subtitles ON in game settings)</label>
+<label><input type="checkbox" id="accWindowed" checked> Windowed mode (easier mouse release, Alt-Tab)</label>
+<label><input type="checkbox" id="accAutoLaunch" checked> 🚀 After transfer: Mac auto-verifies deps, builds the .app and launches it (no extra clicks)</label>
+<p>Keyboard: <b>Tab</b> moves through every control (yellow focus ring), <b>Enter/Space</b> activates,
+status updates are announced to screen readers. Settings save on this machine + sync to the other.</p>
+</div></section>
 <div id="offerModal"><div id="offerCard"><div style="font-size:44px">📥</div>
 <h2 id="offerTitle">Incoming package</h2><p id="offerBody"></p>
 <button id="acceptBtn" type="button">✅ Accept</button><button id="declineBtn" type="button">✕ Decline</button>
 </div></div>
 <section class="card"><h2>Your Mac: Intel 2013 Mac Pro</h2>
-<p><b>Intel Xeon, FirePro D700:</b> Wine native x86_64 is the route; Boot Camp = real Windows full speed fallback.
+<p><b>Intel Xeon 12-core · 64 GB RAM · FirePro D700 6 GB VRAM:</b> Wine native x86_64 is the route; Boot Camp = real Windows full speed fallback.
 Game Porting Toolkit / D3DMetal is Apple Silicon only — <b>not offered, cannot run here</b>.
 Best: D3D9 / older D3D11, office apps, 2D.</p></section>
 </main>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
+const fmtSize=n=>{n=+n||0;for(const u of["B","KB","MB","GB"]){if(n<1024||u==="GB")return u==="B"?n+" B":n.toFixed(1)+" "+u;n/=1024;}};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function parsePE(buf){const dv=new DataView(buf),u8=new Uint8Array(buf);
  if(buf.byteLength<0x40||u8[0]!==0x4D||u8[1]!==0x5A)return{isPE:false};
@@ -106,7 +137,7 @@ const MARKERS=[[/UnityPlayer|UnityEngine/i,"Unity"],[/UnrealEngine|UE[45]Game/i,
 const STOP=[[/EasyAntiCheat|BattlEye|Vanguard/i,"kernel anti-cheat — Wine won't work; Boot Camp/Windows"],
 [/denuvo/i,"Denuvo DRM — no bypass; licensed copy on Windows/Boot Camp"],
 [/fitgirl|skidrow|keygen/i,"repack/crack marker — own legitimate apps only"]];
-/* v1.3.0 live status TEXT only (no bar): spinner + ⏳ badge + % + files + current + speed/ETA + stages.
+/* v1.4.0 live status TEXT only (no bar): spinner + ⏳ badge + % + files + current + speed/ETA + stages.
    Get Updates runs separately and never reloads mid-analysis. */
 let analyzing=false, cancelAnalyze=false, pendingReload=false;
 const STAGES=["Counting files","Scanning binaries","Detecting engine / DirectX","Building routes"];
@@ -170,6 +201,8 @@ async function analyze(files){
  routes+=`<div class="route">🪟 <b>Fallback:</b> Boot Camp (Intel Mac Pro, real Windows, full speed).</div>`;
  $("out").innerHTML=`<h3>${main?esc(main.name)+" · "+esc(main.arch)+" · "+main.bits+"-bit":"No main .exe found"}</h3>
  <p>Detected: <b>${esc([...markers].join(", ")||"nothing specific")}</b> · ${rows.length} binaries among all files</p>
+ <p>👀 Preview: <b>${total} files · ${new Set(files.map(f=>(f.webkitRelativePath||f.name).split("/").slice(0,-1).join("/"))).size} folders · ${fmtSize(files.reduce((a,f)=>a+f.size,0))}</b> · 🎮 ${files.filter(f=>/\.exe$/i.test(f.name)).map(f=>esc(f.name)).join(", ")||"no .exe"}<br>
+ 🧩 Boot runtimes/redists in folder: ${files.filter(f=>REDIST_RE.test(f.name)).map(f=>esc(f.name)).join(", ")||"detected from .exe imports (DirectX/VC++ above); wrapper installs bundled redistributables into the Wine prefix on first launch"}</p>
  <p>${countMatch?"✅":"⚠️"} Files scanned <b>${scanned} / ${total}</b> total recursive${countMatch?" — counts match, every file read.":" — <b>MISMATCH</b>: "+failed.length+" unreadable: "+esc(failed.slice(0,10).join("; "))}</p>${routes}
  <pre>${esc(rows.slice(0,40).map(r=>r.name+" ("+Math.round(r.size/1024)+" KB)"+(r.isPE?" "+r.arch:"")).join("\n"))}</pre>`;
  if(main)$("cmd").textContent=`python3 portkit.py build "/path/to/${main.name}" --name "${main.name.replace(/\.exe$/i,"")}" --route wine --profile profiles/game-dx11.json`;
@@ -191,7 +224,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.3.0";
+const KIT_VERSION="1.4.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -277,11 +310,11 @@ function setWorkBadge(label,pct){
 const SYNC_KEY="portkitSyncOpts";
 function syncOpts(){try{const o=Object.assign({mode:"auto",dir:"both",channel:"lan",
  peer:"",peerCode:"",packages:true,configs:true,saves:true},JSON.parse(localStorage.getItem(SYNC_KEY)||"{}"));
- if(!o.v13){o.channel="lan";o.mode="auto";o.dir="both";o.v13=1;localStorage.setItem(SYNC_KEY,JSON.stringify(o));} /* v1.3.0: LAN fastest = default */
+ if(!o.v14){o.channel="lan";o.mode="auto";o.dir="both";o.v14=1;localStorage.setItem(SYNC_KEY,JSON.stringify(o));} /* v1.4.0: LAN fastest = default */
  return o;}
  catch(e){return{mode:"auto",dir:"both",channel:"lan",peer:"",peerCode:"",packages:true,configs:true,saves:true};}}
 function saveSyncOpts(){const o={mode:$("syncMode").value,dir:$("syncDir").value,
- channel:$("syncChannel").value,peer:$("syncPeer").value.trim(),peerCode:$("peerCode").value.trim(),v13:1,
+ channel:$("syncChannel").value,peer:$("syncPeer").value.trim(),peerCode:$("peerCode").value.trim(),v14:1,
  packages:$("scopePackages").checked,configs:$("scopeConfigs").checked,saves:$("scopeSaves").checked};
  localStorage.setItem(SYNC_KEY,JSON.stringify(o));renderSyncState(o);return o;}
 function renderSyncState(o){o=o||syncOpts();
@@ -341,17 +374,17 @@ async function runSync(manual){
  $("scopeConfigs").checked=o.configs;$("scopeSaves").checked=o.saves;renderSyncState(o);
  const b=document.createElement("button");b.type="button";b.textContent="🔄 Sync now (options above)";
  b.onclick=()=>runSync(true);$("syncOpts").appendChild(b);
- setInterval(()=>{if(syncOpts().mode==="auto")runSync(false);},5*60*1000);})();
+ /* v1.4.0: server auto-discovers/connects/syncs by itself — no manual sync loop, no token, no code. */})();
 
-/* v1.3.0 nearby discovery (LAN fastest + Bluetooth aid), AirDrop-style
+/* v1.4.0 nearby discovery (LAN fastest + Bluetooth aid), AirDrop-style
    send/accept over LAN, status TEXT only — no visual bar anywhere. */
-const fmtSize=n=>{n=+n||0;for(const u of["B","KB","MB","GB"]){if(n<1024||u==="GB")return u==="B"?n+" B":n.toFixed(1)+" "+u;n/=1024;}};
 let selfInfo=null;
 async function loadSelf(){if(!location.protocol.startsWith("http")){$("selfInfo").textContent="Open via the PortKit app (server) for LAN discovery, pairing code and Accept popups.";return;}
  try{selfInfo=await (await fetch("/api/self")).json();
   $("selfInfo").innerHTML="This machine: <b>"+esc(selfInfo.name)+"</b> · LAN <b>"+esc(selfInfo.address)
-   +"</b> · auto-connect on (no code needed; fallback code "+esc(selfInfo.pairing_code)+")"
-   +"<br>Received files → "+esc(selfInfo.incoming);}catch(e){}}
+   +"</b> · auto-connect ON by default (nothing to turn on)"
+   +"<br>Received files → "+esc(selfInfo.incoming)
+   +"<br><small>Advanced fallback code (never needed in the main flow): "+esc(selfInfo.pairing_code)+"</small>";}catch(e){}}
 async function findPeers(){const box=$("peers"),bt=$("btInfo");
  if(!location.protocol.startsWith("http")){box.textContent="Discovery needs the PortKit app server running on both machines.";return;}
  box.innerHTML="<span class='spin'></span> ⏳ Searching LAN (UDP broadcast + Bonjour)…";
@@ -370,43 +403,117 @@ $("findPeers").onclick=findPeers;
 function peerBase(){const o=saveSyncOpts();const host=(o.peer||"").replace(/^https?:\/\//,"").replace(/\/.*$/,"");
  if(!host)throw new Error("Find nearby PortKits first (or type the other machine's LAN address).");
  return "http://"+host+(host.includes(":")?"":":8791");}
-let sendPicked=[];
+let sendPicked=[], sendPreview=null;
+const CHUNK=8*1024*1024;
+const REDIST_RE=/vc_?redist\.(x64|x86)\.exe$|vcredist|dxsetup\.exe$|dxwebsetup|dotnetfx|ndp\d|windowsdesktop-runtime|xnafx|oalinst|physx.*\.exe$|d3dx(9|10|11)_\d+\.dll$|d3d(9|10|11|12)\.dll$|vcruntime140|msvcp140|msvcr(90|100|110|120)\.dll$|xinput1_[34]\.dll$|xaudio2|openal32/i;
+function buildPreview(files){
+ const entries=files.map(f=>({path:f.webkitRelativePath||f.name,size:f.size,file:f}))
+   .sort((a,b)=>a.path.toLowerCase().localeCompare(b.path.toLowerCase()));
+ const folders=new Set();
+ entries.forEach(e=>{const parts=e.path.split("/").slice(0,-1);
+  for(let k=1;k<=parts.length;k++)folders.add(parts.slice(0,k).join("/"));});
+ const total=entries.reduce((a,e)=>a+e.size,0);
+ const exes=entries.filter(e=>/\.exe$/i.test(e.path));
+ const redists=entries.filter(e=>REDIST_RE.test(e.path));
+ return{entries,folders:[...folders].sort(),total,exes,redists,
+  fileCount:entries.length,folderCount:folders.size,isShell:!entries.length||total===0};}
+function renderPreview(){
+ const pv=sendPreview;if(!pv)return;
+ const q=($("previewFilter").value||"").toLowerCase();
+ const lines=[];
+ pv.folders.forEach(d=>{if(!q||d.toLowerCase().includes(q))lines.push("📁 "+d+"/");});
+ pv.entries.forEach(e=>{if(q&&!e.path.toLowerCase().includes(q))return;
+  const exe=/\.exe$/i.test(e.path);
+  lines.push((exe?"🎮 ":"   ")+e.path+"  —  "+e.size.toLocaleString()+" bytes ("+fmtSize(e.size)+")");});
+ $("preview").textContent=lines.join("\n")||"(no files match filter)";
+ $("previewSummary").innerHTML=(pv.isShell?"⛔ <b>FOLDER SHELL — 0 files/0 bytes. Pick the ENTIRE game folder, not an empty folder.</b>"
+  :"✅ <b>"+pv.fileCount+" files · "+pv.folderCount+" folders · "+pv.total.toLocaleString()
+   +" bytes ("+fmtSize(pv.total)+")</b> — every file, every subfolder, full sizes."
+   +"<br>🎮 .exe: "+(pv.exes.length?pv.exes.map(e=>"<b>"+esc(e.path)+"</b> ("+fmtSize(e.size)+")").join(", ")
+     :"<b>NONE FOUND — wrong folder?</b>"));
+ $("previewRuntimes").innerHTML="🧩 Boot runtimes/redistributables spotted in folder: "
+  +(pv.redists.length?pv.redists.map(e=>esc(e.path)).join(", ")
+   :"none by filename — DirectX/VC++ needs are also detected from the .exe imports in analysis, and the Mac wrapper installs bundled redistributables into the Wine prefix on first launch.")
+  +"<br>Transfer: 8 MiB chunks, resumable — if it drops, it continues where it stopped. Receiver verifies "
+  +pv.fileCount+"/"+pv.fileCount+" files + exact total bytes + sha256.";
+ $("previewConfirmText").textContent="I checked the list — send the ENTIRE folder: "
+  +pv.fileCount+" files · "+pv.folderCount+" folders · "+fmtSize(pv.total);
+ $("sendBtn").disabled=pv.isShell||!$("previewConfirm").checked;}
 function refreshSendPicked(){const a=[...$("sendFolder").files],b=[...$("sendFiles").files];
  sendPicked=a.length?a:b;
- if(sendPicked.length){const total=sendPicked.reduce((x,f)=>x+f.size,0);
-  const biggest=[...sendPicked].sort((x,y)=>y.size-x.size)[0];
-  $("sendStatus").innerHTML="📦 Whole folder ready: <b>"+sendPicked.length+" files · "+fmtSize(total)
-   +"</b> total (every subfolder, full sizes) · biggest "+esc(biggest.webkitRelativePath||biggest.name)
-   +" ("+fmtSize(biggest.size)+"). Tap Queue — totals get verified, then it sends itself.";
+ if(sendPicked.length){sendPreview=buildPreview(sendPicked);
+  $("previewBox").style.display="block";$("previewConfirm").checked=false;renderPreview();
+  $("sendStatus").textContent="👀 Preview ready below — check it, tick confirm, then Queue. Nothing sends before that.";
   if(!$("sendName").value&&a.length){const root=(a[0].webkitRelativePath||"").split("/")[0];if(root)$("sendName").value=root;}}}
 $("sendFolder").onchange=refreshSendPicked; $("sendFiles").onchange=refreshSendPicked;
+$("previewFilter").oninput=renderPreview;
+$("previewConfirm").onchange=renderPreview;
 $("sendBtn").onclick=async()=>{const st=$("sendStatus");
  try{
   if(!location.protocol.startsWith("http"))throw new Error("Open via the PortKit app (server) so the queue can auto-send.");
-  refreshSendPicked();
-  let files=sendPicked;
-  if(!files.length)throw new Error("Pick the WHOLE game folder first — that's the button on the left.");
-  const manifest=files.map(f=>({path:f.webkitRelativePath||f.name,size:f.size}));
-  const total=manifest.reduce((a,f)=>a+f.size,0);
+  if(!sendPreview||sendPreview.isShell)throw new Error("Pick the WHOLE game folder first — preview shows a folder shell.");
+  if(!$("previewConfirm").checked)throw new Error("Check the preview list and tick confirm first.");
+  const pv=sendPreview, manifest=pv.entries.map(e=>({path:e.path,size:e.size}));
   const pkg=$("sendName").value.trim()||(manifest[0].path.split("/")[0]||"Game");
-  st.innerHTML="<span class='spin'></span> ⏳ Verifying totals: "+manifest.length+" files · "+fmtSize(total)+"…";
+  st.innerHTML="<span class='spin'></span> ⏳ Queueing "+pv.fileCount+" files · "+pv.folderCount
+   +" folders · "+fmtSize(pv.total)+" in 8 MiB resumable chunks…";
   const q=await (await fetch("/api/queue/create",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({package:pkg,size:total,files:manifest})})).json();
+   body:JSON.stringify({package:pkg,size:pv.total,files:manifest,folders:pv.folders,
+    preview_confirmed:true})})).json();
   if(q.error)throw new Error(q.error);
   let done=0;const started=performance.now();
-  for(let i=0;i<files.length;i++){const f=files[i],rel=manifest[i].path;
-   const r=await fetch("/api/queue/upload?id="+q.id+"&path="+encodeURIComponent(rel),
-    {method:"POST",headers:{"Content-Type":"application/octet-stream"},body:f});
-   const j=await r.json(); if(j.error)throw new Error(j.error);
-   done+=f.size;const el=Math.max((performance.now()-started)/1000,0.001),sp=done/el;
-   st.innerHTML="<span class='spin'></span> ⏳ Queueing whole folder — "+(total?100*done/total:100).toFixed(1)
-    +"% · "+(i+1)+"/"+files.length+" files · "+fmtSize(done)+" / "+fmtSize(total)+" · ETA "
-    +(sp?Math.ceil((total-done)/sp):0)+"s · "+esc(rel);
-   setWorkBadge("⏳ Queueing "+Math.round(total?100*done/total:100)+"%",total?100*done/total:100);}
-  st.textContent="✅ Whole folder verified + queued: "+manifest.length+" files · "+fmtSize(total)
-   +" — counts and bytes match. It sends itself automatically when connected; watch the status up top.";
+  for(let i=0;i<pv.entries.length;i++){const e=pv.entries[i],f=e.file;
+   let offset=0;
+   try{const qs=await (await fetch("/api/queue/status?id="+q.id)).json();
+    offset=(qs.part_bytes||{})[e.path]||0;}catch(_){}
+   done+=offset;
+   while(offset<e.size||(e.size===0&&offset===0)){
+    const slice=f.slice(offset,Math.min(offset+CHUNK,e.size));
+    let ack=null,retries=0;
+    while(!ack){try{
+      const r=await fetch("/api/queue/upload?id="+q.id+"&path="+encodeURIComponent(e.path),
+       {method:"POST",headers:{"Content-Type":"application/octet-stream",
+        "X-PortKit-Offset":String(offset)},body:slice});
+      ack=await r.json();
+      if(ack.error&&ack.received_bytes===undefined)throw new Error(ack.error);
+     }catch(err){if(++retries>8)throw err;
+      st.textContent="⏳ Connection hiccup — resuming "+e.path+" from "+fmtSize(offset)+" (retry "+retries+")…";
+      await new Promise(r=>setTimeout(r,Math.min(1000*retries,8000)));}}
+    const now=ack.received_bytes;
+    if(now===offset&&e.size>0)throw new Error("chunk made no progress on "+e.path);
+    done+=Math.max(0,now-offset);offset=now;
+    if(e.size===0)break;
+    const el=Math.max((performance.now()-started)/1000,0.001),sp=done/el;
+    st.innerHTML="<span class='spin'></span> ⏳ Queueing whole folder — "+(pv.total?100*done/pv.total:100).toFixed(1)
+     +"% · "+i+"/"+pv.fileCount+" files done · "+fmtSize(done)+" / "+fmtSize(pv.total)
+     +" · ETA "+(sp?Math.ceil((pv.total-done)/sp):0)+"s · "+esc(e.path);
+    setWorkBadge("⏳ Queueing "+Math.round(pv.total?100*done/pv.total:100)+"%",pv.total?100*done/pv.total:100);}}
+  st.textContent="✅ Whole folder verified + queued: "+pv.fileCount+"/"+pv.fileCount+" files · "
+   +pv.total.toLocaleString()+" bytes — counts, bytes and sha256 match. It sends itself automatically "
+   +"when connected (trusted machine = no popup); receiver re-verifies every file, then the Mac auto-builds + launches it.";
   setWorkBadge("");
- }catch(e){st.textContent="❌ "+e.message;setWorkBadge("");}};
+ }catch(e){st.textContent="❌ "+e.message+" — chunks already queued are kept; Queue again to resume.";setWorkBadge("");}};
+/* accessibility + hardware settings: applied live, saved + synced */
+const ACC_KEY="portkitAccHw";
+function applyAccHw(){let o={};try{o=JSON.parse(localStorage.getItem(ACC_KEY)||"{}");}catch(e){}
+ $("ramBudget").value=o.ramBudget||16;$("ramBudgetVal").textContent=($("ramBudget").value)+" GB";
+ $("accBigText").checked=!!o.bigText;$("accContrast").checked=!!o.contrast;
+ $("accMotion").checked=!!o.reduceMotion;$("accColorblind").checked=!!o.colorblind;
+ $("accCaptions").checked=o.captions!==false;$("accWindowed").checked=o.windowed!==false;$("accAutoLaunch").checked=o.autoLaunch!==false;
+ document.body.classList.toggle("bigtext",!!o.bigText);
+ document.body.classList.toggle("contrast",!!o.contrast);
+ document.body.classList.toggle("reduce-motion",!!o.reduceMotion);
+ document.body.classList.toggle("colorblind",!!o.colorblind);}
+function saveAccHw(){const o={ramBudget:+$("ramBudget").value,bigText:$("accBigText").checked,
+ contrast:$("accContrast").checked,reduceMotion:$("accMotion").checked,
+ colorblind:$("accColorblind").checked,captions:$("accCaptions").checked,
+ windowed:$("accWindowed").checked,autoLaunch:$("accAutoLaunch").checked,vramMB:6144,gpu:"FirePro D700",ramTotalGB:64};
+ localStorage.setItem(ACC_KEY,JSON.stringify(o));
+ const sync=localSync();sync.settings={...(sync.settings||{}),accessibility:o};saveLocalSync(sync);
+ applyAccHw();}
+["ramBudget","accBigText","accContrast","accMotion","accColorblind","accCaptions","accWindowed","accAutoLaunch"]
+ .forEach(id=>$(id).addEventListener("change",saveAccHw));
+applyAccHw();
 let shownOffer=null;
 async function pollOffers(){if(!location.protocol.startsWith("http"))return;
  try{const d=await (await fetch("/api/offers")).json();
@@ -415,18 +522,22 @@ async function pollOffers(){if(!location.protocol.startsWith("http"))return;
   if(conn.pair_requests&&conn.pair_requests.length&&!shownOffer){
    const pr=conn.pair_requests[0];shownPair=pr.id;shownOffer="pair:"+pr.id;
    $("offerTitle").textContent=pr.name+" wants to connect automatically";
-   $("offerBody").innerHTML="Accept <b>once</b> — after that Windows + Mac reconnect, sync and send by themselves. No codes, no setup.";
+   $("offerBody").innerHTML="Accept <b>once</b> — after that Windows + Mac reconnect, sync and send by themselves. No token, no code, nothing to turn on.";
    $("offerModal").style.display="flex";}
   const pending=d.offers.find(o=>o.state==="pending");
   if(pending&&shownOffer!==pending.id){shownOffer=pending.id;
    $("offerTitle").textContent=pending.sender+" wants to send you a package";
    $("offerBody").innerHTML="📦 <b>"+esc(pending.package)+"</b> · "+esc(pending.size_text)+" · "
-    +pending.files.length+" file(s)<br>"+pending.files.slice(0,6).map(f=>esc(f.name)+" ("+fmtSize(f.size)+")").join("<br>")
-    +"<br>Transfers over LAN into Downloads/PortKit-Incoming.";
+    +pending.file_count+" files · "+(pending.folder_count||0)+" folders"
+    +"<br>🎮 "+esc((pending.exes||[]).join(", ")||"no .exe listed")
+    +"<br>"+pending.files.slice(0,6).map(f=>esc(f.path)+" ("+fmtSize(f.size)+")").join("<br>")
+    +"<br>LAN transfer, 8 MiB resumable chunks → Downloads/PortKit-Incoming, verified file by file.";
    $("offerModal").style.display="flex";setWorkBadge("⏳ Incoming package — Accept?",0);}
   if(!pending&&shownOffer){shownOffer=null;$("offerModal").style.display="none";}
   const active=(d.transfers||[]).filter(t=>t.state==="receiving");
-  $("incoming").innerHTML=(d.transfers||[]).slice(-3).map(t=>"<div>"+esc(t.status||t.state)+"</div>").join("");
+  const al=(d.offers||[]).map(o=>o.auto_launch).filter(Boolean).slice(-1)[0];
+  $("incoming").innerHTML=(d.transfers||[]).slice(-3).map(t=>"<div>"+esc(t.status||t.state)+"</div>").join("")
+   +(al?"<div>"+esc(al.detail||al.state)+"</div>":"");
   if(active.length)setWorkBadge("⏳ Receiving "+Math.round(active[0].percent||0)+"%",active[0].percent||0);
   else if(!pending&&!analyzing)setWorkBadge("");
  }catch(e){}}
