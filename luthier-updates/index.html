@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.12.8 — eli · Providence</title>
+<title>Luthier Command Center v4.12.9 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -237,7 +237,7 @@ canvas{border-radius:16px}
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.8</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.12.9</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.12.8 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.12.9 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -16667,7 +16667,7 @@ function bindSettings(){
 /* ---------- Get Updates (native bridge) ---------- */
 function appVersion(){const n=(window.lccNative&&window.lccNative.version)||'0';
  const a=n.split('.').map(Number),b=[3,4,0];
- for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.12.8';}
+ for(let i=0;i<3;i++){if((a[i]||0)>b[i])return n;if((a[i]||0)<b[i])return '4.12.9';}
  return n;}
 function setUpdateUI(text){
  if($('updateStatus'))$('updateStatus').textContent=text;
@@ -29077,7 +29077,7 @@ function relabel(){
   var first=models.querySelector('.card');
   if(first&&first.parentNode)first.parentNode.insertBefore(note,first);
   else models.appendChild(note);}
- var v=$('v3Version');if(v)v.textContent='v4.12.8';
+ var v=$('v3Version');if(v)v.textContent='v4.12.9';
  return true;}
 
 /* ---------- Logic chrome + purple hint + lightning/bubbles ---------- */
@@ -39756,7 +39756,7 @@ console.log('Luthier Command Center v66 GIPHY Rick layer loaded');
 (function(){
 if(window.LCC74_LOADED)return;window.LCC74_LOADED=true;
 function $(id){return document.getElementById(id);}
-var VERSION='4.12.8';
+var VERSION='4.12.9';
 var RICK={idle:'hpditrTO62Hlu4mLg2',dance:'cOKjNdJDbqNCm4n0Jm'};
 var OLD=[['l41JMXnXn4E7WQR8s','l41JU9pUyosHzWyuQ'],
          ['l41JU9pUyosHzWyuQ','l41JMXnXn4E7WQR8s']];
@@ -40046,7 +40046,7 @@ console.log('Luthier Command Center v74 Rick scene + restart '+
    disabled in the bundle build (thresholds raised out of reach). */
 (function(){
 if(window.LCC75_LOADED)return;window.LCC75_LOADED=true;
-var VERSION='4.12.8';
+var VERSION='4.12.9';
 var THRESH=90,MIN_MS=220,FIRE_AT=8,START_AT=6;
 var S={dragging:false,dy:0,armed:false,cancelled:0,reloaded:0,
  lastCancel:'',transform:'',fireHeight:0};
@@ -40261,7 +40261,7 @@ console.log('Luthier Command Center v75 pull-to-refresh loaded');
    version is announced plainly instead of silently. */
 (function(){
 if(window.LCC76_LOADED)return;window.LCC76_LOADED=true;
-var VERSION='4.12.8';
+var VERSION='4.12.9';
 var MANIFEST='https://raw.githubusercontent.com/Elisalways/Eli'+
  '/main/luthier-updates/manifest.json';
 var S={version:VERSION,rickCount:0,removed:0,channel:'unchecked',
@@ -40495,7 +40495,7 @@ console.log('Luthier Command Center v76 one-Rick + version '+
    repair + per-system repair, undo, re-check after updates. */
 (function(){
 if(window.LCC77_LOADED)return;window.LCC77_LOADED=true;
-var VERSION='4.12.8';
+var VERSION='4.12.9';
 function $(id){return document.getElementById(id);}
 var errors=[];
 window.addEventListener('error',function(e){
@@ -41051,7 +41051,7 @@ document.addEventListener('wheel',function(e){
  snapRange(el);
 },{capture:true,passive:false});
 
-window.LCC78={version:'4.12.8',state:S,snapRange:snapRange,
+window.LCC78={version:'4.12.9',state:S,snapRange:snapRange,
  liveRunning:liveRunning};
 console.log('Luthier Command Center v78 low-latency + '+
  'full-range controls loaded');
@@ -43295,7 +43295,7 @@ function scanAll(){
     '#'+(e.id||e.tagName),function(){
      undoStack.push({el:e,text:e.textContent});
      e.textContent=e.textContent.replace(/v4\.12\.[0-3]/g,
-      'v4.12.8');}));});
+      'v4.12.9');}));});
  /* broken embeds in the open tab */
  document.querySelectorAll('section.tab.on iframe').forEach(
   function(f){
@@ -45872,11 +45872,11 @@ console.log('v99-v103 batch loaded');
  function badge(){
   document.querySelectorAll('#v76VersionBadge,[id*="VersionBadge"]')
    .forEach(function(el){if(/4\.12\.4/.test(el.textContent))
-     el.textContent=el.textContent.replace(/4\.12\.4/g,'4.12.8');});
+     el.textContent=el.textContent.replace(/4\.12\.4/g,'4.12.9');});
  }
  badge();setTimeout(badge,800);setTimeout(badge,2500);
  window.LCC104={stats:stats,stopSynthHeld:stopSynthHeld,
-  stopLiveHeld:stopLiveHeld,version:'4.12.8'};
+  stopLiveHeld:stopLiveHeld,version:'4.12.9'};
 })();
 
 /* v104b: drawer force, Ultra manual lock, auto-stitch regenerate */
@@ -46138,7 +46138,7 @@ console.log('v99-v103 batch loaded');
    return a+(x.size||0);},0)};}
  function exportManifest(){
   var blob=new Blob([JSON.stringify({kind:'lcc-offline-pack',
-   version:'4.12.8',items:pack()},null,1)],
+   version:'4.12.9',items:pack()},null,1)],
    {type:'application/json'});
   var a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
@@ -46206,7 +46206,7 @@ console.log('v99-v103 batch loaded');
 (function(){
 "use strict";
 if(window.LCC107_LOADED)return;window.LCC107_LOADED=true;
-var VERSION='4.12.8';
+var VERSION='4.12.9';
 var PAIR={idle:'hpditrTO62Hlu4mLg2',dance:'cOKjNdJDbqNCm4n0Jm'};
 function $(id){return document.getElementById(id);}
 function validPair(c){
@@ -47479,5 +47479,229 @@ window.LCC115={state:S,detectVersion:detectVersion,ensure:ensure};
 console.log('v115 logic resources runtime purple loaded');
 })();
 
+</script>
+<script>
+/* v116: Logic auto-find you can SEE starting (eli Dec 14 02:09 EST:
+   "how does it know where to use the logic stuff and does it
+   automatically grab and start... will I see a progress bar").
+   Answer built in: known locations are checked automatically on
+   launch (no picker needed first time in the desktop app), a fixed
+   progress HUD with checklist + counts is visible from app start
+   (not buried in the Eli Pro tab), Cancel/Pause, remembered last
+   index shown instantly next launch. Indexing is names/sizes only,
+   in place — EXS 54GB + Alchemy 16GB are never copied/downloaded.
+   Fixes v105 auto-find button (it called window.lcc, which does
+   not exist; the bridge is window.lccNative). */
+(function(){
+"use strict";
+if(window.LCC116_LOADED)return;window.LCC116_LOADED=true;
+function $(id){return document.getElementById(id);}
+var KEY='lcc116-logic-index';
+var S={started:false,scanning:false,paused:false,cancelled:false,
+ scanned:0,bytes:0,current:'',label:'',locIndex:0,locTotal:0,
+ found:0,locations:0,totals:null,error:'',last:null,ownScan:false};
+try{S.last=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+function fmtB(b){if(!b)return '0 B';if(b>1e9)return (b/1e9).toFixed(2)+' GB';
+ if(b>1e6)return (b/1e6).toFixed(1)+' MB';if(b>1e3)return Math.round(b/1e3)+' KB';
+ return b+' B';}
+function hud(){
+ var el=$('v116Hud');if(el)return el;
+ el=document.createElement('div');el.id='v116Hud';
+ el.setAttribute('role','status');el.setAttribute('aria-live','polite');
+ el.style.cssText='position:fixed;left:14px;bottom:14px;z-index:99999;'+
+  'width:min(430px,calc(100vw - 28px));padding:12px 14px;'+
+  'border:1px solid rgba(168,85,247,.65);border-radius:16px;'+
+  'background:linear-gradient(160deg,rgba(46,16,101,.96),rgba(21,8,43,.96));'+
+  'color:#f3e8ff;box-shadow:0 12px 40px rgba(0,0,0,.55);font-size:13px';
+ el.innerHTML='<div style="display:flex;justify-content:space-between;'+
+  'align-items:center;gap:8px"><b>🎛 Logic library — auto-find</b>'+
+  '<button class="btn" id="v116Hide" type="button" '+
+  'style="padding:2px 9px">Hide</button></div>'+
+  '<div id="v116Steps" style="margin:8px 0;line-height:1.55"></div>'+
+  '<div style="height:12px;background:rgba(255,255,255,.14);'+
+  'border-radius:7px;overflow:hidden"><div id="v116Bar" '+
+  'style="height:100%;width:2%;transition:width .25s;'+
+  'background:linear-gradient(90deg,#a855f7,#e9d5ff)"></div></div>'+
+  '<div id="v116Msg" style="margin-top:7px;opacity:.92"></div>'+
+  '<div style="margin-top:9px;display:flex;gap:7px;flex-wrap:wrap">'+
+  '<button class="btn" id="v116Pause" type="button">⏸ Pause</button>'+
+  '<button class="btn" id="v116Cancel" type="button">✕ Cancel scan</button>'+
+  '<button class="btn" id="v116Rescan" type="button">↻ Rescan now</button>'+
+  '<button class="btn" id="v116Pick" type="button" '+
+  'style="display:none">📁 Pick my Logic alias once</button></div>'+
+  '<div class="small" style="margin-top:7px;opacity:.75">Checked '+
+  'automatically: /Library/Application Support/Logic, Desktop '+
+  'Logic alias, Desktop Resources / Helpers / MIDI Device '+
+  'Plug-ins, ~/Library fallbacks. Indexing names + sizes in '+
+  'place — nothing is downloaded or copied.</div>';
+ document.body.appendChild(el);
+ $('v116Hide').onclick=function(){el.style.display='none';};
+ $('v116Cancel').onclick=function(){cancel();};
+ $('v116Pause').onclick=function(){togglePause();};
+ $('v116Rescan').onclick=function(){start(true);};
+ $('v116Pick').onclick=function(){pickOnce();};
+ return el;
+}
+function render(){
+ var el=hud();if(el.style.display==='none'&&S.scanning)
+  el.style.display='';
+ var native=window.lccNative;
+ var step1=!native||!native.scanLogic?'⚠️':'✅';
+ var step2=S.scanning?'⏳':(S.error?'⚠️':(S.last||S.totals?'✅':'⏳'));
+ var step3=S.totals?'✅':(S.last?'✅ (last launch)':'⏳');
+ var steps=$('v116Steps');
+ if(steps)steps.innerHTML=
+  step1+' Find Logic locations automatically (no picker needed)<br>'+
+  step2+' Index in place — '+(S.scanned?
+   S.scanned.toLocaleString()+' items seen · '+fmtB(S.bytes)+
+   ' catalogued':'starting…')+'<br>'+
+  step3+' Library ready in Eli Pro'+
+  (S.found?' — '+S.found+' locations found':'');
+ var pct=S.locTotal?Math.round(100*(S.locIndex+0.5)/S.locTotal):
+  (S.totals?100:(S.scanning?18:2));
+ if(S.totals)pct=100;
+ var bar=$('v116Bar');if(bar)bar.style.width=pct+'%';
+ var msg=$('v116Msg');
+ if(msg){
+  if(S.error)msg.textContent='⚠️ '+S.error;
+  else if(S.cancelled)msg.textContent='Scan cancelled — '+
+   'Rescan now restarts it. Nothing was copied.';
+  else if(S.paused)msg.textContent='⏸ Paused at '+
+   S.scanned.toLocaleString()+' items — Resume continues.';
+  else if(S.scanning)msg.textContent='Scanning '+
+   (S.label||S.current||'your Logic locations')+
+   (S.locTotal?' ('+(S.locIndex+1)+' of '+S.locTotal+')':'')+'…';
+  else if(S.totals)msg.textContent='✅ Done — indexed in place. '+
+   'Browse/load it in Eli Pro. It rescans automatically next launch.';
+  else if(S.last)msg.textContent='Last index: '+
+   new Date(S.last.at).toLocaleString()+' · '+
+   (S.last.found||0)+' locations · rescanning now…';
+  else msg.textContent='Starting automatically…';
+ }
+ var p=$('v116Pause');
+ if(p)p.textContent=S.paused?'▶ Resume':'⏸ Pause';
+}
+function onProgress(info){
+ if(!info)return;
+ if(typeof info.scanned==='number')
+  S.scanned=Math.max(S.scanned,info.scanned);
+ if(typeof info.bytes==='number')S.bytes=Math.max(S.bytes,info.bytes);
+ if(info.current)S.current=info.current;
+ if(info.label)S.label=info.label;
+ if(typeof info.locIndex==='number')S.locIndex=info.locIndex;
+ if(typeof info.locTotal==='number')S.locTotal=info.locTotal;
+ render();
+}
+function finish(r){
+ S.scanning=false;S.paused=false;
+ if(r&&r.ok){
+  S.totals=r.totals||{};S.cancelled=!!r.cancelled;
+  var scans=r.scans||[];
+  S.locations=scans.length;
+  S.found=scans.filter(function(s){
+   return s.exists&&(s.scanned>0);}).length;
+  S.scanned=scans.reduce(function(a,s){
+   return a+(s.scanned||0);},0)||S.scanned;
+  S.bytes=scans.reduce(function(a,s){
+   return a+(s.totalBytes||0);},0)||S.bytes;
+  S.last={at:Date.now(),found:S.found,locations:S.locations,
+   scanned:S.scanned,bytes:S.bytes,totals:S.totals};
+  try{localStorage.setItem(KEY,JSON.stringify(S.last));}catch(e){}
+ }else if(r&&r.reason){S.error=r.reason;}
+ render();
+}
+async function start(manual){
+ var native=window.lccNative;
+ hud();render();
+ if(S.scanning&&!manual)return S;
+ if(!native||!native.scanLogic){
+  S.error='Auto-find needs the desktop app shell — in a browser '+
+   'tab use the one-tap picker in Eli Pro. Your folders are '+
+   'untouched either way.';
+  var pick=$('v116Pick');if(pick)pick.style.display='';
+  render();return S;
+ }
+ /* v58 already auto-scans on launch: observe it, don't double-scan
+    70GB of folders. Only start our own if it is not running. */
+ if(!manual&&window.LCC58&&LCC58.state&&LCC58.state.scanning){
+  S.scanning=true;S.ownScan=false;render();
+  var off=native.onScanProgress?native.onScanProgress(onProgress):null;
+  var poll=setInterval(function(){
+   if(LCC58.state.scans&&LCC58.state.scans.length&&
+      LCC58.state.lastScan){
+    clearInterval(poll);if(off)off();
+    finish({ok:true,scans:LCC58.state.scans||[],
+     totals:LCC58.state.totals||{}});
+   }else render();
+  },600);
+  return S;
+ }
+ S.scanning=true;S.ownScan=true;S.cancelled=false;S.error='';
+ S.scanned=0;S.bytes=0;S.totals=null;render();
+ var off2=native.onScanProgress?native.onScanProgress(onProgress):null;
+ try{finish(await native.scanLogic());}
+ catch(e){S.error=String(e&&e.message||e);S.scanning=false;render();}
+ finally{if(off2)off2();}
+ return S;
+}
+function cancel(){
+ var native=window.lccNative;
+ S.cancelled=true;S.paused=false;
+ if(native&&native.scanCancel)native.scanCancel();
+ render();
+}
+function togglePause(){
+ var native=window.lccNative;
+ if(!S.scanning)return;
+ if(!S.paused){
+  S.paused=true;
+  if(native&&native.scanPause)native.scanPause();
+  else{/* older shell: pause = stop, Resume rescans */
+   if(native&&native.scanCancel)native.scanCancel();
+   S.scanning=false;S.cancelled=false;
+   S.error='Paused (older app shell stops the scan) — '+
+    'Resume rescans from the start.';}
+ }else{
+  S.paused=false;S.error='';
+  if(native&&native.scanResume&&S.scanning)native.scanResume();
+  else start(true);
+ }
+ render();
+}
+async function pickOnce(){
+ var native=window.lccNative;
+ if(!native||!(native.pickAny||native.pickFolder)){
+  S.error='Folder picker needs the desktop app shell.';render();return;
+ }
+ var r=native.pickAny?await native.pickAny({directories:true}):
+  await native.pickFolder();
+ var p=r&&(r.path||(r.paths&&r.paths[0])||r.folder);
+ if(!p)return;
+ S.scanning=true;S.error='';render();
+ var off=native.onScanProgress?native.onScanProgress(onProgress):null;
+ try{finish(await native.scanFolder(p));}
+ catch(e){S.error=String(e&&e.message||e);S.scanning=false;render();}
+ finally{if(off)off();}
+}
+/* fix the broken v105 auto-find button (window.lcc never existed) */
+document.addEventListener('click',function(e){
+ if(e.target&&e.target.id==='v105Auto'){
+  e.preventDefault();e.stopImmediatePropagation();
+  hud().style.display='';start(true);
+ }
+},true);
+function boot(){
+ if(S.started)return;S.started=true;
+ hud();render();
+ /* give v58 a moment to start its launch scan, then observe it */
+ setTimeout(function(){start(false);},900);
+}
+if(document.readyState==='loading')
+ document.addEventListener('DOMContentLoaded',boot);
+else boot();
+window.LCC116={state:S,start:start,cancel:cancel,
+ togglePause:togglePause,render:render};
+console.log('v116 logic auto-find HUD loaded');
+})();
 </script>
 </body></html>
