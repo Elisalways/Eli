@@ -1,6 +1,6 @@
 {
-  "version": "4.12.32",
-  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.32",
-  "sha256": "6ca143d56107fd339f7d86a8d90afc7af3c9159672ee82c1c6944c0a094d68a5",
-  "notes": "v4.12.32 Suzuki OM-84 beat tool button + Eli Plugins Library fix + BMO 100+."
+  "version": "4.12.33",
+  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.33",
+  "sha256": "3a1a231fa5ddd904d9513281163ab70d5bf0c478b71e576a813e236ec99a1604",
+  "notes": "v4.12.33 Live 3D Guitar in Pedalboard/Plugins: interface pop-up, Quontom/Epi/Gio, string/finger/strum, tuner, Sustainiac."
 }

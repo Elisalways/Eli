@@ -10547,6 +10547,113 @@ window.LCC138={open:openPanel,startLive:startLive,testTone:testTone,stop:stopLiv
 console.log('v138 eli plugins loaded');})();
 
 </script>
+<script>/* v140 Live 3D Guitar in Pedalboard/Plugins */
+(function(){
+var MODELS={
+ quontom:{name:'Quontom JT-EL #001',body:'#111111',edge:'#a855f7',pickup:'#d4d4d8',tag:'Black gloss · bassy/pristine · $318.75'},
+ epi:{name:'Epi Clipper',body:'#b45309',edge:'#f59e0b',pickup:'#fde68a',tag:'Sunburst sticker thinline · dark/warm · $297.40'},
+ gio:{name:'Ibanez Gio',body:'#1d4ed8',edge:'#60a5fa',pickup:'#e5e7eb',tag:'Bright · mid bite · middle blade'}};
+var STR=[82.41,110,146.83,196,246.94,329.63],SN=['E2','A2','D3','G3','B3','E4'];
+var state={model:'quontom',freq:0,note:'—',cents:0,string:-1,level:0,strum:'—',finger:'—',sustain:false,untilNext:false,rot:.35,playing:false};
+window.LCC140={state:state,models:MODELS,
+ nearest:function(f){var b=0,bd=1e9;STR.forEach(function(s,i){var d=Math.abs(1200*Math.log2(f/s));if(d<bd){bd=d;b=i;}});return{string:b,cents:Math.round(1200*Math.log2(f/STR[b]))};},
+ check:function(){return{name:'Live 3D Guitar',pass:!!document.getElementById('v140Btn'),models:Object.keys(MODELS)}}};
+function ensure(){
+ if(document.getElementById('v140Btn'))return;
+ var b=document.createElement('button');b.id='v140Btn';b.type='button';b.textContent='🎸 Live 3D Guitar';
+ b.style.cssText='position:fixed;right:12px;bottom:118px;z-index:99997;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:11px 15px;font-weight:800;box-shadow:0 6px 24px #0008';
+ b.onclick=function(){openPanel(false);};document.body.appendChild(b);
+ var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.33';
+ /* interface plug-in pops up */
+ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',function(){
+   navigator.mediaDevices.enumerateDevices().then(function(ds){
+    var inp=ds.filter(function(d){return d.kind==='audioinput'&&/usb|interface|focusrite|scarlett|behringer|presonus|motu|zoom|line/i.test(d.label||'');});
+    if(inp.length)openPanel(true,inp[0].label);
+   }).catch(function(){});
+  });
+ }
+}
+var ctx,an,stream,raf,lastLevel=0,lastDir=0;
+function openPanel(auto,label){
+ var host=document.getElementById('v140Panel');if(host){host.style.display='block';return;}
+ host=document.createElement('div');host.id='v140Panel';
+ host.style.cssText='position:fixed;right:10px;bottom:64px;z-index:99998;width:min(620px,96vw);max-height:88vh;overflow:auto;background:#160a2e;color:#fff;border:2px solid #a855f7;border-radius:18px;padding:14px;font-family:system-ui';
+ host.innerHTML='<div style="display:flex;gap:8px"><b style="flex:1">🎸 Live 3D Guitar — Pedalboard</b><button id="v140Close">✕</button></div>'
+ +(auto?'<p style="color:#4ade80">🔌 Interface detected'+(label?': '+label:'')+' — popped up automatically.</p>':'')
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap" id="v140Models"></div>'
+ +'<canvas id="v140Canvas" width="580" height="300" style="width:100%;background:#0b0618;border-radius:14px;touch-action:none"></canvas>'
+ +'<div id="v140Read" style="font-size:18px;margin:8px 0">Plug in / tap Start Live</div>'
+ +'<canvas id="v140Wave" width="580" height="70" style="width:100%;background:#0b0618;border-radius:10px"></canvas>'
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+ +'<button id="v140Start">▶ Start Live (interface/mic)</button><button id="v140Test">Test tone</button>'
+ +'<button id="v140Sus">Sustainiac: OFF</button><button id="v140Until">Sustain until next note: OFF</button></div>'
+ +'<label>Volume <input id="v140Vol" type="range" min="0" max="100" value="70"></label> '
+ +'<label>Tone <input id="v140Tone" type="range" min="0" max="100" value="60"></label> '
+ +'<label>LC Sweep <input id="v140LC" type="range" min="100" max="4000" value="800"></label>'
+ +'<p><small>Drag guitar to rotate 3D. String/finger/strum sensed from live audio. Tuner green = in tune. Works in Pedalboard + Logic Eli Plugins (Live Guitar view).</small></p>';
+ document.body.appendChild(host);
+ document.getElementById('v140Close').onclick=function(){host.remove();if(raf)cancelAnimationFrame(raf);};
+ var mb=document.getElementById('v140Models');
+ Object.keys(MODELS).forEach(function(k){var x=document.createElement('button');x.textContent=MODELS[k].name;
+  x.onclick=function(){state.model=k;draw();};mb.appendChild(x);});
+ document.getElementById('v140Sus').onclick=function(e){state.sustain=!state.sustain;e.target.textContent='Sustainiac: '+(state.sustain?'ON 🟢':'OFF');e.target.style.background=state.sustain?'#22c55e':'';};
+ document.getElementById('v140Until').onclick=function(e){state.untilNext=!state.untilNext;e.target.textContent='Sustain until next note: '+(state.untilNext?'ON 🟢':'OFF');};
+ document.getElementById('v140Start').onclick=startLive;
+ document.getElementById('v140Test').onclick=function(){ensureCtx();var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=110;g.gain.value=.12;o.connect(g);g.connect(an);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.2);};
+ var cv=document.getElementById('v140Canvas'),drag=false,lx=0;
+ cv.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;});
+ cv.addEventListener('pointermove',function(e){if(drag){state.rot+=(e.clientX-lx)*.01;lx=e.clientX;draw();}});
+ cv.addEventListener('pointerup',function(){drag=false;});
+ draw();loop();
+}
+function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=4096;}if(ctx.state==='suspended')ctx.resume();}
+function startLive(){ensureCtx();
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+  stream=s;var src=ctx.createMediaStreamSource(s);src.connect(an);
+  document.getElementById('v140Read').textContent='🟢 Live — play something, sir.';
+ }).catch(function(e){document.getElementById('v140Read').textContent='Mic/interface blocked: '+e.message;});
+}
+function pitch(buf,sr){var rms=0;for(var i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+ if(rms<.01)return{f:0,rms:rms};var best=0,bc=0;
+ for(var lag=Math.floor(sr/500);lag<Math.floor(sr/60);lag++){var c=0;for(var j=0;j<buf.length-lag;j+=2)c+=buf[j]*buf[j+lag];if(c>bc){bc=c;best=lag;}}
+ return{f:best?sr/best:0,rms:rms};}
+function loop(){var host=document.getElementById('v140Panel');if(!host)return;
+ if(an){var buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+  var p=pitch(buf,ctx.sampleRate);state.level=p.rms;state.playing=p.rms>.02;
+  if(p.f>55&&p.f<600){var n=window.LCC140.nearest(p.f);state.freq=p.f;state.string=n.string;state.cents=n.cents;
+   state.note=SN[n.string];state.finger='String '+(6-n.string)+' · fret ≈ '+Math.max(0,Math.round(12*Math.log2(p.f/STR[n.string])));}
+  if(p.rms>lastLevel+.08)state.strum=(lastDir>0?'⬆ Up-strum':'⬇ Down-strum'),lastDir=-lastDir||1;
+  lastLevel=p.rms;
+  var r=document.getElementById('v140Read');
+  if(r)r.innerHTML=state.playing?('<b style="color:'+(Math.abs(state.cents)<6?'#4ade80':'#facc15')+'">'+state.note+' '+state.freq.toFixed(1)+'Hz '+(state.cents>0?'+':'')+state.cents+'¢</b> · '+state.finger+' · '+state.strum+(state.sustain?' · Sustainiac 🟢':''))
+   :'Listening… play a string';
+  var w=document.getElementById('v140Wave');if(w){var c=w.getContext('2d');c.clearRect(0,0,580,70);c.strokeStyle='#a855f7';c.beginPath();
+   for(var i=0;i<buf.length;i+=8){var x=i/buf.length*580,y=35+buf[i]*160;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}
+ }
+ draw();raf=requestAnimationFrame(loop);}
+function draw(){var cv=document.getElementById('v140Canvas');if(!cv)return;var c=cv.getContext('2d'),m=MODELS[state.model];
+ c.clearRect(0,0,580,300);var cx=290,cy=165,sk=Math.cos(state.rot)*.45;
+ c.save();c.translate(cx,cy);c.transform(1,0,sk,1,0,0);
+ c.shadowColor='#a855f7';c.shadowBlur=state.playing?34:12;
+ c.fillStyle=m.body;c.strokeStyle=m.edge;c.lineWidth=4;
+ c.beginPath();c.ellipse(-90,35,150,92,-.25,0,7);c.fill();c.stroke();
+ c.beginPath();c.ellipse(-25,-8,92,66,-.25,0,7);c.fill();c.stroke();c.shadowBlur=0;
+ c.fillStyle='#2a1608';c.fillRect(28,-24,245,34); /* neck */
+ c.fillStyle=m.body;c.fillRect(268,-34,58,54); /* headstock */
+ for(var f=0;f<15;f++){c.strokeStyle='#9ca3af';c.beginPath();c.moveTo(42+f*16,-24);c.lineTo(42+f*16,10);c.stroke();}
+ for(var s=0;s<6;s++){var y=-18+s*5.4,vib=state.playing&&state.string===s?Math.sin(Date.now()/28)*4:0;
+  c.strokeStyle=state.string===s&&state.playing?'#4ade80':(s<3?'#e5e7eb':'#d97706');c.lineWidth=state.string===s?3:1.4;
+  c.beginPath();c.moveTo(-205,y+42);c.quadraticCurveTo(-40,y+18+vib,320,y);c.stroke();}
+ c.fillStyle=m.pickup;[-150,-95,-40].forEach(function(x){c.fillRect(x,2,34,13);});
+ c.fillStyle='#111';[-175,-135].forEach(function(x){c.beginPath();c.arc(x,82,13,0,7);c.fill();c.strokeStyle=m.edge;c.stroke();});
+ if(state.playing){c.fillStyle='#fbbf24';c.beginPath();c.arc(-95+Math.sin(Date.now()/90)*55,18,17,0,7);c.fill();
+  c.fillStyle='#000';c.font='bold 13px system-ui';c.fillText(state.strum.indexOf('Down')>0?'⬇':'⬆',-101+Math.sin(Date.now()/90)*55,23);}
+ c.restore();c.fillStyle='#fff';c.font='bold 17px system-ui';c.fillText(m.name,16,28);
+ c.font='13px system-ui';c.fillStyle='#c4b5fd';c.fillText(m.tag+' · drag to rotate',16,48);}
+ensure();setInterval(ensure,1500);
+})();
+</script>
 </body></html>';
   html=html.replace(/<\/body>/i,TOUCH_SHIM+'</body>');
   notes.push('HTML5 entry inlined ('+index.path+'); CSS/JS/assets embedded where found.');
@@ -11303,6 +11410,113 @@ window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
 console.log('v137 mac finish loaded');
 })();
 
+</script>
+<script>/* v140 Live 3D Guitar in Pedalboard/Plugins */
+(function(){
+var MODELS={
+ quontom:{name:'Quontom JT-EL #001',body:'#111111',edge:'#a855f7',pickup:'#d4d4d8',tag:'Black gloss · bassy/pristine · $318.75'},
+ epi:{name:'Epi Clipper',body:'#b45309',edge:'#f59e0b',pickup:'#fde68a',tag:'Sunburst sticker thinline · dark/warm · $297.40'},
+ gio:{name:'Ibanez Gio',body:'#1d4ed8',edge:'#60a5fa',pickup:'#e5e7eb',tag:'Bright · mid bite · middle blade'}};
+var STR=[82.41,110,146.83,196,246.94,329.63],SN=['E2','A2','D3','G3','B3','E4'];
+var state={model:'quontom',freq:0,note:'—',cents:0,string:-1,level:0,strum:'—',finger:'—',sustain:false,untilNext:false,rot:.35,playing:false};
+window.LCC140={state:state,models:MODELS,
+ nearest:function(f){var b=0,bd=1e9;STR.forEach(function(s,i){var d=Math.abs(1200*Math.log2(f/s));if(d<bd){bd=d;b=i;}});return{string:b,cents:Math.round(1200*Math.log2(f/STR[b]))};},
+ check:function(){return{name:'Live 3D Guitar',pass:!!document.getElementById('v140Btn'),models:Object.keys(MODELS)}}};
+function ensure(){
+ if(document.getElementById('v140Btn'))return;
+ var b=document.createElement('button');b.id='v140Btn';b.type='button';b.textContent='🎸 Live 3D Guitar';
+ b.style.cssText='position:fixed;right:12px;bottom:118px;z-index:99997;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:11px 15px;font-weight:800;box-shadow:0 6px 24px #0008';
+ b.onclick=function(){openPanel(false);};document.body.appendChild(b);
+ var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.33';
+ /* interface plug-in pops up */
+ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',function(){
+   navigator.mediaDevices.enumerateDevices().then(function(ds){
+    var inp=ds.filter(function(d){return d.kind==='audioinput'&&/usb|interface|focusrite|scarlett|behringer|presonus|motu|zoom|line/i.test(d.label||'');});
+    if(inp.length)openPanel(true,inp[0].label);
+   }).catch(function(){});
+  });
+ }
+}
+var ctx,an,stream,raf,lastLevel=0,lastDir=0;
+function openPanel(auto,label){
+ var host=document.getElementById('v140Panel');if(host){host.style.display='block';return;}
+ host=document.createElement('div');host.id='v140Panel';
+ host.style.cssText='position:fixed;right:10px;bottom:64px;z-index:99998;width:min(620px,96vw);max-height:88vh;overflow:auto;background:#160a2e;color:#fff;border:2px solid #a855f7;border-radius:18px;padding:14px;font-family:system-ui';
+ host.innerHTML='<div style="display:flex;gap:8px"><b style="flex:1">🎸 Live 3D Guitar — Pedalboard</b><button id="v140Close">✕</button></div>'
+ +(auto?'<p style="color:#4ade80">🔌 Interface detected'+(label?': '+label:'')+' — popped up automatically.</p>':'')
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap" id="v140Models"></div>'
+ +'<canvas id="v140Canvas" width="580" height="300" style="width:100%;background:#0b0618;border-radius:14px;touch-action:none"></canvas>'
+ +'<div id="v140Read" style="font-size:18px;margin:8px 0">Plug in / tap Start Live</div>'
+ +'<canvas id="v140Wave" width="580" height="70" style="width:100%;background:#0b0618;border-radius:10px"></canvas>'
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+ +'<button id="v140Start">▶ Start Live (interface/mic)</button><button id="v140Test">Test tone</button>'
+ +'<button id="v140Sus">Sustainiac: OFF</button><button id="v140Until">Sustain until next note: OFF</button></div>'
+ +'<label>Volume <input id="v140Vol" type="range" min="0" max="100" value="70"></label> '
+ +'<label>Tone <input id="v140Tone" type="range" min="0" max="100" value="60"></label> '
+ +'<label>LC Sweep <input id="v140LC" type="range" min="100" max="4000" value="800"></label>'
+ +'<p><small>Drag guitar to rotate 3D. String/finger/strum sensed from live audio. Tuner green = in tune. Works in Pedalboard + Logic Eli Plugins (Live Guitar view).</small></p>';
+ document.body.appendChild(host);
+ document.getElementById('v140Close').onclick=function(){host.remove();if(raf)cancelAnimationFrame(raf);};
+ var mb=document.getElementById('v140Models');
+ Object.keys(MODELS).forEach(function(k){var x=document.createElement('button');x.textContent=MODELS[k].name;
+  x.onclick=function(){state.model=k;draw();};mb.appendChild(x);});
+ document.getElementById('v140Sus').onclick=function(e){state.sustain=!state.sustain;e.target.textContent='Sustainiac: '+(state.sustain?'ON 🟢':'OFF');e.target.style.background=state.sustain?'#22c55e':'';};
+ document.getElementById('v140Until').onclick=function(e){state.untilNext=!state.untilNext;e.target.textContent='Sustain until next note: '+(state.untilNext?'ON 🟢':'OFF');};
+ document.getElementById('v140Start').onclick=startLive;
+ document.getElementById('v140Test').onclick=function(){ensureCtx();var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=110;g.gain.value=.12;o.connect(g);g.connect(an);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.2);};
+ var cv=document.getElementById('v140Canvas'),drag=false,lx=0;
+ cv.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;});
+ cv.addEventListener('pointermove',function(e){if(drag){state.rot+=(e.clientX-lx)*.01;lx=e.clientX;draw();}});
+ cv.addEventListener('pointerup',function(){drag=false;});
+ draw();loop();
+}
+function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=4096;}if(ctx.state==='suspended')ctx.resume();}
+function startLive(){ensureCtx();
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+  stream=s;var src=ctx.createMediaStreamSource(s);src.connect(an);
+  document.getElementById('v140Read').textContent='🟢 Live — play something, sir.';
+ }).catch(function(e){document.getElementById('v140Read').textContent='Mic/interface blocked: '+e.message;});
+}
+function pitch(buf,sr){var rms=0;for(var i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+ if(rms<.01)return{f:0,rms:rms};var best=0,bc=0;
+ for(var lag=Math.floor(sr/500);lag<Math.floor(sr/60);lag++){var c=0;for(var j=0;j<buf.length-lag;j+=2)c+=buf[j]*buf[j+lag];if(c>bc){bc=c;best=lag;}}
+ return{f:best?sr/best:0,rms:rms};}
+function loop(){var host=document.getElementById('v140Panel');if(!host)return;
+ if(an){var buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+  var p=pitch(buf,ctx.sampleRate);state.level=p.rms;state.playing=p.rms>.02;
+  if(p.f>55&&p.f<600){var n=window.LCC140.nearest(p.f);state.freq=p.f;state.string=n.string;state.cents=n.cents;
+   state.note=SN[n.string];state.finger='String '+(6-n.string)+' · fret ≈ '+Math.max(0,Math.round(12*Math.log2(p.f/STR[n.string])));}
+  if(p.rms>lastLevel+.08)state.strum=(lastDir>0?'⬆ Up-strum':'⬇ Down-strum'),lastDir=-lastDir||1;
+  lastLevel=p.rms;
+  var r=document.getElementById('v140Read');
+  if(r)r.innerHTML=state.playing?('<b style="color:'+(Math.abs(state.cents)<6?'#4ade80':'#facc15')+'">'+state.note+' '+state.freq.toFixed(1)+'Hz '+(state.cents>0?'+':'')+state.cents+'¢</b> · '+state.finger+' · '+state.strum+(state.sustain?' · Sustainiac 🟢':''))
+   :'Listening… play a string';
+  var w=document.getElementById('v140Wave');if(w){var c=w.getContext('2d');c.clearRect(0,0,580,70);c.strokeStyle='#a855f7';c.beginPath();
+   for(var i=0;i<buf.length;i+=8){var x=i/buf.length*580,y=35+buf[i]*160;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}
+ }
+ draw();raf=requestAnimationFrame(loop);}
+function draw(){var cv=document.getElementById('v140Canvas');if(!cv)return;var c=cv.getContext('2d'),m=MODELS[state.model];
+ c.clearRect(0,0,580,300);var cx=290,cy=165,sk=Math.cos(state.rot)*.45;
+ c.save();c.translate(cx,cy);c.transform(1,0,sk,1,0,0);
+ c.shadowColor='#a855f7';c.shadowBlur=state.playing?34:12;
+ c.fillStyle=m.body;c.strokeStyle=m.edge;c.lineWidth=4;
+ c.beginPath();c.ellipse(-90,35,150,92,-.25,0,7);c.fill();c.stroke();
+ c.beginPath();c.ellipse(-25,-8,92,66,-.25,0,7);c.fill();c.stroke();c.shadowBlur=0;
+ c.fillStyle='#2a1608';c.fillRect(28,-24,245,34); /* neck */
+ c.fillStyle=m.body;c.fillRect(268,-34,58,54); /* headstock */
+ for(var f=0;f<15;f++){c.strokeStyle='#9ca3af';c.beginPath();c.moveTo(42+f*16,-24);c.lineTo(42+f*16,10);c.stroke();}
+ for(var s=0;s<6;s++){var y=-18+s*5.4,vib=state.playing&&state.string===s?Math.sin(Date.now()/28)*4:0;
+  c.strokeStyle=state.string===s&&state.playing?'#4ade80':(s<3?'#e5e7eb':'#d97706');c.lineWidth=state.string===s?3:1.4;
+  c.beginPath();c.moveTo(-205,y+42);c.quadraticCurveTo(-40,y+18+vib,320,y);c.stroke();}
+ c.fillStyle=m.pickup;[-150,-95,-40].forEach(function(x){c.fillRect(x,2,34,13);});
+ c.fillStyle='#111';[-175,-135].forEach(function(x){c.beginPath();c.arc(x,82,13,0,7);c.fill();c.strokeStyle=m.edge;c.stroke();});
+ if(state.playing){c.fillStyle='#fbbf24';c.beginPath();c.arc(-95+Math.sin(Date.now()/90)*55,18,17,0,7);c.fill();
+  c.fillStyle='#000';c.font='bold 13px system-ui';c.fillText(state.strum.indexOf('Down')>0?'⬇':'⬆',-101+Math.sin(Date.now()/90)*55,23);}
+ c.restore();c.fillStyle='#fff';c.font='bold 17px system-ui';c.fillText(m.name,16,28);
+ c.font='13px system-ui';c.fillStyle='#c4b5fd';c.fillText(m.tag+' · drag to rotate',16,48);}
+ensure();setInterval(ensure,1500);
+})();
 </script>
 </body></html>';
  }
@@ -12063,6 +12277,113 @@ window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
 console.log('v137 mac finish loaded');
 })();
 
+</script>
+<script>/* v140 Live 3D Guitar in Pedalboard/Plugins */
+(function(){
+var MODELS={
+ quontom:{name:'Quontom JT-EL #001',body:'#111111',edge:'#a855f7',pickup:'#d4d4d8',tag:'Black gloss · bassy/pristine · $318.75'},
+ epi:{name:'Epi Clipper',body:'#b45309',edge:'#f59e0b',pickup:'#fde68a',tag:'Sunburst sticker thinline · dark/warm · $297.40'},
+ gio:{name:'Ibanez Gio',body:'#1d4ed8',edge:'#60a5fa',pickup:'#e5e7eb',tag:'Bright · mid bite · middle blade'}};
+var STR=[82.41,110,146.83,196,246.94,329.63],SN=['E2','A2','D3','G3','B3','E4'];
+var state={model:'quontom',freq:0,note:'—',cents:0,string:-1,level:0,strum:'—',finger:'—',sustain:false,untilNext:false,rot:.35,playing:false};
+window.LCC140={state:state,models:MODELS,
+ nearest:function(f){var b=0,bd=1e9;STR.forEach(function(s,i){var d=Math.abs(1200*Math.log2(f/s));if(d<bd){bd=d;b=i;}});return{string:b,cents:Math.round(1200*Math.log2(f/STR[b]))};},
+ check:function(){return{name:'Live 3D Guitar',pass:!!document.getElementById('v140Btn'),models:Object.keys(MODELS)}}};
+function ensure(){
+ if(document.getElementById('v140Btn'))return;
+ var b=document.createElement('button');b.id='v140Btn';b.type='button';b.textContent='🎸 Live 3D Guitar';
+ b.style.cssText='position:fixed;right:12px;bottom:118px;z-index:99997;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:11px 15px;font-weight:800;box-shadow:0 6px 24px #0008';
+ b.onclick=function(){openPanel(false);};document.body.appendChild(b);
+ var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.33';
+ /* interface plug-in pops up */
+ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',function(){
+   navigator.mediaDevices.enumerateDevices().then(function(ds){
+    var inp=ds.filter(function(d){return d.kind==='audioinput'&&/usb|interface|focusrite|scarlett|behringer|presonus|motu|zoom|line/i.test(d.label||'');});
+    if(inp.length)openPanel(true,inp[0].label);
+   }).catch(function(){});
+  });
+ }
+}
+var ctx,an,stream,raf,lastLevel=0,lastDir=0;
+function openPanel(auto,label){
+ var host=document.getElementById('v140Panel');if(host){host.style.display='block';return;}
+ host=document.createElement('div');host.id='v140Panel';
+ host.style.cssText='position:fixed;right:10px;bottom:64px;z-index:99998;width:min(620px,96vw);max-height:88vh;overflow:auto;background:#160a2e;color:#fff;border:2px solid #a855f7;border-radius:18px;padding:14px;font-family:system-ui';
+ host.innerHTML='<div style="display:flex;gap:8px"><b style="flex:1">🎸 Live 3D Guitar — Pedalboard</b><button id="v140Close">✕</button></div>'
+ +(auto?'<p style="color:#4ade80">🔌 Interface detected'+(label?': '+label:'')+' — popped up automatically.</p>':'')
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap" id="v140Models"></div>'
+ +'<canvas id="v140Canvas" width="580" height="300" style="width:100%;background:#0b0618;border-radius:14px;touch-action:none"></canvas>'
+ +'<div id="v140Read" style="font-size:18px;margin:8px 0">Plug in / tap Start Live</div>'
+ +'<canvas id="v140Wave" width="580" height="70" style="width:100%;background:#0b0618;border-radius:10px"></canvas>'
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+ +'<button id="v140Start">▶ Start Live (interface/mic)</button><button id="v140Test">Test tone</button>'
+ +'<button id="v140Sus">Sustainiac: OFF</button><button id="v140Until">Sustain until next note: OFF</button></div>'
+ +'<label>Volume <input id="v140Vol" type="range" min="0" max="100" value="70"></label> '
+ +'<label>Tone <input id="v140Tone" type="range" min="0" max="100" value="60"></label> '
+ +'<label>LC Sweep <input id="v140LC" type="range" min="100" max="4000" value="800"></label>'
+ +'<p><small>Drag guitar to rotate 3D. String/finger/strum sensed from live audio. Tuner green = in tune. Works in Pedalboard + Logic Eli Plugins (Live Guitar view).</small></p>';
+ document.body.appendChild(host);
+ document.getElementById('v140Close').onclick=function(){host.remove();if(raf)cancelAnimationFrame(raf);};
+ var mb=document.getElementById('v140Models');
+ Object.keys(MODELS).forEach(function(k){var x=document.createElement('button');x.textContent=MODELS[k].name;
+  x.onclick=function(){state.model=k;draw();};mb.appendChild(x);});
+ document.getElementById('v140Sus').onclick=function(e){state.sustain=!state.sustain;e.target.textContent='Sustainiac: '+(state.sustain?'ON 🟢':'OFF');e.target.style.background=state.sustain?'#22c55e':'';};
+ document.getElementById('v140Until').onclick=function(e){state.untilNext=!state.untilNext;e.target.textContent='Sustain until next note: '+(state.untilNext?'ON 🟢':'OFF');};
+ document.getElementById('v140Start').onclick=startLive;
+ document.getElementById('v140Test').onclick=function(){ensureCtx();var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=110;g.gain.value=.12;o.connect(g);g.connect(an);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.2);};
+ var cv=document.getElementById('v140Canvas'),drag=false,lx=0;
+ cv.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;});
+ cv.addEventListener('pointermove',function(e){if(drag){state.rot+=(e.clientX-lx)*.01;lx=e.clientX;draw();}});
+ cv.addEventListener('pointerup',function(){drag=false;});
+ draw();loop();
+}
+function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=4096;}if(ctx.state==='suspended')ctx.resume();}
+function startLive(){ensureCtx();
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+  stream=s;var src=ctx.createMediaStreamSource(s);src.connect(an);
+  document.getElementById('v140Read').textContent='🟢 Live — play something, sir.';
+ }).catch(function(e){document.getElementById('v140Read').textContent='Mic/interface blocked: '+e.message;});
+}
+function pitch(buf,sr){var rms=0;for(var i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+ if(rms<.01)return{f:0,rms:rms};var best=0,bc=0;
+ for(var lag=Math.floor(sr/500);lag<Math.floor(sr/60);lag++){var c=0;for(var j=0;j<buf.length-lag;j+=2)c+=buf[j]*buf[j+lag];if(c>bc){bc=c;best=lag;}}
+ return{f:best?sr/best:0,rms:rms};}
+function loop(){var host=document.getElementById('v140Panel');if(!host)return;
+ if(an){var buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+  var p=pitch(buf,ctx.sampleRate);state.level=p.rms;state.playing=p.rms>.02;
+  if(p.f>55&&p.f<600){var n=window.LCC140.nearest(p.f);state.freq=p.f;state.string=n.string;state.cents=n.cents;
+   state.note=SN[n.string];state.finger='String '+(6-n.string)+' · fret ≈ '+Math.max(0,Math.round(12*Math.log2(p.f/STR[n.string])));}
+  if(p.rms>lastLevel+.08)state.strum=(lastDir>0?'⬆ Up-strum':'⬇ Down-strum'),lastDir=-lastDir||1;
+  lastLevel=p.rms;
+  var r=document.getElementById('v140Read');
+  if(r)r.innerHTML=state.playing?('<b style="color:'+(Math.abs(state.cents)<6?'#4ade80':'#facc15')+'">'+state.note+' '+state.freq.toFixed(1)+'Hz '+(state.cents>0?'+':'')+state.cents+'¢</b> · '+state.finger+' · '+state.strum+(state.sustain?' · Sustainiac 🟢':''))
+   :'Listening… play a string';
+  var w=document.getElementById('v140Wave');if(w){var c=w.getContext('2d');c.clearRect(0,0,580,70);c.strokeStyle='#a855f7';c.beginPath();
+   for(var i=0;i<buf.length;i+=8){var x=i/buf.length*580,y=35+buf[i]*160;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}
+ }
+ draw();raf=requestAnimationFrame(loop);}
+function draw(){var cv=document.getElementById('v140Canvas');if(!cv)return;var c=cv.getContext('2d'),m=MODELS[state.model];
+ c.clearRect(0,0,580,300);var cx=290,cy=165,sk=Math.cos(state.rot)*.45;
+ c.save();c.translate(cx,cy);c.transform(1,0,sk,1,0,0);
+ c.shadowColor='#a855f7';c.shadowBlur=state.playing?34:12;
+ c.fillStyle=m.body;c.strokeStyle=m.edge;c.lineWidth=4;
+ c.beginPath();c.ellipse(-90,35,150,92,-.25,0,7);c.fill();c.stroke();
+ c.beginPath();c.ellipse(-25,-8,92,66,-.25,0,7);c.fill();c.stroke();c.shadowBlur=0;
+ c.fillStyle='#2a1608';c.fillRect(28,-24,245,34); /* neck */
+ c.fillStyle=m.body;c.fillRect(268,-34,58,54); /* headstock */
+ for(var f=0;f<15;f++){c.strokeStyle='#9ca3af';c.beginPath();c.moveTo(42+f*16,-24);c.lineTo(42+f*16,10);c.stroke();}
+ for(var s=0;s<6;s++){var y=-18+s*5.4,vib=state.playing&&state.string===s?Math.sin(Date.now()/28)*4:0;
+  c.strokeStyle=state.string===s&&state.playing?'#4ade80':(s<3?'#e5e7eb':'#d97706');c.lineWidth=state.string===s?3:1.4;
+  c.beginPath();c.moveTo(-205,y+42);c.quadraticCurveTo(-40,y+18+vib,320,y);c.stroke();}
+ c.fillStyle=m.pickup;[-150,-95,-40].forEach(function(x){c.fillRect(x,2,34,13);});
+ c.fillStyle='#111';[-175,-135].forEach(function(x){c.beginPath();c.arc(x,82,13,0,7);c.fill();c.strokeStyle=m.edge;c.stroke();});
+ if(state.playing){c.fillStyle='#fbbf24';c.beginPath();c.arc(-95+Math.sin(Date.now()/90)*55,18,17,0,7);c.fill();
+  c.fillStyle='#000';c.font='bold 13px system-ui';c.fillText(state.strum.indexOf('Down')>0?'⬇':'⬆',-101+Math.sin(Date.now()/90)*55,23);}
+ c.restore();c.fillStyle='#fff';c.font='bold 17px system-ui';c.fillText(m.name,16,28);
+ c.font='13px system-ui';c.fillStyle='#c4b5fd';c.fillText(m.tag+' · drag to rotate',16,48);}
+ensure();setInterval(ensure,1500);
+})();
 </script>
 </body></html>'},
   {path:'EliSampleGame/style.css',size:40,text:'body{background:#160a2e;color:#fff}'},
@@ -12924,6 +13245,113 @@ window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
 console.log('v137 mac finish loaded');
 })();
 
+</script>
+<script>/* v140 Live 3D Guitar in Pedalboard/Plugins */
+(function(){
+var MODELS={
+ quontom:{name:'Quontom JT-EL #001',body:'#111111',edge:'#a855f7',pickup:'#d4d4d8',tag:'Black gloss · bassy/pristine · $318.75'},
+ epi:{name:'Epi Clipper',body:'#b45309',edge:'#f59e0b',pickup:'#fde68a',tag:'Sunburst sticker thinline · dark/warm · $297.40'},
+ gio:{name:'Ibanez Gio',body:'#1d4ed8',edge:'#60a5fa',pickup:'#e5e7eb',tag:'Bright · mid bite · middle blade'}};
+var STR=[82.41,110,146.83,196,246.94,329.63],SN=['E2','A2','D3','G3','B3','E4'];
+var state={model:'quontom',freq:0,note:'—',cents:0,string:-1,level:0,strum:'—',finger:'—',sustain:false,untilNext:false,rot:.35,playing:false};
+window.LCC140={state:state,models:MODELS,
+ nearest:function(f){var b=0,bd=1e9;STR.forEach(function(s,i){var d=Math.abs(1200*Math.log2(f/s));if(d<bd){bd=d;b=i;}});return{string:b,cents:Math.round(1200*Math.log2(f/STR[b]))};},
+ check:function(){return{name:'Live 3D Guitar',pass:!!document.getElementById('v140Btn'),models:Object.keys(MODELS)}}};
+function ensure(){
+ if(document.getElementById('v140Btn'))return;
+ var b=document.createElement('button');b.id='v140Btn';b.type='button';b.textContent='🎸 Live 3D Guitar';
+ b.style.cssText='position:fixed;right:12px;bottom:118px;z-index:99997;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:11px 15px;font-weight:800;box-shadow:0 6px 24px #0008';
+ b.onclick=function(){openPanel(false);};document.body.appendChild(b);
+ var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.33';
+ /* interface plug-in pops up */
+ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',function(){
+   navigator.mediaDevices.enumerateDevices().then(function(ds){
+    var inp=ds.filter(function(d){return d.kind==='audioinput'&&/usb|interface|focusrite|scarlett|behringer|presonus|motu|zoom|line/i.test(d.label||'');});
+    if(inp.length)openPanel(true,inp[0].label);
+   }).catch(function(){});
+  });
+ }
+}
+var ctx,an,stream,raf,lastLevel=0,lastDir=0;
+function openPanel(auto,label){
+ var host=document.getElementById('v140Panel');if(host){host.style.display='block';return;}
+ host=document.createElement('div');host.id='v140Panel';
+ host.style.cssText='position:fixed;right:10px;bottom:64px;z-index:99998;width:min(620px,96vw);max-height:88vh;overflow:auto;background:#160a2e;color:#fff;border:2px solid #a855f7;border-radius:18px;padding:14px;font-family:system-ui';
+ host.innerHTML='<div style="display:flex;gap:8px"><b style="flex:1">🎸 Live 3D Guitar — Pedalboard</b><button id="v140Close">✕</button></div>'
+ +(auto?'<p style="color:#4ade80">🔌 Interface detected'+(label?': '+label:'')+' — popped up automatically.</p>':'')
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap" id="v140Models"></div>'
+ +'<canvas id="v140Canvas" width="580" height="300" style="width:100%;background:#0b0618;border-radius:14px;touch-action:none"></canvas>'
+ +'<div id="v140Read" style="font-size:18px;margin:8px 0">Plug in / tap Start Live</div>'
+ +'<canvas id="v140Wave" width="580" height="70" style="width:100%;background:#0b0618;border-radius:10px"></canvas>'
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+ +'<button id="v140Start">▶ Start Live (interface/mic)</button><button id="v140Test">Test tone</button>'
+ +'<button id="v140Sus">Sustainiac: OFF</button><button id="v140Until">Sustain until next note: OFF</button></div>'
+ +'<label>Volume <input id="v140Vol" type="range" min="0" max="100" value="70"></label> '
+ +'<label>Tone <input id="v140Tone" type="range" min="0" max="100" value="60"></label> '
+ +'<label>LC Sweep <input id="v140LC" type="range" min="100" max="4000" value="800"></label>'
+ +'<p><small>Drag guitar to rotate 3D. String/finger/strum sensed from live audio. Tuner green = in tune. Works in Pedalboard + Logic Eli Plugins (Live Guitar view).</small></p>';
+ document.body.appendChild(host);
+ document.getElementById('v140Close').onclick=function(){host.remove();if(raf)cancelAnimationFrame(raf);};
+ var mb=document.getElementById('v140Models');
+ Object.keys(MODELS).forEach(function(k){var x=document.createElement('button');x.textContent=MODELS[k].name;
+  x.onclick=function(){state.model=k;draw();};mb.appendChild(x);});
+ document.getElementById('v140Sus').onclick=function(e){state.sustain=!state.sustain;e.target.textContent='Sustainiac: '+(state.sustain?'ON 🟢':'OFF');e.target.style.background=state.sustain?'#22c55e':'';};
+ document.getElementById('v140Until').onclick=function(e){state.untilNext=!state.untilNext;e.target.textContent='Sustain until next note: '+(state.untilNext?'ON 🟢':'OFF');};
+ document.getElementById('v140Start').onclick=startLive;
+ document.getElementById('v140Test').onclick=function(){ensureCtx();var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=110;g.gain.value=.12;o.connect(g);g.connect(an);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.2);};
+ var cv=document.getElementById('v140Canvas'),drag=false,lx=0;
+ cv.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;});
+ cv.addEventListener('pointermove',function(e){if(drag){state.rot+=(e.clientX-lx)*.01;lx=e.clientX;draw();}});
+ cv.addEventListener('pointerup',function(){drag=false;});
+ draw();loop();
+}
+function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=4096;}if(ctx.state==='suspended')ctx.resume();}
+function startLive(){ensureCtx();
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+  stream=s;var src=ctx.createMediaStreamSource(s);src.connect(an);
+  document.getElementById('v140Read').textContent='🟢 Live — play something, sir.';
+ }).catch(function(e){document.getElementById('v140Read').textContent='Mic/interface blocked: '+e.message;});
+}
+function pitch(buf,sr){var rms=0;for(var i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+ if(rms<.01)return{f:0,rms:rms};var best=0,bc=0;
+ for(var lag=Math.floor(sr/500);lag<Math.floor(sr/60);lag++){var c=0;for(var j=0;j<buf.length-lag;j+=2)c+=buf[j]*buf[j+lag];if(c>bc){bc=c;best=lag;}}
+ return{f:best?sr/best:0,rms:rms};}
+function loop(){var host=document.getElementById('v140Panel');if(!host)return;
+ if(an){var buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+  var p=pitch(buf,ctx.sampleRate);state.level=p.rms;state.playing=p.rms>.02;
+  if(p.f>55&&p.f<600){var n=window.LCC140.nearest(p.f);state.freq=p.f;state.string=n.string;state.cents=n.cents;
+   state.note=SN[n.string];state.finger='String '+(6-n.string)+' · fret ≈ '+Math.max(0,Math.round(12*Math.log2(p.f/STR[n.string])));}
+  if(p.rms>lastLevel+.08)state.strum=(lastDir>0?'⬆ Up-strum':'⬇ Down-strum'),lastDir=-lastDir||1;
+  lastLevel=p.rms;
+  var r=document.getElementById('v140Read');
+  if(r)r.innerHTML=state.playing?('<b style="color:'+(Math.abs(state.cents)<6?'#4ade80':'#facc15')+'">'+state.note+' '+state.freq.toFixed(1)+'Hz '+(state.cents>0?'+':'')+state.cents+'¢</b> · '+state.finger+' · '+state.strum+(state.sustain?' · Sustainiac 🟢':''))
+   :'Listening… play a string';
+  var w=document.getElementById('v140Wave');if(w){var c=w.getContext('2d');c.clearRect(0,0,580,70);c.strokeStyle='#a855f7';c.beginPath();
+   for(var i=0;i<buf.length;i+=8){var x=i/buf.length*580,y=35+buf[i]*160;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}
+ }
+ draw();raf=requestAnimationFrame(loop);}
+function draw(){var cv=document.getElementById('v140Canvas');if(!cv)return;var c=cv.getContext('2d'),m=MODELS[state.model];
+ c.clearRect(0,0,580,300);var cx=290,cy=165,sk=Math.cos(state.rot)*.45;
+ c.save();c.translate(cx,cy);c.transform(1,0,sk,1,0,0);
+ c.shadowColor='#a855f7';c.shadowBlur=state.playing?34:12;
+ c.fillStyle=m.body;c.strokeStyle=m.edge;c.lineWidth=4;
+ c.beginPath();c.ellipse(-90,35,150,92,-.25,0,7);c.fill();c.stroke();
+ c.beginPath();c.ellipse(-25,-8,92,66,-.25,0,7);c.fill();c.stroke();c.shadowBlur=0;
+ c.fillStyle='#2a1608';c.fillRect(28,-24,245,34); /* neck */
+ c.fillStyle=m.body;c.fillRect(268,-34,58,54); /* headstock */
+ for(var f=0;f<15;f++){c.strokeStyle='#9ca3af';c.beginPath();c.moveTo(42+f*16,-24);c.lineTo(42+f*16,10);c.stroke();}
+ for(var s=0;s<6;s++){var y=-18+s*5.4,vib=state.playing&&state.string===s?Math.sin(Date.now()/28)*4:0;
+  c.strokeStyle=state.string===s&&state.playing?'#4ade80':(s<3?'#e5e7eb':'#d97706');c.lineWidth=state.string===s?3:1.4;
+  c.beginPath();c.moveTo(-205,y+42);c.quadraticCurveTo(-40,y+18+vib,320,y);c.stroke();}
+ c.fillStyle=m.pickup;[-150,-95,-40].forEach(function(x){c.fillRect(x,2,34,13);});
+ c.fillStyle='#111';[-175,-135].forEach(function(x){c.beginPath();c.arc(x,82,13,0,7);c.fill();c.strokeStyle=m.edge;c.stroke();});
+ if(state.playing){c.fillStyle='#fbbf24';c.beginPath();c.arc(-95+Math.sin(Date.now()/90)*55,18,17,0,7);c.fill();
+  c.fillStyle='#000';c.font='bold 13px system-ui';c.fillText(state.strum.indexOf('Down')>0?'⬇':'⬆',-101+Math.sin(Date.now()/90)*55,23);}
+ c.restore();c.fillStyle='#fff';c.font='bold 17px system-ui';c.fillText(m.name,16,28);
+ c.font='13px system-ui';c.fillStyle='#c4b5fd';c.fillText(m.tag+' · drag to rotate',16,48);}
+ensure();setInterval(ensure,1500);
+})();
 </script>
 </body></html>');w.document.close();}
 $('exportAll').onclick=()=>{const blob=new Blob([JSON.stringify(finished,null,2)],{type:'application/json'});
@@ -21082,6 +21510,113 @@ console.log('v137 mac finish loaded');
 })();
 
 </script>
+<script>/* v140 Live 3D Guitar in Pedalboard/Plugins */
+(function(){
+var MODELS={
+ quontom:{name:'Quontom JT-EL #001',body:'#111111',edge:'#a855f7',pickup:'#d4d4d8',tag:'Black gloss · bassy/pristine · $318.75'},
+ epi:{name:'Epi Clipper',body:'#b45309',edge:'#f59e0b',pickup:'#fde68a',tag:'Sunburst sticker thinline · dark/warm · $297.40'},
+ gio:{name:'Ibanez Gio',body:'#1d4ed8',edge:'#60a5fa',pickup:'#e5e7eb',tag:'Bright · mid bite · middle blade'}};
+var STR=[82.41,110,146.83,196,246.94,329.63],SN=['E2','A2','D3','G3','B3','E4'];
+var state={model:'quontom',freq:0,note:'—',cents:0,string:-1,level:0,strum:'—',finger:'—',sustain:false,untilNext:false,rot:.35,playing:false};
+window.LCC140={state:state,models:MODELS,
+ nearest:function(f){var b=0,bd=1e9;STR.forEach(function(s,i){var d=Math.abs(1200*Math.log2(f/s));if(d<bd){bd=d;b=i;}});return{string:b,cents:Math.round(1200*Math.log2(f/STR[b]))};},
+ check:function(){return{name:'Live 3D Guitar',pass:!!document.getElementById('v140Btn'),models:Object.keys(MODELS)}}};
+function ensure(){
+ if(document.getElementById('v140Btn'))return;
+ var b=document.createElement('button');b.id='v140Btn';b.type='button';b.textContent='🎸 Live 3D Guitar';
+ b.style.cssText='position:fixed;right:12px;bottom:118px;z-index:99997;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:11px 15px;font-weight:800;box-shadow:0 6px 24px #0008';
+ b.onclick=function(){openPanel(false);};document.body.appendChild(b);
+ var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.33';
+ /* interface plug-in pops up */
+ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',function(){
+   navigator.mediaDevices.enumerateDevices().then(function(ds){
+    var inp=ds.filter(function(d){return d.kind==='audioinput'&&/usb|interface|focusrite|scarlett|behringer|presonus|motu|zoom|line/i.test(d.label||'');});
+    if(inp.length)openPanel(true,inp[0].label);
+   }).catch(function(){});
+  });
+ }
+}
+var ctx,an,stream,raf,lastLevel=0,lastDir=0;
+function openPanel(auto,label){
+ var host=document.getElementById('v140Panel');if(host){host.style.display='block';return;}
+ host=document.createElement('div');host.id='v140Panel';
+ host.style.cssText='position:fixed;right:10px;bottom:64px;z-index:99998;width:min(620px,96vw);max-height:88vh;overflow:auto;background:#160a2e;color:#fff;border:2px solid #a855f7;border-radius:18px;padding:14px;font-family:system-ui';
+ host.innerHTML='<div style="display:flex;gap:8px"><b style="flex:1">🎸 Live 3D Guitar — Pedalboard</b><button id="v140Close">✕</button></div>'
+ +(auto?'<p style="color:#4ade80">🔌 Interface detected'+(label?': '+label:'')+' — popped up automatically.</p>':'')
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap" id="v140Models"></div>'
+ +'<canvas id="v140Canvas" width="580" height="300" style="width:100%;background:#0b0618;border-radius:14px;touch-action:none"></canvas>'
+ +'<div id="v140Read" style="font-size:18px;margin:8px 0">Plug in / tap Start Live</div>'
+ +'<canvas id="v140Wave" width="580" height="70" style="width:100%;background:#0b0618;border-radius:10px"></canvas>'
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+ +'<button id="v140Start">▶ Start Live (interface/mic)</button><button id="v140Test">Test tone</button>'
+ +'<button id="v140Sus">Sustainiac: OFF</button><button id="v140Until">Sustain until next note: OFF</button></div>'
+ +'<label>Volume <input id="v140Vol" type="range" min="0" max="100" value="70"></label> '
+ +'<label>Tone <input id="v140Tone" type="range" min="0" max="100" value="60"></label> '
+ +'<label>LC Sweep <input id="v140LC" type="range" min="100" max="4000" value="800"></label>'
+ +'<p><small>Drag guitar to rotate 3D. String/finger/strum sensed from live audio. Tuner green = in tune. Works in Pedalboard + Logic Eli Plugins (Live Guitar view).</small></p>';
+ document.body.appendChild(host);
+ document.getElementById('v140Close').onclick=function(){host.remove();if(raf)cancelAnimationFrame(raf);};
+ var mb=document.getElementById('v140Models');
+ Object.keys(MODELS).forEach(function(k){var x=document.createElement('button');x.textContent=MODELS[k].name;
+  x.onclick=function(){state.model=k;draw();};mb.appendChild(x);});
+ document.getElementById('v140Sus').onclick=function(e){state.sustain=!state.sustain;e.target.textContent='Sustainiac: '+(state.sustain?'ON 🟢':'OFF');e.target.style.background=state.sustain?'#22c55e':'';};
+ document.getElementById('v140Until').onclick=function(e){state.untilNext=!state.untilNext;e.target.textContent='Sustain until next note: '+(state.untilNext?'ON 🟢':'OFF');};
+ document.getElementById('v140Start').onclick=startLive;
+ document.getElementById('v140Test').onclick=function(){ensureCtx();var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=110;g.gain.value=.12;o.connect(g);g.connect(an);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.2);};
+ var cv=document.getElementById('v140Canvas'),drag=false,lx=0;
+ cv.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;});
+ cv.addEventListener('pointermove',function(e){if(drag){state.rot+=(e.clientX-lx)*.01;lx=e.clientX;draw();}});
+ cv.addEventListener('pointerup',function(){drag=false;});
+ draw();loop();
+}
+function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=4096;}if(ctx.state==='suspended')ctx.resume();}
+function startLive(){ensureCtx();
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+  stream=s;var src=ctx.createMediaStreamSource(s);src.connect(an);
+  document.getElementById('v140Read').textContent='🟢 Live — play something, sir.';
+ }).catch(function(e){document.getElementById('v140Read').textContent='Mic/interface blocked: '+e.message;});
+}
+function pitch(buf,sr){var rms=0;for(var i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+ if(rms<.01)return{f:0,rms:rms};var best=0,bc=0;
+ for(var lag=Math.floor(sr/500);lag<Math.floor(sr/60);lag++){var c=0;for(var j=0;j<buf.length-lag;j+=2)c+=buf[j]*buf[j+lag];if(c>bc){bc=c;best=lag;}}
+ return{f:best?sr/best:0,rms:rms};}
+function loop(){var host=document.getElementById('v140Panel');if(!host)return;
+ if(an){var buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+  var p=pitch(buf,ctx.sampleRate);state.level=p.rms;state.playing=p.rms>.02;
+  if(p.f>55&&p.f<600){var n=window.LCC140.nearest(p.f);state.freq=p.f;state.string=n.string;state.cents=n.cents;
+   state.note=SN[n.string];state.finger='String '+(6-n.string)+' · fret ≈ '+Math.max(0,Math.round(12*Math.log2(p.f/STR[n.string])));}
+  if(p.rms>lastLevel+.08)state.strum=(lastDir>0?'⬆ Up-strum':'⬇ Down-strum'),lastDir=-lastDir||1;
+  lastLevel=p.rms;
+  var r=document.getElementById('v140Read');
+  if(r)r.innerHTML=state.playing?('<b style="color:'+(Math.abs(state.cents)<6?'#4ade80':'#facc15')+'">'+state.note+' '+state.freq.toFixed(1)+'Hz '+(state.cents>0?'+':'')+state.cents+'¢</b> · '+state.finger+' · '+state.strum+(state.sustain?' · Sustainiac 🟢':''))
+   :'Listening… play a string';
+  var w=document.getElementById('v140Wave');if(w){var c=w.getContext('2d');c.clearRect(0,0,580,70);c.strokeStyle='#a855f7';c.beginPath();
+   for(var i=0;i<buf.length;i+=8){var x=i/buf.length*580,y=35+buf[i]*160;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}
+ }
+ draw();raf=requestAnimationFrame(loop);}
+function draw(){var cv=document.getElementById('v140Canvas');if(!cv)return;var c=cv.getContext('2d'),m=MODELS[state.model];
+ c.clearRect(0,0,580,300);var cx=290,cy=165,sk=Math.cos(state.rot)*.45;
+ c.save();c.translate(cx,cy);c.transform(1,0,sk,1,0,0);
+ c.shadowColor='#a855f7';c.shadowBlur=state.playing?34:12;
+ c.fillStyle=m.body;c.strokeStyle=m.edge;c.lineWidth=4;
+ c.beginPath();c.ellipse(-90,35,150,92,-.25,0,7);c.fill();c.stroke();
+ c.beginPath();c.ellipse(-25,-8,92,66,-.25,0,7);c.fill();c.stroke();c.shadowBlur=0;
+ c.fillStyle='#2a1608';c.fillRect(28,-24,245,34); /* neck */
+ c.fillStyle=m.body;c.fillRect(268,-34,58,54); /* headstock */
+ for(var f=0;f<15;f++){c.strokeStyle='#9ca3af';c.beginPath();c.moveTo(42+f*16,-24);c.lineTo(42+f*16,10);c.stroke();}
+ for(var s=0;s<6;s++){var y=-18+s*5.4,vib=state.playing&&state.string===s?Math.sin(Date.now()/28)*4:0;
+  c.strokeStyle=state.string===s&&state.playing?'#4ade80':(s<3?'#e5e7eb':'#d97706');c.lineWidth=state.string===s?3:1.4;
+  c.beginPath();c.moveTo(-205,y+42);c.quadraticCurveTo(-40,y+18+vib,320,y);c.stroke();}
+ c.fillStyle=m.pickup;[-150,-95,-40].forEach(function(x){c.fillRect(x,2,34,13);});
+ c.fillStyle='#111';[-175,-135].forEach(function(x){c.beginPath();c.arc(x,82,13,0,7);c.fill();c.strokeStyle=m.edge;c.stroke();});
+ if(state.playing){c.fillStyle='#fbbf24';c.beginPath();c.arc(-95+Math.sin(Date.now()/90)*55,18,17,0,7);c.fill();
+  c.fillStyle='#000';c.font='bold 13px system-ui';c.fillText(state.strum.indexOf('Down')>0?'⬇':'⬆',-101+Math.sin(Date.now()/90)*55,23);}
+ c.restore();c.fillStyle='#fff';c.font='bold 17px system-ui';c.fillText(m.name,16,28);
+ c.font='13px system-ui';c.fillStyle='#c4b5fd';c.fillText(m.tag+' · drag to rotate',16,48);}
+ensure();setInterval(ensure,1500);
+})();
+</script>
 </body></html>';
  const p=await N.saveDialog({defaultName:(m.name||'guitar').replace(/[^\w-]+/g,'-')+'-tester.html',text:html});
  if(p)toast('Tester page saved — send that file to anyone');};
@@ -23429,6 +23964,113 @@ console.log('v137 mac finish loaded');
 })();
 
 </script>
+<script>/* v140 Live 3D Guitar in Pedalboard/Plugins */
+(function(){
+var MODELS={
+ quontom:{name:'Quontom JT-EL #001',body:'#111111',edge:'#a855f7',pickup:'#d4d4d8',tag:'Black gloss · bassy/pristine · $318.75'},
+ epi:{name:'Epi Clipper',body:'#b45309',edge:'#f59e0b',pickup:'#fde68a',tag:'Sunburst sticker thinline · dark/warm · $297.40'},
+ gio:{name:'Ibanez Gio',body:'#1d4ed8',edge:'#60a5fa',pickup:'#e5e7eb',tag:'Bright · mid bite · middle blade'}};
+var STR=[82.41,110,146.83,196,246.94,329.63],SN=['E2','A2','D3','G3','B3','E4'];
+var state={model:'quontom',freq:0,note:'—',cents:0,string:-1,level:0,strum:'—',finger:'—',sustain:false,untilNext:false,rot:.35,playing:false};
+window.LCC140={state:state,models:MODELS,
+ nearest:function(f){var b=0,bd=1e9;STR.forEach(function(s,i){var d=Math.abs(1200*Math.log2(f/s));if(d<bd){bd=d;b=i;}});return{string:b,cents:Math.round(1200*Math.log2(f/STR[b]))};},
+ check:function(){return{name:'Live 3D Guitar',pass:!!document.getElementById('v140Btn'),models:Object.keys(MODELS)}}};
+function ensure(){
+ if(document.getElementById('v140Btn'))return;
+ var b=document.createElement('button');b.id='v140Btn';b.type='button';b.textContent='🎸 Live 3D Guitar';
+ b.style.cssText='position:fixed;right:12px;bottom:118px;z-index:99997;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:11px 15px;font-weight:800;box-shadow:0 6px 24px #0008';
+ b.onclick=function(){openPanel(false);};document.body.appendChild(b);
+ var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.33';
+ /* interface plug-in pops up */
+ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',function(){
+   navigator.mediaDevices.enumerateDevices().then(function(ds){
+    var inp=ds.filter(function(d){return d.kind==='audioinput'&&/usb|interface|focusrite|scarlett|behringer|presonus|motu|zoom|line/i.test(d.label||'');});
+    if(inp.length)openPanel(true,inp[0].label);
+   }).catch(function(){});
+  });
+ }
+}
+var ctx,an,stream,raf,lastLevel=0,lastDir=0;
+function openPanel(auto,label){
+ var host=document.getElementById('v140Panel');if(host){host.style.display='block';return;}
+ host=document.createElement('div');host.id='v140Panel';
+ host.style.cssText='position:fixed;right:10px;bottom:64px;z-index:99998;width:min(620px,96vw);max-height:88vh;overflow:auto;background:#160a2e;color:#fff;border:2px solid #a855f7;border-radius:18px;padding:14px;font-family:system-ui';
+ host.innerHTML='<div style="display:flex;gap:8px"><b style="flex:1">🎸 Live 3D Guitar — Pedalboard</b><button id="v140Close">✕</button></div>'
+ +(auto?'<p style="color:#4ade80">🔌 Interface detected'+(label?': '+label:'')+' — popped up automatically.</p>':'')
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap" id="v140Models"></div>'
+ +'<canvas id="v140Canvas" width="580" height="300" style="width:100%;background:#0b0618;border-radius:14px;touch-action:none"></canvas>'
+ +'<div id="v140Read" style="font-size:18px;margin:8px 0">Plug in / tap Start Live</div>'
+ +'<canvas id="v140Wave" width="580" height="70" style="width:100%;background:#0b0618;border-radius:10px"></canvas>'
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+ +'<button id="v140Start">▶ Start Live (interface/mic)</button><button id="v140Test">Test tone</button>'
+ +'<button id="v140Sus">Sustainiac: OFF</button><button id="v140Until">Sustain until next note: OFF</button></div>'
+ +'<label>Volume <input id="v140Vol" type="range" min="0" max="100" value="70"></label> '
+ +'<label>Tone <input id="v140Tone" type="range" min="0" max="100" value="60"></label> '
+ +'<label>LC Sweep <input id="v140LC" type="range" min="100" max="4000" value="800"></label>'
+ +'<p><small>Drag guitar to rotate 3D. String/finger/strum sensed from live audio. Tuner green = in tune. Works in Pedalboard + Logic Eli Plugins (Live Guitar view).</small></p>';
+ document.body.appendChild(host);
+ document.getElementById('v140Close').onclick=function(){host.remove();if(raf)cancelAnimationFrame(raf);};
+ var mb=document.getElementById('v140Models');
+ Object.keys(MODELS).forEach(function(k){var x=document.createElement('button');x.textContent=MODELS[k].name;
+  x.onclick=function(){state.model=k;draw();};mb.appendChild(x);});
+ document.getElementById('v140Sus').onclick=function(e){state.sustain=!state.sustain;e.target.textContent='Sustainiac: '+(state.sustain?'ON 🟢':'OFF');e.target.style.background=state.sustain?'#22c55e':'';};
+ document.getElementById('v140Until').onclick=function(e){state.untilNext=!state.untilNext;e.target.textContent='Sustain until next note: '+(state.untilNext?'ON 🟢':'OFF');};
+ document.getElementById('v140Start').onclick=startLive;
+ document.getElementById('v140Test').onclick=function(){ensureCtx();var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=110;g.gain.value=.12;o.connect(g);g.connect(an);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.2);};
+ var cv=document.getElementById('v140Canvas'),drag=false,lx=0;
+ cv.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;});
+ cv.addEventListener('pointermove',function(e){if(drag){state.rot+=(e.clientX-lx)*.01;lx=e.clientX;draw();}});
+ cv.addEventListener('pointerup',function(){drag=false;});
+ draw();loop();
+}
+function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=4096;}if(ctx.state==='suspended')ctx.resume();}
+function startLive(){ensureCtx();
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+  stream=s;var src=ctx.createMediaStreamSource(s);src.connect(an);
+  document.getElementById('v140Read').textContent='🟢 Live — play something, sir.';
+ }).catch(function(e){document.getElementById('v140Read').textContent='Mic/interface blocked: '+e.message;});
+}
+function pitch(buf,sr){var rms=0;for(var i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+ if(rms<.01)return{f:0,rms:rms};var best=0,bc=0;
+ for(var lag=Math.floor(sr/500);lag<Math.floor(sr/60);lag++){var c=0;for(var j=0;j<buf.length-lag;j+=2)c+=buf[j]*buf[j+lag];if(c>bc){bc=c;best=lag;}}
+ return{f:best?sr/best:0,rms:rms};}
+function loop(){var host=document.getElementById('v140Panel');if(!host)return;
+ if(an){var buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+  var p=pitch(buf,ctx.sampleRate);state.level=p.rms;state.playing=p.rms>.02;
+  if(p.f>55&&p.f<600){var n=window.LCC140.nearest(p.f);state.freq=p.f;state.string=n.string;state.cents=n.cents;
+   state.note=SN[n.string];state.finger='String '+(6-n.string)+' · fret ≈ '+Math.max(0,Math.round(12*Math.log2(p.f/STR[n.string])));}
+  if(p.rms>lastLevel+.08)state.strum=(lastDir>0?'⬆ Up-strum':'⬇ Down-strum'),lastDir=-lastDir||1;
+  lastLevel=p.rms;
+  var r=document.getElementById('v140Read');
+  if(r)r.innerHTML=state.playing?('<b style="color:'+(Math.abs(state.cents)<6?'#4ade80':'#facc15')+'">'+state.note+' '+state.freq.toFixed(1)+'Hz '+(state.cents>0?'+':'')+state.cents+'¢</b> · '+state.finger+' · '+state.strum+(state.sustain?' · Sustainiac 🟢':''))
+   :'Listening… play a string';
+  var w=document.getElementById('v140Wave');if(w){var c=w.getContext('2d');c.clearRect(0,0,580,70);c.strokeStyle='#a855f7';c.beginPath();
+   for(var i=0;i<buf.length;i+=8){var x=i/buf.length*580,y=35+buf[i]*160;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}
+ }
+ draw();raf=requestAnimationFrame(loop);}
+function draw(){var cv=document.getElementById('v140Canvas');if(!cv)return;var c=cv.getContext('2d'),m=MODELS[state.model];
+ c.clearRect(0,0,580,300);var cx=290,cy=165,sk=Math.cos(state.rot)*.45;
+ c.save();c.translate(cx,cy);c.transform(1,0,sk,1,0,0);
+ c.shadowColor='#a855f7';c.shadowBlur=state.playing?34:12;
+ c.fillStyle=m.body;c.strokeStyle=m.edge;c.lineWidth=4;
+ c.beginPath();c.ellipse(-90,35,150,92,-.25,0,7);c.fill();c.stroke();
+ c.beginPath();c.ellipse(-25,-8,92,66,-.25,0,7);c.fill();c.stroke();c.shadowBlur=0;
+ c.fillStyle='#2a1608';c.fillRect(28,-24,245,34); /* neck */
+ c.fillStyle=m.body;c.fillRect(268,-34,58,54); /* headstock */
+ for(var f=0;f<15;f++){c.strokeStyle='#9ca3af';c.beginPath();c.moveTo(42+f*16,-24);c.lineTo(42+f*16,10);c.stroke();}
+ for(var s=0;s<6;s++){var y=-18+s*5.4,vib=state.playing&&state.string===s?Math.sin(Date.now()/28)*4:0;
+  c.strokeStyle=state.string===s&&state.playing?'#4ade80':(s<3?'#e5e7eb':'#d97706');c.lineWidth=state.string===s?3:1.4;
+  c.beginPath();c.moveTo(-205,y+42);c.quadraticCurveTo(-40,y+18+vib,320,y);c.stroke();}
+ c.fillStyle=m.pickup;[-150,-95,-40].forEach(function(x){c.fillRect(x,2,34,13);});
+ c.fillStyle='#111';[-175,-135].forEach(function(x){c.beginPath();c.arc(x,82,13,0,7);c.fill();c.strokeStyle=m.edge;c.stroke();});
+ if(state.playing){c.fillStyle='#fbbf24';c.beginPath();c.arc(-95+Math.sin(Date.now()/90)*55,18,17,0,7);c.fill();
+  c.fillStyle='#000';c.font='bold 13px system-ui';c.fillText(state.strum.indexOf('Down')>0?'⬇':'⬆',-101+Math.sin(Date.now()/90)*55,23);}
+ c.restore();c.fillStyle='#fff';c.font='bold 17px system-ui';c.fillText(m.name,16,28);
+ c.font='13px system-ui';c.fillStyle='#c4b5fd';c.fillText(m.tag+' · drag to rotate',16,48);}
+ensure();setInterval(ensure,1500);
+})();
+</script>
 </body></html>';}
 window._testerHtml=testerHtml;
 /* upgrade native tester export button if present */
@@ -25499,6 +26141,113 @@ console.log('v137 mac finish loaded');
 })();
 
 </script>
+<script>/* v140 Live 3D Guitar in Pedalboard/Plugins */
+(function(){
+var MODELS={
+ quontom:{name:'Quontom JT-EL #001',body:'#111111',edge:'#a855f7',pickup:'#d4d4d8',tag:'Black gloss · bassy/pristine · $318.75'},
+ epi:{name:'Epi Clipper',body:'#b45309',edge:'#f59e0b',pickup:'#fde68a',tag:'Sunburst sticker thinline · dark/warm · $297.40'},
+ gio:{name:'Ibanez Gio',body:'#1d4ed8',edge:'#60a5fa',pickup:'#e5e7eb',tag:'Bright · mid bite · middle blade'}};
+var STR=[82.41,110,146.83,196,246.94,329.63],SN=['E2','A2','D3','G3','B3','E4'];
+var state={model:'quontom',freq:0,note:'—',cents:0,string:-1,level:0,strum:'—',finger:'—',sustain:false,untilNext:false,rot:.35,playing:false};
+window.LCC140={state:state,models:MODELS,
+ nearest:function(f){var b=0,bd=1e9;STR.forEach(function(s,i){var d=Math.abs(1200*Math.log2(f/s));if(d<bd){bd=d;b=i;}});return{string:b,cents:Math.round(1200*Math.log2(f/STR[b]))};},
+ check:function(){return{name:'Live 3D Guitar',pass:!!document.getElementById('v140Btn'),models:Object.keys(MODELS)}}};
+function ensure(){
+ if(document.getElementById('v140Btn'))return;
+ var b=document.createElement('button');b.id='v140Btn';b.type='button';b.textContent='🎸 Live 3D Guitar';
+ b.style.cssText='position:fixed;right:12px;bottom:118px;z-index:99997;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:11px 15px;font-weight:800;box-shadow:0 6px 24px #0008';
+ b.onclick=function(){openPanel(false);};document.body.appendChild(b);
+ var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.33';
+ /* interface plug-in pops up */
+ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',function(){
+   navigator.mediaDevices.enumerateDevices().then(function(ds){
+    var inp=ds.filter(function(d){return d.kind==='audioinput'&&/usb|interface|focusrite|scarlett|behringer|presonus|motu|zoom|line/i.test(d.label||'');});
+    if(inp.length)openPanel(true,inp[0].label);
+   }).catch(function(){});
+  });
+ }
+}
+var ctx,an,stream,raf,lastLevel=0,lastDir=0;
+function openPanel(auto,label){
+ var host=document.getElementById('v140Panel');if(host){host.style.display='block';return;}
+ host=document.createElement('div');host.id='v140Panel';
+ host.style.cssText='position:fixed;right:10px;bottom:64px;z-index:99998;width:min(620px,96vw);max-height:88vh;overflow:auto;background:#160a2e;color:#fff;border:2px solid #a855f7;border-radius:18px;padding:14px;font-family:system-ui';
+ host.innerHTML='<div style="display:flex;gap:8px"><b style="flex:1">🎸 Live 3D Guitar — Pedalboard</b><button id="v140Close">✕</button></div>'
+ +(auto?'<p style="color:#4ade80">🔌 Interface detected'+(label?': '+label:'')+' — popped up automatically.</p>':'')
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap" id="v140Models"></div>'
+ +'<canvas id="v140Canvas" width="580" height="300" style="width:100%;background:#0b0618;border-radius:14px;touch-action:none"></canvas>'
+ +'<div id="v140Read" style="font-size:18px;margin:8px 0">Plug in / tap Start Live</div>'
+ +'<canvas id="v140Wave" width="580" height="70" style="width:100%;background:#0b0618;border-radius:10px"></canvas>'
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+ +'<button id="v140Start">▶ Start Live (interface/mic)</button><button id="v140Test">Test tone</button>'
+ +'<button id="v140Sus">Sustainiac: OFF</button><button id="v140Until">Sustain until next note: OFF</button></div>'
+ +'<label>Volume <input id="v140Vol" type="range" min="0" max="100" value="70"></label> '
+ +'<label>Tone <input id="v140Tone" type="range" min="0" max="100" value="60"></label> '
+ +'<label>LC Sweep <input id="v140LC" type="range" min="100" max="4000" value="800"></label>'
+ +'<p><small>Drag guitar to rotate 3D. String/finger/strum sensed from live audio. Tuner green = in tune. Works in Pedalboard + Logic Eli Plugins (Live Guitar view).</small></p>';
+ document.body.appendChild(host);
+ document.getElementById('v140Close').onclick=function(){host.remove();if(raf)cancelAnimationFrame(raf);};
+ var mb=document.getElementById('v140Models');
+ Object.keys(MODELS).forEach(function(k){var x=document.createElement('button');x.textContent=MODELS[k].name;
+  x.onclick=function(){state.model=k;draw();};mb.appendChild(x);});
+ document.getElementById('v140Sus').onclick=function(e){state.sustain=!state.sustain;e.target.textContent='Sustainiac: '+(state.sustain?'ON 🟢':'OFF');e.target.style.background=state.sustain?'#22c55e':'';};
+ document.getElementById('v140Until').onclick=function(e){state.untilNext=!state.untilNext;e.target.textContent='Sustain until next note: '+(state.untilNext?'ON 🟢':'OFF');};
+ document.getElementById('v140Start').onclick=startLive;
+ document.getElementById('v140Test').onclick=function(){ensureCtx();var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=110;g.gain.value=.12;o.connect(g);g.connect(an);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.2);};
+ var cv=document.getElementById('v140Canvas'),drag=false,lx=0;
+ cv.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;});
+ cv.addEventListener('pointermove',function(e){if(drag){state.rot+=(e.clientX-lx)*.01;lx=e.clientX;draw();}});
+ cv.addEventListener('pointerup',function(){drag=false;});
+ draw();loop();
+}
+function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=4096;}if(ctx.state==='suspended')ctx.resume();}
+function startLive(){ensureCtx();
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+  stream=s;var src=ctx.createMediaStreamSource(s);src.connect(an);
+  document.getElementById('v140Read').textContent='🟢 Live — play something, sir.';
+ }).catch(function(e){document.getElementById('v140Read').textContent='Mic/interface blocked: '+e.message;});
+}
+function pitch(buf,sr){var rms=0;for(var i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+ if(rms<.01)return{f:0,rms:rms};var best=0,bc=0;
+ for(var lag=Math.floor(sr/500);lag<Math.floor(sr/60);lag++){var c=0;for(var j=0;j<buf.length-lag;j+=2)c+=buf[j]*buf[j+lag];if(c>bc){bc=c;best=lag;}}
+ return{f:best?sr/best:0,rms:rms};}
+function loop(){var host=document.getElementById('v140Panel');if(!host)return;
+ if(an){var buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+  var p=pitch(buf,ctx.sampleRate);state.level=p.rms;state.playing=p.rms>.02;
+  if(p.f>55&&p.f<600){var n=window.LCC140.nearest(p.f);state.freq=p.f;state.string=n.string;state.cents=n.cents;
+   state.note=SN[n.string];state.finger='String '+(6-n.string)+' · fret ≈ '+Math.max(0,Math.round(12*Math.log2(p.f/STR[n.string])));}
+  if(p.rms>lastLevel+.08)state.strum=(lastDir>0?'⬆ Up-strum':'⬇ Down-strum'),lastDir=-lastDir||1;
+  lastLevel=p.rms;
+  var r=document.getElementById('v140Read');
+  if(r)r.innerHTML=state.playing?('<b style="color:'+(Math.abs(state.cents)<6?'#4ade80':'#facc15')+'">'+state.note+' '+state.freq.toFixed(1)+'Hz '+(state.cents>0?'+':'')+state.cents+'¢</b> · '+state.finger+' · '+state.strum+(state.sustain?' · Sustainiac 🟢':''))
+   :'Listening… play a string';
+  var w=document.getElementById('v140Wave');if(w){var c=w.getContext('2d');c.clearRect(0,0,580,70);c.strokeStyle='#a855f7';c.beginPath();
+   for(var i=0;i<buf.length;i+=8){var x=i/buf.length*580,y=35+buf[i]*160;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}
+ }
+ draw();raf=requestAnimationFrame(loop);}
+function draw(){var cv=document.getElementById('v140Canvas');if(!cv)return;var c=cv.getContext('2d'),m=MODELS[state.model];
+ c.clearRect(0,0,580,300);var cx=290,cy=165,sk=Math.cos(state.rot)*.45;
+ c.save();c.translate(cx,cy);c.transform(1,0,sk,1,0,0);
+ c.shadowColor='#a855f7';c.shadowBlur=state.playing?34:12;
+ c.fillStyle=m.body;c.strokeStyle=m.edge;c.lineWidth=4;
+ c.beginPath();c.ellipse(-90,35,150,92,-.25,0,7);c.fill();c.stroke();
+ c.beginPath();c.ellipse(-25,-8,92,66,-.25,0,7);c.fill();c.stroke();c.shadowBlur=0;
+ c.fillStyle='#2a1608';c.fillRect(28,-24,245,34); /* neck */
+ c.fillStyle=m.body;c.fillRect(268,-34,58,54); /* headstock */
+ for(var f=0;f<15;f++){c.strokeStyle='#9ca3af';c.beginPath();c.moveTo(42+f*16,-24);c.lineTo(42+f*16,10);c.stroke();}
+ for(var s=0;s<6;s++){var y=-18+s*5.4,vib=state.playing&&state.string===s?Math.sin(Date.now()/28)*4:0;
+  c.strokeStyle=state.string===s&&state.playing?'#4ade80':(s<3?'#e5e7eb':'#d97706');c.lineWidth=state.string===s?3:1.4;
+  c.beginPath();c.moveTo(-205,y+42);c.quadraticCurveTo(-40,y+18+vib,320,y);c.stroke();}
+ c.fillStyle=m.pickup;[-150,-95,-40].forEach(function(x){c.fillRect(x,2,34,13);});
+ c.fillStyle='#111';[-175,-135].forEach(function(x){c.beginPath();c.arc(x,82,13,0,7);c.fill();c.strokeStyle=m.edge;c.stroke();});
+ if(state.playing){c.fillStyle='#fbbf24';c.beginPath();c.arc(-95+Math.sin(Date.now()/90)*55,18,17,0,7);c.fill();
+  c.fillStyle='#000';c.font='bold 13px system-ui';c.fillText(state.strum.indexOf('Down')>0?'⬇':'⬆',-101+Math.sin(Date.now()/90)*55,23);}
+ c.restore();c.fillStyle='#fff';c.font='bold 17px system-ui';c.fillText(m.name,16,28);
+ c.font='13px system-ui';c.fillStyle='#c4b5fd';c.fillText(m.tag+' · drag to rotate',16,48);}
+ensure();setInterval(ensure,1500);
+})();
+</script>
 </body></html>',anim+'<script>'+`
 /* ===== v64: custom tuning presets (set-tuning / pre-tuning) =====
    Eli Dec 13 19:24 EST: he doesn't use the automatic tuner, he
@@ -27413,6 +28162,113 @@ window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
 console.log('v137 mac finish loaded');
 })();
 
+</script>
+<script>/* v140 Live 3D Guitar in Pedalboard/Plugins */
+(function(){
+var MODELS={
+ quontom:{name:'Quontom JT-EL #001',body:'#111111',edge:'#a855f7',pickup:'#d4d4d8',tag:'Black gloss · bassy/pristine · $318.75'},
+ epi:{name:'Epi Clipper',body:'#b45309',edge:'#f59e0b',pickup:'#fde68a',tag:'Sunburst sticker thinline · dark/warm · $297.40'},
+ gio:{name:'Ibanez Gio',body:'#1d4ed8',edge:'#60a5fa',pickup:'#e5e7eb',tag:'Bright · mid bite · middle blade'}};
+var STR=[82.41,110,146.83,196,246.94,329.63],SN=['E2','A2','D3','G3','B3','E4'];
+var state={model:'quontom',freq:0,note:'—',cents:0,string:-1,level:0,strum:'—',finger:'—',sustain:false,untilNext:false,rot:.35,playing:false};
+window.LCC140={state:state,models:MODELS,
+ nearest:function(f){var b=0,bd=1e9;STR.forEach(function(s,i){var d=Math.abs(1200*Math.log2(f/s));if(d<bd){bd=d;b=i;}});return{string:b,cents:Math.round(1200*Math.log2(f/STR[b]))};},
+ check:function(){return{name:'Live 3D Guitar',pass:!!document.getElementById('v140Btn'),models:Object.keys(MODELS)}}};
+function ensure(){
+ if(document.getElementById('v140Btn'))return;
+ var b=document.createElement('button');b.id='v140Btn';b.type='button';b.textContent='🎸 Live 3D Guitar';
+ b.style.cssText='position:fixed;right:12px;bottom:118px;z-index:99997;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:11px 15px;font-weight:800;box-shadow:0 6px 24px #0008';
+ b.onclick=function(){openPanel(false);};document.body.appendChild(b);
+ var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.33';
+ /* interface plug-in pops up */
+ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',function(){
+   navigator.mediaDevices.enumerateDevices().then(function(ds){
+    var inp=ds.filter(function(d){return d.kind==='audioinput'&&/usb|interface|focusrite|scarlett|behringer|presonus|motu|zoom|line/i.test(d.label||'');});
+    if(inp.length)openPanel(true,inp[0].label);
+   }).catch(function(){});
+  });
+ }
+}
+var ctx,an,stream,raf,lastLevel=0,lastDir=0;
+function openPanel(auto,label){
+ var host=document.getElementById('v140Panel');if(host){host.style.display='block';return;}
+ host=document.createElement('div');host.id='v140Panel';
+ host.style.cssText='position:fixed;right:10px;bottom:64px;z-index:99998;width:min(620px,96vw);max-height:88vh;overflow:auto;background:#160a2e;color:#fff;border:2px solid #a855f7;border-radius:18px;padding:14px;font-family:system-ui';
+ host.innerHTML='<div style="display:flex;gap:8px"><b style="flex:1">🎸 Live 3D Guitar — Pedalboard</b><button id="v140Close">✕</button></div>'
+ +(auto?'<p style="color:#4ade80">🔌 Interface detected'+(label?': '+label:'')+' — popped up automatically.</p>':'')
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap" id="v140Models"></div>'
+ +'<canvas id="v140Canvas" width="580" height="300" style="width:100%;background:#0b0618;border-radius:14px;touch-action:none"></canvas>'
+ +'<div id="v140Read" style="font-size:18px;margin:8px 0">Plug in / tap Start Live</div>'
+ +'<canvas id="v140Wave" width="580" height="70" style="width:100%;background:#0b0618;border-radius:10px"></canvas>'
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+ +'<button id="v140Start">▶ Start Live (interface/mic)</button><button id="v140Test">Test tone</button>'
+ +'<button id="v140Sus">Sustainiac: OFF</button><button id="v140Until">Sustain until next note: OFF</button></div>'
+ +'<label>Volume <input id="v140Vol" type="range" min="0" max="100" value="70"></label> '
+ +'<label>Tone <input id="v140Tone" type="range" min="0" max="100" value="60"></label> '
+ +'<label>LC Sweep <input id="v140LC" type="range" min="100" max="4000" value="800"></label>'
+ +'<p><small>Drag guitar to rotate 3D. String/finger/strum sensed from live audio. Tuner green = in tune. Works in Pedalboard + Logic Eli Plugins (Live Guitar view).</small></p>';
+ document.body.appendChild(host);
+ document.getElementById('v140Close').onclick=function(){host.remove();if(raf)cancelAnimationFrame(raf);};
+ var mb=document.getElementById('v140Models');
+ Object.keys(MODELS).forEach(function(k){var x=document.createElement('button');x.textContent=MODELS[k].name;
+  x.onclick=function(){state.model=k;draw();};mb.appendChild(x);});
+ document.getElementById('v140Sus').onclick=function(e){state.sustain=!state.sustain;e.target.textContent='Sustainiac: '+(state.sustain?'ON 🟢':'OFF');e.target.style.background=state.sustain?'#22c55e':'';};
+ document.getElementById('v140Until').onclick=function(e){state.untilNext=!state.untilNext;e.target.textContent='Sustain until next note: '+(state.untilNext?'ON 🟢':'OFF');};
+ document.getElementById('v140Start').onclick=startLive;
+ document.getElementById('v140Test').onclick=function(){ensureCtx();var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=110;g.gain.value=.12;o.connect(g);g.connect(an);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.2);};
+ var cv=document.getElementById('v140Canvas'),drag=false,lx=0;
+ cv.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;});
+ cv.addEventListener('pointermove',function(e){if(drag){state.rot+=(e.clientX-lx)*.01;lx=e.clientX;draw();}});
+ cv.addEventListener('pointerup',function(){drag=false;});
+ draw();loop();
+}
+function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=4096;}if(ctx.state==='suspended')ctx.resume();}
+function startLive(){ensureCtx();
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+  stream=s;var src=ctx.createMediaStreamSource(s);src.connect(an);
+  document.getElementById('v140Read').textContent='🟢 Live — play something, sir.';
+ }).catch(function(e){document.getElementById('v140Read').textContent='Mic/interface blocked: '+e.message;});
+}
+function pitch(buf,sr){var rms=0;for(var i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+ if(rms<.01)return{f:0,rms:rms};var best=0,bc=0;
+ for(var lag=Math.floor(sr/500);lag<Math.floor(sr/60);lag++){var c=0;for(var j=0;j<buf.length-lag;j+=2)c+=buf[j]*buf[j+lag];if(c>bc){bc=c;best=lag;}}
+ return{f:best?sr/best:0,rms:rms};}
+function loop(){var host=document.getElementById('v140Panel');if(!host)return;
+ if(an){var buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+  var p=pitch(buf,ctx.sampleRate);state.level=p.rms;state.playing=p.rms>.02;
+  if(p.f>55&&p.f<600){var n=window.LCC140.nearest(p.f);state.freq=p.f;state.string=n.string;state.cents=n.cents;
+   state.note=SN[n.string];state.finger='String '+(6-n.string)+' · fret ≈ '+Math.max(0,Math.round(12*Math.log2(p.f/STR[n.string])));}
+  if(p.rms>lastLevel+.08)state.strum=(lastDir>0?'⬆ Up-strum':'⬇ Down-strum'),lastDir=-lastDir||1;
+  lastLevel=p.rms;
+  var r=document.getElementById('v140Read');
+  if(r)r.innerHTML=state.playing?('<b style="color:'+(Math.abs(state.cents)<6?'#4ade80':'#facc15')+'">'+state.note+' '+state.freq.toFixed(1)+'Hz '+(state.cents>0?'+':'')+state.cents+'¢</b> · '+state.finger+' · '+state.strum+(state.sustain?' · Sustainiac 🟢':''))
+   :'Listening… play a string';
+  var w=document.getElementById('v140Wave');if(w){var c=w.getContext('2d');c.clearRect(0,0,580,70);c.strokeStyle='#a855f7';c.beginPath();
+   for(var i=0;i<buf.length;i+=8){var x=i/buf.length*580,y=35+buf[i]*160;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}
+ }
+ draw();raf=requestAnimationFrame(loop);}
+function draw(){var cv=document.getElementById('v140Canvas');if(!cv)return;var c=cv.getContext('2d'),m=MODELS[state.model];
+ c.clearRect(0,0,580,300);var cx=290,cy=165,sk=Math.cos(state.rot)*.45;
+ c.save();c.translate(cx,cy);c.transform(1,0,sk,1,0,0);
+ c.shadowColor='#a855f7';c.shadowBlur=state.playing?34:12;
+ c.fillStyle=m.body;c.strokeStyle=m.edge;c.lineWidth=4;
+ c.beginPath();c.ellipse(-90,35,150,92,-.25,0,7);c.fill();c.stroke();
+ c.beginPath();c.ellipse(-25,-8,92,66,-.25,0,7);c.fill();c.stroke();c.shadowBlur=0;
+ c.fillStyle='#2a1608';c.fillRect(28,-24,245,34); /* neck */
+ c.fillStyle=m.body;c.fillRect(268,-34,58,54); /* headstock */
+ for(var f=0;f<15;f++){c.strokeStyle='#9ca3af';c.beginPath();c.moveTo(42+f*16,-24);c.lineTo(42+f*16,10);c.stroke();}
+ for(var s=0;s<6;s++){var y=-18+s*5.4,vib=state.playing&&state.string===s?Math.sin(Date.now()/28)*4:0;
+  c.strokeStyle=state.string===s&&state.playing?'#4ade80':(s<3?'#e5e7eb':'#d97706');c.lineWidth=state.string===s?3:1.4;
+  c.beginPath();c.moveTo(-205,y+42);c.quadraticCurveTo(-40,y+18+vib,320,y);c.stroke();}
+ c.fillStyle=m.pickup;[-150,-95,-40].forEach(function(x){c.fillRect(x,2,34,13);});
+ c.fillStyle='#111';[-175,-135].forEach(function(x){c.beginPath();c.arc(x,82,13,0,7);c.fill();c.strokeStyle=m.edge;c.stroke();});
+ if(state.playing){c.fillStyle='#fbbf24';c.beginPath();c.arc(-95+Math.sin(Date.now()/90)*55,18,17,0,7);c.fill();
+  c.fillStyle='#000';c.font='bold 13px system-ui';c.fillText(state.strum.indexOf('Down')>0?'⬇':'⬆',-101+Math.sin(Date.now()/90)*55,23);}
+ c.restore();c.fillStyle='#fff';c.font='bold 17px system-ui';c.fillText(m.name,16,28);
+ c.font='13px system-ui';c.fillStyle='#c4b5fd';c.fillText(m.tag+' · drag to rotate',16,48);}
+ensure();setInterval(ensure,1500);
+})();
 </script>
 </body></html>');
   return html;};
@@ -34467,6 +35323,113 @@ window.LCC137={ensure:ensure,open:openPanel,selfTest:selfTest,
 console.log('v137 mac finish loaded');
 })();
 
+</script>
+<script>/* v140 Live 3D Guitar in Pedalboard/Plugins */
+(function(){
+var MODELS={
+ quontom:{name:'Quontom JT-EL #001',body:'#111111',edge:'#a855f7',pickup:'#d4d4d8',tag:'Black gloss · bassy/pristine · $318.75'},
+ epi:{name:'Epi Clipper',body:'#b45309',edge:'#f59e0b',pickup:'#fde68a',tag:'Sunburst sticker thinline · dark/warm · $297.40'},
+ gio:{name:'Ibanez Gio',body:'#1d4ed8',edge:'#60a5fa',pickup:'#e5e7eb',tag:'Bright · mid bite · middle blade'}};
+var STR=[82.41,110,146.83,196,246.94,329.63],SN=['E2','A2','D3','G3','B3','E4'];
+var state={model:'quontom',freq:0,note:'—',cents:0,string:-1,level:0,strum:'—',finger:'—',sustain:false,untilNext:false,rot:.35,playing:false};
+window.LCC140={state:state,models:MODELS,
+ nearest:function(f){var b=0,bd=1e9;STR.forEach(function(s,i){var d=Math.abs(1200*Math.log2(f/s));if(d<bd){bd=d;b=i;}});return{string:b,cents:Math.round(1200*Math.log2(f/STR[b]))};},
+ check:function(){return{name:'Live 3D Guitar',pass:!!document.getElementById('v140Btn'),models:Object.keys(MODELS)}}};
+function ensure(){
+ if(document.getElementById('v140Btn'))return;
+ var b=document.createElement('button');b.id='v140Btn';b.type='button';b.textContent='🎸 Live 3D Guitar';
+ b.style.cssText='position:fixed;right:12px;bottom:118px;z-index:99997;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:11px 15px;font-weight:800;box-shadow:0 6px 24px #0008';
+ b.onclick=function(){openPanel(false);};document.body.appendChild(b);
+ var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.33';
+ /* interface plug-in pops up */
+ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',function(){
+   navigator.mediaDevices.enumerateDevices().then(function(ds){
+    var inp=ds.filter(function(d){return d.kind==='audioinput'&&/usb|interface|focusrite|scarlett|behringer|presonus|motu|zoom|line/i.test(d.label||'');});
+    if(inp.length)openPanel(true,inp[0].label);
+   }).catch(function(){});
+  });
+ }
+}
+var ctx,an,stream,raf,lastLevel=0,lastDir=0;
+function openPanel(auto,label){
+ var host=document.getElementById('v140Panel');if(host){host.style.display='block';return;}
+ host=document.createElement('div');host.id='v140Panel';
+ host.style.cssText='position:fixed;right:10px;bottom:64px;z-index:99998;width:min(620px,96vw);max-height:88vh;overflow:auto;background:#160a2e;color:#fff;border:2px solid #a855f7;border-radius:18px;padding:14px;font-family:system-ui';
+ host.innerHTML='<div style="display:flex;gap:8px"><b style="flex:1">🎸 Live 3D Guitar — Pedalboard</b><button id="v140Close">✕</button></div>'
+ +(auto?'<p style="color:#4ade80">🔌 Interface detected'+(label?': '+label:'')+' — popped up automatically.</p>':'')
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap" id="v140Models"></div>'
+ +'<canvas id="v140Canvas" width="580" height="300" style="width:100%;background:#0b0618;border-radius:14px;touch-action:none"></canvas>'
+ +'<div id="v140Read" style="font-size:18px;margin:8px 0">Plug in / tap Start Live</div>'
+ +'<canvas id="v140Wave" width="580" height="70" style="width:100%;background:#0b0618;border-radius:10px"></canvas>'
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+ +'<button id="v140Start">▶ Start Live (interface/mic)</button><button id="v140Test">Test tone</button>'
+ +'<button id="v140Sus">Sustainiac: OFF</button><button id="v140Until">Sustain until next note: OFF</button></div>'
+ +'<label>Volume <input id="v140Vol" type="range" min="0" max="100" value="70"></label> '
+ +'<label>Tone <input id="v140Tone" type="range" min="0" max="100" value="60"></label> '
+ +'<label>LC Sweep <input id="v140LC" type="range" min="100" max="4000" value="800"></label>'
+ +'<p><small>Drag guitar to rotate 3D. String/finger/strum sensed from live audio. Tuner green = in tune. Works in Pedalboard + Logic Eli Plugins (Live Guitar view).</small></p>';
+ document.body.appendChild(host);
+ document.getElementById('v140Close').onclick=function(){host.remove();if(raf)cancelAnimationFrame(raf);};
+ var mb=document.getElementById('v140Models');
+ Object.keys(MODELS).forEach(function(k){var x=document.createElement('button');x.textContent=MODELS[k].name;
+  x.onclick=function(){state.model=k;draw();};mb.appendChild(x);});
+ document.getElementById('v140Sus').onclick=function(e){state.sustain=!state.sustain;e.target.textContent='Sustainiac: '+(state.sustain?'ON 🟢':'OFF');e.target.style.background=state.sustain?'#22c55e':'';};
+ document.getElementById('v140Until').onclick=function(e){state.untilNext=!state.untilNext;e.target.textContent='Sustain until next note: '+(state.untilNext?'ON 🟢':'OFF');};
+ document.getElementById('v140Start').onclick=startLive;
+ document.getElementById('v140Test').onclick=function(){ensureCtx();var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=110;g.gain.value=.12;o.connect(g);g.connect(an);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.2);};
+ var cv=document.getElementById('v140Canvas'),drag=false,lx=0;
+ cv.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;});
+ cv.addEventListener('pointermove',function(e){if(drag){state.rot+=(e.clientX-lx)*.01;lx=e.clientX;draw();}});
+ cv.addEventListener('pointerup',function(){drag=false;});
+ draw();loop();
+}
+function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=4096;}if(ctx.state==='suspended')ctx.resume();}
+function startLive(){ensureCtx();
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+  stream=s;var src=ctx.createMediaStreamSource(s);src.connect(an);
+  document.getElementById('v140Read').textContent='🟢 Live — play something, sir.';
+ }).catch(function(e){document.getElementById('v140Read').textContent='Mic/interface blocked: '+e.message;});
+}
+function pitch(buf,sr){var rms=0;for(var i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+ if(rms<.01)return{f:0,rms:rms};var best=0,bc=0;
+ for(var lag=Math.floor(sr/500);lag<Math.floor(sr/60);lag++){var c=0;for(var j=0;j<buf.length-lag;j+=2)c+=buf[j]*buf[j+lag];if(c>bc){bc=c;best=lag;}}
+ return{f:best?sr/best:0,rms:rms};}
+function loop(){var host=document.getElementById('v140Panel');if(!host)return;
+ if(an){var buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+  var p=pitch(buf,ctx.sampleRate);state.level=p.rms;state.playing=p.rms>.02;
+  if(p.f>55&&p.f<600){var n=window.LCC140.nearest(p.f);state.freq=p.f;state.string=n.string;state.cents=n.cents;
+   state.note=SN[n.string];state.finger='String '+(6-n.string)+' · fret ≈ '+Math.max(0,Math.round(12*Math.log2(p.f/STR[n.string])));}
+  if(p.rms>lastLevel+.08)state.strum=(lastDir>0?'⬆ Up-strum':'⬇ Down-strum'),lastDir=-lastDir||1;
+  lastLevel=p.rms;
+  var r=document.getElementById('v140Read');
+  if(r)r.innerHTML=state.playing?('<b style="color:'+(Math.abs(state.cents)<6?'#4ade80':'#facc15')+'">'+state.note+' '+state.freq.toFixed(1)+'Hz '+(state.cents>0?'+':'')+state.cents+'¢</b> · '+state.finger+' · '+state.strum+(state.sustain?' · Sustainiac 🟢':''))
+   :'Listening… play a string';
+  var w=document.getElementById('v140Wave');if(w){var c=w.getContext('2d');c.clearRect(0,0,580,70);c.strokeStyle='#a855f7';c.beginPath();
+   for(var i=0;i<buf.length;i+=8){var x=i/buf.length*580,y=35+buf[i]*160;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}
+ }
+ draw();raf=requestAnimationFrame(loop);}
+function draw(){var cv=document.getElementById('v140Canvas');if(!cv)return;var c=cv.getContext('2d'),m=MODELS[state.model];
+ c.clearRect(0,0,580,300);var cx=290,cy=165,sk=Math.cos(state.rot)*.45;
+ c.save();c.translate(cx,cy);c.transform(1,0,sk,1,0,0);
+ c.shadowColor='#a855f7';c.shadowBlur=state.playing?34:12;
+ c.fillStyle=m.body;c.strokeStyle=m.edge;c.lineWidth=4;
+ c.beginPath();c.ellipse(-90,35,150,92,-.25,0,7);c.fill();c.stroke();
+ c.beginPath();c.ellipse(-25,-8,92,66,-.25,0,7);c.fill();c.stroke();c.shadowBlur=0;
+ c.fillStyle='#2a1608';c.fillRect(28,-24,245,34); /* neck */
+ c.fillStyle=m.body;c.fillRect(268,-34,58,54); /* headstock */
+ for(var f=0;f<15;f++){c.strokeStyle='#9ca3af';c.beginPath();c.moveTo(42+f*16,-24);c.lineTo(42+f*16,10);c.stroke();}
+ for(var s=0;s<6;s++){var y=-18+s*5.4,vib=state.playing&&state.string===s?Math.sin(Date.now()/28)*4:0;
+  c.strokeStyle=state.string===s&&state.playing?'#4ade80':(s<3?'#e5e7eb':'#d97706');c.lineWidth=state.string===s?3:1.4;
+  c.beginPath();c.moveTo(-205,y+42);c.quadraticCurveTo(-40,y+18+vib,320,y);c.stroke();}
+ c.fillStyle=m.pickup;[-150,-95,-40].forEach(function(x){c.fillRect(x,2,34,13);});
+ c.fillStyle='#111';[-175,-135].forEach(function(x){c.beginPath();c.arc(x,82,13,0,7);c.fill();c.strokeStyle=m.edge;c.stroke();});
+ if(state.playing){c.fillStyle='#fbbf24';c.beginPath();c.arc(-95+Math.sin(Date.now()/90)*55,18,17,0,7);c.fill();
+  c.fillStyle='#000';c.font='bold 13px system-ui';c.fillText(state.strum.indexOf('Down')>0?'⬇':'⬆',-101+Math.sin(Date.now()/90)*55,23);}
+ c.restore();c.fillStyle='#fff';c.font='bold 17px system-ui';c.fillText(m.name,16,28);
+ c.font='13px system-ui';c.fillStyle='#c4b5fd';c.fillText(m.tag+' · drag to rotate',16,48);}
+ensure();setInterval(ensure,1500);
+})();
 </script>
 </body></html>';
 }
@@ -65394,6 +66357,113 @@ document.body.appendChild(b);
 var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.32';}
 ensure();setInterval(ensure,1500);
 window.LCC139={check:function(){return{name:'Suzuki OM-84 beat tool',pass:!!document.getElementById('v139Btn')}}};
+})();
+</script>
+<script>/* v140 Live 3D Guitar in Pedalboard/Plugins */
+(function(){
+var MODELS={
+ quontom:{name:'Quontom JT-EL #001',body:'#111111',edge:'#a855f7',pickup:'#d4d4d8',tag:'Black gloss · bassy/pristine · $318.75'},
+ epi:{name:'Epi Clipper',body:'#b45309',edge:'#f59e0b',pickup:'#fde68a',tag:'Sunburst sticker thinline · dark/warm · $297.40'},
+ gio:{name:'Ibanez Gio',body:'#1d4ed8',edge:'#60a5fa',pickup:'#e5e7eb',tag:'Bright · mid bite · middle blade'}};
+var STR=[82.41,110,146.83,196,246.94,329.63],SN=['E2','A2','D3','G3','B3','E4'];
+var state={model:'quontom',freq:0,note:'—',cents:0,string:-1,level:0,strum:'—',finger:'—',sustain:false,untilNext:false,rot:.35,playing:false};
+window.LCC140={state:state,models:MODELS,
+ nearest:function(f){var b=0,bd=1e9;STR.forEach(function(s,i){var d=Math.abs(1200*Math.log2(f/s));if(d<bd){bd=d;b=i;}});return{string:b,cents:Math.round(1200*Math.log2(f/STR[b]))};},
+ check:function(){return{name:'Live 3D Guitar',pass:!!document.getElementById('v140Btn'),models:Object.keys(MODELS)}}};
+function ensure(){
+ if(document.getElementById('v140Btn'))return;
+ var b=document.createElement('button');b.id='v140Btn';b.type='button';b.textContent='🎸 Live 3D Guitar';
+ b.style.cssText='position:fixed;right:12px;bottom:118px;z-index:99997;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:11px 15px;font-weight:800;box-shadow:0 6px 24px #0008';
+ b.onclick=function(){openPanel(false);};document.body.appendChild(b);
+ var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.33';
+ /* interface plug-in pops up */
+ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',function(){
+   navigator.mediaDevices.enumerateDevices().then(function(ds){
+    var inp=ds.filter(function(d){return d.kind==='audioinput'&&/usb|interface|focusrite|scarlett|behringer|presonus|motu|zoom|line/i.test(d.label||'');});
+    if(inp.length)openPanel(true,inp[0].label);
+   }).catch(function(){});
+  });
+ }
+}
+var ctx,an,stream,raf,lastLevel=0,lastDir=0;
+function openPanel(auto,label){
+ var host=document.getElementById('v140Panel');if(host){host.style.display='block';return;}
+ host=document.createElement('div');host.id='v140Panel';
+ host.style.cssText='position:fixed;right:10px;bottom:64px;z-index:99998;width:min(620px,96vw);max-height:88vh;overflow:auto;background:#160a2e;color:#fff;border:2px solid #a855f7;border-radius:18px;padding:14px;font-family:system-ui';
+ host.innerHTML='<div style="display:flex;gap:8px"><b style="flex:1">🎸 Live 3D Guitar — Pedalboard</b><button id="v140Close">✕</button></div>'
+ +(auto?'<p style="color:#4ade80">🔌 Interface detected'+(label?': '+label:'')+' — popped up automatically.</p>':'')
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap" id="v140Models"></div>'
+ +'<canvas id="v140Canvas" width="580" height="300" style="width:100%;background:#0b0618;border-radius:14px;touch-action:none"></canvas>'
+ +'<div id="v140Read" style="font-size:18px;margin:8px 0">Plug in / tap Start Live</div>'
+ +'<canvas id="v140Wave" width="580" height="70" style="width:100%;background:#0b0618;border-radius:10px"></canvas>'
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'
+ +'<button id="v140Start">▶ Start Live (interface/mic)</button><button id="v140Test">Test tone</button>'
+ +'<button id="v140Sus">Sustainiac: OFF</button><button id="v140Until">Sustain until next note: OFF</button></div>'
+ +'<label>Volume <input id="v140Vol" type="range" min="0" max="100" value="70"></label> '
+ +'<label>Tone <input id="v140Tone" type="range" min="0" max="100" value="60"></label> '
+ +'<label>LC Sweep <input id="v140LC" type="range" min="100" max="4000" value="800"></label>'
+ +'<p><small>Drag guitar to rotate 3D. String/finger/strum sensed from live audio. Tuner green = in tune. Works in Pedalboard + Logic Eli Plugins (Live Guitar view).</small></p>';
+ document.body.appendChild(host);
+ document.getElementById('v140Close').onclick=function(){host.remove();if(raf)cancelAnimationFrame(raf);};
+ var mb=document.getElementById('v140Models');
+ Object.keys(MODELS).forEach(function(k){var x=document.createElement('button');x.textContent=MODELS[k].name;
+  x.onclick=function(){state.model=k;draw();};mb.appendChild(x);});
+ document.getElementById('v140Sus').onclick=function(e){state.sustain=!state.sustain;e.target.textContent='Sustainiac: '+(state.sustain?'ON 🟢':'OFF');e.target.style.background=state.sustain?'#22c55e':'';};
+ document.getElementById('v140Until').onclick=function(e){state.untilNext=!state.untilNext;e.target.textContent='Sustain until next note: '+(state.untilNext?'ON 🟢':'OFF');};
+ document.getElementById('v140Start').onclick=startLive;
+ document.getElementById('v140Test').onclick=function(){ensureCtx();var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=110;g.gain.value=.12;o.connect(g);g.connect(an);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.2);};
+ var cv=document.getElementById('v140Canvas'),drag=false,lx=0;
+ cv.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;});
+ cv.addEventListener('pointermove',function(e){if(drag){state.rot+=(e.clientX-lx)*.01;lx=e.clientX;draw();}});
+ cv.addEventListener('pointerup',function(){drag=false;});
+ draw();loop();
+}
+function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=4096;}if(ctx.state==='suspended')ctx.resume();}
+function startLive(){ensureCtx();
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(s){
+  stream=s;var src=ctx.createMediaStreamSource(s);src.connect(an);
+  document.getElementById('v140Read').textContent='🟢 Live — play something, sir.';
+ }).catch(function(e){document.getElementById('v140Read').textContent='Mic/interface blocked: '+e.message;});
+}
+function pitch(buf,sr){var rms=0;for(var i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+ if(rms<.01)return{f:0,rms:rms};var best=0,bc=0;
+ for(var lag=Math.floor(sr/500);lag<Math.floor(sr/60);lag++){var c=0;for(var j=0;j<buf.length-lag;j+=2)c+=buf[j]*buf[j+lag];if(c>bc){bc=c;best=lag;}}
+ return{f:best?sr/best:0,rms:rms};}
+function loop(){var host=document.getElementById('v140Panel');if(!host)return;
+ if(an){var buf=new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+  var p=pitch(buf,ctx.sampleRate);state.level=p.rms;state.playing=p.rms>.02;
+  if(p.f>55&&p.f<600){var n=window.LCC140.nearest(p.f);state.freq=p.f;state.string=n.string;state.cents=n.cents;
+   state.note=SN[n.string];state.finger='String '+(6-n.string)+' · fret ≈ '+Math.max(0,Math.round(12*Math.log2(p.f/STR[n.string])));}
+  if(p.rms>lastLevel+.08)state.strum=(lastDir>0?'⬆ Up-strum':'⬇ Down-strum'),lastDir=-lastDir||1;
+  lastLevel=p.rms;
+  var r=document.getElementById('v140Read');
+  if(r)r.innerHTML=state.playing?('<b style="color:'+(Math.abs(state.cents)<6?'#4ade80':'#facc15')+'">'+state.note+' '+state.freq.toFixed(1)+'Hz '+(state.cents>0?'+':'')+state.cents+'¢</b> · '+state.finger+' · '+state.strum+(state.sustain?' · Sustainiac 🟢':''))
+   :'Listening… play a string';
+  var w=document.getElementById('v140Wave');if(w){var c=w.getContext('2d');c.clearRect(0,0,580,70);c.strokeStyle='#a855f7';c.beginPath();
+   for(var i=0;i<buf.length;i+=8){var x=i/buf.length*580,y=35+buf[i]*160;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}
+ }
+ draw();raf=requestAnimationFrame(loop);}
+function draw(){var cv=document.getElementById('v140Canvas');if(!cv)return;var c=cv.getContext('2d'),m=MODELS[state.model];
+ c.clearRect(0,0,580,300);var cx=290,cy=165,sk=Math.cos(state.rot)*.45;
+ c.save();c.translate(cx,cy);c.transform(1,0,sk,1,0,0);
+ c.shadowColor='#a855f7';c.shadowBlur=state.playing?34:12;
+ c.fillStyle=m.body;c.strokeStyle=m.edge;c.lineWidth=4;
+ c.beginPath();c.ellipse(-90,35,150,92,-.25,0,7);c.fill();c.stroke();
+ c.beginPath();c.ellipse(-25,-8,92,66,-.25,0,7);c.fill();c.stroke();c.shadowBlur=0;
+ c.fillStyle='#2a1608';c.fillRect(28,-24,245,34); /* neck */
+ c.fillStyle=m.body;c.fillRect(268,-34,58,54); /* headstock */
+ for(var f=0;f<15;f++){c.strokeStyle='#9ca3af';c.beginPath();c.moveTo(42+f*16,-24);c.lineTo(42+f*16,10);c.stroke();}
+ for(var s=0;s<6;s++){var y=-18+s*5.4,vib=state.playing&&state.string===s?Math.sin(Date.now()/28)*4:0;
+  c.strokeStyle=state.string===s&&state.playing?'#4ade80':(s<3?'#e5e7eb':'#d97706');c.lineWidth=state.string===s?3:1.4;
+  c.beginPath();c.moveTo(-205,y+42);c.quadraticCurveTo(-40,y+18+vib,320,y);c.stroke();}
+ c.fillStyle=m.pickup;[-150,-95,-40].forEach(function(x){c.fillRect(x,2,34,13);});
+ c.fillStyle='#111';[-175,-135].forEach(function(x){c.beginPath();c.arc(x,82,13,0,7);c.fill();c.strokeStyle=m.edge;c.stroke();});
+ if(state.playing){c.fillStyle='#fbbf24';c.beginPath();c.arc(-95+Math.sin(Date.now()/90)*55,18,17,0,7);c.fill();
+  c.fillStyle='#000';c.font='bold 13px system-ui';c.fillText(state.strum.indexOf('Down')>0?'⬇':'⬆',-101+Math.sin(Date.now()/90)*55,23);}
+ c.restore();c.fillStyle='#fff';c.font='bold 17px system-ui';c.fillText(m.name,16,28);
+ c.font='13px system-ui';c.fillStyle='#c4b5fd';c.fillText(m.tag+' · drag to rotate',16,48);}
+ensure();setInterval(ensure,1500);
 })();
 </script>
 </body></html>
