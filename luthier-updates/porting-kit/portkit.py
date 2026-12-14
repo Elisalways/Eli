@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.9.0
+"""Forever Repairs — Windows to Mac Porting Kit v1.9.1
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
 Boot Camp fallback), and build a double-clickable macOS .app wrapper.
@@ -130,9 +130,16 @@ STOP_KEYWORDS = [
      "repack/crack marker — this kit is for apps/games you own legitimately"),
 ]
 
+_BINARY_SUFFIXES = {".exe", ".dll", ".msi", ".sys", ".ocx", ".cpl", ".drv", ".efi", ".com", ".scr"}
 def scan_file(p: Path):
-    # Head only (1 MiB): PE imports + engine/DirectX strings live up front.
-    with open(p, "rb") as fh: data = fh.read(1024 * 1024)
+    # v1.9.1 speed: only binaries get a 1 MiB head read (PE imports +
+    # engine/DirectX strings). Data files (.pak/.png/.wav/...) are
+    # counted/sized + filename-marker checked only — reading 1 MiB of
+    # every asset was the slow part on a 429-file / 9.86 GB game.
+    if p.suffix.lower() in _BINARY_SUFFIXES:
+        with open(p, "rb") as fh: data = fh.read(1024 * 1024)
+    else:
+        data = b""
     info = {"path": str(p), "name": p.name, "size": p.stat().st_size}
     info.update(parse_pe(data))
     hay = data.lower() + b" " + p.name.lower().encode()
@@ -144,7 +151,7 @@ def scan_file(p: Path):
 
 STAGES = ["Counting files", "Scanning binaries",
           "Detecting engine / DirectX", "Building routes"]
-# No scan cap: EVERY file recursively is counted and read (head).
+# Every file recursively counted/sized; binaries head-scanned.
 
 def _progress(progress, stage, done, total, current, t0):
     if not progress:
@@ -178,26 +185,30 @@ def collect(target: Path, progress=None):
                  "total_bytes": target.stat().st_size}
         return files, target, stats
     _progress(progress, "Counting files", 0, 0, str(target), t0)
-    found = []
-    for p in sorted(target.rglob("*")):
-        try:
-            if p.is_file():
-                found.append(p)
-                if len(found) % 100 == 0:
-                    _progress(progress, "Counting files", len(found), 0, p.name, t0)
-        except OSError:
-            pass
+    found, folder_count = [], 0
+    for dirpath, dirnames, filenames in os.walk(target):
+        dirnames.sort(key=str.lower); folder_count += len(dirnames)
+        for fn in sorted(filenames, key=str.lower):
+            found.append(Path(dirpath) / fn)
     total = len(found)
     _progress(progress, "Counting files", total, total, f"{total} files total", t0)
-    files, failed = [], []
-    for i, p in enumerate(found):
-        if i % 10 == 0 or i == total - 1:
-            _progress(progress, "Scanning binaries", i, total,
-                      str(p.relative_to(target)), t0)
+    # Parallel scan (binaries head-read, assets stat-only), order kept.
+    from concurrent.futures import ThreadPoolExecutor
+    def _scan(p):
         try:
-            files.append(scan_file(p))
+            return scan_file(p), None
         except OSError as e:
-            failed.append(f"{p.relative_to(target)}: {e}")
+            return None, f"{p.relative_to(target)}: {e}"
+    files, failed = [], []
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for i, (info, err) in enumerate(ex.map(_scan, found)):
+            if err:
+                failed.append(err)
+            else:
+                files.append(info)
+            if i % 25 == 0 or i == total - 1:
+                _progress(progress, "Scanning binaries", i + 1, total,
+                          str(found[i].relative_to(target)) if found else "", t0)
     _progress(progress, "Scanning binaries", total, total,
               f"{len(files)}/{total} files read", t0)
     _progress(progress, "Detecting engine / DirectX", total, total, "", t0)
@@ -205,7 +216,7 @@ def collect(target: Path, progress=None):
     game_exes = [f for f in exes if not re.search(
         r"vc_?redist|vcredist|dxsetup|dxwebsetup|dotnet|ndp\d|oalinst|physx|unins|setup|install",
         f["name"].lower())] or exes
-    if not game_exes:  # packed/unusual PE: largest non-redist .exe still counts
+    if not game_exes:
         game_exes = [f for f in files if f["name"].lower().endswith(".exe")
                      and not re.search(r"vc_?redist|vcredist|dxsetup|dxwebsetup|dotnet|"
                                        r"ndp\d|oalinst|physx|unins|setup|install",
@@ -214,7 +225,7 @@ def collect(target: Path, progress=None):
     stats = {"total_recursive": total, "files_scanned": len(files),
              "files_failed": len(failed), "failed_files": failed[:20],
              "count_match": len(files) + len(failed) == total and not failed,
-             "folder_count": sum(1 for p in target.rglob("*") if p.is_dir()),
+             "folder_count": folder_count,
              "total_bytes": sum(f["size"] for f in files)}
     return files, main, stats
 
@@ -574,7 +585,7 @@ LAUNCHER = r"""#!/bin/bash
 set -u
 APP_DIR="$(cd "$(dirname "$0")/../Resources" && pwd)"
 source "$APP_DIR/config.sh"
-# v1.9.0 portable: resolve exe/redists relative to the .app, never a
+# v1.9.1 portable: resolve exe/redists relative to the .app, never a
 # Windows absolute path, so the torrented app runs wherever it lands.
 WIN_EXE="$APP_DIR/game/$WIN_EXE_REL"
 LOG="$HOME/Library/Logs/${APP_NAME}.log"
@@ -613,7 +624,7 @@ def _shq(v):
     return str(v).replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$").replace("`", "\\`")
 
 def build_mac_app_package(target, name=None, profile=None, out_dir=None, progress=None):
-    """v1.9.0 (Eli correction): build the FINISHED Mac app FIRST, on
+    """v1.9.1 (Eli correction): build the FINISHED Mac app FIRST, on
     Windows. Copies the WHOLE game folder (every file, empty folders,
     DirectX/redistributable installers included) into
     <Name>-Mac/<Name>.app/Contents/Resources/game, writes an Intel
@@ -677,23 +688,45 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
     for d in src_dirs:
         (game_dst / d).mkdir(parents=True, exist_ok=True)
     total = sum(fp.stat().st_size for fp, _ in src_files)
-    done = 0; t0 = time.time(); manifest_files = []
-    for fp, rel in src_files:
+    # v1.9.1 speed: 8 parallel file copies (largest first), 16 MiB
+    # buffers, sha256 while copying, progress throttled to ~10/s.
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    _lock = threading.Lock(); _state = {"done": 0, "last_emit": 0.0}; t0 = time.time()
+    def _emit(rel, force=False):
+        if not progress:
+            return
+        now = time.time()
+        with _lock:
+            if not force and now - _state["last_emit"] < 0.1:
+                return
+            _state["last_emit"] = now; done = _state["done"]
+        el = max(now - t0, 0.001)
+        progress({"stage": "building-mac-app",
+                  "percent": 100.0 * done / total if total else 100.0,
+                  "done_bytes": done, "total_bytes": total, "current": rel,
+                  "speed_Bs": done / el,
+                  "eta_s": (total - done) / (done / el) if done else 0})
+    def _copy_one(item):
+        fp, rel = item
         dst = game_dst / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
-        h = hashlib.sha256()
-        with open(fp, "rb") as fin, open(dst, "wb") as fout:
+        h = hashlib.sha256(); size = 0
+        with open(fp, "rb", buffering=0) as fin, open(dst, "wb", buffering=0) as fout:
             while True:
-                chunk = fin.read(4 * 1024**2)
+                chunk = fin.read(16 * 1024**2)
                 if not chunk:
                     break
-                fout.write(chunk); h.update(chunk); done += len(chunk)
-                if progress:
-                    el = max(time.time() - t0, 0.001)
-                    progress({"stage": "building-mac-app", "percent": 100.0 * done / total if total else 100.0,
-                              "done_bytes": done, "total_bytes": total, "current": rel,
-                              "speed_Bs": done / el, "eta_s": (total - done) / (done / el) if done else 0})
-        manifest_files.append({"path": rel, "size": fp.stat().st_size, "sha256": h.hexdigest()})
+                fout.write(chunk); h.update(chunk); size += len(chunk)
+                with _lock:
+                    _state["done"] += len(chunk)
+                _emit(rel)
+        _emit(rel, force=True)
+        return {"path": rel, "size": size, "sha256": h.hexdigest()}
+    ordered = sorted(src_files, key=lambda x: -x[0].stat().st_size)
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        manifest_files = list(ex.map(_copy_one, ordered))
+    manifest_files.sort(key=lambda f: f["path"].lower())
+    done = _state["done"]
     # Verify: copied count + bytes == source, exe present inside .app.
     copied = [f for f in game_dst.rglob("*") if f.is_file()]
     copied_bytes = sum(f.stat().st_size for f in copied)
@@ -728,7 +761,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'APP_ARGS="{_shq(inp.get("args", ""))}"',
            f'VRAM_MB="{hw["vram_mb"]}"', f'RAM_BUDGET_GB="{hw["ram_budget_gb"]}"',
            f'MOUSE_WARP="{acc["mouse_warp"]}"', f'WINDOWED="{1 if acc["windowed"] else 0}"',
-           '# v1.9.0 portable: game inside Contents/Resources/game, relative paths only']
+           '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
     (res / "runtimes.json").write_text(json.dumps(rt, indent=2))
@@ -933,7 +966,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.9.0"
+VERSION = "1.9.1"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1743,7 +1776,7 @@ def verify_queue(qid):
                    "every chunk already here")
     _save_queue(d, m); return m
 
-# ---- v1.9.0: BUILD MAC APP FIRST, THEN TORRENT IT (v1.8.0 torrent core) (Eli: instead of LAN transfer, compile the
+# ---- v1.9.1: BUILD MAC APP FIRST, THEN TORRENT IT (v1.8.0 torrent core) (Eli: instead of LAN transfer, compile the
 # whole folder into a torrent/magnet and download at full speed via
 # uTorrent). Trackerless: NO announce/tracker, private flag OFF so
 # DHT + Peer Exchange (PEX) + Local Peer Discovery (LSD) find the
@@ -1862,31 +1895,51 @@ def create_torrent(root, out=None, name=None, progress=None):
     torrent_name = _safe_name(name or root.name or "Game")
     piece_length = _torrent_piece_length(total)
     piece_count = (total + piece_length - 1) // piece_length
-    pieces = bytearray(); done = 0; t0 = time.time(); cur = ""
-    buf = bytearray()
-    def emit():
-        if progress:
-            el = max(time.time() - t0, 0.001); speed = done / el
-            progress({"percent": 100.0 * done / total if total else 100.0,
-                      "done_bytes": done, "total_bytes": total,
-                      "pieces_done": len(pieces) // 20, "pieces_total": piece_count,
-                      "speed_Bs": speed, "eta_s": (total - done) / speed if speed else 0,
-                      "current": cur})
-    for fp, parts, size in files:
-        cur = "/".join(parts)
-        with open(fp, "rb") as fh:
-            while True:
-                chunk = fh.read(4 * 1024**2)
-                if not chunk:
-                    break
-                done += len(chunk); buf += chunk
-                while len(buf) >= piece_length:
-                    pieces += hashlib.sha1(bytes(buf[:piece_length])).digest()
-                    del buf[:piece_length]
-                emit()
-        emit()
-    if buf or not pieces:
-        pieces += hashlib.sha1(bytes(buf)).digest()
+    # v1.9.1 speed: 16 MiB reads, offset buffer (no front-delete
+    # memmove), piece SHA1s hashed in parallel (hashlib drops the GIL),
+    # progress throttled to ~10/s. Piece order preserved exactly.
+    from concurrent.futures import ThreadPoolExecutor
+    done = 0; t0 = time.time(); cur = ""; last_emit = [0.0]
+    buf = bytearray(); off = 0; pending = []
+    def emit(force=False):
+        if not progress:
+            return
+        now = time.time()
+        if not force and now - last_emit[0] < 0.1:
+            return
+        last_emit[0] = now
+        el = max(now - t0, 0.001); speed = done / el
+        progress({"percent": 100.0 * done / total if total else 100.0,
+                  "done_bytes": done, "total_bytes": total,
+                  "pieces_done": min(piece_count, done // piece_length),
+                  "pieces_total": piece_count,
+                  "speed_Bs": speed, "eta_s": (total - done) / speed if speed else 0,
+                  "current": cur})
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for fp, parts, size in files:
+            cur = "/".join(parts)
+            with open(fp, "rb", buffering=0) as fh:
+                while True:
+                    chunk = fh.read(16 * 1024**2)
+                    if not chunk:
+                        break
+                    done += len(chunk); buf += chunk
+                    while len(buf) - off >= piece_length:
+                        pending.append(ex.submit(hashlib.sha1, bytes(buf[off:off+piece_length])))
+                        off += piece_length
+                    if off >= 64 * 1024**2:
+                        del buf[:off]; off = 0
+                    emit()
+            emit()
+        tail = bytes(buf[off:])
+        if tail or not pending:
+            pending.append(ex.submit(hashlib.sha1, tail))
+        pieces = bytearray(b"".join(f.result().digest() for f in pending))
+    if progress:
+        el = max(time.time() - t0, 0.001)
+        progress({"percent": 100.0, "done_bytes": total, "total_bytes": total,
+                  "pieces_done": piece_count, "pieces_total": piece_count,
+                  "speed_Bs": total / el, "eta_s": 0, "current": cur})
     if root.is_file():
         info = {"name": torrent_name, "piece length": piece_length,
                 "pieces": bytes(pieces), "length": total}
@@ -1954,35 +2007,43 @@ def verify_torrent_data(torrent_path, download_root, progress=None):
     base = clean_local_path(download_root)
     root = base / parsed["name"] if (base / parsed["name"]).exists() else base
     piece_length = parsed["piece_length"]; expected = info[b"pieces"]
-    total = parsed["total_bytes"]; done = 0; good = 0; checked = 0; buf = bytearray(); cur = ""
-    def check_piece(piece_bytes):
-        nonlocal good, checked
-        want = expected[checked*20:(checked+1)*20]
-        if hashlib.sha1(bytes(piece_bytes)).digest() == want:
-            good += 1
-        checked += 1
-    for f in parsed["files"]:
-        cur = f["path"]
-        fp = root if (len(parsed["files"]) == 1 and root.is_file()) else root / Path(f["path"])
-        remaining = f["size"]
-        fh = open(fp, "rb") if fp.is_file() else None
-        try:
-            while remaining > 0:
-                want = min(4 * 1024**2, remaining)
-                chunk = fh.read(want) if fh else b""
-                if len(chunk) < want:
-                    chunk = chunk + b"\0" * (want - len(chunk))  # missing = bad piece, keep alignment
-                remaining -= want; done += want; buf += chunk
-                while len(buf) >= piece_length:
-                    check_piece(buf[:piece_length]); del buf[:piece_length]
-                if progress:
-                    progress({"percent": 100.0 * done / total if total else 100.0,
-                              "good_pieces": good, "pieces_total": parsed["piece_count"],
-                              "current": cur})
-        finally:
-            if fh: fh.close()
-    if buf:
-        check_piece(buf)
+    total = parsed["total_bytes"]; done = 0; cur = ""
+    # v1.9.1: offset buffer + parallel piece SHA1 + 16 MiB reads.
+    from concurrent.futures import ThreadPoolExecutor
+    buf = bytearray(); off = 0; pending = []; last_emit = [0.0]
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for f in parsed["files"]:
+            cur = f["path"]
+            fp = root if (len(parsed["files"]) == 1 and root.is_file()) else root / Path(f["path"])
+            remaining = f["size"]
+            fh = open(fp, "rb", buffering=0) if fp.is_file() else None
+            try:
+                while remaining > 0:
+                    want = min(16 * 1024**2, remaining)
+                    chunk = fh.read(want) if fh else b""
+                    if len(chunk) < want:
+                        chunk = chunk + b"\0" * (want - len(chunk))
+                    remaining -= want; done += want; buf += chunk
+                    while len(buf) - off >= piece_length:
+                        pending.append(ex.submit(hashlib.sha1, bytes(buf[off:off+piece_length])))
+                        off += piece_length
+                    if off >= 64 * 1024**2:
+                        del buf[:off]; off = 0
+                    if progress and time.time() - last_emit[0] >= 0.1:
+                        last_emit[0] = time.time()
+                        progress({"percent": 100.0 * done / total if total else 100.0,
+                                  "good_pieces": 0, "pieces_total": parsed["piece_count"],
+                                  "current": cur})
+            finally:
+                if fh: fh.close()
+        tail = bytes(buf[off:])
+        if tail or not pending:
+            pending.append(ex.submit(hashlib.sha1, tail))
+        digests = [f.result().digest() for f in pending]
+    good = sum(1 for i, d in enumerate(digests) if d == expected[i*20:(i+1)*20])
+    if progress:
+        progress({"percent": 100.0, "good_pieces": good,
+                  "pieces_total": parsed["piece_count"], "current": cur})
     pct = 100.0 * good / parsed["piece_count"] if parsed["piece_count"] else 100.0
     return {"name": parsed["name"], "infohash": parsed["infohash"], "root": str(root),
             "file_count": parsed["file_count"], "total_bytes": total,
@@ -2054,7 +2115,7 @@ def seed_torrent(torrent_path, save_parent):
 
 def create_mac_app_torrent(target, out=None, name=None, profile=None,
                            app_out_dir=None, progress=None, seed=True):
-    """v1.9.0 Eli correction: FIRST build the finished Mac .app on
+    """v1.9.1 Eli correction: FIRST build the finished Mac .app on
     Windows, THEN torrent that package and seed it. The Mac downloads
     a ready app — it does not build anything from a raw folder."""
     def build_prog(ev):

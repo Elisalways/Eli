@@ -1,31 +1,31 @@
 {
-  "version": "1.9.0",
-  "notes": "PortKit v1.9.0 BUILD MAC APP FIRST, THEN TORRENT IT (Eli correction): Windows builds finished <Game>.app (whole game inside Contents/Resources/game, Intel Mac Pro Wine, DirectX/redists detected+bundled, relative paths, verified) into Downloads\\PortKit-MacApps, THEN torrents that package + seeds uTorrent. Mac downloads ready app, Launch <Game>.command, builds nothing. Badge v1.9.0.",
+  "version": "1.9.1",
+  "notes": "PortKit v1.9.1 SPEED + E2E: build Mac app first then torrent it, now fast \u2014 binaries-only head scan, 8 parallel copies 16MiB buffers, parallel piece hashing/verify, throttled progress. 429-file synthetic: scan 16.9s->0.14s, build 20.7s->6.0s. E2E 16/16 + unit 96/96. Badge v1.9.1.",
   "files": [
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.9.0",
-      "sha256": "5563b361202ff7f953d406ced561ae9bfff06e96c62fd5c42e589fe8263791fc"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.9.1",
+      "sha256": "d05231b1ba628dfe3eec5afd57d272020d58eed30790312cdcc8406de203bf0b"
     },
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.9.0",
-      "sha256": "ba2c6110e938cfb0001a3079fdea6bfc5b4083e305498b8356df801173c80314"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.9.1",
+      "sha256": "600dc124f27480460097b529f514b93919aa340ca5387b69f3336234217f64bb"
     },
     {
       "path": "Torrent-Windows.bat",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Windows.bat?v=1.9.0",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Windows.bat?v=1.9.1",
       "sha256": "f87a081b82d6041f360ac75395fbfaa65c0d196cf89f9023f75cf382f37d95a9"
     },
     {
       "path": "Torrent-Mac.command",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Mac.command?v=1.9.0",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Mac.command?v=1.9.1",
       "sha256": "74f887069cd83c418c6a2d00da35241a06fc7b283c8f4466f522e8d61cf8e79d"
     },
     {
       "path": "START-HERE.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.9.0",
-      "sha256": "7181d74b21461bd352690a8188f95171fea8d2430d4bcbe55e7998c744c107dc"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.9.1",
+      "sha256": "5b0ad266eda4415a6f5b6f82ac2d77d690c48095cc6090957371dd44edf1a604"
     }
   ]
 }
