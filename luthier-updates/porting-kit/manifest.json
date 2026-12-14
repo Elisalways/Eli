@@ -1,122 +1,168 @@
 {
-  "version": "1.14.0",
-  "notes": "PortKit v1.14.0 FIRST LIVE: 7-day free trial unlimited ports, account+verified email, internet-required, automatic online updates (no button), embedded Diagnose+Auto-Repair repack.",
+  "version": "1.15.0",
+  "notes": "Cancel current + force refresh reopen; weekly tiers free3/mid10/premium35/lifetime$85 device-tethered",
   "files": [
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.14.0",
-      "sha256": "4f2dc86c162a5b5f34d42f0e994032674b1aa28072d55b65fa0a317a79d717ee"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.15.0",
+      "sha256": "7661e8bf5387f093dfdeba1a02fcecf365f66de75b80646e8123d19315bed59b",
+      "size": 226776
     },
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.14.0",
-      "sha256": "f2f374a9533808b617845787040ff3983ac0a40a01583537940805eca3489813"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.15.0",
+      "sha256": "4f0629a2b77480f569887913b31f942af83df533c63ea0d1d715ca03341fb4b3",
+      "size": 54936
     },
     {
       "path": "START-HERE.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.14.0",
-      "sha256": "10912987955e4be01b89f8c8300848327356984065b82f3af81247c0eed1b93e"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.15.0",
+      "sha256": "b88449664204d1a0aadca54a4586045e00fcd984aa8f9d4da351dc6bca5ffac4",
+      "size": 11667
     },
     {
       "path": "PortKit-Windows.bat",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PortKit-Windows.bat?v=1.14.0",
-      "sha256": "f724b313dddc0a1f704b0b53f93c853d61cb357f444722b1076fb1cff68b7416"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PortKit-Windows.bat?v=1.15.0",
+      "sha256": "f724b313dddc0a1f704b0b53f93c853d61cb357f444722b1076fb1cff68b7416",
+      "size": 647
     },
     {
       "path": "PortKit-Mac.command",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PortKit-Mac.command?v=1.14.0",
-      "sha256": "ff5096b38d618512f5924dbf6ceb80f9ae84238a555e53b16987e67fbf19b3b3"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PortKit-Mac.command?v=1.15.0",
+      "sha256": "ff5096b38d618512f5924dbf6ceb80f9ae84238a555e53b16987e67fbf19b3b3",
+      "size": 1270
     },
     {
       "path": "PortKit.command",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PortKit.command?v=1.14.0",
-      "sha256": "0f9f74ad431c5c0b3d9fbb7a42ab8b0a7340e5f33ae3a2afc0ec131bfe34f2b1"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PortKit.command?v=1.15.0",
+      "sha256": "0f9f74ad431c5c0b3d9fbb7a42ab8b0a7340e5f33ae3a2afc0ec131bfe34f2b1",
+      "size": 649
     },
     {
       "path": "Torrent-Windows.bat",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Windows.bat?v=1.14.0",
-      "sha256": "f87a081b82d6041f360ac75395fbfaa65c0d196cf89f9023f75cf382f37d95a9"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Windows.bat?v=1.15.0",
+      "sha256": "f87a081b82d6041f360ac75395fbfaa65c0d196cf89f9023f75cf382f37d95a9",
+      "size": 889
     },
     {
       "path": "Torrent-Mac.command",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Mac.command?v=1.14.0",
-      "sha256": "74f887069cd83c418c6a2d00da35241a06fc7b283c8f4466f522e8d61cf8e79d"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Mac.command?v=1.15.0",
+      "sha256": "74f887069cd83c418c6a2d00da35241a06fc7b283c8f4466f522e8d61cf8e79d",
+      "size": 408
     },
     {
       "path": "Fix-My-Game.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Fix-My-Game.py?v=1.14.0",
-      "sha256": "0abf190426c6e796deba142540e6e9fccee90a642e545747de1c52901e64a971"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Fix-My-Game.py?v=1.15.0",
+      "sha256": "0abf190426c6e796deba142540e6e9fccee90a642e545747de1c52901e64a971",
+      "size": 36146
     },
     {
       "path": "Fix-My-Game.command",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Fix-My-Game.command?v=1.14.0",
-      "sha256": "7d9b39d3997282a54bada1213eb417475aa349dabb2725026406a5657aec985f"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Fix-My-Game.command?v=1.15.0",
+      "sha256": "7d9b39d3997282a54bada1213eb417475aa349dabb2725026406a5657aec985f",
+      "size": 229
     },
     {
       "path": "Diagnose-And-Repair.command",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Diagnose-And-Repair.command?v=1.14.0",
-      "sha256": "7d9b39d3997282a54bada1213eb417475aa349dabb2725026406a5657aec985f"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Diagnose-And-Repair.command?v=1.15.0",
+      "sha256": "7d9b39d3997282a54bada1213eb417475aa349dabb2725026406a5657aec985f",
+      "size": 229
     },
     {
       "path": "repair/Fix-My-Game.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/repair/Fix-My-Game.py?v=1.14.0",
-      "sha256": "0abf190426c6e796deba142540e6e9fccee90a642e545747de1c52901e64a971"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/repair/Fix-My-Game.py?v=1.15.0",
+      "sha256": "0abf190426c6e796deba142540e6e9fccee90a642e545747de1c52901e64a971",
+      "size": 36146
     },
     {
       "path": "profiles/game-dx11.json",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/profiles/game-dx11.json?v=1.14.0",
-      "sha256": "49fa0f7d13008a4364050d0ad99f12646fd3502026a4a9d976108251d6a542fb"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/profiles/game-dx11.json?v=1.15.0",
+      "sha256": "49fa0f7d13008a4364050d0ad99f12646fd3502026a4a9d976108251d6a542fb",
+      "size": 1108
     },
     {
       "path": "profiles/app-office.json",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/profiles/app-office.json?v=1.14.0",
-      "sha256": "d664600ad45701cb9584efe1fabaddd9e0df270452f51ea9b35b1b66fdd44fc5"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/profiles/app-office.json?v=1.15.0",
+      "sha256": "d664600ad45701cb9584efe1fabaddd9e0df270452f51ea9b35b1b66fdd44fc5",
+      "size": 1064
     },
     {
       "path": "profiles/game-dx9-retro.json",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/profiles/game-dx9-retro.json?v=1.14.0",
-      "sha256": "1ab57fb614a369271785092a50736d9e9de51621333e43169cb3f2e869934eff"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/profiles/game-dx9-retro.json?v=1.15.0",
+      "sha256": "1ab57fb614a369271785092a50736d9e9de51621333e43169cb3f2e869934eff",
+      "size": 1141
     },
     {
       "path": "runtime/dxvk-extra/x32/d3d10.dll.b64",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-extra/x32/d3d10.dll.b64?v=1.14.0",
-      "sha256": "cdfedd1f50250a63ddc9e43de2fc175e3d7b9946ab6572efdf9cd09b53783664"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-extra/x32/d3d10.dll.b64?v=1.15.0",
+      "sha256": "cdfedd1f50250a63ddc9e43de2fc175e3d7b9946ab6572efdf9cd09b53783664",
+      "size": 1659979
     },
     {
       "path": "runtime/dxvk-extra/x32/d3d10_1.dll.b64",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-extra/x32/d3d10_1.dll.b64?v=1.14.0",
-      "sha256": "58f1097496023744255a5043671684501b9f4a506276f2ec419ad5c6ff78d9ba"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-extra/x32/d3d10_1.dll.b64?v=1.15.0",
+      "sha256": "58f1097496023744255a5043671684501b9f4a506276f2ec419ad5c6ff78d9ba",
+      "size": 1659979
     },
     {
       "path": "runtime/dxvk-extra/x32/dxgi.dll.b64",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-extra/x32/dxgi.dll.b64?v=1.14.0",
-      "sha256": "383af2879e943bf743c71336e6f6a0f683c3041122e855e1ca14d6e324229467"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-extra/x32/dxgi.dll.b64?v=1.15.0",
+      "sha256": "383af2879e943bf743c71336e6f6a0f683c3041122e855e1ca14d6e324229467",
+      "size": 3159473
     },
     {
       "path": "runtime/dxvk-extra/x64/d3d10.dll.b64",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-extra/x64/d3d10.dll.b64?v=1.14.0",
-      "sha256": "28935698d511795f21a676ef39f2189d902e22e1394338652990e145b72f8b08"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-extra/x64/d3d10.dll.b64?v=1.15.0",
+      "sha256": "28935698d511795f21a676ef39f2189d902e22e1394338652990e145b72f8b08",
+      "size": 1477383
     },
     {
       "path": "runtime/dxvk-extra/x64/d3d10_1.dll.b64",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-extra/x64/d3d10_1.dll.b64?v=1.14.0",
-      "sha256": "e8b54e48039acdf07540f9e5f796b97795f135f84bf6bc3bb4a29178104cbdd2"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-extra/x64/d3d10_1.dll.b64?v=1.15.0",
+      "sha256": "e8b54e48039acdf07540f9e5f796b97795f135f84bf6bc3bb4a29178104cbdd2",
+      "size": 1477383
     },
     {
       "path": "runtime/dxvk-extra/x64/dxgi.dll.b64",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-extra/x64/dxgi.dll.b64?v=1.14.0",
-      "sha256": "776838fd6fe256d0945d95a5a40f272f96d1dd68c061692091aac958b22d8a84"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-extra/x64/dxgi.dll.b64?v=1.15.0",
+      "sha256": "776838fd6fe256d0945d95a5a40f272f96d1dd68c061692091aac958b22d8a84",
+      "size": 2855148
     },
     {
       "path": "runtime/dxvk-macOS-async-v1.10.3-20230507-repack.tar.gz.b64",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-macOS-async-v1.10.3-20230507-repack.tar.gz.b64?v=1.14.0",
-      "sha256": "836470de87e4a533ce1776b43d73843d4a23d60941bdb36492c147097bb629e2"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/runtime/dxvk-macOS-async-v1.10.3-20230507-repack.tar.gz.b64?v=1.15.0",
+      "sha256": "836470de87e4a533ce1776b43d73843d4a23d60941bdb36492c147097bb629e2",
+      "size": 3773600
     }
   ],
   "license": {
-    "trial_days": 7,
-    "unlimited_ports": true,
     "checkout_url": "",
-    "endpoint": ""
+    "endpoint": "",
+    "tiers": {
+      "free": {
+        "ports_per_week": 3,
+        "price_usd": 0,
+        "period": "week",
+        "hardware": "standard"
+      },
+      "mid": {
+        "ports_per_week": 10,
+        "price_usd": 5,
+        "period": "2 weeks",
+        "hardware": "standard+"
+      },
+      "premium": {
+        "ports_per_week": 35,
+        "price_usd": 24,
+        "period": "month",
+        "hardware": "max"
+      },
+      "lifetime": {
+        "ports_per_week": null,
+        "price_usd": 85,
+        "period": "one-time",
+        "hardware": "max"
+      }
+    }
   }
 }

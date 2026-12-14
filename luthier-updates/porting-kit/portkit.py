@@ -1394,12 +1394,12 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'DXVK="{1 if g.get("dxvk") else 0}"',
            f'MTL_HUD_ENABLED="{1 if g.get("metal_hud") else 0}"',
            f'APP_ARGS="{_shq(inp.get("args", ""))}"',
-           f'VRAM_MB="{hw["vram_mb"]}"', f'RAM_BUDGET_GB="{hw["ram_budget_gb"]}"',
+           f'VRAM_MB="{hw["vram_mb"]}"', f'RAM_BUDGET_GB="{hw["ram_budget_gb"]}"', f'HARDWARE_REACH="{hardware_reach()["hardware"] if False else hardware_reach()["plan"]}"', f'WINE_THREADS="{hardware_reach()["threads"]}"', f'WINEESYNC="{1 if hardware_reach()["esync"] else 0}"', f'WINEMSYNC="{1 if hardware_reach()["msync"] else 0}"', f'DXVK_ASYNC="{1 if hardware_reach()["dxvk_async"] else 0}"',
            f'MOUSE_WARP="{acc["mouse_warp"]}"', f'WINDOWED="{1 if acc["windowed"] else 0}"',
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
-           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.14.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.15.0"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -1678,7 +1678,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.14.0"
+VERSION = "1.15.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1739,16 +1739,23 @@ def restart_server(delay=0.8):
     endpoints missing, nothing pops up. Works under the OLD launcher too."""
     def _go():
         time.sleep(delay)
+        argv=[sys.executable, str(Path(__file__).resolve()),
+              "serve", "--port", str(SERVE_PORT or 8791)]
         try:
-            os.execv(sys.executable,
-                     [sys.executable, str(Path(__file__).resolve()),
-                      "serve", "--port", str(SERVE_PORT or 8791)])
+            sys.stdout.flush(); sys.stderr.flush(); os.execv(sys.executable, argv)
         except Exception:
+            try: subprocess.Popen(argv, close_fds=True)
+            except Exception: pass
             os._exit(42)  # new launchers loop-restart on 42
     threading.Thread(target=_go, daemon=True).start()
     return True
 
 _RESTART_WATCHER = [False]
+_RESTART_CANCEL = [False]
+class Cancelled(Exception): pass
+def cancel_deferred_restart():
+    was=_RESTART_WATCHER[0]; _RESTART_CANCEL[0]=True; _RESTART_WATCHER[0]=False
+    return {"cancelled":"deferred-restart","was_deferred":bool(was)}
 def restart_when_idle(quiet=20.0):
     """v1.7.0: update files are already replaced on disk; the running
     server keeps serving the live transfer untouched, then restarts
@@ -1758,26 +1765,58 @@ def restart_when_idle(quiet=20.0):
     if not transfer_active(quiet):
         return restart_server()
     if _RESTART_WATCHER[0]: return "deferred"
-    _RESTART_WATCHER[0] = True
+    _RESTART_WATCHER[0] = True; _RESTART_CANCEL[0] = False
     def _watch():
-        while transfer_active(quiet):
-            time.sleep(3)
-        restart_server()
+        while transfer_active(quiet) and not _RESTART_CANCEL[0]:
+            time.sleep(1)
+        _RESTART_WATCHER[0] = False
+        if not _RESTART_CANCEL[0]: restart_server()
     threading.Thread(target=_watch, daemon=True).start()
     return "deferred"
 
 
-# ---- v1.14.0 publish: 7-day trial, internet-required, auto-update ----
-# Eli: first live app. Trial starts on first server-verified launch;
-# server Date header (not local clock) decides expiry, so rolling the
-# clock back does not extend it. No internet = app does not run
-# (anti-cheat). Subscription later: manifest license.checkout_url /
-# license.endpoint; a paid key validated against endpoint when set.
-# Owner/dev bypass: PORTKIT_DEV=1. Tests: PORTKIT_NO_AUTO=1 skips the
-# background loop only, never the gate itself.
-TRIAL_DAYS = 7
-_LICENSE = {"checked": False, "ok": False, "plan": "trial", "days_left": None,
-            "detail": "not checked yet", "checkout_url": ""}
+# ---- v1.15.0 pricing: weekly ports, device-tethered, hardware reach ----
+# Eli: NO 7-day trial. Free 3 ports/week, mid 10, premium 35 (<$25),
+# lifetime $85 one-time unlimited + max hardware. Weekly quota resets
+# (server time), unused ports do NOT stack. Device MAC fingerprint is
+# hashed + sent to license endpoint + bound into the signed local
+# record: delete app / new account on same machine keeps the same
+# quota server-side; tampered local record = quota exhausted, never reset.
+# Premium/lifetime unlock hardware REACH only (threads/esync/DXVK async/
+# VRAM/shader cache) — game menu settings are never locked/touched, and
+# free/mid keep FL11+vsync so no lag is introduced, just less headroom.
+TIERS = {
+ "free":     {"ports_per_week": 3,    "price_usd": 0,  "period": "week",     "hardware": "standard"},
+ "mid":      {"ports_per_week": 10,   "price_usd": 5,  "period": "2 weeks",  "hardware": "standard+"},
+ "premium":  {"ports_per_week": 35,   "price_usd": 24, "period": "month",    "hardware": "max"},
+ "lifetime": {"ports_per_week": None, "price_usd": 85, "period": "one-time", "hardware": "max"},
+}
+_LICENSE = {"checked": False, "ok": False, "plan": "free", "days_left": None,
+            "detail": "not checked yet", "checkout_url": "", "tiers": TIERS,
+            "ports_used": 0, "ports_left": 3, "ports_per_week": 3, "week": None}
+def device_fingerprint():
+    """Stable hashed MAC tether (raw MACs never leave the machine)."""
+    macs=set()
+    try:
+        n=uuid.getnode()
+        if n and not (n>>40)&1: macs.add(":".join(f"{(n>>i)&255:02x}" for i in (40,32,24,16,8,0)))
+    except Exception: pass
+    for cmd in (["ifconfig"],["ipconfig","/all"],["ip","link"]):
+        try:
+            out=subprocess.run(cmd,capture_output=True,text=True,timeout=5).stdout
+            for m in re.findall(r"(?i)\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b",out):
+                m=m.lower().replace("-",":")
+                if m not in ("00:00:00:00:00:00","ff:ff:ff:ff:ff:ff"): macs.add(m)
+        except Exception: pass
+    return hashlib.sha256(("|".join(sorted(macs)) or "no-mac").encode()).hexdigest()
+def hardware_reach(plan=None):
+    plan=plan or _LICENSE.get("plan") or "free"; mx=plan in ("premium","lifetime","dev")
+    cores=os.cpu_count() or 4
+    return {"plan":plan,"max":mx,"threads":cores if mx else max(2,cores//2),
+      "esync":mx,"msync":mx,"dxvk_async":mx,"shader_cache":mx,
+      "vram_mb":6144 if mx else 4096,"vsync":True,"feature_level":"11_0",
+      "game_menu_settings_locked":False,
+      "note":"max hardware reach" if mx else "standard reach, no lag added"}
 def _server_now_and_manifest():
     import urllib.request, email.utils
     bust = f"t={int(time.time()*1000)}"
@@ -1791,60 +1830,69 @@ def _server_now_and_manifest():
         try: server_now = email.utils.parsedate_to_datetime(date_hdr).timestamp()
         except Exception: server_now = None
     return (server_now or time.time()), json.loads(data)
-def _trial_sig(st, rec):
+def _quota_sig(st, rec):
     import hmac
-    msg = f"{st.get('device_id')}|{rec.get('trial_start')}|{rec.get('last_seen')}"
+    msg = f"{st.get('device_id')}|{rec.get('fingerprint')}|{rec.get('week')}|{rec.get('used')}|{rec.get('plan')}"
     return hmac.new(str(st.get("secret","")).encode(), msg.encode(), hashlib.sha256).hexdigest()
+def _week_id(server_now): return int(server_now//(7*86400))
 def license_check(force=False):
-    """Internet-required trial/subscription gate. Returns status dict;
-    ok=False means: do not run builds/torrents/server features."""
+    """Internet-required weekly-port gate. ok=True = app runs; creating a
+    port additionally needs quota (consume_port)."""
     if os.environ.get("PORTKIT_DEV") == "1":
-        _LICENSE.update(checked=True, ok=True, plan="dev", days_left=None,
-                        detail="owner/dev mode"); return dict(_LICENSE)
+        _LICENSE.update(checked=True, ok=True, plan="dev", ports_left=None,
+                        ports_per_week=None, detail="owner/dev mode — unlimited")
+        return dict(_LICENSE)
     if _LICENSE["checked"] and not force: return dict(_LICENSE)
-    try:
-        server_now, manifest = _server_now_and_manifest()
+    try: server_now, manifest = _server_now_and_manifest()
     except Exception as e:
-        _LICENSE.update(checked=True, ok=False, plan="offline", days_left=None,
-            detail=f"PortKit needs Wi-Fi/internet to run (trial + auto-update check). Connect and reopen. ({e})")
+        _LICENSE.update(checked=True, ok=False, plan="offline",
+            detail=f"PortKit needs Wi-Fi/internet to run (quota + auto-update check). Connect and reopen. ({e})")
         return dict(_LICENSE)
     lic = manifest.get("license") or {}
     _LICENSE["checkout_url"] = str(lic.get("checkout_url") or "")
-    trial_days = int(lic.get("trial_days") or TRIAL_DAYS)
+    tiers = {**TIERS, **(lic.get("tiers") or {})}; _LICENSE["tiers"]=tiers
+    plan, server_used = "free", None
     key = os.environ.get("PORTKIT_LICENSE_KEY", "").strip() or _state().get("account_token","")
-    if key and lic.get("endpoint"):
+    fp = device_fingerprint()
+    if lic.get("endpoint"):
         try:
             import urllib.request
             req = urllib.request.Request(str(lic["endpoint"]),
-                data=json.dumps({"key": key, "app": "portkit",
-                                 "device": _state().get("device_id")}).encode(),
+                data=json.dumps({"key": key, "app": "portkit", "device": _state().get("device_id"),
+                                 "device_fingerprint": fp}).encode(),
                 headers={"Content-Type": "application/json", "User-Agent": "PortKit/"+VERSION})
-            with urllib.request.urlopen(req, timeout=15) as r:
-                verdict = json.loads(r.read())
-            if verdict.get("active"):
-                _LICENSE.update(checked=True, ok=True, plan=str(verdict.get("plan") or "subscription"),
-                                days_left=verdict.get("days_left"), detail="subscription active")
-                return dict(_LICENSE)
-        except Exception:
-            pass  # fall through to trial; never lock out on endpoint hiccup alone
-    st = _state(); rec = dict(st.get("license") or {})
-    if rec and rec.get("sig") != _trial_sig(st, rec):
-        rec = {}  # tampered trial record: restart trial clock from server now, flagged
-        _LICENSE["detail"] = "trial record failed integrity check"
-    if not rec.get("trial_start"):
-        rec = {"trial_start": server_now, "last_seen": server_now}
-    # clock-rollback / long-gap guard: last_seen only moves forward, server time
-    rec["last_seen"] = max(float(rec.get("last_seen") or server_now), server_now)
-    rec["sig"] = _trial_sig(st, rec); st["license"] = rec; _save_state(st)
-    elapsed_days = (rec["last_seen"] - float(rec["trial_start"])) / 86400.0
-    days_left = max(0.0, trial_days - elapsed_days)
-    ok = elapsed_days < trial_days
-    _LICENSE.update(checked=True, ok=ok, plan="trial" if ok else "trial-expired",
-        days_left=round(days_left, 2),
-        detail=(f"free trial: {days_left:.1f} of {trial_days} days left, unlimited ports" if ok else
-                f"{trial_days}-day free trial ended — subscription coming soon"
-                + (f": {_LICENSE['checkout_url']}" if _LICENSE["checkout_url"] else "")))
+            with urllib.request.urlopen(req, timeout=15) as r: verdict = json.loads(r.read())
+            if verdict.get("plan") in tiers: plan = verdict["plan"]
+            if verdict.get("ports_used") is not None: server_used = int(verdict["ports_used"])
+        except Exception: pass
+    st=_state(); rec=dict(st.get("license") or {}); week=_week_id(server_now)
+    tampered = bool(rec) and rec.get("sig") != _quota_sig(st, rec)
+    if rec.get("week") != week and not tampered: rec={"week":week,"used":0}  # reset, no stacking
+    used=int(rec.get("used") or 0)
+    if server_used is not None: used=max(used,server_used)  # same device, new account
+    quota=(tiers.get(plan) or TIERS["free"]).get("ports_per_week")
+    if tampered and quota is not None: used=max(used,quota)
+    rec.update(week=week,used=used,plan=plan,fingerprint=fp)
+    rec["sig"]=_quota_sig(st,rec); st["license"]=rec; _save_state(st)
+    left=None if quota is None else max(0,quota-used)
+    _LICENSE.update(checked=True, ok=True, plan=plan, week=week, ports_used=used,
+        ports_left=left, ports_per_week=quota, hardware=hardware_reach(plan),
+        detail=(f"{plan}: unlimited ports" if quota is None else
+                f"{plan}: {left} of {quota} ports left this week (resets weekly, no stacking)"
+                + (" — upgrade: "+_LICENSE["checkout_url"] if left==0 and _LICENSE["checkout_url"] else "")))
     return dict(_LICENSE)
+def consume_port(what="port"):
+    """Count one creation against weekly quota; raise when exhausted."""
+    st=license_check(force=True)
+    if not st["ok"]: raise ValueError(st["detail"])
+    if st.get("ports_per_week") is None: return st
+    if (st.get("ports_left") or 0) <= 0:
+        raise ValueError(f"weekly port limit reached ({st['plan']}: {st['ports_per_week']}/week, "
+                         "resets weekly, unused ports don't stack) — upgrade for more")
+    state=_state(); rec=dict(state.get("license") or {})
+    rec["used"]=int(rec.get("used") or 0)+1; rec["sig"]=_quota_sig(state,rec)
+    state["license"]=rec; _save_state(state); _LICENSE["checked"]=False
+    return license_check(force=True)
 def require_license():
     st = license_check()
     if not st["ok"]:
@@ -1912,6 +1960,33 @@ def do_update(manifest_url=UPDATE_MANIFEST):
                           " — restarting PortKit itself, page reloads in a few seconds")}
 
 ANALYZE_JOBS = {}
+def cancel_current(kind=None, job_id=None):
+    """Cancel current torrent/creation/transfer/deferred restart."""
+    done=[]
+    def _kill(jobs,label):
+        for jid,job in list(jobs.items()):
+            if job_id and jid!=job_id: continue
+            if job.get("state") in ("done","error","cancelled"): continue
+            ev=job.get("_cancel")
+            if ev: ev.set()
+            job["state"]="cancelled"; job["error"]="cancelled by user"; done.append(f"{label}:{jid}")
+    if kind in (None,"torrent","creation"): _kill(TORRENT_JOBS,"torrent")
+    if kind in (None,"analyze","creation"): _kill(ANALYZE_JOBS,"analyze")
+    if kind in (None,"transfer","offer"):
+        for oid,o in list(OFFERS.items()):
+            if job_id and oid!=job_id: continue
+            if o.get("state") in ("pending","accepted","receiving","incomplete"):
+                o["state"]="cancelled"; done.append(f"transfer:{oid}")
+                if oid in TRANSFERS: TRANSFERS[oid].update(state="cancelled",status="✕ Cancelled")
+    if kind in (None,"queue","transfer"):
+        for m in queue_list():
+            if job_id and m.get("id")!=job_id: continue
+            if m.get("state") in ("staging","ready"):
+                d,mm=_load_queue(m["id"]); mm["state"]="cancelled"; _save_queue(d,mm); done.append("queue:"+m["id"])
+    if kind in (None,"restart","update","transfer"):
+        if _RESTART_WATCHER[0]: cancel_deferred_restart(); done.append("deferred-restart")
+    return {"cancelled":done,"count":len(done),
+            "message":("✕ Cancelled: "+", ".join(done)) if done else "nothing running to cancel"}
 
 def set_dock_badge(label):
     """macOS Dock badge, best effort: PyObjC if present (badge shows on the
@@ -1929,13 +2004,15 @@ def _start_analyze_job(path):
     """Background analysis with live progress. Runs on its own thread, so
     Get Updates (separate request/thread) never interrupts it."""
     job_id = uuid.uuid4().hex[:12]
-    job = {"id": job_id, "state": "running", "progress": None, "result": None, "error": None}
+    job = {"id": job_id, "state": "running", "progress": None, "result": None, "error": None, "_cancel": threading.Event()}
     ANALYZE_JOBS[job_id] = job
     def run():
         try:
-            job["result"] = analyze(Path(path).expanduser(),
-                                    progress=lambda ev: job.__setitem__("progress", ev))
-            job["state"] = "done"
+            def _ap(ev):
+                if job["_cancel"].is_set(): raise Cancelled("cancelled")
+                job["progress"]=ev
+            job["result"] = analyze(Path(path).expanduser(), progress=_ap)
+            job["state"] = "cancelled" if job["_cancel"].is_set() else "done"
         except Exception as e:
             job["error"] = str(e); job["state"] = "error"
     threading.Thread(target=run, daemon=True).start()
@@ -2956,15 +3033,16 @@ def create_mac_app_torrent(target, out=None, name=None, profile=None,
 
 def _start_torrent_job(root, out=None, name=None, seed=True):
     job_id = uuid.uuid4().hex[:12]
-    job = {"id": job_id, "state": "building-mac-app", "progress": None, "result": None, "error": None}
+    job = {"id": job_id, "state": "building-mac-app", "progress": None, "result": None, "error": None, "_cancel": threading.Event()}
     TORRENT_JOBS[job_id] = job
     def run():
         try:
             r = create_mac_app_torrent(
                 root, out=out, name=name, seed=seed,
-                progress=lambda ev: (job.__setitem__("progress", ev),
-                                     job.__setitem__("state", "hashing" if ev.get("stage") == "hashing-app-torrent" else "building-mac-app")))
-            job["result"] = r; job["state"] = "done"
+                progress=lambda ev: (_ for _ in ()).throw(Cancelled("cancelled")) if job["_cancel"].is_set() else
+                    (job.__setitem__("progress", ev),
+                     job.__setitem__("state", "hashing" if ev.get("stage") == "hashing-app-torrent" else "building-mac-app")))
+            job["result"] = r; job["state"] = "cancelled" if job["_cancel"].is_set() else "done"
         except Exception as e:
             job["error"] = str(e); job["state"] = "error"
     threading.Thread(target=run, daemon=True).start()
@@ -3638,6 +3716,18 @@ def serve(port=8791):
                 elif path == "/api/restart":
                     self._json({"restarting": True, "version": VERSION})
                     restart_server()
+                elif path == "/api/cancel":
+                    self._json(cancel_current(body.get("kind"), body.get("id")))
+                elif path == "/api/force-refresh":
+                    # Force refresh = reopen the application properly:
+                    # re-check license/update, then re-exec server; UI
+                    # polls /api/version and reloads when it answers.
+                    _LICENSE["checked"]=False
+                    try: lic=license_check(force=True)
+                    except Exception as e: lic={"detail":str(e)}
+                    self._json({"force_refresh":True,"reopening":True,"version":VERSION,"license":lic,
+                                "message":"🔄 Force refresh — reopening PortKit…"})
+                    restart_server(delay=0.4)
                 elif path == "/api/badge":
                     self._json({"dock": set_dock_badge(body.get("label", ""))})
                 elif path == "/api/torrent/create":
@@ -3649,7 +3739,7 @@ def serve(port=8791):
                         tops = {f["path"].split("/")[0] for f in m["files"]}
                         root = str(staged / tops.pop()) if len(tops) == 1 else str(staged)
                     if not root: return self._json({"error": "paste the full game folder path"}, 400)
-                    self._json({"job": _start_torrent_job(
+                    consume_port("torrent"); self._json({"job": _start_torrent_job(
                         root, name=body.get("name") or None,
                         seed=body.get("seed", True) is not False)})
                 elif path == "/api/torrent/seed":
@@ -3665,6 +3755,7 @@ def serve(port=8791):
                 elif path == "/api/analyze":
                     self._json(analyze(Path(body["path"]).expanduser()))
                 elif path == "/api/build":
+                    consume_port("build")
                     profile = body.get("profile") or {}
                     app = build(Path(body["path"]).expanduser(), body["name"],
                                 body.get("route", "wine"), profile,

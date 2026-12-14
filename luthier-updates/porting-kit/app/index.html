@@ -31,7 +31,11 @@ details.advanced{opacity:.85}summary{cursor:pointer;font-weight:700;padding:8px 
 .badge{background:#22c55e;color:#052e12;border-radius:99px;padding:3px 10px;font-weight:800}</style></head><body>
 <header><h1>🪟→🍎 Windows to Mac Porting Kit</h1>
 <div>Drop a Windows <b>.exe / installer / app folder</b> you own. Get the right route + build a double-clickable Mac app.</div>
-<span class="badge" id="versionBadge">v1.14.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <span class="badge" id="trialBadge">🎟️ checking trial…</span> <span class="badge">⬆️ updates automatic</span> <span id="updateStatus" aria-live="polite"></span><div>🍎 <b>This browser window IS the PortKit app</b> — PortKit.app stays running in your Dock (dot underneath) while this is open. Closing this tab does not stop PortKit; quit it from the Dock icon.</div><div><b>Updates install automatically online — no button. Just open PortKit on both machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. Same Wi-Fi = auto-trusted, remembered forever.</div></header>
+<span class="badge" id="versionBadge">v1.15.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <span class="badge" id="trialBadge">🎟️ checking plan…</span> <span class="badge">⬆️ updates automatic</span> <span id="updateStatus" aria-live="polite"></span>
+<div style="margin:10px 0;display:flex;gap:10px;flex-wrap:wrap">
+<button id="cancelCurrentBtn" type="button" style="background:#dc2626">✕ Cancel current torrent / creation / transfer</button>
+<button id="forceRefreshBtn" type="button">🔄 Force refresh — reopen PortKit</button></div>
+<div class="card"><b>Plans:</b> Free <b>3 ports/week</b> · Mid <b>10/week</b> ($5 / 2 weeks) · Premium <b>35/week</b> ($24/mo, max hardware reach) · Lifetime <b>$85 one-time</b> (unlimited + max). Weekly ports reset, unused don't stack. Premium unlocks hardware reach only — game menu settings never locked, no lag added.</div><div>🍎 <b>This browser window IS the PortKit app</b> — PortKit.app stays running in your Dock (dot underneath) while this is open. Closing this tab does not stop PortKit; quit it from the Dock icon.</div><div><b>Updates install automatically online — no button. Just open PortKit on both machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. Same Wi-Fi = auto-trusted, remembered forever.</div></header>
 <main>
 <section class="card" id="torrentFlow"><h2>🍎🧲 Build Mac app FIRST, then torrent it — full-speed uTorrent</h2>
 <p><b>Windows FIRST builds the finished Mac app</b> — whole game folder copied inside
@@ -271,7 +275,7 @@ if($("updateBtn"))$("updateBtn").onclick=async()=>{const st=$("updateStatus");se
    if(j.error)throw new Error(j.error);
    st.textContent=j.message;
    if(j.updated&&j.deferred){
-     st.textContent="⬇️ v"+j.version+" downloaded — transfer in progress, restart deferred until quiet. Do NOT cancel; it resumes by itself, faster.";return;}
+     st.textContent="⬇️ v"+j.version+" downloaded — transfer in progress, restart deferred until quiet. Tap ✕ Cancel to stop it, or 🔄 Force refresh to reopen now.";return;}
    if(j.updated){
      st.textContent="⬇️ Updated to v"+j.version+" — PortKit is restarting itself…";
      const want="v"+j.version;
@@ -653,4 +657,15 @@ $("verifyBtn").onclick=async()=>{const st=$("verifyStatus");
 
 setInterval(pollConnection,3000);pollConnection();
 loadSelf();setInterval(pollOffers,2000);pollOffers();
-</script><script>fetch("/api/license").then(r=>r.json()).then(j=>{var e=document.getElementById("trialBadge");if(e)e.textContent="🎟️ "+j.plan+(j.days_left!=null?" · "+j.days_left+" days left":"");}).catch(()=>{});</script></body></html>
+</script><script>fetch("/api/license").then(r=>r.json()).then(j=>{var e=document.getElementById("trialBadge");if(e)e.textContent="🎟️ "+j.plan+(j.days_left!=null?" · "+j.days_left+" days left":"");}).catch(()=>{});</script><script>
+$("cancelCurrentBtn").onclick=async()=>{const st=$("updateStatus");st.textContent="Cancelling…";
+ try{const j=await (await fetch("/api/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).json();
+ st.textContent=j.message||JSON.stringify(j);}catch(e){st.textContent="❌ Cancel failed: "+e.message;}};
+$("forceRefreshBtn").onclick=async()=>{const st=$("updateStatus");st.textContent="🔄 Force refresh — reopening PortKit…";
+ try{await fetch("/api/force-refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});}catch(e){}
+ for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,700));
+  try{const v=await (await fetch("/api/version?t="+Date.now(),{cache:"no-store"})).json();
+   if(v.version){st.textContent="✅ PortKit reopened v"+v.version+" — reloading…";setTimeout(()=>location.reload(),400);return;}}catch(e){}}
+ st.textContent="⚠️ PortKit didn't answer — reopen the PortKit app.";};
+fetch("/api/license").then(r=>r.json()).then(j=>{if(j.detail)$("trialBadge").textContent="🎟️ "+j.detail;}).catch(()=>{});
+</script></body></html>

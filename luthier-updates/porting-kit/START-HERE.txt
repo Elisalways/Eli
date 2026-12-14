@@ -1,3 +1,16 @@
+FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.15.0
+====================================================
+NEW: ✕ Cancel button stops current torrent/creation/transfer (and a
+deferred update restart). 🔄 Force refresh reopens PortKit properly
+(re-exec + page reloads when it answers).
+PLANS (weekly ports, reset weekly, unused do NOT stack):
+Free 3/week · Mid 10/week ($5/2 weeks) · Premium 35/week ($24/mo,
+max hardware reach) · Lifetime $85 one-time (unlimited + max).
+Device-tethered: hashed MAC fingerprint, same machine/new account
+keeps same quota. Premium unlocks hardware reach only — game menu
+settings never locked, no lag added.
+Updates automatic online, internet required.
+
 FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.13.0 REPACK
 ============================================================
 NEW v1.13.0 WINDOWS-APP UPDATE (tap Get Updates — no repair command):
