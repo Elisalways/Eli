@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.10.0 — eli · Providence</title>
+<title>Luthier Command Center v4.11.0 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -237,7 +237,7 @@ canvas{border-radius:16px}
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.10.0</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.11.0</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.10.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.11.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -4881,9 +4881,9 @@ for (var f=1;f<=S.frets;f++){
   }
 }
 /* nut */
-var nut=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.17,0.035),
+var nut=new THREE.Mesh(new THREE.BoxGeometry(0.022,0.17,0.026),
   new THREE.MeshStandardMaterial({color:0xf5eeda,roughness:0.5}));
-nut.position.set(NUT_X+0.01,0,BOARD_Z+0.012); neckG.add(nut);
+nut.position.set(NUT_X,0,BOARD_Z+0.013); /* v60: nut top = BOARD_Z+0.026, strings rest in slots */ neckG.add(nut);
 /* headstock, angled back */
 var headG=new THREE.Group(); headG.position.set(NUT_X,0,BOARD_Z-0.02);
 headG.rotation.y=-0.20; neckG.add(headG);
@@ -5335,9 +5335,10 @@ for (var sIdx=0;sIdx<NSTR;sIdx++){
   var mat = acoustic?bronzeMat:silverMat;
   var r = (NSTR===12?0.0028:0.0042) - course*0.0004;
   var grpS=new THREE.Group(); guitarInner.add(grpS);
-  var tun=tuners[Math.min(sIdx,tuners.length-1)];
+  var tunIdx=S.head==='ibanez'?(5-sIdx):(NSTR===12?sIdx:(sIdx<3?(2-sIdx):(8-sIdx)));
+  var tun=tuners[Math.max(0,Math.min(tunIdx,tuners.length-1))];
   var headSeg=tubeBetween(
-    new THREE.Vector3(NUT_X+0.02,stringY(sIdx,0.135),BOARD_Z+0.022),
+    new THREE.Vector3(NUT_X,stringY(sIdx,0.135),BOARD_Z+0.026),
     new THREE.Vector3(tun.x,tun.y,tun.z),r,mat);
   grpS.add(headSeg);
   stringObjs.push({grp:grpS,mat:mat,r:r,acoustic:acoustic,vib:0,vibT:0,seg:null,seg2:null});
@@ -5369,7 +5370,7 @@ function placeSeg(mesh,a,b,r){
 function stringPoint(i,u,now,out){
   var saddleZ=STRING_Z+state.bend*0.012
     +(state.bridgeLift-50)*0.0009+(state.screwHeight-50)*0.0006;
-  var nutZ=BOARD_Z+0.022;
+  var nutZ=BOARD_Z+0.026; /* v60 string-on-nut */
   var x=NUT_X*(1-u);
   var spread=0.135+(0.21-0.135)*u;
   var y=stringY(i,spread);
@@ -23935,4 +23936,960 @@ window.LCC58C={state:function(){return AC?AC.state:'none';},ribbonSound:ribbonSo
 })();
 </script>
 
+<script>
+/* ===== v60: live-stream manipulation + Sustainiac + viewports ==
+   Eli Dec 13 18:40-18:48: Guitar Synth tools manipulate the LIVE
+   stream (hold a chord on real guitar, stylus drag bends/filters
+   that held sound; Eli Pro excluded). Clean virtual Sustainiac:
+   arm switch everywhere the 3D model is, loud strum toggles
+   on/off, quiet fret-press sounds/sustains the chord, modes
+   fundamental/harmonic/mix, intensity. Every 3D viewport responds
+   to live input like Live Input. Big hover spotlight restored
+   (mouse-follow, background, unboxed, light). DO NOT PUBLISH
+   until eli says finalize (standing process 18:46). */
+(function(){
+if(window.LCC60_LOADED)return;window.LCC60_LOADED=true;
+function $(id){return document.getElementById(id);}
+var AC=null,input=null,filter=null,shaper=null,delay=null,
+ fb=null,wet=null,analyser=null,heldOsc=[];
+var state={armed:false,sustainOn:false,mode:'mix',intensity:65,
+ bend:0,filterHz:3200,lastToggle:0,voices:{},manipulating:false};
+function ctx(){
+ if(AC)return AC;
+ AC=new (window.AudioContext||window.webkitAudioContext)();
+ input=AC.createGain();
+ filter=AC.createBiquadFilter();filter.type='lowpass';
+ filter.frequency.value=state.filterHz;filter.Q.value=4;
+ shaper=AC.createWaveShaper();
+ var curve=new Float32Array(256);
+ for(var i=0;i<256;i++){var x=i/128-1;
+  curve[i]=Math.tanh(x*1.6);}
+ shaper.curve=curve;
+ delay=AC.createDelay(1);delay.delayTime.value=0.012;
+ fb=AC.createGain();fb.gain.value=0.25;
+ wet=AC.createGain();wet.gain.value=0.35;
+ analyser=AC.createAnalyser();analyser.fftSize=2048;
+ input.connect(filter);filter.connect(shaper);
+ shaper.connect(analyser);
+ shaper.connect(delay);delay.connect(fb);fb.connect(delay);
+ delay.connect(wet);wet.connect(analyser);
+ analyser.connect(AC.destination);
+ return AC;}
+function rms(){if(!analyser)return 0;
+ var a=new Float32Array(analyser.fftSize);
+ analyser.getFloatTimeDomainData(a);
+ var s=0;for(var i=0;i<a.length;i++)s+=a[i]*a[i];
+ return Math.sqrt(s/a.length);}
+function centroid(){if(!analyser)return 0;
+ var d=new Float32Array(analyser.frequencyBinCount);
+ analyser.getFloatFrequencyData(d);
+ var num=0,den=0;
+ for(var i=2;i<d.length;i++){var m=Math.pow(10,d[i]/20);
+  num+=m*i;den+=m;}
+ return den?Math.round(num/den*AC.sampleRate/analyser.fftSize):0;}
+/* held chord: real guitar via interface, or synthetic/mouse */
+function holdChord(freqs){
+ ctx();if(AC.state==='suspended')AC.resume();
+ releaseChord();
+ heldOsc=freqs.map(function(f){
+  var o=AC.createOscillator();o.type='sawtooth';
+  o.frequency.value=f;
+  var o2=AC.createOscillator();o2.type='triangle';
+  o2.frequency.value=f*2.001;
+  var g=AC.createGain();g.gain.value=0.07;
+  var g2=AC.createGain();g2.gain.value=0.03;
+  o.connect(g);o2.connect(g2);g.connect(input);g2.connect(input);
+  o.start();o2.start();return[o,o2];});
+ return freqs.length;}
+function releaseChord(){
+ heldOsc.forEach(function(p){p.forEach(function(o){
+  try{o.stop();}catch(e){}});});heldOsc=[];}
+async function liveStream(){
+ ctx();if(AC.state==='suspended')await AC.resume();
+ var stream=await navigator.mediaDevices.getUserMedia({audio:{
+  echoCancellation:false,noiseSuppression:false,
+  autoGainControl:false}});
+ var src=AC.createMediaStreamSource(stream);
+ src.connect(input);state.liveStream=true;return true;}
+/* stylus drag manipulates held/live sound: x = filter sweep,
+   y = bend (delay-time + detune) + drive */
+function manipulate(x,y){
+ ctx();state.manipulating=true;
+ state.filterHz=Math.round(300*Math.pow(2,x*4.6)); /* 300..~7300 */
+ state.bend=Math.round((y-0.5)*200); /* cents-ish */
+ var t=AC.currentTime;
+ filter.frequency.setTargetAtTime(state.filterHz,t,0.02);
+ delay.delayTime.setTargetAtTime(
+  0.012+(y-0.5)*0.01,t,0.02);
+ fb.gain.setTargetAtTime(0.15+Math.abs(y-0.5)*0.9,t,0.02);
+ heldOsc.forEach(function(p){p.forEach(function(o){
+  o.detune.setTargetAtTime(state.bend,t,0.02);});});
+ Object.keys(state.voices).forEach(function(k){
+  state.voices[k].forEach(function(o){
+   o.detune.setTargetAtTime(state.bend,t,0.02);});});
+ return{filterHz:state.filterHz,bend:state.bend};}
+
+/* ---------- Sustainiac ---------- */
+var OPEN=[82.41,110,146.83,196,246.94,329.63];
+function sustainVoice(stringIdx,fret){
+ ctx();if(AC.state==='suspended')AC.resume();
+ var key=stringIdx+':'+fret;
+ if(state.voices[key])return key;
+ var f=OPEN[stringIdx]*Math.pow(2,fret/12);
+ var parts=state.mode==='fundamental'?[[1,1]]:
+  state.mode==='harmonic'?[[2,0.8],[3,0.45],[4,0.3]]:
+  [[1,1],[2,0.55],[3,0.3],[4,0.18]];
+ var vol=state.intensity/100*0.11;
+ state.voices[key]=parts.map(function(p){
+  var o=AC.createOscillator();
+  o.type=p[0]===1?'triangle':'sine';
+  o.frequency.value=f*p[0];
+  var g=AC.createGain();g.gain.value=0;
+  g.gain.setTargetAtTime(vol*p[1],AC.currentTime,0.09);
+  o.connect(g);g.connect(input);o.start();
+  o._g=g;return o;});
+ return key;}
+function sustainRelease(key){
+ var v=state.voices[key];if(!v)return;
+ v.forEach(function(o){
+  o._g.gain.setTargetAtTime(0,AC.currentTime,0.12);
+  setTimeout(function(){try{o.stop();}catch(e){}},450);});
+ delete state.voices[key];}
+function sustainAllOff(){
+ Object.keys(state.voices).forEach(sustainRelease);}
+function setSustain(on){
+ state.sustainOn=!!on;
+ if(!on)sustainAllOff();
+ document.querySelectorAll('.v60SusState').forEach(function(el){
+  el.textContent=state.sustainOn?'SUSTAIN ON':'sustain off';
+  el.style.color=state.sustainOn?'#4ade80':'';});
+ return state.sustainOn;}
+function loudStrum(power){
+ if(!state.armed)return false;
+ var now=Date.now();
+ if(now-state.lastToggle<900)return false;
+ if(power<0.55)return false; /* loud only; quiet press != toggle */
+ state.lastToggle=now;
+ return setSustain(!state.sustainOn);}
+function quietPress(frets){
+ if(!state.armed||!state.sustainOn)return 0;
+ var n=0;
+ frets.forEach(function(f,i){
+  if(f>=0){sustainVoice(i,f);n++;}});
+ Object.keys(state.voices).forEach(function(k){
+  var p=k.split(':').map(Number);
+  if(frets[p[0]]!==p[1])sustainRelease(k);});
+ return n;}
+/* poll live perf: loud onset toggles, quiet notes sustain */
+setInterval(function(){
+ var perf=window.__livePerf;
+ if(!perf||!state.armed)return;
+ var power=perf.onsetPower||perf.amp||0;
+ if(perf.running&&power>=0.55)loudStrum(power);
+ else if(perf.running&&state.sustainOn&&perf.frets)
+  quietPress(perf.frets);
+},180);
+
+/* ---------- UI: panel in Guitar Synth + arm switch everywhere - */
+function armSwitchHTML(){
+ return '<span class="v60Arm" style="display:inline-flex;gap:6px;'+
+  'align-items:center;margin:4px"><button class="btn v60ArmBtn">'+
+  '🎸 Sustainiac arm: <b class="v60ArmState">off</b></button>'+
+  '<span class="v60SusState small">sustain off</span></span>';}
+function syncArm(){
+ document.querySelectorAll('.v60ArmState').forEach(function(el){
+  el.textContent=state.armed?'ARMED':'off';
+  el.style.color=state.armed?'#facc15':'';});}
+function wireArm(root){
+ root.querySelectorAll('.v60ArmBtn').forEach(function(b){
+  if(b.dataset.v60)return;b.dataset.v60='1';
+  b.onclick=function(){state.armed=!state.armed;
+   if(!state.armed)setSustain(false);syncArm();};});}
+function buildPanel(){
+ var synth=$('tab-synth');if(!synth||$('v60Panel'))return !!synth;
+ var d=document.createElement('div');d.className='card';d.id='v60Panel';
+ d.innerHTML='<h2>🎛 Live-stream manipulation + Sustainiac</h2>'+
+  '<p class="small">Hold a chord on your real guitar (interface) '+
+  'or the test chord, then drag the stylus pad — it bends and '+
+  'filters that held sound in real time. Eli Pro stays DAW-only.</p>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+  '<button class="btn" id="v60Live">🎤 Use my interface (live)</button>'+
+  '<button class="btn" id="v60Hold">🎸 Hold test chord (E major)</button>'+
+  '<button class="btn" id="v60Release">Release</button>'+
+  '<span class="small" id="v60Read">filter — · bend —</span></div>'+
+  '<div id="v60Pad" style="height:130px;margin:10px 0;border-radius:14px;'+
+  'cursor:crosshair;touch-action:none;background:'+
+  'linear-gradient(90deg,#1e1b4b,#6d28d9,#e9d5ff);border:2px solid #a855f7">'+
+  '<div class="small" style="padding:6px;color:#fff">'+
+  'stylus pad — left/right = filter · up/down = bend</div></div>'+
+  '<h3>Sustainiac (clean virtual)</h3>'+armSwitchHTML()+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
+  ['fundamental','harmonic','mix'].map(function(m){
+   return '<button class="btn" data-v60mode="'+m+'">'+m+'</button>';
+  }).join('')+
+  '<label class="small">Intensity <input id="v60Int" type="range" '+
+  'min="0" max="100" value="65"></label>'+
+  '<span class="small">Armed + one loud strum = ON, another = OFF. '+
+  'Quiet fret-press sounds the chord, no strumming hand.</span></div>'+
+  '<div class="small" style="margin-top:6px">Mouse fretboard '+
+  '(click = quiet press):</div><div id="v60Frets" style="display:flex;'+
+  'gap:4px;flex-wrap:wrap;margin-top:4px"></div>';
+ synth.appendChild(d);
+ $('v60Live').onclick=function(){liveStream().then(function(){
+  $('v60Read').textContent='live interface in — drag the pad';})
+  .catch(function(e){$('v60Read').textContent=
+   'interface blocked: '+e.message;});};
+ $('v60Hold').onclick=function(){
+  holdChord([82.41,123.47,164.81,207.65,246.94,329.63]);};
+ $('v60Release').onclick=releaseChord;
+ var pad=$('v60Pad'),down=false;
+ function padAt(e){var r=pad.getBoundingClientRect();
+  var x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
+  var y=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));
+  var m=manipulate(x,y);
+  $('v60Read').textContent='filter '+m.filterHz+' Hz · bend '+
+   m.bend+' cents';}
+ pad.addEventListener('pointerdown',function(e){
+  down=true;padAt(e);});
+ pad.addEventListener('pointermove',function(e){
+  if(down)padAt(e);});
+ ['pointerup','pointercancel'].forEach(function(ev){
+  pad.addEventListener(ev,function(){down=false;});});
+ /* ribbon drag also manipulates live stream */
+ var strip=$('ribbonStrip');
+ if(strip)strip.addEventListener('pointermove',function(e){
+  if(e.buttons){var r=strip.getBoundingClientRect();
+   manipulate((e.clientX-r.left)/r.width,0.5);}});
+ d.querySelectorAll('[data-v60mode]').forEach(function(b){
+  b.onclick=function(){state.mode=b.dataset.v60mode;
+   sustainAllOff();};});
+ $('v60Int').oninput=function(){
+  state.intensity=+this.value;};
+ var frets=$('v60Frets');
+ ['E','A','D','G','B','e'].forEach(function(name,i){
+  [0,2,3,5,7].forEach(function(f){
+   var b=document.createElement('button');b.className='btn';
+   b.textContent=name+f;b.dataset.string=i;b.dataset.fret=f;
+   b.onclick=function(){
+    if(!state.armed){state.armed=true;syncArm();}
+    if(!state.sustainOn)setSustain(true);
+    sustainVoice(i,f);};
+   frets.appendChild(b);});});
+ wireArm(d);
+ return true;}
+/* arm switch + live chip beside every 3D viewport */
+function decorateViewports(){
+ var n=0;
+ document.querySelectorAll('canvas').forEach(function(cv){
+  var host=cv.parentElement;
+  if(!host||host.querySelector('.v60Arm'))return;
+  if(cv.width<200||cv.height<100)return;
+  var wrap=document.createElement('div');
+  wrap.innerHTML=armSwitchHTML()+
+   '<span class="v60LiveChip small">live: —</span>';
+  host.appendChild(wrap);wireArm(wrap);n++;});
+ return n;}
+setInterval(function(){
+ var perf=window.__livePerf;
+ var txt=perf&&perf.running?
+  'live: amp '+(perf.amp||0).toFixed(2)+' · notes '+
+  (perf.notes||[]).length+' · frets '+
+  (perf.frets||[]).join(','):'live: —';
+ document.querySelectorAll('.v60LiveChip').forEach(function(el){
+  if(el.textContent!==txt)el.textContent=txt;});
+},400);
+
+/* ---------- big hover spotlight: mouse-follow, unboxed -------- */
+function spotlight(){
+ if($('v60Spot'))return;
+ var s=document.createElement('div');s.id='v60Spot';
+ s.style.cssText='position:fixed;inset:0;pointer-events:none;'+
+  'z-index:3;opacity:0;transition:opacity .25s;background:'+
+  'radial-gradient(520px circle at var(--x,50%) var(--y,50%),'+
+  'rgba(255,240,200,.20),rgba(168,85,247,.08) 45%,'+
+  'transparent 70%)';
+ document.body.appendChild(s);
+ var raf=0;
+ document.addEventListener('mousemove',function(e){
+  var over=e.target.closest&&
+   e.target.closest('.modelCard,#keepCards,#calModels,section.tab');
+  if(!over){s.style.opacity='0';return;}
+  if(raf)return;
+  raf=requestAnimationFrame(function(){raf=0;
+   s.style.setProperty('--x',e.clientX+'px');
+   s.style.setProperty('--y',e.clientY+'px');
+   s.style.opacity='1';});});
+ document.addEventListener('mouseleave',function(){
+  s.style.opacity='0';});}
+var tries=0,boot=setInterval(function(){
+ tries++;spotlight();
+ var a=buildPanel(),b=decorateViewports();
+ if(tries>30)clearInterval(boot);},700);
+window.LCC60={state:state,holdChord:holdChord,
+ releaseChord:releaseChord,manipulate:manipulate,
+ liveStream:liveStream,rms:rms,centroid:centroid,
+ loudStrum:loudStrum,quietPress:quietPress,
+ setSustain:setSustain,sustainVoice:sustainVoice,
+ arm:function(v){state.armed=!!v;syncArm();return state.armed;},
+ decorateViewports:decorateViewports};
+})();
+</script>
+
+<script>
+/* ===== v61: Tune Guitar — model voice calibration sensor =====
+   Eli Dec 13 18:52 EST: "there should be also a tune guitar sensor...
+   completely different from the other ones, it's to tune the audio
+   for the models and keeps like when you click the hear it button.
+   I can actually plug in the guitars now and play it. And then for
+   the ones that aren't electric I have a microphone, so I can just
+   plug in the microphone instead."
+   NOT Sense, NOT the tuner: this measures eli's REAL guitar and
+   fits the Hear It model voice to it. Electric = interface input,
+   non-electric = microphone input. Guided capture: 6 open strings,
+   one chord strum, one body knock. Per string: spectrum centroid,
+   rolloff, decay, harmonic profile. Fit adjusts cutoff / tau /
+   high shelf / harmonics / body gain on LCC52.MODELS, persisted
+   per model, A/B real capture vs Hear It. DO NOT PUBLISH until
+   eli says finalize (standing process 18:46). */
+(function(){
+if(window.LCC61_LOADED)return;window.LCC61_LOADED=true;
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var OPEN=[82.41,110,146.83,196,246.94,329.63];
+var NAMES=['low E','A','D','G','B','high E'];
+var LSKEY='lcc61-tune-calibrations';
+var state={model:'epi',source:'interface',deviceId:'',step:-1,
+ captures:{},calibrations:{},recording:false,stream:null,ac:null,
+ lastFit:null};
+try{state.calibrations=JSON.parse(localStorage.getItem(LSKEY)||'{}');}
+catch(e){state.calibrations={};}
+var DEFAULTS={};
+function snapshotDefaults(){
+ if(!window.LCC52)return;
+ LCC52.ORDER.forEach(function(id){
+  if(DEFAULTS[id])return;var m=LCC52.MODELS[id];
+  DEFAULTS[id]={cutoff:m.cutoff,tau:m.tau,bodyGain:m.bodyGain,
+   highShelfG:m.highShelf?m.highShelf.g:0,
+   harmonics:(m.harmonics||[]).slice(),
+   reference:JSON.parse(JSON.stringify(m.reference))};});}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+/* ---------- analysis: centroid / rolloff / decay / harmonics --- */
+function fftMag(x){
+ var n=1;while(n<x.length)n*=2;n=Math.min(n,32768);
+ var re=new Float64Array(n),im=new Float64Array(n);
+ for(var i=0;i<Math.min(x.length,n);i++){
+  var w=0.5-0.5*Math.cos(2*Math.PI*i/Math.min(x.length,n));
+  re[i]=x[i]*w;}
+ for(var j=1,k=0;j<n;j++){var bit=n>>1;
+  for(;k&bit;bit>>=1)k^=bit;k^=bit;
+  if(j<k){var t=re[j];re[j]=re[k];re[k]=t;t=im[j];im[j]=im[k];im[k]=t;}}
+ for(var len=2;len<=n;len*=2){var ang=-2*Math.PI/len;
+  var wr=Math.cos(ang),wi=Math.sin(ang);
+  for(var i2=0;i2<n;i2+=len){var cwr=1,cwi=0;
+   for(var j2=0;j2<len/2;j2++){
+    var ur=re[i2+j2],ui=im[i2+j2];
+    var vr=re[i2+j2+len/2]*cwr-im[i2+j2+len/2]*cwi;
+    var vi=re[i2+j2+len/2]*cwi+im[i2+j2+len/2]*cwr;
+    re[i2+j2]=ur+vr;im[i2+j2]=ui+vi;
+    re[i2+j2+len/2]=ur-vr;im[i2+j2+len/2]=ui-vi;
+    var nwr=cwr*wr-cwi*wi;cwi=cwr*wi+cwi*wr;cwr=nwr;}}}
+ var mag=new Float64Array(n/2);
+ for(var m=0;m<n/2;m++)mag[m]=Math.sqrt(re[m]*re[m]+im[m]*im[m]);
+ return{mag:mag,n:n};}
+function analyze(samples,sr,f0){
+ /* onset: first sample over 15% of peak */
+ var peak=0,i;for(i=0;i<samples.length;i++)
+  peak=Math.max(peak,Math.abs(samples[i]));
+ if(peak<1e-4)return{silent:true,peak:peak};
+ var onset=0;for(i=0;i<samples.length;i++)
+  if(Math.abs(samples[i])>peak*0.15){onset=i;break;}
+ var seg=samples.slice(onset,onset+Math.floor(sr*1.2));
+ var F=fftMag(seg),mag=F.mag,binHz=sr/F.n;
+ var num=0,den=0,cum=0,rolloff95=0,total=0;
+ for(i=1;i<mag.length;i++){var f=i*binHz;if(f>9000)break;
+  num+=f*mag[i];den+=mag[i];total+=mag[i];}
+ for(i=1;i<mag.length;i++){cum+=mag[i];
+  if(!rolloff95&&cum>=total*0.95)rolloff95=i*binHz;}
+ /* decay to -12 dB from onset RMS envelope */
+ var win=Math.floor(sr*0.01),env=[];
+ for(i=onset;i+win<samples.length;i+=win){var s=0;
+  for(var j=0;j<win;j++)s+=samples[i+j]*samples[i+j];
+  env.push(Math.sqrt(s/win));}
+ var e0=env.length?Math.max.apply(null,env.slice(0,10)):0,decay12=null;
+ for(i=0;i<env.length;i++)
+  if(env[i]<e0*Math.pow(10,-12/20)){decay12=i*0.01;break;}
+ /* harmonic profile at f0 multiples (peak in +-3% window) */
+ var harmonics=[];
+ if(f0)for(var h=1;h<=8;h++){var target=f0*h,best=0;
+  var lo=Math.floor(target*0.97/binHz),hi=Math.ceil(target*1.03/binHz);
+  for(i=Math.max(1,lo);i<=Math.min(mag.length-1,hi);i++)
+   best=Math.max(best,mag[i]);
+  harmonics.push(best);}
+ if(harmonics.length&&harmonics[0]>0)
+  harmonics=harmonics.map(function(v){return v/harmonics[0];});
+ return{silent:false,peak:peak,onset:onset/sr,
+  centroid:den?Math.round(num/den):0,
+  rolloff95:Math.round(rolloff95),decay12:decay12,
+  harmonics:harmonics};}
+
+/* ---------- fit model voice to measured reference ---------- */
+function fit(modelId,measured,source){
+ snapshotDefaults();
+ var m=LCC52.MODELS[modelId],d=DEFAULTS[modelId];
+ if(!m||!d)return null;
+ var strings=measured.strings||[];
+ var cents=strings.filter(function(s){return s&&!s.silent;})
+  .map(function(s){return s.centroid;});
+ var decays=strings.filter(function(s){return s&&s.decay12!=null;})
+  .map(function(s){return s.decay12;});
+ var rolls=strings.filter(function(s){return s&&!s.silent;})
+  .map(function(s){return s.rolloff95;});
+ function med(a){if(!a.length)return null;
+  a=a.slice().sort(function(x,y){return x-y;});
+  return a[Math.floor(a.length/2)];}
+ var cent=med(cents),dec=med(decays),roll=med(rolls);
+ var before={cutoff:m.cutoff,tau:m.tau,bodyGain:m.bodyGain,
+  highShelfG:m.highShelf.g};
+ /* centroid ratio drives cutoff + shelf, clamped sane */
+ if(cent&&d.reference.centroid){
+  var ratio=clamp(cent/d.reference.centroid,0.45,2.2);
+  m.cutoff=Math.round(clamp(d.cutoff*ratio,300,8000));
+  m.highShelf.g=Math.round(clamp(d.highShelfG+
+   6*Math.log2(ratio),-18,8)*10)/10;}
+ if(dec&&d.reference.decay12){
+  var dr=clamp(dec/d.reference.decay12,0.4,2.5);
+  m.tau=Math.round(clamp(d.tau*dr,0.08,3.2)*100)/100;}
+ if(measured.knock&&!measured.knock.silent){
+  /* knock energy vs string energy -> body gain */
+  var ke=measured.knock.peak;
+  var se=strings.length?Math.max.apply(null,
+   strings.map(function(s){return s?s.peak:0;})):0;
+  if(se>0)m.bodyGain=Math.round(clamp(
+   d.bodyGain*clamp((ke/se)/0.35,0.4,2.4),0.02,0.5)*1000)/1000;}
+ /* harmonic profile: average measured, blend 65% toward real */
+ var prof=null;
+ strings.forEach(function(s){
+  if(!s||!s.harmonics||!s.harmonics.length)return;
+  if(!prof)prof=s.harmonics.slice();
+  else s.harmonics.forEach(function(v,i){
+   prof[i]=((prof[i]||0)+v)/2;});});
+ if(prof&&prof[0]>0){
+  var len=Math.max(d.harmonics.length,Math.min(prof.length,9));
+  m.harmonics=[];
+  for(var i=0;i<len;i++){
+   var target=prof[i]!=null?prof[i]:(d.harmonics[i]||0.01);
+   var base=d.harmonics[i]!=null?d.harmonics[i]:target;
+   m.harmonics.push(Math.round(
+    (base*0.35+target*0.65)*1000)/1000);}}
+ var cal={modelId:modelId,source:source||state.source,
+  date:new Date().toISOString(),
+  measured:{centroid:cent,decay12:dec,rolloff95:roll,
+   perString:strings.map(function(s,i){return s?{
+    string:NAMES[i],centroid:s.centroid,decay12:s.decay12,
+    rolloff95:s.rolloff95}:null;}),
+   chord:measured.chord?{centroid:measured.chord.centroid,
+    decay12:measured.chord.decay12}:null},
+  before:before,
+  after:{cutoff:m.cutoff,tau:m.tau,bodyGain:m.bodyGain,
+   highShelfG:m.highShelf.g,harmonics:m.harmonics.slice()}};
+ state.calibrations[modelId]=cal;state.lastFit=cal;
+ try{localStorage.setItem(LSKEY,JSON.stringify(state.calibrations));}
+ catch(e){}
+ renderStatus();
+ return cal;}
+function applySaved(){
+ snapshotDefaults();
+ Object.keys(state.calibrations).forEach(function(id){
+  var cal=state.calibrations[id],m=window.LCC52&&LCC52.MODELS[id];
+  if(!m||!cal.after)return;
+  m.cutoff=cal.after.cutoff;m.tau=cal.after.tau;
+  m.bodyGain=cal.after.bodyGain;
+  if(m.highShelf)m.highShelf.g=cal.after.highShelfG;
+  if(cal.after.harmonics)m.harmonics=cal.after.harmonics.slice();});}
+function resetModel(modelId){
+ snapshotDefaults();var m=LCC52.MODELS[modelId],d=DEFAULTS[modelId];
+ if(!m||!d)return;
+ m.cutoff=d.cutoff;m.tau=d.tau;m.bodyGain=d.bodyGain;
+ m.highShelf.g=d.highShelfG;m.harmonics=d.harmonics.slice();
+ delete state.calibrations[modelId];
+ try{localStorage.setItem(LSKEY,JSON.stringify(state.calibrations));}
+ catch(e){}
+ renderStatus();}
+
+/* ---------- capture: interface (electric) or mic (acoustic) --- */
+function classifyDevice(label){
+ if(/mic|microphone|condenser|yeti|snowball/i.test(label||''))
+  return 'mic';
+ return /scarlett|focusrite|interface|line|instrument|guitar/i
+  .test(label||'')?'interface':'mic';}
+function listDevices(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)
+  return Promise.resolve([]);
+ return navigator.mediaDevices.enumerateDevices().then(function(ds){
+  return ds.filter(function(d){return d.kind==='audioinput';})
+   .map(function(d){return{deviceId:d.deviceId,
+    label:d.label||'Audio input',
+    kind:classifyDevice(d.label)};});});}
+function record(seconds){
+ return new Promise(function(resolve,reject){
+  var constraints={audio:{echoCancellation:false,
+   noiseSuppression:false,autoGainControl:false}};
+  if(state.deviceId)
+   constraints.audio.deviceId={exact:state.deviceId};
+  navigator.mediaDevices.getUserMedia(constraints)
+  .then(function(stream){
+   state.stream=stream;state.recording=true;
+   var AC=window.AudioContext||window.webkitAudioContext;
+   var ac=state.ac||(state.ac=new AC());
+   if(ac.state==='suspended')ac.resume();
+   var src=ac.createMediaStreamSource(stream);
+   var proc=ac.createScriptProcessor(4096,1,1);
+   var chunks=[],total=0,need=Math.floor(ac.sampleRate*seconds);
+   proc.onaudioprocess=function(e){
+    var d=e.inputBuffer.getChannelData(0);
+    chunks.push(new Float32Array(d));total+=d.length;
+    if(total>=need){proc.disconnect();src.disconnect();
+     stream.getTracks().forEach(function(t){t.stop();});
+     state.recording=false;
+     var out=new Float32Array(total),off=0;
+     chunks.forEach(function(c){out.set(c,off);off+=c.length;});
+     resolve({samples:out,sr:ac.sampleRate});}};
+   src.connect(proc);proc.connect(ac.destination);})
+  .catch(reject);});}
+var STEPS=[
+ {key:'s0',label:'Play the open low E string, let it ring',f0:OPEN[0]},
+ {key:'s1',label:'Open A string, let it ring',f0:OPEN[1]},
+ {key:'s2',label:'Open D string, let it ring',f0:OPEN[2]},
+ {key:'s3',label:'Open G string, let it ring',f0:OPEN[3]},
+ {key:'s4',label:'Open B string, let it ring',f0:OPEN[4]},
+ {key:'s5',label:'Open high E string, let it ring',f0:OPEN[5]},
+ {key:'chord',label:'Strum one full open chord, let it ring out',f0:0},
+ {key:'knock',label:'Knock the body once with a knuckle',f0:0}];
+function runStep(i){
+ state.step=i;renderStatus();
+ var step=STEPS[i];
+ setMsg('● Recording — '+step.label+' …');
+ return record(2.8).then(function(r){
+  var a=analyze(r.samples,r.sr,step.f0);
+  a.samples=r.samples;a.sr=r.sr;
+  state.captures[step.key]=a;
+  if(a.silent)setMsg('⚠ Heard almost nothing on "'+step.label+
+   '". Check the '+(state.source==='mic'?'microphone':'interface')+
+   ' level and redo this step.');
+  else{setMsg('🟢 '+step.label+' — centroid '+a.centroid+' Hz'+
+   (a.decay12!=null?', decay '+a.decay12.toFixed(2)+' s':'')+
+   (i+1<STEPS.length?'. Next: '+STEPS[i+1].label:
+    '. All captured — hit Fit.'));
+   state.step=Math.min(i+1,STEPS.length-1);}
+  renderStatus();return a;})
+ .catch(function(e){
+  setMsg('⚠ Could not open the '+
+   (state.source==='mic'?'microphone':'interface')+': '+
+   (e&&e.message||e)+'. Allow mic access / check it is plugged in.');
+  throw e;});}
+function finishFit(){
+ var strings=[0,1,2,3,4,5].map(function(i){
+  return state.captures['s'+i]||null;});
+ var measured={strings:strings,
+  chord:state.captures.chord||null,
+  knock:state.captures.knock||null};
+ var cal=fit(state.model,measured,state.source);
+ if(cal)setMsg('🎸 Tuned '+modelName(state.model)+' to your real '+
+  'guitar ('+(cal.source==='mic'?'microphone':'interface')+
+  '): centroid '+(cal.measured.centroid||'—')+' Hz, decay '+
+  (cal.measured.decay12!=null?cal.measured.decay12.toFixed(2)+' s':'—')+
+  '. Hear It now plays the calibrated voice. A/B it below.');
+ return cal;}
+/* synthetic reference hook: same pipeline, no hardware (tests) */
+function injectReference(modelId,refs,source){
+ var strings=refs.strings.map(function(r,i){
+  return analyze(r.samples,r.sr,OPEN[i]);});
+ var measured={strings:strings,
+  chord:refs.chord?analyze(refs.chord.samples,refs.chord.sr,0):null,
+  knock:refs.knock?analyze(refs.knock.samples,refs.knock.sr,0):null};
+ state.model=modelId;
+ return fit(modelId,measured,source||'interface');}
+function playCapture(key){
+ var c=state.captures[key];if(!c||!c.samples)return false;
+ var AC=window.AudioContext||window.webkitAudioContext;
+ var ac=state.ac||(state.ac=new AC());
+ if(ac.state==='suspended')ac.resume();
+ var buf=ac.createBuffer(1,c.samples.length,c.sr);
+ buf.copyToChannel(c.samples,0);
+ var src=ac.createBufferSource();src.buffer=buf;
+ src.connect(ac.destination);src.start();return true;}
+function modelName(id){
+ return window.LCC52&&LCC52.MODELS[id]?LCC52.MODELS[id].name:id;}
+
+/* ---------- panel UI (Models tab, beside Hear It) ---------- */
+function setMsg(t){var el=$('v61Msg');if(el)el.textContent=t;}
+function renderStatus(){
+ var el=$('v61Status');if(!el)return;
+ var cal=state.calibrations[state.model];
+ var done=STEPS.filter(function(s){
+  return state.captures[s.key]&&!state.captures[s.key].silent;}).length;
+ var html='<b>'+esc(modelName(state.model))+'</b> · source: '+
+  (state.source==='mic'?'🎙 microphone (non-electric)':
+   '🔌 interface (electric)')+' · captured '+done+'/'+STEPS.length;
+ if(cal)html+='<br>Calibrated '+esc(cal.date.slice(0,10))+' via '+
+  esc(cal.source)+' — real centroid '+(cal.measured.centroid||'—')+
+  ' Hz, decay '+(cal.measured.decay12!=null?
+   cal.measured.decay12.toFixed(2)+' s':'—')+
+  ' · cutoff '+cal.before.cutoff+'→'+cal.after.cutoff+' Hz, tau '+
+  cal.before.tau+'→'+cal.after.tau;
+ else html+='<br>Not calibrated yet — Hear It uses the stock voice.';
+ el.innerHTML=html;
+ STEPS.forEach(function(s,i){
+  var b=$('v61Step'+i);if(!b)return;
+  var c=state.captures[s.key];
+  var green=c&&!c.silent;
+  b.textContent=(green?'🟢 ':(state.step===i?'🟡 ':'⚪ '))+
+   (i+1)+'. '+s.label+(green?' — got it':'');
+  b.style.borderColor=green?'#2ecc71':
+   (state.step===i?'#b388ff':'');});}
+function buildPanel(){
+ if($('v61Panel'))return true;
+ var tab=$('tab-models');if(!tab||!window.LCC52)return false;
+ var card=document.createElement('div');card.className='card';
+ card.id='v61Panel';
+ var opts=LCC52.ORDER.map(function(id){
+  return '<option value="'+id+'">'+esc(LCC52.MODELS[id].name)+
+   '</option>';}).join('');
+ var steps=STEPS.map(function(s,i){
+  return '<button class="btn" id="v61Step'+i+'" style="display:block;'+
+   'width:100%;text-align:left;margin:4px 0">'+(i+1)+'. '+
+   esc(s.label)+'</button>';}).join('');
+ card.innerHTML='<h2>🎸 Tune Guitar — calibrate Hear It to your real guitar</h2>'+
+  '<p class="small">Different from Sense and the tuner: this one '+
+  'listens to the actual guitar and retunes that model\'s dedicated '+
+  'pre-audio — the voice Hear It and the guitar synth use when '+
+  'you are not on live input — to match it. Tap a string, play '+
+  'it, wait for green, next string. Electric: plug into your '+
+  'interface and play. Non-electric: plug a microphone in instead '+
+  'and play into that.</p>'+
+  '<div class="row"><label>Model</label><select id="v61Model">'+opts+
+  '</select>'+
+  '<label>Input</label><select id="v61Source">'+
+  '<option value="interface">🔌 Interface (electric)</option>'+
+  '<option value="mic">🎙 Microphone (non-electric)</option></select>'+
+  '<label>Device</label><select id="v61Device">'+
+  '<option value="">Default input</option></select>'+
+  '<button class="btn" id="v61Refresh">↻ Devices</button></div>'+
+  '<div class="small" id="v61Status"></div>'+steps+
+  '<div class="row"><button class="btn big" id="v61Fit">'+
+  '🎸 Fit model to my guitar</button>'+
+  '<button class="btn" id="v61ABReal">A: my real chord</button>'+
+  '<button class="btn" id="v61ABModel">B: Hear It</button>'+
+  '<button class="btn" id="v61Reset">Reset to stock voice</button></div>'+
+  '<div class="small" id="v61Msg"></div>';
+ tab.insertBefore(card,tab.children[1]||null);
+ $('v61Model').value=state.model;
+ $('v61Model').onchange=function(){state.model=this.value;
+  state.captures={};state.step=-1;renderStatus();};
+ $('v61Source').onchange=function(){state.source=this.value;
+  renderStatus();};
+ function refreshDevices(){
+  listDevices().then(function(ds){
+   var sel=$('v61Device');if(!sel)return;
+   sel.innerHTML='<option value="">Default input</option>'+ds.map(
+    function(d){return '<option value="'+esc(d.deviceId)+'">'+
+     (d.kind==='interface'?'🔌 ':'🎙 ')+esc(d.label)+'</option>';})
+    .join('');});}
+ $('v61Refresh').onclick=refreshDevices;refreshDevices();
+ $('v61Device').onchange=function(){state.deviceId=this.value;};
+ STEPS.forEach(function(s,i){
+  $('v61Step'+i).onclick=function(){runStep(i).catch(function(){});};});
+ $('v61Fit').onclick=function(){finishFit();};
+ $('v61ABReal').onclick=function(){
+  if(!playCapture('chord'))setMsg('Capture the chord step first, '+
+   'then A plays your real guitar back.');};
+ $('v61ABModel').onclick=function(){
+  if(window.LCC52&&LCC52.play)LCC52.play(state.model);};
+ $('v61Reset').onclick=function(){resetModel(state.model);
+  setMsg(modelName(state.model)+' back to the stock voice.');};
+ renderStatus();
+ return true;}
+snapshotDefaults();applySaved();
+var tries=0,boot=setInterval(function(){
+ tries++;snapshotDefaults();applySaved();
+ if(buildPanel()||tries>40)clearInterval(boot);},600);
+window.LCC61={state:state,analyze:analyze,fit:fit,
+ injectReference:injectReference,runStep:runStep,finishFit:finishFit,
+ resetModel:resetModel,applySaved:applySaved,listDevices:listDevices,
+ classifyDevice:classifyDevice,STEPS:STEPS,playCapture:playCapture};
+})();
+
+</script>
+<script>
+/* ===== v62: Rick "somebody play something" + Tune Guitar extras ==
+   Eli Dec 13 19:15 EST: Live In/Out bottom "play something"
+   strings placeholder -> silent animated loop of Rick fanning his
+   hands toward himself, "somebody play something" text popping up
+   under it, no sound. Original canvas drawing (no hotlinked GIF,
+   works offline), gives way the moment real input is sensed.
+   Plus eli-approved Tune extras: drift detection, one-click
+   lag/lighting report, per-guitar save-state. A/B already in v61. */
+(function(){
+if(window.LCC62_LOADED)return;window.LCC62_LOADED=true;
+function $(id){return document.getElementById(id);}
+
+/* ---------- Rick placeholder over the Live fretboard canvas --- */
+var rick={wrap:null,cv:null,visible:false,raf:0,t0:0,lastNoteAt:0};
+function drawRick(g,W,H,t){
+ g.clearRect(0,0,W,H);
+ var bg=g.createRadialGradient(W/2,H*0.45,10,W/2,H*0.45,W*0.55);
+ bg.addColorStop(0,'rgba(88,28,135,0.55)');
+ bg.addColorStop(1,'rgba(10,6,24,0.92)');
+ g.fillStyle=bg;g.fillRect(0,0,W,H);
+ var cx=W/2,bob=Math.sin(t*2.2)*3,cy=H*0.40+bob;
+ var fan=Math.sin(t*7);            /* hands fanning toward himself */
+ var fan2=Math.sin(t*7+Math.PI);
+ /* lab coat body */
+ g.fillStyle='#e8e6df';
+ g.beginPath();
+ g.moveTo(cx-52,H*0.86);g.lineTo(cx-34,cy+34);g.lineTo(cx-12,cy+22);
+ g.lineTo(cx+12,cy+22);g.lineTo(cx+34,cy+34);g.lineTo(cx+52,H*0.86);
+ g.closePath();g.fill();
+ g.fillStyle='#7dd3fc';             /* shirt */
+ g.beginPath();g.moveTo(cx-12,cy+22);g.lineTo(cx+12,cy+22);
+ g.lineTo(cx+7,H*0.86);g.lineTo(cx-7,H*0.86);g.closePath();g.fill();
+ /* arms + fanning hands (palms up, beckoning) */
+ function arm(side,ph){
+  var sx=cx+side*30,sy=cy+38;
+  var hx=cx+side*(62+ph*10),hy=cy+58-Math.abs(ph)*16;
+  g.strokeStyle='#e8e6df';g.lineWidth=15;g.lineCap='round';
+  g.beginPath();g.moveTo(sx,sy);
+  g.quadraticCurveTo(cx+side*58,cy+52,hx,hy);g.stroke();
+  g.fillStyle='#f2c9a4';            /* hand */
+  g.beginPath();g.ellipse(hx,hy,11,8,side*0.5,0,7);g.fill();
+  g.strokeStyle='#f2c9a4';g.lineWidth=4;
+  for(var f=-1;f<=1;f++){           /* fingers curling in */
+   g.beginPath();g.moveTo(hx+side*8,hy+f*5);
+   g.quadraticCurveTo(hx+side*17,hy+f*6-4-Math.abs(ph)*4,
+    hx+side*13,hy+f*5-9-Math.abs(ph)*5);g.stroke();}
+  /* motion arcs */
+  g.strokeStyle='rgba(125,211,252,'+(0.25+0.35*Math.abs(ph))+')';
+  g.lineWidth=3;
+  g.beginPath();g.arc(hx,hy,20+Math.abs(ph)*7,
+   side>0?-0.6:Math.PI-0.9,side>0?0.9:Math.PI+0.6);g.stroke();
+ }
+ arm(-1,fan);arm(1,fan2);
+ /* head */
+ g.fillStyle='#f2c9a4';
+ g.beginPath();g.ellipse(cx,cy,30,36,0,0,7);g.fill();
+ /* spiky blue hair */
+ g.fillStyle='#38bdf8';g.beginPath();
+ var spikes=[[-30,-8],[-38,-30],[-22,-22],[-26,-44],[-10,-30],
+  [-6,-50],[4,-32],[14,-48],[18,-28],[30,-40],[28,-18],[34,-26],
+  [30,-4],[16,-14],[-16,-14]];
+ g.moveTo(cx+spikes[0][0],cy+spikes[0][1]);
+ spikes.forEach(function(p){g.lineTo(cx+p[0],cy+p[1]);});
+ g.closePath();g.fill();
+ /* unibrow + half-lidded eyes */
+ g.strokeStyle='#1f2937';g.lineWidth=5;g.lineCap='round';
+ g.beginPath();g.moveTo(cx-20,cy-8);g.lineTo(cx+20,cy-8);g.stroke();
+ g.fillStyle='#fff';
+ [-11,11].forEach(function(dx){
+  g.beginPath();g.ellipse(cx+dx,cy+2,8,9,0,0,7);g.fill();
+  g.fillStyle='#111827';
+  g.beginPath();g.arc(cx+dx,cy+4,2.6,0,7);g.fill();
+  g.fillStyle='#fff';});
+ g.strokeStyle='rgba(31,41,55,0.7)';g.lineWidth=3;
+ [-11,11].forEach(function(dx){     /* droopy lids */
+  g.beginPath();g.moveTo(cx+dx-8,cy-3);g.lineTo(cx+dx+8,cy-3);g.stroke();});
+ /* nose + flat mouth, drool drip */
+ g.strokeStyle='#c98f5f';g.lineWidth=3;
+ g.beginPath();g.moveTo(cx,cy+4);g.lineTo(cx-3,cy+14);
+ g.lineTo(cx+3,cy+15);g.stroke();
+ g.strokeStyle='#7c4a2d';g.lineWidth=3.5;
+ g.beginPath();g.moveTo(cx-11,cy+24);g.lineTo(cx+12,cy+23);g.stroke();
+ g.fillStyle='rgba(125,211,252,0.85)';
+ var drip=(t*0.5)%1;
+ g.beginPath();g.ellipse(cx+12,cy+27+drip*10,2.2,3.4,0,0,7);g.fill();
+ /* popping text under him */
+ var pop=0.5+0.5*Math.sin(t*3.4);
+ var scale=0.92+pop*0.14;
+ g.save();g.translate(cx,H*0.94);g.scale(scale,scale);
+ g.font='bold 26px system-ui';g.textAlign='center';
+ g.shadowColor='rgba(168,85,247,0.9)';g.shadowBlur=14;
+ g.fillStyle='#fde68a';
+ g.fillText('somebody play something…',0,0);
+ g.restore();
+}
+function rickLoop(now){
+ if(!rick.visible)return;
+ var g=rick.cv.getContext('2d');
+ drawRick(g,rick.cv.width,rick.cv.height,(now-rick.t0)/1000);
+ rick.raf=requestAnimationFrame(rickLoop);
+}
+function setRick(show){
+ if(!rick.wrap)return;
+ if(show===rick.visible)return;
+ rick.visible=show;
+ rick.wrap.style.display=show?'block':'none';
+ if(show){rick.t0=performance.now();
+  cancelAnimationFrame(rick.raf);
+  rick.raf=requestAnimationFrame(rickLoop);}
+ else cancelAnimationFrame(rick.raf);
+}
+function installRick(){
+ var board=$('v51Board');
+ if(!board||rick.wrap)return !!rick.wrap;
+ var parent=board.parentNode;
+ var holder=document.createElement('div');
+ holder.style.cssText='position:relative';
+ parent.insertBefore(holder,board);holder.appendChild(board);
+ var wrap=document.createElement('div');
+ wrap.id='v62Rick';
+ wrap.style.cssText='position:absolute;inset:0;display:none;'+
+  'border-radius:10px;overflow:hidden;pointer-events:none';
+ var cv=document.createElement('canvas');
+ cv.width=760;cv.height=230;
+ cv.style.cssText='width:100%;height:100%;display:block';
+ wrap.appendChild(cv);holder.appendChild(wrap);
+ rick.wrap=wrap;rick.cv=cv;
+ setRick(true);
+ /* poll readout: notes sensed -> Rick gives way; silence -> back */
+ setInterval(function(){
+  var r=$('v51Readout');
+  var txt=r?r.textContent:'';
+  var playing=txt&&!/no note/i.test(txt);
+  if(playing)rick.lastNoteAt=Date.now();
+  setRick(Date.now()-rick.lastNoteAt>2500);
+ },300);
+ return true;
+}
+
+/* ---------- Tune Guitar extras (drift / report / save-state) -- */
+function cal(){return window.LCC61&&LCC61.state;}
+function driftCheck(){
+ var s=cal();if(!s)return 'Tune Guitar not loaded yet.';
+ var c=s.calibrations[s.model];
+ if(!c||!c.measured)return 'No calibration saved for this guitar '+
+  'yet — run Tune Guitar first, then drift has something to '+
+  'compare against.';
+ var caps=Object.keys(s.captures||{}).map(function(k){
+  return s.captures[k];}).filter(function(x){
+  return x&&!x.silent&&x.centroid;});
+ var age=c.at?Math.round((Date.now()-c.at)/86400000):null;
+ if(!caps.length)return 'Calibration is '+(age==null?'saved':
+  age+' day(s) old')+'. Re-capture one string above, then hit '+
+  'Drift check again — it compares the fresh string against the '+
+  'saved voice.';
+ var fresh=caps.reduce(function(a,x){return a+x.centroid;},0)/caps.length;
+ var base=c.measured.centroid;
+ if(!base)return 'Saved calibration has no centroid to compare.';
+ var pct=Math.round((fresh-base)/base*100);
+ var verdict=Math.abs(pct)<=8?'✅ No real drift — voice still matches.':
+  Math.abs(pct)<=20?'🟡 Slight drift ('+pct+'% brighter/darker). '+
+   'Re-fit if Hear It sounds off.':
+  '🔴 Drifted '+pct+'% — strings/room changed. Re-run Tune Guitar.';
+ return verdict+' Fresh centroid '+Math.round(fresh)+' Hz vs saved '+
+  Math.round(base)+' Hz'+(age!=null?', calibration '+age+
+  ' day(s) old':'')+'.';
+}
+function lagReport(){
+ return new Promise(function(resolve){
+  var frames=0,start=performance.now(),last=start,worst=0;
+  function tick(now){
+   frames++;worst=Math.max(worst,now-last);last=now;
+   if(now-start<1000)requestAnimationFrame(tick);
+   else{
+    var fps=Math.round(frames*1000/(now-start));
+    var ac=window.LCC51&&LCC51.state&&LCC51.state.ctx;
+    var lights=[];
+    document.querySelectorAll('input[type=range]').forEach(function(el){
+     if(/light/i.test(el.id))lights.push(el.id+'='+el.value);});
+    var txt='Luthier Command Center lag/lighting report\n'+
+     'when: '+new Date().toISOString()+'\n'+
+     'render: '+fps+' fps, worst frame '+Math.round(worst)+' ms\n'+
+     'audio: '+(ac?('sampleRate '+ac.sampleRate+
+       ', baseLatency '+(ac.baseLatency||'?')+
+       ', outputLatency '+(ac.outputLatency||'?')):
+       'live input not started')+'\n'+
+     'lighting sliders: '+(lights.join(', ')||'defaults')+'\n'+
+     'window: '+window.innerWidth+'x'+window.innerHeight+
+     ', dpr '+(window.devicePixelRatio||1)+'\n'+
+     'ua: '+navigator.userAgent;
+    resolve(txt);
+   }}
+  requestAnimationFrame(tick);
+ });
+}
+function saveState(){
+ var s=cal();if(!s)return 'Tune Guitar not loaded yet.';
+ var snap={at:Date.now(),model:s.model,
+  calibration:s.calibrations[s.model]||null,
+  handProfiles:localStorage.getItem('lcc57_hand_profiles'),
+  waveCal:localStorage.getItem('lcc57_wavecal'),
+  senseCal:localStorage.getItem('lcc56_calibration'),
+  strum:localStorage.getItem('lcc_v51_strum_profile')};
+ try{localStorage.setItem('lcc62_save_'+s.model,JSON.stringify(snap));}
+ catch(e){return 'Could not save: '+e.message;}
+ return '💾 Saved state for '+s.model+' (calibration + hand/pressure '+
+  'profiles). Restore brings it all back.';
+}
+function restoreState(){
+ var s=cal();if(!s)return 'Tune Guitar not loaded yet.';
+ var raw=null;
+ try{raw=localStorage.getItem('lcc62_save_'+s.model);}catch(e){}
+ if(!raw)return 'No saved state for '+s.model+' yet.';
+ var snap;try{snap=JSON.parse(raw);}catch(e){return 'Saved state unreadable.';}
+ if(snap.calibration){s.calibrations[s.model]=snap.calibration;
+  try{localStorage.setItem('lcc61-tune-calibrations',
+   JSON.stringify(s.calibrations));}catch(e){}
+  if(LCC61.applySaved)LCC61.applySaved();}
+ [['handProfiles','lcc57_hand_profiles'],['waveCal','lcc57_wavecal'],
+  ['senseCal','lcc56_calibration'],
+  ['strum','lcc_v51_strum_profile']].forEach(function(p){
+   if(snap[p[0]]!=null)try{localStorage.setItem(p[1],snap[p[0]]);}
+    catch(e){}});
+ return '↩ Restored '+s.model+' saved state from '+
+  new Date(snap.at).toLocaleString()+'.';
+}
+function installExtras(){
+ var panel=$('v61Panel');
+ if(!panel||$('v62Extras'))return !!$('v62Extras');
+ var div=document.createElement('div');
+ div.id='v62Extras';
+ div.style.cssText='margin-top:10px;border-top:1px solid '+
+  'rgba(168,85,247,.4);padding-top:10px';
+ div.innerHTML=
+  '<div class="row" style="gap:8px;flex-wrap:wrap">'+
+  '<button class="btn" id="v62Drift">📐 Drift check</button>'+
+  '<button class="btn" id="v62Report">🐌 Lag / lighting report</button>'+
+  '<button class="btn" id="v62Save">💾 Save guitar state</button>'+
+  '<button class="btn" id="v62Restore">↩ Restore state</button></div>'+
+  '<div id="v62Out" class="small" style="margin-top:8px;'+
+  'white-space:pre-wrap"></div>';
+ panel.appendChild(div);
+ function out(t){$('v62Out').textContent=t;}
+ $('v62Drift').onclick=function(){out(driftCheck());};
+ $('v62Save').onclick=function(){out(saveState());};
+ $('v62Restore').onclick=function(){out(restoreState());};
+ $('v62Report').onclick=function(){
+  out('Measuring…');
+  lagReport().then(function(txt){
+   out(txt);
+   if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(txt).then(function(){
+     out(txt+'\n(copied — paste it to Alfred)');}).catch(function(){});
+  });};
+ return true;
+}
+var tries=0;
+var iv=setInterval(function(){
+ var a=installRick(),b=installExtras();
+ if((a&&b)||++tries>60)clearInterval(iv);
+},400);
+installRick();installExtras();
+
+window.LCC62={rick:rick,setRick:setRick,drawRick:drawRick,
+ driftCheck:driftCheck,lagReport:lagReport,
+ saveState:saveState,restoreState:restoreState};
+console.log('Luthier Command Center v62 layer loaded');
+})();
+</script>
 </body></html>
