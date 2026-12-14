@@ -1,16 +1,16 @@
 {
-  "version": "1.0.0",
-  "notes": "PortKit v1.0.0 standalone Windows+Mac, Get Updates, sync.",
+  "version": "1.1.0",
+  "notes": "PortKit v1.1.0: live progress bar (%/files/current/speed/ETA/stages), in-progress badge, sync options (auto/manual/pause, direction, scope, LAN/Tailscale/Drive/GitHub, per-transfer progress), much faster scan. Get Updates never interrupts analysis.",
   "files": [
     {
       "path": "app/index.html",
       "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html",
-      "sha256": "6ccae6bb99cd7fa723efc46aa953baa049d0f1cd4eb09c0c357c139f2663a4f1"
+      "sha256": "4e990574cf94a283ccaf0a4e6e29b62badb2ad8e91765155eb4447878ba1aa3a"
     },
     {
       "path": "portkit.py",
       "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py",
-      "sha256": "0113af219e7609a83835ff4f0fbcf5eaa2c7a382e8deb0dee877fc9b20013d2e"
+      "sha256": "0757955e2f909c6b2ed6b0e762c845e73be8b2de068f02d8d6acf8ec4a530886"
     }
   ]
 }

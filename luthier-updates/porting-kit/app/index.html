@@ -9,14 +9,24 @@ main{max-width:1000px;margin:auto;padding:18px;display:grid;gap:14px}
 #drop.over{background:#3b1470}button,.btn{background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;display:inline-block}
 pre{white-space:pre-wrap;background:#0d051f;padding:12px;border-radius:10px}
 .route{border:1px solid #7c3aed;border-radius:12px;padding:12px;margin:8px 0}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid #7c3aed;border-top-color:#22c55e;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#progWrap{display:none;margin:12px 0}#progTrack{height:22px;background:#120826;border:1px solid #a855f7;border-radius:99px;overflow:hidden}
+#progBar{height:100%;width:0;background:linear-gradient(90deg,#a855f7,#22c55e);transition:width .15s}
+#progMeta{font-size:15px;margin:6px 0}#progFile{color:#c4b5fd;font-size:13px;word-break:break-all}
+#stages{list-style:none;padding:0;margin:8px 0;display:grid;gap:3px;font-size:14px}
+#stages li{opacity:.45}#stages li.on{opacity:1;font-weight:700}#stages li.done{opacity:1;color:#86efac}
 .badge{background:#22c55e;color:#052e12;border-radius:99px;padding:3px 10px;font-weight:800}</style></head><body>
 <header><h1>🪟→🍎 Windows to Mac Porting Kit</h1>
 <div>Drop a Windows <b>.exe / installer / app folder</b> you own. Get the right route + build a double-clickable Mac app.</div>
-<span class="badge" id="versionBadge">v1.0.0</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus"></span></header>
+<span class="badge" id="versionBadge">v1.1.0</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus"></span></header>
 <main>
 <section class="card"><div id="drop">Drag the Windows <b>.exe, installer, or whole app folder</b> here</div>
 <p><label class="btn">📁 Pick folder <input id="pickFolder" type="file" webkitdirectory multiple hidden></label>
 <label class="btn">📄 Pick .exe/.msi <input id="pickFiles" type="file" multiple hidden></label></p>
+<div id="progWrap"><div id="progMeta"><span class="spin"></span> <span id="progText">Starting…</span></div>
+<div id="progTrack"><div id="progBar"></div></div><div id="progFile"></div>
+<ul id="stages"></ul><button id="cancelBtn" type="button">✕ Cancel analysis</button></div>
 <div id="out"><p>Nothing analyzed yet.</p></div></section>
 <section class="card"><h2>Build the Mac app wrapper</h2>
 <p>After analysis, run this in Terminal inside the kit folder (or double-click <b>PortKit.command</b>):</p>
@@ -27,6 +37,21 @@ Wrapper lands in ~/Applications, double-click to run. It calls your installed ru
 <p>Profiles, settings and package list sync between your Windows and Mac copies — install once each side, no re-download zips.
 <b>GitHub:</b> token (Contents read/write on Elisalways/Eli, this session only) push/pull.
 <b>Drive:</b> Export sync file into your Google Drive folder on one machine, Import it on the other.</p>
+<div id="syncOpts" style="display:grid;gap:8px;margin:10px 0">
+<label>Mode <select id="syncMode"><option value="manual">Manual (buttons below)</option>
+<option value="auto">Auto sync</option><option value="pause">⏸ Paused</option></select></label>
+<label>Direction <select id="syncDir"><option value="both">Both ways ⇄</option>
+<option value="push">Windows → Mac (push only)</option><option value="pull">Mac → Windows (pull only)</option></select></label>
+<label>Channel <select id="syncChannel"><option value="github">GitHub</option>
+<option value="lan">LAN (same Wi-Fi, peer address)</option><option value="tailscale">Tailscale (peer address)</option>
+<option value="drive">Google Drive (export/import file)</option></select></label>
+<label id="peerRow" style="display:none">Other machine <input id="syncPeer" placeholder="192.168.1.50 or 100.x.x.x (Tailscale)" style="background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:9px;width:55%"></label>
+<div>Sync what:
+<label><input type="checkbox" id="scopePackages" checked> 📦 Packages</label>
+<label><input type="checkbox" id="scopeConfigs" checked> ⚙️ Configs/profiles</label>
+<label><input type="checkbox" id="scopeSaves" checked> 💾 Saves/notes</label></div>
+<div id="syncState">Sync: manual · both ways · GitHub</div>
+<div id="transfers"></div></div>
 <div id="barWrap" style="height:14px;background:#120826;border:1px solid #7c3aed;border-radius:99px;overflow:hidden"><div id="bar" style="height:100%;width:0;background:linear-gradient(90deg,#a855f7,#22c55e);transition:width .25s"></div></div>
 <p class="row" style="display:flex;gap:10px;flex-wrap:wrap">
 <input id="ghToken" type="password" placeholder="GitHub token (optional)" style="flex:1;background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:10px">
@@ -59,11 +84,48 @@ const MARKERS=[[/UnityPlayer|UnityEngine/i,"Unity"],[/UnrealEngine|UE[45]Game/i,
 const STOP=[[/EasyAntiCheat|BattlEye|Vanguard/i,"kernel anti-cheat — Wine/GPTK won't work; Boot Camp/VM/Windows"],
 [/denuvo/i,"Denuvo DRM — no bypass; licensed copy on Windows/Boot Camp"],
 [/fitgirl|skidrow|keygen/i,"repack/crack marker — own legitimate apps only"]];
+/* v1.1.0 live progress: bar + % + files + current file + speed/ETA + stages.
+   Get Updates runs separately and never reloads mid-analysis. */
+let analyzing=false, cancelAnalyze=false, pendingReload=false;
+const STAGES=["Counting files","Scanning binaries","Detecting engine / DirectX","Building routes"];
+function showProgress(stageIdx,done,total,current,t0){
+ const pct=total?Math.min(100,100*done/total):0;
+ const el=Math.max((performance.now()-t0)/1000,0.001), speed=done/el;
+ const eta=speed&&total>done?Math.ceil((total-done)/speed):0;
+ $("progWrap").style.display="block";
+ setWorkBadge("⏳ "+STAGES[stageIdx]+" "+pct.toFixed(0)+"%",pct);
+ $("progBar").style.width=pct.toFixed(1)+"%";
+ $("progText").textContent=STAGES[stageIdx]+" — "+pct.toFixed(1)+"% · "+done+"/"+(total||"?")+" files · "
+  +speed.toFixed(1)+" files/s"+(eta?" · ETA "+eta+"s":"")+" · "+el.toFixed(0)+"s elapsed";
+ $("progFile").textContent=current?"Now: "+current:"";
+ $("stages").innerHTML=STAGES.map((n,i)=>
+  `<li class="${i<stageIdx?"done":i===stageIdx?"on":""}">${i<stageIdx?"✅":i===stageIdx?"⏳":"⬜"} ${n}</li>`).join("");}
+function endProgress(msg){ setWorkBadge("");
+ $("progBar").style.width="100%";
+ $("progText").textContent=msg;
+ $("stages").innerHTML=STAGES.map(n=>`<li class="done">✅ ${n}</li>`).join("");
+ $("cancelBtn").style.display="none";
+ if(pendingReload){pendingReload=false;
+  $("updateStatus").textContent+=" · analysis done, reloading to finish update…";
+  setTimeout(()=>location.reload(),1500);}}
+$("cancelBtn").onclick=()=>{cancelAnalyze=true;};
+const yieldUI=()=>new Promise(r=>setTimeout(r,0));
 async function analyze(files){
+ analyzing=true; cancelAnalyze=false;
+ $("cancelBtn").style.display="";
+ const t0=performance.now();
+ showProgress(0,0,files.length,"counting folder…",t0); await yieldUI();
+ const interesting=files.filter(f=>/\.(exe|msi|dll|uproject|godot|yyp|sln|csproj)$/i.test(f.name));
+ const scan=interesting.slice(0,400), total=scan.length;
  const rows=[];let main=null;const markers=new Set(),stop=new Set();
- for(const f of files.slice(0,400)){
-  if(!/\.(exe|msi|dll)$/i.test(f.name))continue;
-  const buf=await f.slice(0,8388608).arrayBuffer();
+ for(let i=0;i<scan.length;i++){
+  const f=scan[i];
+  if(cancelAnalyze){analyzing=false;endProgress("✕ Analysis cancelled at "+i+"/"+total+" files.");
+   $("out").innerHTML="<p>Cancelled — drop the folder again to restart.</p>";return;}
+  showProgress(1,i,total,f.webkitRelativePath||f.name,t0);
+  if(i%3===0)await yieldUI();  /* let the bar actually paint on big folders */
+  if(!/\.(exe|msi|dll)$/i.test(f.name)){continue;}
+  const buf=await f.slice(0,1048576).arrayBuffer();
   const text=new TextDecoder("latin1").decode(buf);
   const pe=parsePE(buf);
   MARKERS.forEach(([re,n])=>{if(re.test(text)||re.test(f.name))markers.add(n);});
@@ -71,8 +133,10 @@ async function analyze(files){
   if(/\.msi$/i.test(f.name))markers.add("MSI installer");
   const row={name:f.name,size:f.size,...pe};rows.push(row);
   if(/\.exe$/i.test(f.name)&&pe.isPE&&(!main||f.size>main.size))main=row;}
+ showProgress(2,total,total,"",t0); await yieldUI();
  const dx=[...markers].filter(m=>m.startsWith("Direct3D"));
  const src=["Unity","Unreal Engine","Godot","GameMaker","Electron",".NET"].filter(m=>markers.has(m));
+ showProgress(3,total,total,"",t0); await yieldUI();
  let routes="";
  if(stop.size)routes+=`<div class="route">⛔ <b>Stop:</b> ${esc([...stop].join("; "))}</div>`;
  if(src.length)routes+=`<div class="route">🏆 <b>Native rebuild (best, if you have source):</b> ${esc(src.join("/"))} exports a real macOS build.</div>`;
@@ -81,11 +145,13 @@ async function analyze(files){
   routes+=`<div class="route">🎮 <b>Game Porting Toolkit / D3DMetal:</b> best D3D11/12 game speed — <b>Apple Silicon only</b>, not the 2013 Mac Pro.</div>`;
  routes+=`<div class="route">🪟 <b>Fallback:</b> Boot Camp (Intel Mac Pro, real Windows) or Parallels/VMware.</div>`;
  $("out").innerHTML=`<h3>${main?esc(main.name)+" · "+esc(main.arch)+" · "+main.bits+"-bit":"No main .exe found"}</h3>
- <p>Detected: <b>${esc([...markers].join(", ")||"nothing specific")}</b> · ${rows.length} binaries scanned</p>${routes}
+ <p>Detected: <b>${esc([...markers].join(", ")||"nothing specific")}</b> · ${rows.length} binaries scanned${interesting.length>400?" (first 400 of "+interesting.length+")":""}</p>${routes}
  <pre>${esc(rows.slice(0,40).map(r=>r.name+" ("+Math.round(r.size/1024)+" KB)"+(r.isPE?" "+r.arch:"")).join("\n"))}</pre>`;
- if(main)$("cmd").textContent=`python3 portkit.py build "/path/to/${main.name}" --name "${main.name.replace(/\.exe$/i,"")}" --route wine --profile profiles/game-dx11.json`;}
+ if(main)$("cmd").textContent=`python3 portkit.py build "/path/to/${main.name}" --name "${main.name.replace(/\.exe$/i,"")}" --route wine --profile profiles/game-dx11.json`;
+ analyzing=false;
+ endProgress("✅ Done — "+total+"/"+total+" files · 100% · "+((performance.now()-t0)/1000).toFixed(1)+"s");}
 async function walk(en,prefix,out){
- if(en.isFile)out.push(await new Promise((res,rej)=>en.file(res,rej)));
+ if(en.isFile){out.push(await new Promise((res,rej)=>en.file(res,rej)));if(out.length%25===0){$("progWrap").style.display="block";$("progText").textContent="Counting files — "+out.length+" found so far…";$("progFile").textContent="Now: "+en.name;await yieldUI();}}
  else if(en.isDirectory){const r=en.createReader();
   while(true){const l=await new Promise((res,rej)=>r.readEntries(res,rej));
    if(!l.length)break;for(const x of l)await walk(x,prefix+en.name+"/",out);}}}
@@ -99,8 +165,8 @@ drop.addEventListener("drop",async e=>{const files=[];
 $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
-/* v1.0.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.0.0";
+/* v1.1.0 standalone: Get Updates + sync, both OS */
+const KIT_VERSION="1.1.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function setBar(p){$("bar").style.width=Math.round(p*100)+"%";}
@@ -119,7 +185,7 @@ $("updateBtn").onclick=async()=>{const st=$("updateStatus");setBar(0.15);
    const j=await r.json();setBar(1);
    if(j.error)throw new Error(j.error);
    st.textContent=j.message+(j.steps?" · "+j.steps.join(" · "):"");
-   if(j.updated)setTimeout(()=>location.reload(),1200);
+   if(j.updated&&analyzing){pendingReload=true;st.textContent+=" · analysis still running — reload waits until it finishes, nothing interrupted.";}else if(j.updated)setTimeout(()=>location.reload(),1200);
   }else{
    const m=await (await fetch(MANIFEST+"?t="+Date.now())).json();setBar(1);
    st.textContent=m.version===KIT_VERSION?"Already latest v"+KIT_VERSION
@@ -165,4 +231,90 @@ $("syncImport").onchange=async e=>{const f=e.target.files[0];e.target.value="";i
 if(location.protocol.startsWith("http"))
  fetch("/api/version").then(r=>r.json()).then(j=>{
   $("versionBadge").textContent="v"+j.version+" · "+j.platform;}).catch(()=>{});
+
+/* v1.1.0 in-progress identifier: header badge + window title + favicon + Mac Dock (best effort) */
+const BASE_TITLE=document.title;
+function setWorkBadge(label,pct){
+ const b=$("workBadge");
+ if(label){b.style.display="";b.textContent=label;document.title=label+" · PortKit";}
+ else{b.style.display="none";document.title=BASE_TITLE;}
+ try{const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");
+  x.font="52px serif";x.fillText("🍎",4,52);
+  if(label){x.fillStyle="#f59e0b";x.beginPath();x.arc(48,16,15,0,7);x.fill();
+   x.fillStyle="#451a03";x.font="bold 15px sans-serif";x.textAlign="center";
+   x.fillText(String(Math.round(pct||0)),48,21);}
+  let l=document.querySelector("link[rel=icon]")||document.createElement("link");
+  l.rel="icon";l.href=c.toDataURL();document.head.appendChild(l);}catch(e){}
+ if(location.protocol.startsWith("http")&&navigator.platform.includes("Mac"))
+  fetch("/api/badge",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({label:label?String(Math.round(pct||0))+"%":""})}).catch(()=>{});}
+
+/* v1.1.0 sync options: mode/direction/scope/channel + per-transfer progress */
+const SYNC_KEY="portkitSyncOpts";
+function syncOpts(){try{return Object.assign({mode:"manual",dir:"both",channel:"github",
+ peer:"",packages:true,configs:true,saves:true},JSON.parse(localStorage.getItem(SYNC_KEY)||"{}"));}
+ catch(e){return{mode:"manual",dir:"both",channel:"github",peer:"",packages:true,configs:true,saves:true};}}
+function saveSyncOpts(){const o={mode:$("syncMode").value,dir:$("syncDir").value,
+ channel:$("syncChannel").value,peer:$("syncPeer").value.trim(),
+ packages:$("scopePackages").checked,configs:$("scopeConfigs").checked,saves:$("scopeSaves").checked};
+ localStorage.setItem(SYNC_KEY,JSON.stringify(o));renderSyncState(o);return o;}
+function renderSyncState(o){o=o||syncOpts();
+ $("peerRow").style.display=(o.channel==="lan"||o.channel==="tailscale")?"":"none";
+ $("syncState").textContent="Sync: "+(o.mode==="pause"?"⏸ PAUSED":o.mode==="auto"?"🔄 Auto (every 5 min)":"Manual")
+  +" · "+({both:"both ways ⇄",push:"Windows → Mac",pull:"Mac → Windows"}[o.dir])
+  +" · "+({github:"GitHub",lan:"LAN",tailscale:"Tailscale",drive:"Google Drive file"}[o.channel])
+  +" · "+[o.packages&&"packages",o.configs&&"configs",o.saves&&"saves"].filter(Boolean).join("+");}
+function scopedSync(data,o){const out={syncedAt:data.syncedAt,fromPlatform:data.fromPlatform};
+ if(o.configs){out.profiles=data.profiles||{};out.settings=data.settings||{};}
+ if(o.packages)out.packages=data.packages||[];
+ if(o.saves)out.saves=data.saves||data.notes||{};return out;}
+let transferSeq=0;
+function transferRow(label){const id="tr"+(++transferSeq);
+ const d=document.createElement("div");d.id=id;d.style.margin="6px 0";
+ d.innerHTML=`<div>${esc(label)} — <span class="tpct">0%</span> <span class="tstat">starting…</span></div>
+ <div style="height:12px;background:#120826;border:1px solid #7c3aed;border-radius:99px;overflow:hidden">
+ <div class="tbar" style="height:100%;width:0;background:linear-gradient(90deg,#a855f7,#22c55e);transition:width .2s"></div></div>`;
+ $("transfers").prepend(d);
+ return{pct(p,stat){d.querySelector(".tbar").style.width=p+"%";
+   d.querySelector(".tpct").textContent=p+"%";if(stat)d.querySelector(".tstat").textContent=stat;
+   setWorkBadge("⏳ Sync "+p+"%",p);},
+  done(stat){this.pct(100,stat||"✅ done");setWorkBadge("");},
+  fail(e){d.querySelector(".tstat").textContent="❌ "+e;setWorkBadge("");}};}
+async function peerSync(o){
+ const host=o.peer.replace(/^https?:\/\//,"").replace(/\/.*$/,"");
+ if(!host)throw new Error("Type the other machine's "+(o.channel==="tailscale"?"Tailscale":"LAN")+" address first.");
+ const base="http://"+host+(host.includes(":")?"":":8791");
+ if(o.dir!=="pull"){const t=transferRow("⬆️ Push → "+host+" ("+o.channel+")");
+  try{t.pct(30,"connecting…");
+   const r=await fetch(base+"/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(scopedSync(saveLocalSync(localSync()),o))});
+   t.pct(80,"sending…");if(!r.ok)throw new Error("peer HTTP "+r.status);t.done();}
+  catch(e){t.fail(e.message+" — is PortKit open on the other machine?");throw e;}}
+ if(o.dir!=="push"){const t=transferRow("⬇️ Pull ← "+host+" ("+o.channel+")");
+  try{t.pct(30,"connecting…");const r=await fetch(base+"/api/sync");
+   t.pct(70,"receiving…");if(!r.ok)throw new Error("peer HTTP "+r.status);
+   saveLocalSync(scopedSync(await r.json(),o));t.done();}
+  catch(e){t.fail(e.message);throw e;}}}
+async function runSync(manual){
+ const o=saveSyncOpts();
+ if(o.mode==="pause"){syncLog("⏸ Sync paused — switch Mode to Manual or Auto to sync.");return;}
+ try{
+  if(o.channel==="lan"||o.channel==="tailscale")await peerSync(o);
+  else if(o.channel==="drive"){syncLog("Drive channel: use 💾 Export sync file / 📂 Import sync file below (scoped: "
+   +[o.packages&&"packages",o.configs&&"configs",o.saves&&"saves"].filter(Boolean).join("+")+").");return;}
+  else{const t=transferRow("GitHub sync ("+o.dir+")");t.pct(40,"talking to GitHub…");
+   if(o.dir!=="pull")await $("syncPush").onclick();
+   if(o.dir!=="push")await $("syncPull").onclick();
+   t.done();}
+  syncLog("✅ Sync finished "+new Date().toLocaleTimeString()+" · "+o.channel+" · "+o.dir);
+ }catch(e){syncLog("❌ Sync: "+e.message);}}
+["syncMode","syncDir","syncChannel","syncPeer","scopePackages","scopeConfigs","scopeSaves"]
+ .forEach(id=>{$(id).addEventListener("change",saveSyncOpts);});
+(function initSyncOpts(){const o=syncOpts();
+ $("syncMode").value=o.mode;$("syncDir").value=o.dir;$("syncChannel").value=o.channel;
+ $("syncPeer").value=o.peer;$("scopePackages").checked=o.packages;
+ $("scopeConfigs").checked=o.configs;$("scopeSaves").checked=o.saves;renderSyncState(o);
+ const b=document.createElement("button");b.type="button";b.textContent="🔄 Sync now (options above)";
+ b.onclick=()=>runSync(true);$("syncOpts").appendChild(b);
+ setInterval(()=>{if(syncOpts().mode==="auto")runSync(false);},5*60*1000);})();
 </script></body></html>

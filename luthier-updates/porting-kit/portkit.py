@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.0
+"""Forever Repairs — Windows to Mac Porting Kit v1.1.0
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route (native rebuild / Wine / CrossOver / Apple Game Porting Toolkit /
 VM-BootCamp), and build a double-clickable macOS .app wrapper.
@@ -13,7 +13,7 @@ Usage:
   portkit.py check            # what runtimes are installed on this Mac
   portkit.py checklist        # print the test checklist
 """
-import argparse, json, os, plistlib, re, shutil, struct, subprocess, sys
+import argparse, json, os, plistlib, re, shutil, struct, subprocess, sys, threading, time, uuid
 from pathlib import Path
 
 MACHINES = {0x8664: "x86_64 (64-bit Intel/AMD)", 0x14c: "x86 (32-bit)",
@@ -99,27 +99,94 @@ def parse_pe(data: bytes):
                imports=imports)
     return out
 
+# Plain substring keywords (lowercase) — regexing 20 patterns over every
+# DLL was ~80ms/file and made big folders look frozen; `in` on lowered
+# bytes is C-speed and detects the same markers.
+MARKER_KEYWORDS = [
+    ((b"unityplayer.dll", b"unityengine"), "Unity"),
+    ((b"unrealengine", b"ue4game", b"ue5game", b".uproject"), "Unreal Engine"),
+    ((b"electron", b"app.asar"), "Electron"),
+    ((b"godot engine", b"project.godot"), "Godot"),
+    ((b"gamemaker", b"data.win"), "GameMaker"),
+    ((b"rpg maker", b"nw.exe"), "RPG Maker MV/MZ (NW.js)"),
+    ((b"mscoree.dll", b"_corexemain", b".netframework", b"system.windows.forms"), ".NET"),
+    ((b"qt5", b"qt6", b"qtbase"), "Qt"),
+    ((b"nullsoft", b"nsis"), "NSIS installer"),
+    ((b"inno setup",), "Inno Setup installer"),
+    ((b"d3d12.dll", b"d3d12createdevice"), "Direct3D 12"),
+    ((b"d3d11.dll", b"d3d11createdevice"), "Direct3D 11"),
+    ((b"d3d9.dll", b"direct3dcreate9"), "Direct3D 9"),
+    ((b"vulkan-1.dll", b"vkcreateinstance"), "Vulkan"),
+    ((b"opengl32.dll",), "OpenGL"),
+    ((b"xaudio2", b"dsound.dll"), "DirectSound/XAudio"),
+    ((b"steam_api",), "Steamworks"),
+]
+STOP_KEYWORDS = [
+    ((b"easyanticheat", b"battlEye".lower(), b"vanguard", b"nprotect", b"gameguard"),
+     "kernel anti-cheat — will not run under Wine/GPTK; use Boot Camp/VM/Windows PC"),
+    ((b"denuvo",), "Denuvo DRM — no bypass; run your licensed copy on Windows/Boot Camp"),
+    ((b"fitgirl", b"repack", b"codex", b"rune", b"skidrow", b"keygen"),
+     "repack/crack marker — this kit is for apps/games you own legitimately"),
+]
+
 def scan_file(p: Path):
-    data = p.read_bytes()[:64 * 1024 * 1024]
+    # Head only (1 MiB): PE imports + engine/DirectX strings live up front.
+    with open(p, "rb") as fh: data = fh.read(1024 * 1024)
     info = {"path": str(p), "name": p.name, "size": p.stat().st_size}
     info.update(parse_pe(data))
-    info["markers"] = [name for rx, name in MARKERS if re.search(rx, data, re.I)]
-    info["stop"] = [msg for rx, msg in STOP_MARKERS if re.search(rx, data, re.I)]
+    hay = data.lower() + b" " + p.name.lower().encode()
+    info["markers"] = [name for kws, name in MARKER_KEYWORDS if any(k in hay for k in kws)]
+    info["stop"] = [msg for kws, msg in STOP_KEYWORDS if any(k in hay for k in kws)]
     if p.suffix.lower() == ".msi":
         info["markers"].append("MSI installer")
     return info
 
-def collect(target: Path):
+STAGES = ["Counting files", "Scanning binaries",
+          "Detecting engine / DirectX", "Building routes"]
+SCAN_CAP = 400
+
+def _progress(progress, stage, done, total, current, t0):
+    if not progress:
+        return
+    elapsed = max(time.time() - t0, 0.001)
+    speed = done / elapsed if done else 0.0
+    progress({"stage": stage, "stages": STAGES,
+              "stage_index": STAGES.index(stage) if stage in STAGES else len(STAGES),
+              "done": done, "total": total,
+              "percent": round(100.0 * done / total, 1) if total else 0.0,
+              "current": current, "elapsed_s": round(elapsed, 1),
+              "speed_files_s": round(speed, 1),
+              "eta_s": round((total - done) / speed, 1) if speed and total > done else 0.0})
+
+def collect(target: Path, progress=None):
+    t0 = time.time()
     if target.is_file():
-        return [scan_file(target)], target
-    files, main = [], None
+        _progress(progress, "Scanning binaries", 0, 1, target.name, t0)
+        files = [scan_file(target)]
+        _progress(progress, "Scanning binaries", 1, 1, target.name, t0)
+        return files, target
     interesting = {".exe", ".msi", ".dll", ".uproject", ".godot", ".yyp", ".sln", ".csproj"}
+    _progress(progress, "Counting files", 0, 0, str(target), t0)
+    found = []
     for p in sorted(target.rglob("*")):
-        if p.is_file() and p.suffix.lower() in interesting and len(files) < 400:
-            try:
-                files.append(scan_file(p))
-            except OSError:
-                pass
+        try:
+            if p.is_file() and p.suffix.lower() in interesting:
+                found.append(p)
+                if len(found) % 50 == 0:
+                    _progress(progress, "Counting files", len(found), 0, p.name, t0)
+        except OSError:
+            pass
+    total = min(len(found), SCAN_CAP)
+    files, main = [], None
+    for i, p in enumerate(found[:SCAN_CAP]):
+        _progress(progress, "Scanning binaries", i, total, p.name, t0)
+        try:
+            files.append(scan_file(p))
+        except OSError:
+            pass
+    _progress(progress, "Scanning binaries", total, total,
+              found[total - 1].name if total else "nothing to scan", t0)
+    _progress(progress, "Detecting engine / DirectX", total, total, "", t0)
     exes = [f for f in files if f["name"].lower().endswith(".exe") and f.get("is_pe")]
     if exes:  # biggest non-installer exe is usually the app
         main = max(exes, key=lambda f: f["size"])
@@ -161,10 +228,17 @@ def routes_for(info, files):
         "Use when anti-cheat/DRM/drivers block translation."))
     return routes, sorted(markers), sorted(set(stop))
 
-def analyze(target: Path):
-    files, main = collect(target)
+def analyze(target: Path, progress=None):
+    t0 = time.time()
+    files, main = collect(target, progress)
     info = main if isinstance(main, dict) else (files[0] if files else {})
+    _progress(progress, "Building routes", len(files), len(files), "", t0)
     routes, markers, stop = routes_for(info, files)
+    if progress:
+        progress({"stage": "Done", "stages": STAGES, "stage_index": len(STAGES),
+                  "done": len(files), "total": len(files), "percent": 100.0,
+                  "current": "", "elapsed_s": round(time.time() - t0, 1),
+                  "speed_files_s": 0.0, "eta_s": 0.0})
     return {"target": str(target), "main": info, "files_scanned": len(files),
             "markers": markers, "stop": stop,
             "routes": [{"route": r, "advice": a} for r, a in routes],
@@ -299,7 +373,22 @@ def main():
     sub.add_parser("update")
     args = ap.parse_args()
     if args.cmd == "analyze":
-        r = analyze(Path(args.path).expanduser())
+        spin = "|/-\\"; tick = [0]; seen_stage = [None]
+        def show(ev):
+            if ev["stage"] != seen_stage[0]:
+                seen_stage[0] = ev["stage"]
+                print(f"\n[{ev['stage_index'] + 1 if ev['stage'] != 'Done' else len(STAGES)}/{len(STAGES)}] {ev['stage']}",
+                      file=sys.stderr)
+            tick[0] += 1
+            pct = ev["percent"]; filled = int(pct / 5)
+            bar = "#" * filled + "-" * (20 - filled)
+            eta = f" ETA {ev['eta_s']:.0f}s" if ev.get("eta_s") else ""
+            print(f"\r{spin[tick[0] % 4]} [{bar}] {pct:5.1f}%  {ev['done']}/{ev['total'] or '?'} files"
+                  f"  {ev.get('speed_files_s', 0):.1f}/s{eta}  {ev.get('current', '')[:60]:<60}",
+                  end="", file=sys.stderr, flush=True)
+            if ev["stage"] == "Done":
+                print(file=sys.stderr)
+        r = analyze(Path(args.path).expanduser(), progress=show)
         if args.json:
             print(json.dumps(r, indent=2)); return
         m = r["main"]
@@ -329,7 +418,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -366,6 +455,36 @@ def do_update(manifest_url=UPDATE_MANIFEST):
             "steps": steps, "notes": manifest.get("notes", ""),
             "message": "Updated to v" + str(manifest.get("version")) + " — reload the app window"}
 
+ANALYZE_JOBS = {}
+
+def set_dock_badge(label):
+    """macOS Dock badge, best effort: PyObjC if present (badge shows on the
+    running PortKit/Python icon). The in-app + window-title badge always works."""
+    if sys.platform != "darwin":
+        return "not-mac"
+    try:
+        from AppKit import NSApplication  # type: ignore
+        NSApplication.sharedApplication().dockTile().setBadgeLabel_(label or None)
+        return "dock-badge-set"
+    except Exception:
+        return "dock-badge-unavailable (in-app badge still shows)"
+
+def _start_analyze_job(path):
+    """Background analysis with live progress. Runs on its own thread, so
+    Get Updates (separate request/thread) never interrupts it."""
+    job_id = uuid.uuid4().hex[:12]
+    job = {"id": job_id, "state": "running", "progress": None, "result": None, "error": None}
+    ANALYZE_JOBS[job_id] = job
+    def run():
+        try:
+            job["result"] = analyze(Path(path).expanduser(),
+                                    progress=lambda ev: job.__setitem__("progress", ev))
+            job["state"] = "done"
+        except Exception as e:
+            job["error"] = str(e); job["state"] = "error"
+    threading.Thread(target=run, daemon=True).start()
+    return job_id
+
 def serve(port=8791):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     sync_file = KIT_DIR / "sync" / "portkit-sync.json"
@@ -374,6 +493,9 @@ def serve(port=8791):
         def _json(self, obj, code=200):
             body = json.dumps(obj).encode()
             self.send_response(code)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body))); self.end_headers()
             self.wfile.write(body)
@@ -391,8 +513,18 @@ def serve(port=8791):
                            else {"profiles": {}, "settings": {}, "packages": []})
             elif self.path == "/api/check":
                 self._json(check_runtimes())
+            elif self.path.startswith("/api/analyze/status"):
+                from urllib.parse import urlparse, parse_qs
+                job = ANALYZE_JOBS.get(parse_qs(urlparse(self.path).query).get("id", [""])[0])
+                self._json(job or {"error": "unknown job"}, 200 if job else 404)
             else:
                 self._json({"error": "not found"}, 404)
+        def do_OPTIONS(self):
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.end_headers()
         def do_POST(self):
             length = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(length) or b"{}")
@@ -405,6 +537,10 @@ def serve(port=8791):
                     body["fromPlatform"] = sys.platform
                     sync_file.write_text(json.dumps(body, indent=2))
                     self._json({"saved": True, "path": str(sync_file)})
+                elif self.path == "/api/badge":
+                    self._json({"dock": set_dock_badge(body.get("label", ""))})
+                elif self.path == "/api/analyze/start":
+                    self._json({"job": _start_analyze_job(body["path"])})
                 elif self.path == "/api/analyze":
                     self._json(analyze(Path(body["path"]).expanduser()))
                 elif self.path == "/api/build":
