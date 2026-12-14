@@ -1,6 +1,6 @@
 {
-  "version": "4.12.2",
-  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "dfe207822ec7895166a803148e3f59c47cc4283a7716a87294f78fa647744a72",
-  "notes": "v4.12.2: proper pull-to-refresh (screen follows finger, full-screen fire curtain, deliberate threshold, early/fast release cancels, clean landing back where you were, no repair screen forced, no leftover label/emoji); Rick GIF small top-left only, fretboard fully visible, caption + swap under it; restart guard + Patch into Alfred from v4.12.1. Content-only Get Updates."
+  "version": "4.12.3",
+  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.3",
+  "sha256": "dd19a4bdc8b23d411efaa77e607c6e96c147626381a6084a95562e2be2d7d015",
+  "notes": "v4.12.3 root-cause patch: v64 layer was spliced raw inside six export/print builders, killing Export/Test + other blocks \u2014 Export/Import restored to top bar, full-view 3D export/share works; one small Rick top-left perch, exact caption, duplicate canvas Rick deleted; old pull banners deleted, fire pull only; honest purple v4.12.3 badge, update applies in place; Advanced Repair full-app scan (incl. spotlight + missing top-bar buttons); lower latency; every dial/slider reaches true min/max; capo + cable sensing, finger-placement repair, one elimination sensing pipeline with confidence; live Magnet/Acoustic visualizer pops up on guitar signal, higher gain; Sustainiac more sensitive/louder/breathing + sustain-until-next-note toggle; Model Calibration button (Tune Guitar + Repair & Enhance). Content-only Get Updates."
 }
