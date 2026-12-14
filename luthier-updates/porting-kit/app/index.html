@@ -31,7 +31,7 @@ details.advanced{opacity:.85}summary{cursor:pointer;font-weight:700;padding:8px 
 .badge{background:#22c55e;color:#052e12;border-radius:99px;padding:3px 10px;font-weight:800}</style></head><body>
 <header><h1>🪟→🍎 Windows to Mac Porting Kit</h1>
 <div>Drop a Windows <b>.exe / installer / app folder</b> you own. Get the right route + build a double-clickable Mac app.</div>
-<span class="badge" id="versionBadge">v1.6.1</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus" aria-live="polite"></span><div>🍎 <b>This browser window IS the PortKit app</b> — PortKit.app stays running in your Dock (dot underneath) while this is open. Closing this tab does not stop PortKit; quit it from the Dock icon.</div><div><b>Click ⬇️ Get Updates on BOTH machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. Same Wi-Fi = auto-trusted, remembered forever.</div></header>
+<span class="badge" id="versionBadge">v1.7.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus" aria-live="polite"></span><div>🍎 <b>This browser window IS the PortKit app</b> — PortKit.app stays running in your Dock (dot underneath) while this is open. Closing this tab does not stop PortKit; quit it from the Dock icon.</div><div><b>Click ⬇️ Get Updates on BOTH machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. Same Wi-Fi = auto-trusted, remembered forever.</div></header>
 <main>
 <section class="card" id="oneFlow"><h2>Send a game to the other machine</h2><p><b>1.</b> Pick the WHOLE folder &nbsp; <b>2.</b> Check the preview (every .exe + file) &nbsp; <b>3.</b> Tick confirm, tap Queue — it sends itself.</p>
 <p><b>Pick the WHOLE game folder</b> — every file, every subfolder, full sizes (not just the light stuff).
@@ -93,7 +93,7 @@ No GitHub token. No code. No pairing. No manual select. Nothing to turn on.</p>
 </section>
 <section class="card"><details><summary>♿ Accessibility + 🖥️ Mac Pro settings (RAM budget etc.)</summary>
 <p>Your Mac Pro: <b>64 GB RAM · FirePro D700 6 GB VRAM</b>. PortKit uses a decent slice, never hogs it all:
-transfers stream in 8 MiB chunks, Wine prefix is told 6144 MB VRAM.</p>
+transfers stream in 16 MiB chunks, 6 files in parallel, Wine prefix is told 6144 MB VRAM.</p>
 <div style="display:grid;gap:8px">
 <label>RAM budget for games <input type="range" id="ramBudget" min="4" max="32" step="2" value="16"> <b id="ramBudgetVal">16 GB</b> of 64 GB</label>
 <label><input type="checkbox" id="accBigText"> Bigger text + buttons</label>
@@ -222,7 +222,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.5.1";
+const KIT_VERSION="1.7.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -240,6 +240,8 @@ $("updateBtn").onclick=async()=>{const st=$("updateStatus");setWorkBadge("⏳ Ch
    const j=await r.json();setWorkBadge("");
    if(j.error)throw new Error(j.error);
    st.textContent=j.message;
+   if(j.updated&&j.deferred){
+     st.textContent="⬇️ v"+j.version+" downloaded — transfer in progress, restart deferred until quiet. Do NOT cancel; it resumes by itself, faster.";return;}
    if(j.updated){
      st.textContent="⬇️ Updated to v"+j.version+" — PortKit is restarting itself…";
      const want="v"+j.version;
@@ -391,7 +393,7 @@ function peerBase(){const o=saveSyncOpts();const host=(o.peer||"").replace(/^htt
  if(!host)throw new Error("Find nearby PortKits first (or type the other machine's LAN address).");
  return "http://"+host+(host.includes(":")?"":":8791");}
 let sendPicked=[], sendPreview=null;
-const CHUNK=8*1024*1024;
+const CHUNK=16*1024*1024; const WORKERS=6; /* v1.7.0 parallel staging */
 const REDIST_RE=/vc_?redist\.(x64|x86)\.exe$|vcredist|dxsetup\.exe$|dxwebsetup|dotnetfx|ndp\d|windowsdesktop-runtime|xnafx|oalinst|physx.*\.exe$|d3dx(9|10|11)_\d+\.dll$|d3d(9|10|11|12)\.dll$|vcruntime140|msvcp140|msvcr(90|100|110|120)\.dll$|xinput1_[34]\.dll$|xaudio2|openal32/i;
 function buildPreview(files){
  const entries=files.map(f=>({path:f.webkitRelativePath||f.name,size:f.size,file:f}))
@@ -421,7 +423,7 @@ function renderPreview(){
  $("previewRuntimes").innerHTML="🧩 Boot runtimes/redistributables spotted in folder: "
   +(pv.redists.length?pv.redists.map(e=>esc(e.path)).join(", ")
    :"none by filename — DirectX/VC++ needs are also detected from the .exe imports in analysis, and the Mac wrapper installs bundled redistributables into the Wine prefix on first launch.")
-  +"<br>Transfer: 8 MiB chunks, resumable — if it drops, it continues where it stopped. Receiver verifies "
+  +"<br>Transfer: 16 MiB chunks, 6 files in parallel, resumable — if it drops, it continues where it stopped. Receiver verifies "
   +pv.fileCount+"/"+pv.fileCount+" files + exact total bytes + sha256.";
  $("previewConfirmText").textContent="I checked the list — send the ENTIRE folder: "
   +pv.fileCount+" files · "+pv.folderCount+" folders · "+fmtSize(pv.total);
@@ -443,16 +445,26 @@ $("sendBtn").onclick=async()=>{const st=$("sendStatus");
   const pv=sendPreview, manifest=pv.entries.map(e=>({path:e.path,size:e.size}));
   const pkg=$("sendName").value.trim()||(manifest[0].path.split("/")[0]||"Game");
   st.innerHTML="<span class='spin'></span> ⏳ Queueing "+pv.fileCount+" files · "+pv.folderCount
-   +" folders · "+fmtSize(pv.total)+" in 8 MiB resumable chunks…";
+   +" folders · "+fmtSize(pv.total)+" in 16 MiB resumable chunks, 6 parallel…";
   const q=await (await fetch("/api/queue/create",{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({package:pkg,size:pv.total,files:manifest,folders:pv.folders,
     preview_confirmed:true})})).json();
   if(q.error)throw new Error(q.error);
-  let done=0;const started=performance.now();
-  for(let i=0;i<pv.entries.length;i++){const e=pv.entries[i],f=e.file;
-   let offset=0;
-   try{const qs=await (await fetch("/api/queue/status?id="+q.id)).json();
-    offset=(qs.part_bytes||{})[e.path]||0;}catch(_){}
+  /* v1.7.0: 6 parallel file workers, largest first, ONE resume-status
+     fetch, rolling 15s speed/ETA (first-chunk ETA lied: 15718s). */
+  let done=0,filesDone=0;const samples=[];
+  let part0={};try{const qs=await (await fetch("/api/queue/status?id="+q.id)).json();
+   part0=qs.part_bytes||{};}catch(_){}
+  const queue=[...pv.entries].sort((a,b)=>b.size-a.size);
+  function prog(path){const now=performance.now();samples.push([now,done]);
+   while(samples.length>1&&now-samples[0][0]>15000)samples.shift();
+   const sp=samples.length>1?(done-samples[0][1])/Math.max((now-samples[0][0])/1000,0.001):0;
+   st.innerHTML="<span class='spin'></span> ⏳ Queueing whole folder — "+(pv.total?100*done/pv.total:100).toFixed(1)
+    +"% · "+filesDone+"/"+pv.fileCount+" files done · "+fmtSize(done)+" / "+fmtSize(pv.total)
+    +" · "+fmtSize(sp)+"/s · ETA "+(sp?Math.ceil((pv.total-done)/sp):0)+"s · "+esc(path)
+    +" ("+WORKERS+" parallel, resumable — do not cancel)";
+   setWorkBadge("⏳ Queueing "+Math.round(pv.total?100*done/pv.total:100)+"%",pv.total?100*done/pv.total:100);}
+  async function uploadOne(e){const f=e.file;let offset=Math.min(part0[e.path]||0,e.size);
    done+=offset;
    while(offset<e.size||(e.size===0&&offset===0)){
     const slice=f.slice(offset,Math.min(offset+CHUNK,e.size));
@@ -463,18 +475,19 @@ $("sendBtn").onclick=async()=>{const st=$("sendStatus");
         "X-PortKit-Offset":String(offset)},body:slice});
       ack=await r.json();
       if(ack.error&&ack.received_bytes===undefined)throw new Error(ack.error);
-     }catch(err){if(++retries>8)throw err;
+     }catch(err){if(++retries>12)throw err;
       st.textContent="⏳ Connection hiccup — resuming "+e.path+" from "+fmtSize(offset)+" (retry "+retries+")…";
       await new Promise(r=>setTimeout(r,Math.min(1000*retries,8000)));}}
     const now=ack.received_bytes;
     if(now===offset&&e.size>0)throw new Error("chunk made no progress on "+e.path);
-    done+=Math.max(0,now-offset);offset=now;
-    if(e.size===0)break;
-    const el=Math.max((performance.now()-started)/1000,0.001),sp=done/el;
-    st.innerHTML="<span class='spin'></span> ⏳ Queueing whole folder — "+(pv.total?100*done/pv.total:100).toFixed(1)
-     +"% · "+i+"/"+pv.fileCount+" files done · "+fmtSize(done)+" / "+fmtSize(pv.total)
-     +" · ETA "+(sp?Math.ceil((pv.total-done)/sp):0)+"s · "+esc(e.path);
-    setWorkBadge("⏳ Queueing "+Math.round(pv.total?100*done/pv.total:100)+"%",pv.total?100*done/pv.total:100);}}
+    done+=now-offset;offset=now;prog(e.path);
+    if(e.size===0)break;}
+   filesDone++;prog(e.path);}
+  let next=0,firstErr=null;
+  await Promise.all(Array.from({length:Math.min(WORKERS,queue.length)},async()=>{
+   while(next<queue.length&&!firstErr){
+    try{await uploadOne(queue[next++]);}catch(err){firstErr=err;}}}));
+  if(firstErr)throw firstErr;
   st.textContent="✅ Whole folder verified + queued: "+pv.fileCount+"/"+pv.fileCount+" files · "
    +pv.total.toLocaleString()+" bytes — counts, bytes and sha256 match. It sends itself automatically "
    +"when connected (trusted machine = no popup); receiver re-verifies every file, then the Mac auto-builds + launches it.";
@@ -518,7 +531,7 @@ async function pollOffers(){if(!location.protocol.startsWith("http"))return;
     +pending.file_count+" files · "+(pending.folder_count||0)+" folders"
     +"<br>🎮 "+esc((pending.exes||[]).join(", ")||"no .exe listed")
     +"<br>"+pending.files.slice(0,6).map(f=>esc(f.path)+" ("+fmtSize(f.size)+")").join("<br>")
-    +"<br>LAN transfer, 8 MiB resumable chunks → Downloads/PortKit-Incoming, verified file by file.";
+    +"<br>LAN transfer, 16 MiB resumable chunks, 6 parallel → Downloads/PortKit-Incoming, verified file by file.";
    $("offerModal").style.display="flex";setWorkBadge("⏳ Incoming package — Accept?",0);}
   if(!pending&&shownOffer){shownOffer=null;$("offerModal").style.display="none";}
   const active=(d.transfers||[]).filter(t=>t.state==="receiving");

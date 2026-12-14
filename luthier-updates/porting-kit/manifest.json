@@ -1,16 +1,16 @@
 {
-  "version": "1.6.1",
-  "notes": "PortKit v1.6.1 version-handshake fix: stored peers keep their version, unknown version is never 'old vNone', live /api/hello handshake, genuinely older LAN peer auto-updates itself (/api/peer-update), newer peer triggers self auto-update. No false old warning. Badge v1.6.1 darwin/win32. Get Updates both machines.",
+  "version": "1.7.0",
+  "notes": "PortKit v1.7.0 SPEED: 6 parallel files (largest first) in browser queueing AND LAN send, 16 MiB chunks, keep-alive connections, one resume-status fetch, rolling speed/ETA, per-file locks. Update during a live transfer downloads files but DEFERS restart until chunks quiet, then restarts + resumes from .part offsets \u2014 do not cancel. Badge v1.7.0 darwin/win32.",
   "files": [
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.6.1",
-      "sha256": "fe07eec79c2304b2b3c789087cd51d793bfdabaeccbfde75264e8cbeb8975440"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.7.0",
+      "sha256": "7c9eb08830ea332f1767c97a9157f3071215c3cd8da1a51f02261cfe75988611"
     },
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.6.1",
-      "sha256": "4a52ebf7fe19bf03cc2e54e81227270557bb9cc60f6982370fa88271d8d73c79"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.7.0",
+      "sha256": "ac4353fd46836842cde2d2b4edbf2d8307477605860b26b4038bfd490b4268ff"
     }
   ]
 }

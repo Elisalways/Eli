@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.6.1
+"""Forever Repairs — Windows to Mac Porting Kit v1.7.0
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
 Boot Camp fallback), and build a double-clickable macOS .app wrapper.
@@ -220,11 +220,12 @@ def collect(target: Path, progress=None):
 
 
 # ---- v1.4.0: boot runtimes, Mac Pro budget, preview, chunk/resume ----
-CHUNK_BYTES = 8 * 1024 * 1024  # 8 MiB chunks: 9.86 GB never loads into RAM
+CHUNK_BYTES = 16 * 1024 * 1024  # v1.7.0: 16 MiB chunks, never loads game into RAM
+TRANSFER_WORKERS = 6  # parallel files both phases (staging + LAN send)
 MAC_PRO = {"model": "Mac Pro 2013 (Intel Xeon 12-core)", "ram_total_gb": 64,
            "ram_budget_gb": 16, "gpu": "AMD FirePro D700", "vram_mb": 6144,
            "note": "Use a decent slice, never hog all 64 GB: transfers stream in "
-                   "8 MiB chunks (<=2 in flight), Wine gets a 16 GB budget by "
+                   "16 MiB chunks (6 parallel files), Wine gets a 16 GB budget by "
                    "default (adjustable 4-32 GB in Settings). Wine has no hard "
                    "RAM cap; the budget drives chunk/parallel limits + guidance."}
 ACCESSIBILITY_DEFAULTS = {"text_scale": 1.0, "high_contrast": False,
@@ -355,17 +356,30 @@ def sha256_file(path, chunk=CHUNK_BYTES):
             h.update(data)
     return h.hexdigest()
 
+_FILE_LOCKS = {}; _FILE_LOCKS_GUARD = threading.Lock()
+def _lock_for(path):
+    key = str(Path(path).resolve())
+    with _FILE_LOCKS_GUARD:
+        return _FILE_LOCKS.setdefault(key, threading.Lock())
+LAST_TRANSFER_ACTIVITY = [0.0]
+def _touch_activity(): LAST_TRANSFER_ACTIVITY[0] = time.time()
+def transfer_active(window=20.0):
+    """True while chunks are moving (staging upload or LAN send/receive).
+    Updates must not restart the server into a live transfer."""
+    return time.time() - LAST_TRANSFER_ACTIVITY[0] < window
 def write_chunk(part_path, offset, data):
-    """Resume-safe chunk write. Returns bytes now on disk. Raises
-    ValueError(current_size) if offset != current size, so the sender
-    resumes from exactly there — no restart, no duplicated bytes."""
+    """Resume-safe chunk write, per-file locked for parallel workers.
+    Raises ValueError(current_size) if offset != current size, so the
+    sender resumes from exactly there — no restart, no duplicated bytes."""
     part_path = Path(part_path)
     part_path.parent.mkdir(parents=True, exist_ok=True)
-    current = part_path.stat().st_size if part_path.exists() else 0
-    if offset != current:
-        raise ValueError(current)
-    with open(part_path, "ab") as fh:
-        fh.write(data)
+    with _lock_for(part_path):
+        current = part_path.stat().st_size if part_path.exists() else 0
+        if offset != current:
+            raise ValueError(current)
+        with open(part_path, "ab") as fh:
+            fh.write(data)
+    _touch_activity()
     return current + len(data)
 
 def finalize_part(part_path, dest, expected_size, expected_sha256=None):
@@ -631,7 +645,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.6.1"
+VERSION = "1.7.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -701,6 +715,24 @@ def restart_server(delay=0.8):
     threading.Thread(target=_go, daemon=True).start()
     return True
 
+_RESTART_WATCHER = [False]
+def restart_when_idle(quiet=20.0):
+    """v1.7.0: update files are already replaced on disk; the running
+    server keeps serving the live transfer untouched, then restarts
+    itself once chunks have been quiet — resume picks up from .part
+    offsets, and the new parallel sender takes over the LAN phase.
+    Never restart into a live transfer."""
+    if not transfer_active(quiet):
+        return restart_server()
+    if _RESTART_WATCHER[0]: return "deferred"
+    _RESTART_WATCHER[0] = True
+    def _watch():
+        while transfer_active(quiet):
+            time.sleep(3)
+        restart_server()
+    threading.Thread(target=_watch, daemon=True).start()
+    return "deferred"
+
 def do_update(manifest_url=UPDATE_MANIFEST):
     """Content update in place, all-or-nothing: download + sha256-verify +
     syntax-check EVERYTHING first, back up, then replace. Caller restarts
@@ -736,9 +768,12 @@ def do_update(manifest_url=UPDATE_MANIFEST):
         steps.append(f"updated {f['path']}")
     return {"updated": True, "version": manifest.get("version"),
             "steps": steps, "notes": manifest.get("notes", ""),
-            "restart": True,
+            "restart": True, "deferred_if_active": transfer_active(),
             "message": "Updated to v" + str(manifest.get("version"))
-                       + " — restarting PortKit itself, page reloads in a few seconds"}
+                       + (" — transfer in progress, restart deferred until it "
+                          "is quiet; do NOT cancel, it resumes by itself"
+                          if transfer_active() else
+                          " — restarting PortKit itself, page reloads in a few seconds")}
 
 ANALYZE_JOBS = {}
 
@@ -1241,7 +1276,7 @@ def verify_queue(qid):
     m["state"] = "ready" if ok else m.get("state", "staging")
     m["detail"] = (f"✅ Whole folder verified: {done}/{m['file_count']} files · "
                    f"{got}/{m['size']} bytes ({_fmt_size(m['size'])}) — counts, bytes "
-                   "and sha256 match. Sends itself in 8 MiB chunks (resumable) "
+                   "and sha256 match. Sends itself in 16 MiB chunks, 6 parallel files (resumable) "
                    "when connected." if ok else
                    f"⏳ Staging {done}/{m['file_count']} files · {got}/{m['size']} bytes · "
                    f"missing {len(missing)} · wrong-size {len(wrong)} — resume keeps "
@@ -1268,8 +1303,36 @@ def _post_chunk(base, offer, rel, data, offset):
         if e.code == 409 and "received_bytes" in body:
             return body  # resume point moved — caller re-syncs offset
         raise
+_THREAD_CONN = threading.local()
+def _post_chunk_persistent(base, offer, rel, data, offset):
+    """Keep-alive HTTP per worker thread: no new TCP+HTTP handshake per
+    chunk. Falls back to one-shot _post_chunk on any connection error."""
+    import http.client, urllib.parse
+    hostport = base.split("://", 1)[1]
+    host, _, prt = hostport.partition(":")
+    path = (f"/api/transfer/{offer['id']}?token={offer['token']}&name="
+            + urllib.parse.quote(rel))
+    for attempt in (1, 2):
+        try:
+            conn = getattr(_THREAD_CONN, "conn", None)
+            if conn is None or getattr(_THREAD_CONN, "host", None) != hostport:
+                conn = http.client.HTTPConnection(host, int(prt or 80), timeout=300)
+                _THREAD_CONN.conn = conn; _THREAD_CONN.host = hostport
+            conn.request("POST", path, body=data, headers={
+                "Content-Type": "application/octet-stream",
+                "X-PortKit-Offset": str(offset)})
+            r = conn.getresponse(); body = r.read()
+            out = json.loads(body or b"{}")
+            if r.status == 409 and "received_bytes" in out: return out
+            if r.status >= 400: raise ValueError(out.get("error") or f"HTTP {r.status}")
+            return out
+        except Exception:
+            try: _THREAD_CONN.conn.close()
+            except Exception: pass
+            _THREAD_CONN.conn = None
+            if attempt == 2: raise
 def _send_queue_item(m, peer, port):
-    """Chunked (8 MiB), resumable, streaming — a 9.86 GB file never enters
+    """Chunked (16 MiB, 6 parallel), resumable, streaming — a 9.86 GB file never enters
     RAM. Interruption resumes from the receiver's .part size per file."""
     d, _ = _load_queue(m["id"]); base = f"http://{peer['address']}"
     st = _state()
@@ -1285,38 +1348,68 @@ def _send_queue_item(m, peer, port):
         offer = _http_json(base + f"/api/offer/status?id={offer['id']}&token={offer['token']}")
     if offer.get("state") not in ("accepted", "receiving", "done"):
         raise ValueError("not accepted (" + str(offer.get("state")) + ")")
-    sent = 0; files_done = 0
-    for f in m["files"]:
+    # v1.7.0 parallel LAN send: 6 files at once, largest first (so the
+    # big .pak files start immediately, not last), keep-alive connections,
+    # one resume-status fetch total, rolling speed/ETA, throttled saves.
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    status = _http_json(base + f"/api/offer/status?id={offer['id']}&token={offer['token']}")
+    part0 = status.get("part_bytes", {})
+    prog = {"sent": sum(min(int(part0.get(f["path"], 0)), f["size"]) for f in m["files"]),
+            "files_done": 0, "last_save": 0.0, "samples": [(time.time(), 0)]}
+    prog["samples"] = [(time.time(), prog["sent"])]
+    plock = threading.Lock()
+    def _progress(rel):
+        with plock:
+            now = time.time(); prog["samples"].append((now, prog["sent"]))
+            prog["samples"] = [x for x in prog["samples"] if now - x[0] <= 15] or prog["samples"][-1:]
+            t0, b0 = prog["samples"][0]
+            speed = (prog["sent"] - b0) / max(now - t0, 0.001)
+            eta = (m["size"] - prog["sent"]) / speed if speed > 0 and m["size"] > prog["sent"] else 0
+            m["detail"] = (f"⏳ Sending whole folder — {prog['files_done']}/{m['file_count']} files · "
+                           f"{100*prog['sent']/m['size'] if m['size'] else 100:.1f}% · "
+                           f"{_fmt_size(prog['sent'])} / {_fmt_size(m['size'])} · "
+                           f"{_fmt_size(speed)}/s · ETA {eta:.0f}s · {rel} "
+                           f"({TRANSFER_WORKERS} parallel, resumable)")
+            if now - prog["last_save"] > 2:
+                prog["last_save"] = now; _save_queue(d, m)
+    def _send_one(f):
         p = d/"files"/Path(f["path"])
-        status = _http_json(base + f"/api/offer/status?id={offer['id']}&token={offer['token']}")
-        offset = int(status.get("part_bytes", {}).get(f["path"], 0))
-        if offset > f["size"]: offset = 0
-        sent += offset
+        offset = min(int(part0.get(f["path"], 0)), f["size"])
+        if offset >= f["size"] and f["size"] > 0:
+            with plock: prog["files_done"] += 1
+            return
         retries = 0
         with open(p, "rb") as fh:
             fh.seek(offset)
-            while offset < f["size"]:
-                data = fh.read(min(CHUNK_BYTES, f["size"] - offset))
-                if not data: break
+            while offset < f["size"] or (f["size"] == 0 and offset == 0):
+                data = fh.read(min(CHUNK_BYTES, f["size"] - offset)) if f["size"] else b""
                 try:
-                    ack = _post_chunk(base, offer, f["path"], data, offset)
+                    ack = _post_chunk_persistent(base, offer, f["path"], data, offset)
                 except Exception:
                     retries += 1
                     if retries > 8: raise
                     time.sleep(min(2 ** retries, 30))
-                    status = _http_json(base + f"/api/offer/status?id={offer['id']}&token={offer['token']}")
-                    offset = int(status.get("part_bytes", {}).get(f["path"], offset))
-                    fh.seek(offset); continue
-                if "received_bytes" in ack and ack.get("bytes") is None:
-                    offset = int(ack["received_bytes"]); fh.seek(offset); continue
+                    st2 = _http_json(base + f"/api/offer/status?id={offer['id']}&token={offer['token']}")
+                    new_off = min(int(st2.get("part_bytes", {}).get(f["path"], offset)), f["size"])
+                    with plock: prog["sent"] = max(0, prog["sent"] + new_off - offset)
+                    offset = new_off; fh.seek(offset); continue
+                if "received_bytes" in ack and ack.get("bytes") is None and int(ack["received_bytes"]) != offset + len(data):
+                    new_off = min(int(ack["received_bytes"]), f["size"])
+                    with plock: prog["sent"] = max(0, prog["sent"] + new_off - offset)
+                    offset = new_off; fh.seek(offset); continue
                 offset = int(ack.get("received_bytes", offset + len(data)))
-                sent = min(sent + len(data), m["size"]); retries = 0
-                m["detail"] = (f"⏳ Sending whole folder — {files_done}/{m['file_count']} files · "
-                               f"{100*sent/m['size'] if m['size'] else 100:.1f}% · "
-                               f"{_fmt_size(sent)} / {_fmt_size(m['size'])} · {f['path']} "
-                               "(8 MiB chunks, resumable)")
-                _save_queue(d, m)
-        files_done += 1
+                with plock: prog["sent"] = min(prog["sent"] + len(data), m["size"])
+                _touch_activity(); retries = 0
+                _progress(f["path"])
+                if f["size"] == 0: break
+        with plock: prog["files_done"] += 1
+        _progress(f["path"])
+    ordered = sorted(m["files"], key=lambda f: -f["size"])
+    with ThreadPoolExecutor(max_workers=TRANSFER_WORKERS) as ex:
+        futs = [ex.submit(_send_one, f) for f in ordered]
+        for fu in as_completed(futs):
+            fu.result()  # first failure aborts; queue retry resumes all
+    _save_queue(d, m)
     done = _http_json(base + "/api/offer/complete",
                       {"id": offer["id"], "token": offer["token"]}, timeout=120)
     if done.get("state") != "done":
@@ -1365,7 +1458,7 @@ def _maybe_auto_update_self(peer_version):
     def _go():
         try:
             res=do_update()
-            if res.get("updated"): restart_server()
+            if res.get("updated"): restart_when_idle()
         except Exception: pass
     threading.Thread(target=_go,daemon=True).start()
 
@@ -1719,16 +1812,20 @@ def serve(port=8791):
                     # — same private Wi-Fi trust, no code/token.
                     if not self._paired(): return self._deny_remote()
                     res = do_update()
+                    if res.get("updated") and transfer_active():
+                        res["deferred"] = True
                     self._json(res)
                     if res.get("updated"):
-                        restart_server()
+                        restart_when_idle()  # never into a live transfer
                 elif not self.local:
                     return self._deny_remote()
                 elif path == "/api/update":
                     res = do_update(body.get("manifestUrl") or UPDATE_MANIFEST)
+                    if res.get("updated") and transfer_active():
+                        res["deferred"] = True
                     self._json(res)
                     if res.get("updated"):
-                        restart_server()  # new code must actually run
+                        restart_when_idle()  # new code runs once quiet
                 elif path == "/api/restart":
                     self._json({"restarting": True, "version": VERSION})
                     restart_server()
@@ -1749,7 +1846,7 @@ def serve(port=8791):
             except Exception as e:  # plain error to UI
                 self._json({"error": str(e)}, 400)
         def _receive_transfer(self, offer_id, q):
-            """One 8 MiB chunk at X-PortKit-Offset into <file>.part.
+            """One 16 MiB chunk at X-PortKit-Offset into <file>.part.
             Wrong offset -> 409 + received_bytes (resume point). Final chunk
             verifies size+sha256 and renames into place. Status text only."""
             o = OFFERS.get(offer_id)
@@ -1764,8 +1861,10 @@ def serve(port=8791):
             total = int(self.headers.get("Content-Length", 0))
             offset = int(self.headers.get("X-PortKit-Offset", 0))
             dest_dir = _offer_base(o)
-            for dname in o.get("folders", []):
-                (dest_dir / Path(dname)).mkdir(parents=True, exist_ok=True)
+            if not o.get("_dirs_made"):
+                for dname in o.get("folders", []):
+                    (dest_dir / Path(dname)).mkdir(parents=True, exist_ok=True)
+                o["_dirs_made"] = True
             dest = dest_dir / Path(name)
             part = dest_dir / (name + ".part")
             o["state"] = "receiving"
@@ -1781,9 +1880,15 @@ def serve(port=8791):
             except ValueError as e:
                 return self._json({"error": "offset mismatch — resume from received_bytes",
                                    "received_bytes": int(str(e))}, 409)
-            done_bytes = sum(offer_part_bytes(o).values())
-            elapsed = max(time.time() - tr["started"], 0.001)
-            speed = done_bytes / elapsed
+            if "_done_bytes" not in o:
+                o["_done_bytes"] = sum(offer_part_bytes(o).values()) - len(data)
+            o["_done_bytes"] += len(data)
+            done_bytes = min(o["_done_bytes"], o["size"])
+            now_t = time.time()
+            tr.setdefault("samples", []).append((now_t, done_bytes))
+            tr["samples"] = [x for x in tr["samples"] if now_t - x[0] <= 15] or tr["samples"][-1:]
+            _t0, _b0 = tr["samples"][0]
+            speed = (done_bytes - _b0) / max(now_t - _t0, 0.001)
             pct = 100.0 * done_bytes / o["size"] if o["size"] else 100.0
             eta = (o["size"] - done_bytes) / speed if speed else 0
             tr.update(file=name, percent=round(min(pct, 100.0), 1),
@@ -1809,7 +1914,7 @@ def serve(port=8791):
             self._json({"received_bytes": now, "expected": entry["size"],
                         "verified": False})
         def _queue_upload(self, q):
-            """Browser -> local queue, one 8 MiB chunk at X-PortKit-Offset.
+            """Browser -> local queue, 16 MiB chunks, 6 files in parallel at X-PortKit-Offset.
             Resume: GET /api/queue/status gives part_bytes per file."""
             if not self.local: return self._deny_remote()
             d, m = _load_queue(q.get("id", [""])[0])
@@ -1834,10 +1939,21 @@ def serve(port=8791):
                 fin = finalize_part(part, dest, entry["size"])
                 if not fin["ok"]:
                     return self._json({"error": fin["error"], "received_bytes": now}, 409)
-                entry["sha256"] = fin["sha256"]
-                m.setdefault("uploaded", {})[rel] = fin["bytes"]; _save_queue(d, m)
+                # v1.7.0 parallel staging: lock+reload manifest so 6
+                # workers cannot overwrite each other's uploaded marks;
+                # full verify (hash scan) only once, when all files in.
+                with _lock_for(d / "manifest.json"):
+                    d2, m2 = _load_queue(m["id"]); m = m2 or m
+                    for e2 in m["files"]:
+                        if e2["path"] == rel: e2["sha256"] = fin["sha256"]
+                    m.setdefault("uploaded", {})[rel] = fin["bytes"]; _save_queue(d, m)
+                    complete = len(m["uploaded"]) >= m["file_count"]
                 return self._json({"received_bytes": now, "verified": True,
-                                   "sha256": fin["sha256"], "queue": verify_queue(m["id"])})
+                                   "sha256": fin["sha256"],
+                                   "queue": verify_queue(m["id"]) if complete else
+                                            {"state": "staging",
+                                             "uploaded": len(m["uploaded"]),
+                                             "file_count": m["file_count"]}})
             if now > entry["size"]:
                 return self._json({"error": "chunk overruns expected size",
                                    "received_bytes": now}, 409)
