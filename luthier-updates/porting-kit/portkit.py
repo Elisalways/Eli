@@ -14,7 +14,7 @@ Usage:
   portkit.py check            # what runtimes are installed on this Mac
   portkit.py checklist        # print the test checklist
 """
-import argparse, hashlib, json, os, plistlib, re, shutil, socket, struct, subprocess, sys, threading, time, uuid
+import re, argparse, hashlib, json, os, plistlib, re, shutil, socket, struct, subprocess, sys, threading, time, uuid
 from pathlib import Path
 
 MACHINES = {0x8664: "x86_64 (64-bit Intel/AMD)", 0x14c: "x86 (32-bit)",
@@ -631,28 +631,43 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
 
 def _fetch(url):
-    """Fetch with cache-busting + retries. ROOT CAUSE of stuck Mac updates:
-    raw.githubusercontent CDN + browser cached the old manifest/index, and
-    the running server kept old code in memory after files changed."""
-    import urllib.request, urllib.error
-    sep = "&" if "?" in url else "?"
-    bust = url + sep + "t=" + str(int(time.time())) if url.startswith("http") else url
+    """Fetch FRESH, never stale. v1.5.1: raw.githubusercontent serves
+    Cache-Control max-age=300, so a plain fetch can return the OLD
+    manifest/files for 5 minutes (Eli: "update download serves too old").
+    Fix: (1) GitHub API contents/raw first — bypasses the raw CDN,
+    (2) millisecond+random cache-bust on every URL, (3) no-cache headers,
+    (4) raw CDN bust URL as fallback. Manifest file URLs also carry
+    ?v=<version> so even pre-1.5.1 clients fetch a distinct URL."""
+    import urllib.request, urllib.error, random
+    if not url.startswith("http"):
+        raise ValueError("bad update url: " + str(url))
+    base = url.split("?")[0]
+    bust = f"t={int(time.time()*1000)}-{random.randint(0,999999)}"
+    candidates = []
+    m = re.match(r"https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.+)", base)
+    if m:
+        candidates.append(f"https://api.github.com/repos/{m.group(1)}/{m.group(2)}"
+                          f"/contents/{m.group(4)}?ref={m.group(3)}&{bust}")
+    candidates.append(base + "?" + bust)
     last = None
-    for attempt in range(3):
-        try:
-            req = urllib.request.Request(bust, headers={
-                "User-Agent": "PortKit/" + VERSION,
-                "Cache-Control": "no-cache", "Pragma": "no-cache"})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                return r.read()
-        except Exception as e:
-            last = e; time.sleep(1 + attempt)
+    for cand in candidates:
+        for attempt in range(2):
+            try:
+                req = urllib.request.Request(cand, headers={
+                    "User-Agent": "PortKit/" + VERSION,
+                    "Accept": "application/vnd.github.raw+json",
+                    "Cache-Control": "no-cache, no-store, max-age=0",
+                    "Pragma": "no-cache"})
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    return r.read()
+            except Exception as e:
+                last = e; time.sleep(0.5 + attempt)
     raise ValueError(f"could not fetch update ({url}): {last} — check Wi-Fi, then tap Get Updates again")
 
 def _ver(v):

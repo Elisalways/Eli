@@ -1,16 +1,16 @@
 {
-  "version": "1.5.0",
-  "notes": "PortKit v1.5.0 fix stuck update: cache-bust fetch, all-or-nothing verified replace, server RESTARTS itself so new code runs (was stuck 1.0.1 darwin), no-store page, one-flow UI pick whole folder->preview exe/files->confirm->queue, auto pair/connect diagnostics. Stuck old version: install zip once, new launcher kills stale server.",
+  "version": "1.5.1",
+  "notes": "PortKit v1.5.1 fresh-fetch fix: update download served too old (raw CDN max-age=300). Now GitHub API contents/raw first bypassing raw CDN, ms+random cache-bust, no-store page fetch, manifest file URLs carry ?v=1.5.1 for old clients. Badge must show v1.5.1 darwin/win32. Stuck pre-1.5.1: install zip once, then Get Updates both.",
   "files": [
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html",
-      "sha256": "b39a1dc13522a2fc3d6e7387cebc245737827c38a8bd6977f925a2852a7e9b44"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.5.1",
+      "sha256": "5ded1418ac76baccce0634957f7b0c7da62e09d2ee85e5ff3759fd7040545ae9"
     },
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py",
-      "sha256": "be520a7c0e3171f617af20bd2225dd91cff0420529b33fc77fccc0ed5d59d3b9"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.5.1",
+      "sha256": "6e91e5388c8d5e2989279ddffbd467c4a2ebc2ba003dd4258f3506a7cfd817c9"
     }
   ]
 }

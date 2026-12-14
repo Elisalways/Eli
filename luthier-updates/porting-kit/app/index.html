@@ -31,7 +31,7 @@ details.advanced{opacity:.85}summary{cursor:pointer;font-weight:700;padding:8px 
 .badge{background:#22c55e;color:#052e12;border-radius:99px;padding:3px 10px;font-weight:800}</style></head><body>
 <header><h1>🪟→🍎 Windows to Mac Porting Kit</h1>
 <div>Drop a Windows <b>.exe / installer / app folder</b> you own. Get the right route + build a double-clickable Mac app.</div>
-<span class="badge" id="versionBadge">v1.5.0</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus" aria-live="polite"></span><div><b>Click ⬇️ Get Updates on BOTH machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. First time only: one AirDrop-style Accept popup.</div></header>
+<span class="badge" id="versionBadge">v1.5.1</span> <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span> <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span> <button id="updateBtn" type="button">⬇️ Get Updates</button> <span id="updateStatus" aria-live="polite"></span><div><b>Click ⬇️ Get Updates on BOTH machines — then bam.</b> They find each other, connect and send by themselves. No token, no code, no pairing, nothing to turn on. First time only: one AirDrop-style Accept popup.</div></header>
 <main>
 <section class="card" id="oneFlow"><h2>Send a game to the other machine</h2><p><b>1.</b> Pick the WHOLE folder &nbsp; <b>2.</b> Check the preview (every .exe + file) &nbsp; <b>3.</b> Tick confirm, tap Queue — it sends itself.</p>
 <p><b>Pick the WHOLE game folder</b> — every file, every subfolder, full sizes (not just the light stuff).
@@ -225,7 +225,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.5.0";
+const KIT_VERSION="1.5.1";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -239,7 +239,7 @@ $("updateBtn").onclick=async()=>{const st=$("updateStatus");setWorkBadge("⏳ Ch
  st.textContent="Checking update channel…";
  try{
   if(location.protocol.startsWith("http")){
-   const r=await fetch("/api/update",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+   const r=await fetch("/api/update?t="+Date.now(),{cache:"no-store",method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
    const j=await r.json();setWorkBadge("");
    if(j.error)throw new Error(j.error);
    st.textContent=j.message;
@@ -247,13 +247,13 @@ $("updateBtn").onclick=async()=>{const st=$("updateStatus");setWorkBadge("⏳ Ch
      st.textContent="⬇️ Updated to v"+j.version+" — PortKit is restarting itself…";
      const want="v"+j.version;
      for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,1000));
-       try{const v=await (await fetch("/api/version?t="+Date.now())).json();
+       try{const v=await (await fetch("/api/version?t="+Date.now(),{cache:"no-store"})).json();
          $("versionBadge").textContent="v"+v.version+" · "+v.platform;
          if("v"+v.version===want){st.textContent="✅ Now running "+want+" — reloading…";
            setTimeout(()=>location.reload(),600);return;}}catch(e){}}
      st.textContent="⚠️ Update downloaded but server still old — close PortKit fully and reopen the app (new launcher clears stale servers).";}
   }else{
-   const m=await (await fetch(MANIFEST+"?t="+Date.now())).json();setWorkBadge("");
+   const m=await (await fetch(MANIFEST+"?t="+Date.now()+"-"+Math.random(),{cache:"no-store",headers:{"Cache-Control":"no-cache"}})).json();setWorkBadge("");
    st.textContent=m.version===KIT_VERSION?"Already latest v"+KIT_VERSION
     :"v"+m.version+" available — launch via PortKit app (server) to auto-update in place, no zip.";
   }}catch(e){setWorkBadge("");st.textContent="❌ Update check failed: "+e.message;}};
