@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luthier Command Center v4.11.0 — eli · Providence</title>
+<title>Luthier Command Center v4.11.1 — eli · Providence</title>
 <style>
 :root{--bg:#150a24;--panel:#22103d;--panel2:#2c1550;--ink:#f1eaff;--mut:#b9a6dd;--acc:#a855f7;--acc2:#7c3aed;--line:#4c2a85;--good:#4ade80}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#3b1470,var(--bg));color:var(--ink);font-size:16px;line-height:1.45}
@@ -237,7 +237,7 @@ canvas{border-radius:16px}
   <div class="small">click anywhere to skip</div>
 </div>
 
-<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.11.0</span><span id="updateStatus" role="status"></span></span></header>
+<header><span id="v3Logo" title="eli">🐉</span><h1>Luthier <span class="p">Command Center</span></h1><span class="sub">eli · young luthier · Providence, RI</span><span id="v3Head"><input id="v3Search" placeholder="Search — try &quot;jtel custom&quot;, &quot;tele thin line humbuker&quot;…" aria-label="Fuzzy search"><button class="btn" id="v3SearchBtn" type="button">Search</button><button class="btn" id="muteBtn" type="button">🔊 Sound on</button><button class="btn" id="settingsBtn" type="button">⚙ Settings</button><button id="getUpdates" type="button">Get Updates</button><span id="v3Version">v4.11.1</span><span id="updateStatus" role="status"></span></span></header>
 <div id="banner"></div>
 <nav id="tabs">
   <button data-t="describe" class="on">Describe Your Build</button>
@@ -615,7 +615,7 @@ canvas{border-radius:16px}
 
 <footer>
   <div id="logo" title="eli">🐉 eli · Eli M.S. Luthier · Providence</div>
-  <div class="small">Luthier Command Center v4.11.0 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
+  <div class="small">Luthier Command Center v4.11.1 · local bundle · Sound previews are modeled approximations, not exact real-guitar tone.</div>
 </footer>
 
 <div class="modal" id="adminModal"><div class="box">
@@ -24636,7 +24636,7 @@ if(window.LCC62_LOADED)return;window.LCC62_LOADED=true;
 function $(id){return document.getElementById(id);}
 
 /* ---------- Rick placeholder over the Live fretboard canvas --- */
-var rick={wrap:null,cv:null,visible:false,raf:0,t0:0,lastNoteAt:0};
+var rick={wrap:null,cv:null,visible:false,raf:0,t0:0,lastNoteAt:0,mode:'idle'};
 function drawRick(g,W,H,t){
  g.clearRect(0,0,W,H);
  var bg=g.createRadialGradient(W/2,H*0.45,10,W/2,H*0.45,W*0.55);
@@ -24718,10 +24718,78 @@ function drawRick(g,W,H,t){
  g.fillText('somebody play something…',0,0);
  g.restore();
 }
+
+/* dancing state: original loop, arms up, bouncing (no show clip) */
+function drawDance(g,W,H,t){
+ g.clearRect(0,0,W,H);
+ var bg=g.createRadialGradient(W/2,H*0.45,10,W/2,H*0.45,W*0.55);
+ bg.addColorStop(0,'rgba(21,101,52,0.55)');
+ bg.addColorStop(1,'rgba(10,6,24,0.92)');
+ g.fillStyle=bg;g.fillRect(0,0,W,H);
+ /* disco dots */
+ for(var i=0;i<26;i++){
+  var a=i*2.4+t*1.7,r=60+((i*53)%150);
+  g.fillStyle='hsla('+((i*47+t*120)%360)+',90%,70%,0.5)';
+  g.beginPath();g.arc(W/2+Math.cos(a)*r,H*0.45+Math.sin(a)*r*0.42,
+   3+(i%3),0,7);g.fill();}
+ var cx=W/2+Math.sin(t*4.4)*16;
+ var bounce=Math.abs(Math.sin(t*6.6))*16;
+ var cy=H*0.38-bounce,lean=Math.sin(t*4.4)*0.16;
+ g.save();g.translate(cx,cy+40);g.rotate(lean);g.translate(-cx,-(cy+40));
+ /* coat + shirt */
+ g.fillStyle='#e8e6df';g.beginPath();
+ g.moveTo(cx-50,H*0.86-bounce);g.lineTo(cx-32,cy+34);
+ g.lineTo(cx-12,cy+22);g.lineTo(cx+12,cy+22);g.lineTo(cx+32,cy+34);
+ g.lineTo(cx+50,H*0.86-bounce);g.closePath();g.fill();
+ g.fillStyle='#7dd3fc';g.beginPath();
+ g.moveTo(cx-12,cy+22);g.lineTo(cx+12,cy+22);
+ g.lineTo(cx+7,H*0.86-bounce);g.lineTo(cx-7,H*0.86-bounce);
+ g.closePath();g.fill();
+ /* arms thrown up, waving */
+ [-1,1].forEach(function(side){
+  var ph=Math.sin(t*8.8+side*1.6);
+  var hx=cx+side*(56+ph*12),hy=cy-34-Math.abs(ph)*18;
+  g.strokeStyle='#e8e6df';g.lineWidth=15;g.lineCap='round';
+  g.beginPath();g.moveTo(cx+side*28,cy+36);
+  g.quadraticCurveTo(cx+side*62,cy+2,hx,hy);g.stroke();
+  g.fillStyle='#f2c9a4';
+  g.beginPath();g.ellipse(hx,hy,11,8,side*0.6,0,7);g.fill();
+  g.strokeStyle='#f2c9a4';g.lineWidth=4;
+  for(var f=-1;f<=1;f++){g.beginPath();
+   g.moveTo(hx+side*6,hy-6);g.lineTo(hx+side*(10+f*4),hy-16);g.stroke();}
+ });
+ /* head */
+ g.fillStyle='#f2c9a4';
+ g.beginPath();g.ellipse(cx,cy,30,36,0,0,7);g.fill();
+ g.fillStyle='#38bdf8';g.beginPath();
+ var spikes=[[-30,-8],[-38,-30],[-22,-22],[-26,-44],[-10,-30],
+  [-6,-50],[4,-32],[14,-48],[18,-28],[30,-40],[28,-18],[34,-26],
+  [30,-4],[16,-14],[-16,-14]];
+ g.moveTo(cx+spikes[0][0],cy+spikes[0][1]);
+ spikes.forEach(function(p){g.lineTo(cx+p[0],cy+p[1]);});
+ g.closePath();g.fill();
+ g.strokeStyle='#1f2937';g.lineWidth=5;g.lineCap='round';
+ g.beginPath();g.moveTo(cx-20,cy-8);g.lineTo(cx+20,cy-8);g.stroke();
+ g.fillStyle='#fff';
+ [-11,11].forEach(function(dx){
+  g.beginPath();g.ellipse(cx+dx,cy+2,8,9,0,0,7);g.fill();
+  g.fillStyle='#111827';g.beginPath();
+  g.arc(cx+dx+Math.sin(t*6)*2,cy+3,2.6,0,7);g.fill();
+  g.fillStyle='#fff';});
+ g.strokeStyle='#7c4a2d';g.lineWidth=3.5;
+ g.beginPath();g.arc(cx,cy+16,12,0.15*Math.PI,0.85*Math.PI);g.stroke();
+ g.restore();
+ var pop=0.5+0.5*Math.sin(t*5);
+ g.save();g.translate(W/2,H*0.94);g.scale(0.92+pop*0.14,0.92+pop*0.14);
+ g.font='bold 26px system-ui';g.textAlign='center';
+ g.shadowColor='rgba(74,222,128,0.9)';g.shadowBlur=14;
+ g.fillStyle='#bbf7d0';g.fillText("that's it — keep going!",0,0);
+ g.restore();
+}
 function rickLoop(now){
  if(!rick.visible)return;
  var g=rick.cv.getContext('2d');
- drawRick(g,rick.cv.width,rick.cv.height,(now-rick.t0)/1000);
+ (rick.mode==='dance'?drawDance:drawRick)(g,rick.cv.width,rick.cv.height,(now-rick.t0)/1000);
  rick.raf=requestAnimationFrame(rickLoop);
 }
 function setRick(show){
@@ -24757,7 +24825,8 @@ function installRick(){
   var txt=r?r.textContent:'';
   var playing=txt&&!/no note/i.test(txt);
   if(playing)rick.lastNoteAt=Date.now();
-  setRick(Date.now()-rick.lastNoteAt>2500);
+  rick.mode=(Date.now()-rick.lastNoteAt>2500)?'idle':'dance';
+  setRick(true);
  },300);
  return true;
 }
@@ -24886,10 +24955,238 @@ var iv=setInterval(function(){
 },400);
 installRick();installExtras();
 
-window.LCC62={rick:rick,setRick:setRick,drawRick:drawRick,
+window.LCC62={rick:rick,setRick:setRick,drawRick:drawRick,drawDance:drawDance,
  driftCheck:driftCheck,lagReport:lagReport,
  saveState:saveState,restoreState:restoreState};
 console.log('Luthier Command Center v62 layer loaded');
+})();
+</script>
+<script>
+/* ===== v63: physical tuner, Tuner-Pro-grade behaviour ==========
+   Eli Dec 13 19:23 EST: fix the actual tuner, make it accurate,
+   pretty much exactly like the Tuner Pro app on his phone.
+   Behaviour matched (no assets/code copied): chromatic note big,
+   cents needle + numeric cents, Hz readout, flat/sharp arrows,
+   green lock within ±3 cents, stable non-jittery needle
+   (median + EMA smoothing, confidence gate, hold-last), works
+   from interface or microphone (follows Live device picker),
+   per-string mode + reference A from the existing controls.
+   Engine: YIN CMNDF + parabolic interpolation on 8192 samples. */
+(function(){
+if(window.LCC63_LOADED)return;window.LCC63_LOADED=true;
+function $(id){return document.getElementById(id);}
+var NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+var OPEN_MIDI=[40,45,50,55,59,64]; /* low E..high E */
+var T={running:false,stream:null,ac:null,an:null,raf:0,last:0,
+ hist:[],smoothCents:null,reading:null,holdUntil:0};
+
+/* ---------- pitch engine ---------- */
+function yin(buf,sr){
+ var n=buf.length,rms=0,i;
+ for(i=0;i<n;i++)rms+=buf[i]*buf[i];
+ rms=Math.sqrt(rms/n);
+ if(rms<0.004)return{freq:0,conf:0,rms:rms};
+ var minP=Math.floor(sr/1200),maxP=Math.min(Math.floor(sr/55),n>>1);
+ var d=new Float32Array(maxP+1);
+ for(var tau=1;tau<=maxP;tau++){
+  var s=0;
+  for(i=0;i<n-tau;i++){var df=buf[i]-buf[i+tau];s+=df*df;}
+  d[tau]=s;
+ }
+ var cm=new Float32Array(maxP+1);cm[0]=1;var run=0;
+ for(tau=1;tau<=maxP;tau++){run+=d[tau];
+  cm[tau]=run>0?d[tau]*tau/run:1;}
+ var best=-1,bestV=1;
+ for(tau=minP;tau<=maxP;tau++){
+  if(cm[tau]<0.12){
+   while(tau+1<=maxP&&cm[tau+1]<cm[tau])tau++;
+   best=tau;bestV=cm[tau];break;
+  }
+  if(cm[tau]<bestV){bestV=cm[tau];best=tau;}
+ }
+ if(best<0||bestV>0.35)return{freq:0,conf:0,rms:rms};
+ /* parabolic interpolation */
+ var shift=0;
+ if(best>0&&best<maxP){
+  var a=cm[best-1],b=cm[best],c=cm[best+1];
+  var den=a-2*b+c;
+  if(den!==0)shift=0.5*(a-c)/den;
+ }
+ return{freq:sr/(best+shift),conf:1-bestV,rms:rms};
+}
+function readFromFreq(freq,refHz,targetMidi){
+ if(!freq)return null;
+ var midi=69+12*Math.log2(freq/(refHz||440));
+ var target=(targetMidi!=null)?targetMidi:Math.round(midi);
+ var cents=(midi-target)*100;
+ return{freq:freq,midi:midi,target:target,
+  note:NAMES[((target%12)+12)%12]+(Math.floor(target/12)-1),
+  cents:cents,inTune:Math.abs(cents)<=3,
+  direction:cents<-3?'flat ♭':cents>3?'sharp ♯':'in tune ✓'};
+}
+function measureBuffer(buf,sr,refHz,targetMidi){
+ var y=yin(buf,sr||48000);
+ var r=readFromFreq(y.freq,refHz,targetMidi);
+ if(r){r.conf=y.conf;r.rms=y.rms;}
+ return r;
+}
+
+/* ---------- smoothing: median of 5 + EMA, hold last ---------- */
+function smooth(r){
+ if(!r||r.conf<0.55)return T.reading&&Date.now()<T.holdUntil?
+  T.reading:null;
+ T.hist.push(r.cents);if(T.hist.length>5)T.hist.shift();
+ var sorted=T.hist.slice().sort(function(a,b){return a-b;});
+ var med=sorted[Math.floor(sorted.length/2)];
+ if(T.smoothCents==null||Math.abs(med-T.smoothCents)>35)
+  T.smoothCents=med;
+ else T.smoothCents+=(med-T.smoothCents)*0.35;
+ r.displayCents=T.smoothCents;
+ r.inTune=Math.abs(T.smoothCents)<=3;
+ r.direction=T.smoothCents<-3?'flat ♭':
+  T.smoothCents>3?'sharp ♯':'in tune ✓';
+ T.reading=r;T.holdUntil=Date.now()+1200;
+ return r;
+}
+
+/* ---------- UI: overlay on the old tuner canvas ---------- */
+function draw(r){
+ var cv=$('v63Cv');if(!cv)return;
+ var g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ var inTune=r&&r.inTune;
+ g.clearRect(0,0,W,H);
+ g.fillStyle=inTune?'rgba(20,83,45,0.95)':'rgba(16,10,28,0.95)';
+ g.beginPath();g.roundRect(0,0,W,H,12);g.fill();
+ if(!r){
+  g.fillStyle='rgba(255,255,255,0.75)';
+  g.font='bold 30px system-ui';g.textAlign='center';
+  g.fillText(T.running?'play a string…':'🎯 Tuner — hit Start',
+   W/2,H/2+10);
+  return;
+ }
+ var cents=r.displayCents!=null?r.displayCents:r.cents;
+ /* note big left, Hz + cents right */
+ g.textAlign='left';
+ g.fillStyle=inTune?'#4ade80':'#fde68a';
+ g.font='bold 84px system-ui';
+ g.fillText(r.note.replace(/[0-9]/g,''),26,92);
+ g.font='bold 26px system-ui';g.fillStyle='rgba(255,255,255,0.8)';
+ g.fillText(r.note.replace(/[^0-9]/g,''),118,92);
+ g.textAlign='right';
+ g.fillStyle='#fff';g.font='bold 34px system-ui';
+ g.fillText((cents>=0?'+':'')+cents.toFixed(1)+' ¢',W-26,52);
+ g.font='bold 22px system-ui';
+ g.fillStyle=inTune?'#4ade80':(cents<0?'#38bdf8':'#f43f5e');
+ g.fillText(r.direction,W-26,84);
+ g.font='16px system-ui';g.fillStyle='rgba(255,255,255,0.75)';
+ g.fillText(r.freq.toFixed(2)+' Hz',W-26,110);
+ /* needle meter -50..+50 */
+ var x0=50,x1=W-50,y=H-44;
+ function cx(c){return x0+(Math.max(-50,Math.min(50,c))+50)/100*(x1-x0);}
+ g.strokeStyle='rgba(255,255,255,0.45)';g.lineWidth=2;
+ g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke();
+ g.fillStyle='rgba(74,222,128,0.9)';
+ g.fillRect(cx(-3),y-13,cx(3)-cx(-3),26);
+ g.textAlign='center';g.font='12px system-ui';
+ [-50,-40,-30,-20,-10,0,10,20,30,40,50].forEach(function(c){
+  g.fillStyle='rgba(255,255,255,0.75)';
+  g.fillRect(cx(c)-1,y-(c%50===0||c===0?11:7),2,c%50===0||c===0?22:14);
+  g.fillText((c>0?'+':'')+c,cx(c),y+30);});
+ g.fillStyle='#38bdf8';g.font='bold 15px system-ui';
+ g.fillText('♭ flat',x0+24,y-24);
+ g.fillStyle='#f43f5e';g.fillText('sharp ♯',x1-30,y-24);
+ /* needle */
+ var nx=cx(cents);
+ g.strokeStyle=inTune?'#4ade80':'#fbbf24';g.lineWidth=5;
+ g.lineCap='round';
+ g.beginPath();g.moveTo(nx,y+10);g.lineTo(nx,y-34);g.stroke();
+ g.fillStyle=g.strokeStyle;
+ g.beginPath();g.arc(nx,y-40,8,0,7);g.fill();
+ if(inTune){g.shadowColor='#4ade80';g.shadowBlur=18;
+  g.beginPath();g.arc(nx,y-40,8,0,7);g.fill();g.shadowBlur=0;}
+}
+function loop(now){
+ if(!T.running)return;
+ T.raf=requestAnimationFrame(loop);
+ if(now-T.last<33)return; /* ~30 readings/s, needle stays calm */
+ T.last=now;
+ var buf=new Float32Array(T.an.fftSize);
+ T.an.getFloatTimeDomainData(buf);
+ var ref=parseFloat(($('v51Ref')||{}).value)||440;
+ var tgt=($('v51TunerTarget')||{}).value;
+ var targetMidi=(tgt&&tgt!=='auto')?OPEN_MIDI[+tgt]:null;
+ draw(smooth(measureBuffer(buf,T.ac.sampleRate,ref,targetMidi)));
+}
+function start(){
+ if(T.running)return Promise.resolve(true);
+ var devId=($('v51InDev')||{}).value;
+ var cons={audio:{echoCancellation:false,noiseSuppression:false,
+  autoGainControl:false,channelCount:{ideal:2}}};
+ if(devId)cons.audio.deviceId={exact:devId};
+ return navigator.mediaDevices.getUserMedia(cons).then(function(st){
+  T.stream=st;
+  T.ac=T.ac||new (window.AudioContext||window.webkitAudioContext)(
+   {latencyHint:'interactive'});
+  if(T.ac.state==='suspended')T.ac.resume();
+  var src=T.ac.createMediaStreamSource(st);
+  /* sum both channels: guitar may be on input 2 */
+  var split=T.ac.createChannelSplitter(2);
+  var g1=T.ac.createGain(),g2=T.ac.createGain();
+  g1.gain.value=0.9;g2.gain.value=0.9;
+  T.an=T.ac.createAnalyser();T.an.fftSize=8192;
+  src.connect(split);split.connect(g1,0);split.connect(g2,1);
+  g1.connect(T.an);g2.connect(T.an);
+  T.running=true;T.hist=[];T.smoothCents=null;
+  var b=$('v63Start');if(b)b.textContent='■ Stop tuner';
+  draw(null);
+  T.raf=requestAnimationFrame(loop);
+  return true;
+ });
+}
+function stop(){
+ T.running=false;cancelAnimationFrame(T.raf);
+ if(T.stream)T.stream.getTracks().forEach(function(t){t.stop();});
+ T.stream=null;T.reading=null;T.smoothCents=null;T.hist=[];
+ var b=$('v63Start');if(b)b.textContent='🎯 Start tuner';
+ draw(null);
+}
+function install(){
+ var old=$('v51Tuner');
+ if(!old||$('v63Wrap'))return !!$('v63Wrap');
+ var wrap=document.createElement('div');
+ wrap.id='v63Wrap';
+ wrap.style.cssText='margin-top:6px';
+ wrap.innerHTML=
+  '<div class="row" style="gap:8px;align-items:center">'+
+  '<button class="btn big" id="v63Start">🎯 Start tuner</button>'+
+  '<span class="small">accurate chromatic tuner — interface or '+
+  'microphone (follows the input picker above), per-string + '+
+  'reference A beside it, green lock ±3¢</span></div>'+
+  '<canvas id="v63Cv" width="760" height="200" '+
+  'style="width:100%;margin-top:6px;border-radius:12px"></canvas>';
+ old.parentNode.insertBefore(wrap,old);
+ old.style.display='none'; /* replaced, not removed from DOM */
+ $('v63Start').onclick=function(){
+  if(T.running)stop();
+  else start().catch(function(e){
+   var cv=$('v63Cv'),g=cv.getContext('2d');
+   g.fillStyle='rgba(127,29,29,0.95)';g.fillRect(0,0,cv.width,cv.height);
+   g.fillStyle='#fff';g.font='bold 20px system-ui';
+   g.textAlign='center';
+   g.fillText('input blocked: '+(e&&e.message||e),cv.width/2,100);});
+ };
+ draw(null);
+ return true;
+}
+var tries=0;
+var iv=setInterval(function(){
+ if(install()||++tries>60)clearInterval(iv);},400);
+install();
+
+window.LCC63={yin:yin,measureBuffer:measureBuffer,
+ readFromFreq:readFromFreq,smooth:smooth,start:start,stop:stop,
+ draw:draw,state:T};
+console.log('Luthier Command Center v63 tuner layer loaded');
 })();
 </script>
 </body></html>

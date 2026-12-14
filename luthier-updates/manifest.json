@@ -1,6 +1,6 @@
 {
-  "version": "4.11.0",
+  "version": "4.11.1",
   "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html",
-  "sha256": "5132b5053369252956a9ff2c9121a3996f5b6dcc52f74b850a23fe1953495836",
-  "notes": "v4.11.0 \u2014 Tune Guitar sensor in Models: string-by-string tap, green when sensed, interface for electrics / microphone for acoustics, calibrates each model's Hear It + guitar-synth pre-audio to your real guitar, A/B real vs model, drift check, lag/lighting report, per-guitar save/restore state. Sustainiac + live-stream synth manipulation (loud strum on/off, quiet press sounds chord). Live In/Out: Rick fanning his hands, 'somebody play something', silent, gives way when you play. Every 3D view responds to live input, spotlight unboxed, nut/Gio string fixes. Content-only Get Updates, no fresh zip."
+  "sha256": "670826a7244c631281979c9112fb787229123a5847ccfb5d6dae00beb00743f0",
+  "notes": "v4.11.1 \u2014 real tuner rebuilt: accurate chromatic note, cents needle + numeric cents, Hz readout, flat/sharp arrows, green lock \u00b13 cents, stable non-jittery needle, interface or microphone, per-string mode + reference A. Live In/Out Rick: idle hands fanning 'somebody play something', dances while you play, back to fanning when you stop \u2014 silent original animation. Content-only Get Updates, no fresh zip."
 }
