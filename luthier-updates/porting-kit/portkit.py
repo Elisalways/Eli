@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Forever Repairs — Windows to Mac Porting Kit v1.7.2
+"""Forever Repairs — Windows to Mac Porting Kit v1.8.0
 Analyze a Windows .exe/installer/source folder you own, pick a lawful
 route for eli's Intel 2013 Mac Pro (native rebuild if source, else Wine;
 Boot Camp fallback), and build a double-clickable macOS .app wrapper.
@@ -688,6 +688,12 @@ def main():
     pv = sub.add_parser("preview"); pv.add_argument("path"); pv.add_argument("--json", action="store_true")
     sv=sub.add_parser("serve"); sv.add_argument("--port",type=int,default=8791)
     sub.add_parser("update")
+    tt=sub.add_parser("torrent",help="make trackerless .torrent+magnet for a whole folder and seed it")
+    tt.add_argument("path"); tt.add_argument("--out"); tt.add_argument("--name")
+    tt.add_argument("--seed",action="store_true",help="open uTorrent/qBittorrent seeding (default)")
+    tt.add_argument("--no-seed",action="store_true")
+    vt=sub.add_parser("verify-torrent",help="re-hash downloaded/partial data against a .torrent (resume check)")
+    vt.add_argument("torrent"); vt.add_argument("root")
     args = ap.parse_args()
     if args.cmd == "analyze":
         spin = "|/-\\"; tick = [0]; seen_stage = [None]
@@ -747,10 +753,43 @@ def main():
         serve(args.port)
     elif args.cmd == "update":
         print(json.dumps(do_update(), indent=2))
+    elif args.cmd == "torrent":
+        last=[-1]
+        def tprog(ev):
+            pct=int(ev["percent"])
+            if pct!=last[0]:
+                last[0]=pct
+                print(f"\r🧲 Hashing pieces {ev['percent']:.1f}% · {ev['done_bytes']}/{ev['total_bytes']} bytes"
+                      f" · piece {ev['pieces_done']}/{ev['pieces_total']} · {ev['speed_Bs']/1048576:.1f} MiB/s"
+                      f" · ETA {ev['eta_s']:.0f}s · {ev['current'][:50]:<50}",end="",file=sys.stderr,flush=True)
+        r=create_torrent(clean_local_path(args.path),out=args.out,name=args.name,progress=tprog)
+        print(file=sys.stderr)
+        print(f"✅ Torrent: {r['torrent_path']}")
+        print(f"Files: {r['file_count']} · {r['total_bytes']} bytes ({r['size_text']}) · "
+              f"pieces: {r['piece_count']} x {r['piece_length']} B · infohash {r['infohash']}")
+        print("🧲 MAGNET (paste into uTorrent/qBittorrent on the Mac):")
+        print(r["magnet"])
+        if not args.no_seed:
+            seed=seed_torrent(r["torrent_path"],r["save_parent"])
+            print(("🌱 " if seed.get("launched") else "⚠️ ")+seed["detail"])
+        print("Mac: open magnet/.torrent in uTorrent or qBittorrent, save to Downloads/PortKit-Incoming, "
+              "DHT+PEX+Local Peer Discovery ON. Windows client must stay open seeding until Mac hits 100%.")
+        print("Privacy: trackerless DHT magnet — anyone with the magnet can download. Share only with your Mac; "
+              "remove the torrent from both clients when done.")
+    elif args.cmd == "verify-torrent":
+        last=[-1]
+        def vprog(ev):
+            pct=int(ev["percent"])
+            if pct!=last[0]:
+                last[0]=pct
+                print(f"\r🔎 Verifying {ev['percent']:.1f}% · good pieces {ev['good_pieces']}/{ev['pieces_total']}"
+                      f" · {ev['current'][:50]:<50}",end="",file=sys.stderr,flush=True)
+        r=verify_torrent_data(args.torrent,args.root,progress=vprog); print(file=sys.stderr)
+        print(json.dumps(r,indent=2))
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.7.2"
+VERSION = "1.8.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1559,6 +1598,332 @@ def verify_queue(qid):
                    f"missing {len(missing)} · wrong-size {len(wrong)} — resume keeps "
                    "every chunk already here")
     _save_queue(d, m); return m
+
+# ---- v1.8.0: TORRENT MODE (Eli: instead of LAN transfer, compile the
+# whole folder into a torrent/magnet and download at full speed via
+# uTorrent). Trackerless: NO announce/tracker, private flag OFF so
+# DHT + Peer Exchange (PEX) + Local Peer Discovery (LSD) find the
+# Windows seeder; magnet also carries x.pe LAN peer hints (port 6881).
+# Own/licensed files only. Anyone holding the magnet can download —
+# share it only with your own Mac and remove it when done.
+TORRENT_JOBS = {}
+TORRENT_PORT = 6881
+
+def clean_local_path(raw):
+    """Accept a pasted Windows 'Copy as path' value: strip surrounding
+    quotes and the parentheses Windows/Explorer sometimes adds."""
+    s = str(raw or "").strip()
+    for _ in range(3):
+        if len(s) >= 2 and ((s[0] == s[-1] and s[0] in "\"'") or
+                            (s[0] == "(" and s[-1] == ")")):
+            s = s[1:-1].strip()
+        else:
+            break
+    return Path(os.path.expandvars(s)).expanduser()
+
+def _bencode(obj):
+    if isinstance(obj, int):
+        return b"i" + str(obj).encode() + b"e"
+    if isinstance(obj, bytes):
+        return str(len(obj)).encode() + b":" + obj
+    if isinstance(obj, str):
+        return _bencode(obj.encode("utf-8"))
+    if isinstance(obj, (list, tuple)):
+        return b"l" + b"".join(_bencode(x) for x in obj) + b"e"
+    if isinstance(obj, dict):
+        items = sorted(obj.items(), key=lambda kv: kv[0].encode() if isinstance(kv[0], str) else kv[0])
+        return b"d" + b"".join(_bencode(k) + _bencode(v) for k, v in items) + b"e"
+    raise TypeError(f"cannot bencode {type(obj)}")
+
+def _bdecode(data, pos=0):
+    tok = data[pos:pos+1]
+    if tok == b"i":
+        end = data.index(b"e", pos); return int(data[pos+1:end]), end + 1
+    if tok == b"l":
+        out, pos = [], pos + 1
+        while data[pos:pos+1] != b"e":
+            v, pos = _bdecode(data, pos); out.append(v)
+        return out, pos + 1
+    if tok == b"d":
+        out, pos = {}, pos + 1
+        while data[pos:pos+1] != b"e":
+            k, pos = _bdecode(data, pos); v, pos = _bdecode(data, pos); out[k] = v
+        return out, pos + 1
+    if tok.isdigit():
+        colon = data.index(b":", pos); n = int(data[pos:colon])
+        start = colon + 1; return data[start:start+n], start + n
+    raise ValueError(f"bad bencode at {pos}")
+
+def _torrent_piece_length(total):
+    for limit, piece in ((64*1024**2, 256*1024), (512*1024**2, 1024**2),
+                         (4*1024**3, 2*1024**2), (16*1024**3, 4*1024**2)):
+        if total <= limit:
+            return piece
+    return 8 * 1024**2
+
+def _torrent_files(root):
+    root = Path(root)
+    if root.is_file():
+        return [(root, [root.name], root.stat().st_size)]
+    files = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames.sort(key=str.lower)
+        for fn in sorted(filenames, key=str.lower):
+            fp = Path(dirpath) / fn
+            if fp.is_symlink() or not fp.is_file():
+                continue
+            rel = fp.relative_to(root)
+            files.append((fp, list(rel.parts), fp.stat().st_size))
+    return files
+
+def _peer_hints():
+    hints = []
+    try:
+        for iface in network_interfaces():
+            ip = iface.get("ip")
+            if ip and _is_lan_ip(ip) and ip not in hints:
+                hints.append(ip)
+    except Exception:
+        pass
+    if not hints:
+        try:
+            ip = _lan_ip()
+            if ip: hints.append(ip)
+        except Exception:
+            pass
+    return hints[:4]
+
+def magnet_link(infohash, name, total, hints=None):
+    from urllib.parse import quote
+    parts = [f"magnet:?xt=urn:btih:{infohash}",
+             "dn=" + quote(str(name)), f"xl={int(total)}"]
+    for ip in (hints if hints is not None else _peer_hints()):
+        parts.append(f"x.pe={ip}:{TORRENT_PORT}")
+    return "&".join(parts)
+
+def create_torrent(root, out=None, name=None, progress=None):
+    """Hash the WHOLE folder (every file, recursive) into a trackerless
+    .torrent + magnet. Streams piece-by-piece; never loads the game
+    into RAM. progress(ev) gets percent/bytes/pieces/speed/ETA/current."""
+    root = clean_local_path(root) if isinstance(root, (str, os.PathLike)) else Path(root)
+    if not root.exists():
+        raise ValueError(f"path not found: {root} — paste the full game folder path "
+                         "(quotes/parentheses are stripped automatically)")
+    files = _torrent_files(root)
+    if not files:
+        raise ValueError("folder shell rejected — no files found; pick the ENTIRE game folder")
+    total = sum(sz for _, _, sz in files)
+    if total == 0:
+        raise ValueError("folder shell rejected — 0 bytes; pick the ENTIRE game folder")
+    torrent_name = _safe_name(name or root.name or "Game")
+    piece_length = _torrent_piece_length(total)
+    piece_count = (total + piece_length - 1) // piece_length
+    pieces = bytearray(); done = 0; t0 = time.time(); cur = ""
+    buf = bytearray()
+    def emit():
+        if progress:
+            el = max(time.time() - t0, 0.001); speed = done / el
+            progress({"percent": 100.0 * done / total if total else 100.0,
+                      "done_bytes": done, "total_bytes": total,
+                      "pieces_done": len(pieces) // 20, "pieces_total": piece_count,
+                      "speed_Bs": speed, "eta_s": (total - done) / speed if speed else 0,
+                      "current": cur})
+    for fp, parts, size in files:
+        cur = "/".join(parts)
+        with open(fp, "rb") as fh:
+            while True:
+                chunk = fh.read(4 * 1024**2)
+                if not chunk:
+                    break
+                done += len(chunk); buf += chunk
+                while len(buf) >= piece_length:
+                    pieces += hashlib.sha1(bytes(buf[:piece_length])).digest()
+                    del buf[:piece_length]
+                emit()
+        emit()
+    if buf or not pieces:
+        pieces += hashlib.sha1(bytes(buf)).digest()
+    if root.is_file():
+        info = {"name": torrent_name, "piece length": piece_length,
+                "pieces": bytes(pieces), "length": total}
+    else:
+        info = {"name": torrent_name, "piece length": piece_length,
+                "pieces": bytes(pieces),
+                "files": [{"length": sz, "path": parts} for _, parts, sz in files]}
+    meta = {"created by": f"PortKit v{VERSION} (Forever Repairs)",
+            "creation date": int(time.time()), "encoding": "UTF-8",
+            "comment": ("Trackerless PortKit torrent of your own files. Seed from Windows "
+                        "(uTorrent/qBittorrent, DHT+PEX+Local Peer Discovery ON, listening "
+                        "port 6881), download on the Mac. Anyone with the magnet can "
+                        "download — share only with your own machines, remove when done."),
+            "info": info}
+    blob = _bencode(meta)
+    infohash = hashlib.sha1(_bencode(info)).hexdigest()
+    if out:
+        torrent_path = Path(out).expanduser()
+    else:
+        out_dir = Path.home() / "Downloads" / "PortKit-Torrents"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        torrent_path = out_dir / (torrent_name + ".torrent")
+    torrent_path.parent.mkdir(parents=True, exist_ok=True)
+    torrent_path.write_bytes(blob)
+    hints = _peer_hints()
+    result = {"torrent_path": str(torrent_path), "magnet": magnet_link(infohash, torrent_name, total, hints),
+              "infohash": infohash, "name": torrent_name, "root": str(root),
+              "save_parent": str(root.parent), "file_count": len(files),
+              "total_bytes": total, "size_text": _fmt_size(total),
+              "piece_length": piece_length, "piece_count": piece_count,
+              "peer_hints": [f"{ip}:{TORRENT_PORT}" for ip in hints],
+              "trackerless": True,
+              "files": [{"path": "/".join(parts), "size": sz} for _, parts, sz in files]}
+    emit()
+    return result
+
+def parse_torrent(source):
+    data = Path(source).read_bytes() if isinstance(source, (str, os.PathLike)) else bytes(source)
+    meta, end = _bdecode(data)
+    if end != len(data):
+        raise ValueError("trailing bytes after torrent metadata")
+    info = meta[b"info"]
+    name = info[b"name"].decode("utf-8", "replace")
+    files = []
+    if b"files" in info:
+        for f in info[b"files"]:
+            files.append({"path": "/".join(p.decode("utf-8", "replace") for p in f[b"path"]),
+                          "size": int(f[b"length"])})
+    else:
+        files.append({"path": name, "size": int(info[b"length"])})
+    total = sum(f["size"] for f in files)
+    return {"name": name, "infohash": hashlib.sha1(_bencode(info)).hexdigest(),
+            "piece_length": int(info[b"piece length"]),
+            "piece_count": len(info[b"pieces"]) // 20, "total_bytes": total,
+            "file_count": len(files), "files": files,
+            "announce": meta.get(b"announce", b"").decode("utf-8", "replace"),
+            "private": int(info.get(b"private", 0)), "_info": info}
+
+def verify_torrent_data(torrent_path, download_root, progress=None):
+    """Resume/recheck: re-hash whatever is already downloaded (complete
+    or partial) against the torrent pieces. Read-only; reports exactly
+    which pieces are good so uTorrent/qBittorrent Force Recheck resumes
+    instead of restarting."""
+    parsed = parse_torrent(torrent_path); info = parsed["_info"]
+    base = clean_local_path(download_root)
+    root = base / parsed["name"] if (base / parsed["name"]).exists() else base
+    piece_length = parsed["piece_length"]; expected = info[b"pieces"]
+    total = parsed["total_bytes"]; done = 0; good = 0; checked = 0; buf = bytearray(); cur = ""
+    def check_piece(piece_bytes):
+        nonlocal good, checked
+        want = expected[checked*20:(checked+1)*20]
+        if hashlib.sha1(bytes(piece_bytes)).digest() == want:
+            good += 1
+        checked += 1
+    for f in parsed["files"]:
+        cur = f["path"]
+        fp = root if (len(parsed["files"]) == 1 and root.is_file()) else root / Path(f["path"])
+        remaining = f["size"]
+        fh = open(fp, "rb") if fp.is_file() else None
+        try:
+            while remaining > 0:
+                want = min(4 * 1024**2, remaining)
+                chunk = fh.read(want) if fh else b""
+                if len(chunk) < want:
+                    chunk = chunk + b"\0" * (want - len(chunk))  # missing = bad piece, keep alignment
+                remaining -= want; done += want; buf += chunk
+                while len(buf) >= piece_length:
+                    check_piece(buf[:piece_length]); del buf[:piece_length]
+                if progress:
+                    progress({"percent": 100.0 * done / total if total else 100.0,
+                              "good_pieces": good, "pieces_total": parsed["piece_count"],
+                              "current": cur})
+        finally:
+            if fh: fh.close()
+    if buf:
+        check_piece(buf)
+    pct = 100.0 * good / parsed["piece_count"] if parsed["piece_count"] else 100.0
+    return {"name": parsed["name"], "infohash": parsed["infohash"], "root": str(root),
+            "file_count": parsed["file_count"], "total_bytes": total,
+            "piece_length": piece_length, "piece_count": parsed["piece_count"],
+            "good_pieces": good, "bad_or_missing_pieces": parsed["piece_count"] - good,
+            "percent_good": round(pct, 2), "complete": good == parsed["piece_count"],
+            "detail": (f"{good}/{parsed['piece_count']} pieces good ({pct:.1f}%) — "
+                       + ("complete + verified ✅" if good == parsed["piece_count"] else
+                          "partial: open the magnet/.torrent in uTorrent/qBittorrent, point it at "
+                          "this same folder, Force Recheck — it resumes the missing pieces only"))}
+
+def find_torrent_client():
+    cands = []
+    if sys.platform.startswith("win"):
+        appdata = os.environ.get("APPDATA", ""); local = os.environ.get("LOCALAPPDATA", "")
+        pf = os.environ.get("ProgramFiles", r"C:\Program Files")
+        pf86 = os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")
+        cands = [("qBittorrent", Path(pf)/"qBittorrent"/"qbittorrent.exe"),
+                 ("qBittorrent", Path(pf86)/"qBittorrent"/"qbittorrent.exe"),
+                 ("uTorrent", Path(appdata)/"uTorrent"/"uTorrent.exe"),
+                 ("uTorrent", Path(pf86)/"uTorrent"/"uTorrent.exe"),
+                 ("uTorrent", Path(local)/"uTorrent"/"uTorrent.exe")]
+    elif sys.platform == "darwin":
+        cands = [("qBittorrent", Path("/Applications/qBittorrent.app")),
+                 ("uTorrent", Path("/Applications/uTorrent.app")),
+                 ("Transmission", Path("/Applications/Transmission.app"))]
+    for name, path in cands:
+        if path.exists():
+            return {"name": name, "path": str(path)}
+    for exe, name in (("qbittorrent", "qBittorrent"), ("utorrent", "uTorrent"),
+                      ("transmission-gtk", "Transmission")):
+        found = shutil.which(exe)
+        if found:
+            return {"name": name, "path": found}
+    return None
+
+def seed_torrent(torrent_path, save_parent):
+    """Open the torrent in the installed client pointed at the existing
+    folder so it seeds (100%) instead of re-downloading. Honest result:
+    launched != confirmed seeding; the client window shows Seeding."""
+    client = find_torrent_client()
+    torrent_path, save_parent = str(torrent_path), str(save_parent)
+    if not client:
+        return {"launched": False, "client": None,
+                "detail": ("No uTorrent/qBittorrent found on this machine. Install qBittorrent "
+                           "(qbittorrent.org) or uTorrent, open the .torrent, set save location to "
+                           f"{save_parent} (the folder CONTAINING the game folder), Force Recheck — "
+                           "it should show 100% Seeding. Enable DHT, Peer Exchange and Local Peer "
+                           "Discovery; listening port 6881; allow it through the firewall.")}
+    try:
+        if sys.platform == "darwin" and client["path"].endswith(".app"):
+            cmd = ["open", "-a", client["path"], torrent_path]
+            note = f" in {client['name']}, set download folder to {save_parent} if asked"
+        elif client["name"] == "qBittorrent":
+            cmd = [client["path"], f"--save-path={save_parent}", torrent_path]; note = ""
+        elif client["name"] == "uTorrent":
+            cmd = [client["path"], "/DIRECTORY", save_parent, torrent_path]; note = ""
+        else:
+            cmd = [client["path"], "-w", save_parent, torrent_path]; note = ""
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return {"launched": True, "client": client["name"], "command": cmd,
+                "detail": (f"Opened {client['name']} with the torrent{note}. Check its window: it must "
+                           "show 100% / Seeding (Force Recheck if it shows downloading). Keep it open "
+                           "until the Mac reaches 100%. DHT+PEX+Local Peer Discovery ON, port 6881.")}
+    except Exception as e:
+        return {"launched": False, "client": client["name"],
+                "detail": f"Could not launch {client['name']} ({e}). Open {torrent_path} manually, "
+                          f"save location {save_parent}, Force Recheck, seed."}
+
+def _start_torrent_job(root, out=None, name=None, seed=True):
+    job_id = uuid.uuid4().hex[:12]
+    job = {"id": job_id, "state": "hashing", "progress": None, "result": None, "error": None}
+    TORRENT_JOBS[job_id] = job
+    def run():
+        try:
+            r = create_torrent(root, out=out, name=name,
+                               progress=lambda ev: job.__setitem__("progress", ev))
+            if seed:
+                r["seed"] = seed_torrent(r["torrent_path"], r["save_parent"])
+            job["result"] = r; job["state"] = "done"
+        except Exception as e:
+            job["error"] = str(e); job["state"] = "error"
+    threading.Thread(target=run, daemon=True).start()
+    return job_id
+
 def _http_json(url, body=None, token="", timeout=8):
     import urllib.request
     data=json.dumps(body).encode() if body is not None else None
@@ -2077,6 +2442,22 @@ def serve(port=8791):
             elif path == "/api/check":
                 if not self.local: return self._deny_remote()
                 self._json(check_runtimes())
+            elif path == "/api/torrent/status":
+                if not self.local: return self._deny_remote()
+                job = TORRENT_JOBS.get(q.get("id", [""])[0])
+                self._json(job or {"error": "unknown torrent job"}, 200 if job else 404)
+            elif path == "/api/torrent/download":
+                if not self.local: return self._deny_remote()
+                job = TORRENT_JOBS.get(q.get("id", [""])[0])
+                if not job or not job.get("result"):
+                    return self._json({"error": "torrent not ready"}, 404)
+                data = Path(job["result"]["torrent_path"]).read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/x-bittorrent")
+                self.send_header("Content-Disposition",
+                    f'attachment; filename="{job["result"]["name"]}.torrent"')
+                self.send_header("Content-Length", str(len(data))); self.end_headers()
+                self.wfile.write(data)
             elif path == "/api/analyze/status":
                 if not self.local: return self._deny_remote()
                 job = ANALYZE_JOBS.get(q.get("id", [""])[0])
@@ -2207,6 +2588,26 @@ def serve(port=8791):
                     restart_server()
                 elif path == "/api/badge":
                     self._json({"dock": set_dock_badge(body.get("label", ""))})
+                elif path == "/api/torrent/create":
+                    root = body.get("path")
+                    if body.get("queue_id"):
+                        d, m = _load_queue(body["queue_id"])
+                        if not m: return self._json({"error": "unknown queue item"}, 404)
+                        staged = d / "files"
+                        tops = {f["path"].split("/")[0] for f in m["files"]}
+                        root = str(staged / tops.pop()) if len(tops) == 1 else str(staged)
+                    if not root: return self._json({"error": "paste the full game folder path"}, 400)
+                    self._json({"job": _start_torrent_job(
+                        root, name=body.get("name") or None,
+                        seed=body.get("seed", True) is not False)})
+                elif path == "/api/torrent/seed":
+                    job = TORRENT_JOBS.get(body.get("id", ""))
+                    if not job or not job.get("result"):
+                        return self._json({"error": "torrent not ready"}, 404)
+                    r = job["result"]
+                    self._json(seed_torrent(r["torrent_path"], r["save_parent"]))
+                elif path == "/api/torrent/verify":
+                    self._json(verify_torrent_data(body["torrent_path"], body["root"]))
                 elif path == "/api/analyze/start":
                     self._json({"job": _start_analyze_job(body["path"])})
                 elif path == "/api/analyze":

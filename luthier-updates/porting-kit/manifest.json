@@ -1,16 +1,31 @@
 {
-  "version": "1.7.2",
-  "notes": "PortKit v1.7.2 FAST STREAMING: receiver streams to .part in 4MiB blocks (no whole-chunk RAM), HTTP/1.1 keep-alive, 4MiB socket buffers, TCP_NODELAY, async sha256 finalize, repair endpoint, wired-IP peer selection. BOOST v1.3.0 whole-file streaming, background hash, 12 parallel. Live transfer never restarted (deferred), resume from .part, no data loss. Badge v1.7.2.",
+  "version": "1.8.0",
+  "notes": "PortKit v1.8.0 TORRENT MODE: instead of LAN transfer, compile the whole game folder into a trackerless .torrent + magnet (DHT/PEX/Local Peer Discovery, LAN peer hints, port 6881), piece hashing with progress, seed from Windows uTorrent/qBittorrent, Mac downloads at full speed, Force Recheck resume + verify-torrent. Drag folder onto Torrent-Windows.bat or paste path in the Torrent card. Badge v1.8.0.",
   "files": [
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.7.2",
-      "sha256": "63370944311961ef15183bace767615f12f858e0ee65af3c8e86fc288e89232e"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.8.0",
+      "sha256": "410e9fd70b25de89fcdf546917fdc33002f7df68a1ccfb7ac19803a9c188b8ee"
     },
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.7.2",
-      "sha256": "fe4416712cc630307c048b39965601348af157865267eea166288714f8d432ec"
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.8.0",
+      "sha256": "92c8bc9c5a8801e22baa555ce0765120c216ec439f763c45c11d11b4465b5cf9"
+    },
+    {
+      "path": "Torrent-Windows.bat",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Windows.bat?v=1.8.0",
+      "sha256": "b5ed7bf67516c67ef5b40bf94c54f51de1a3e082d6ef7f3b2e4edf6bdf6c7a21"
+    },
+    {
+      "path": "Torrent-Mac.command",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Torrent-Mac.command?v=1.8.0",
+      "sha256": "6a99efd3755f53104d214aa56c5819e8dc8b471bd11210d6deb00481b4a9f0f0"
+    },
+    {
+      "path": "START-HERE.txt",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.8.0",
+      "sha256": "fc3cfefaee11ed39356b44f2b38de70805f9998cdd760d4ef44b4047bc0b0cb6"
     }
   ]
 }

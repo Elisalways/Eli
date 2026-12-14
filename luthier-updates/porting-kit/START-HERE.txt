@@ -1,0 +1,141 @@
+FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.8.0
+Standalone app on BOTH Windows and macOS. Install once each side.
+
+THE WHOLE FLOW (eli, Dec 14)
+  1. Click ⬇️ Get Updates on BOTH machines. Then bam.
+  2. Open PortKit on both (same Wi-Fi). They auto-discover, auto-connect.
+     NO GitHub token. NO code. NO manual select/pair. Nothing to turn on.
+     Same private Wi-Fi = auto-trusted + remembered forever: auto-accept,
+     auto-sync, auto-send. NO pairing code, NO token, NO Accept tap.
+  3. On Windows: 📁 Pick WHOLE game folder.
+     PREVIEW FIRST: every .exe, every file, every folder, every size —
+     e.g. 429 files · 71 folders · 9.86 GB — plus boot
+     runtimes/redistributables spotted. A folder shell (0 files/0 bytes)
+     is rejected. Tick "I checked the list" to enable Queue.
+  4. Queue → it sends itself: 16 MiB chunks, resumable. Drop the Wi-Fi,
+     close the lid — it resumes from the exact byte, never restarts,
+     never loads a 9.86 GB file into RAM.
+  5. Mac verifies 429/429 files + exact total bytes + sha256, then
+     AUTO-BUILDS the .app wrapper and LAUNCHES it. No extra clicks.
+     Status shows each step. (Settings can turn auto-launch off.)
+     Received files: Downloads/PortKit-Incoming/<Game>/, structure intact.
+     Wrapper: ~/Applications/<Game>.app
+
+BOOT DEPENDENCIES (DirectX / redistributables / runtimes)
+  Detected from the .exe imports + filenames: DirectX 9/10/11/12, D3DX,
+  D3DCompiler, XInput, XAudio2, DirectSound, VC++ 2008–2022, UCRT,
+  .NET Framework/Core, XNA, OpenAL, PhysX, FMOD, Vulkan, Media
+  Foundation, Steamworks. Bundled installers inside the game folder
+  (_CommonRedist\vc_redist.x64.exe, dxsetup.exe, dotnet, xnafx, oalinst,
+  physx…) run silent into the Wine prefix on first launch. Anything not
+  bundled is listed as winetricks verbs in the wrapper's INSTALL-PLAN.txt
+  (you install winetricks/Wine yourself — nothing bundled/redistributed).
+  CLI: python3 portkit.py preview "<game folder>"  (full list + plan)
+
+YOUR MAC — INTEL 2013 MAC PRO
+  12-core Xeon · 64 GB RAM · FirePro D700 6 GB VRAM. PortKit uses a
+  decent slice, never hogs all 64 GB: 16 GB RAM budget default
+  (Settings slider 4–32 GB), transfers stream in 16 MiB chunks, Wine
+  prefix is told VideoMemorySize=6144. Wine native x86_64 is the route;
+  Boot Camp fallback. GPTK/D3DMetal is Apple Silicon only — NOT offered.
+
+♿ ACCESSIBILITY (Settings card, saved + synced)
+  Bigger text/buttons · high contrast · reduce motion · colorblind
+  badges · captions reminder · windowed mode · auto-launch toggle.
+  Full keyboard nav (Tab + yellow focus ring), screen-reader status
+  announcements, filterable preview list.
+
+INSTALL (once)
+  Mac: drag PortKit.app to Applications, double-click
+       (first time right-click → Open if Gatekeeper asks).
+  Windows: double-click PortKit-Windows.bat.
+  Needs Python 3 (Mac built-in; Windows python.org, "Add to PATH").
+  Purple badge shows v1.8.0. Wine (Mac, once): Gcenx build or
+  brew install --cask wine-stable. Without Wine the wrapper still
+  builds and tells you plainly; it auto-launches once Wine exists.
+
+ANALYZE / BUILD MANUALLY (optional)
+  Drop .exe/folder in the app, or:
+  python3 portkit.py analyze "<path>"     python3 portkit.py preview "<path>"
+  python3 portkit.py build "<path>" --name "My App" --route wine \
+      --profile profiles/game-dx11.json
+  python3 portkit.py check                python3 portkit.py checklist
+  Profiles carry hardware (64 GB/16 GB budget/D700 6 GB) + accessibility
+  + runtime settings. Wrapper logs: ~/Library/Logs/<App>.log
+
+GET UPDATES (no zips, no token) — v1.8.0 fresh-fetch fix
+  ⬇️ Get Updates downloads + sha256-verifies everything first, replaces,
+  then RESTARTS PortKit itself and reloads the page. Badge must show the
+  NEW version. (Before 1.5.0 the old server kept running in memory, so
+  the Mac stuck at v1.0.1 darwin and pairing/send never appeared.)
+  UPDATE SERVES TOO OLD? v1.8.0 fetches via GitHub API + ms cache-bust, bypassing the raw CDN 5-min cache. STUCK ON OLD VERSION? Install this zip once: drag PortKit.app to
+  Applications (Replace), open it — the new launcher kills any stale
+  old server automatically. Same on Windows: PortKit-Windows.bat.
+  Then Get Updates on BOTH. Zip is backup after that.
+
+EXACT STEPS (one flow, nothing else)
+  1. Both machines: open PortKit, tap ⬇️ Get Updates, wait for badge
+     v1.8.0. Header should turn 🟢 Connected (Accept once first time).
+  2. Windows: 📁 Pick WHOLE game folder -> preview lists .exe + every
+     file/folder/size -> tick "I checked the list".
+  3. Tap 📤 Queue whole folder. It sends itself. Mac popup Accept
+     (first time), then verified -> auto-build -> auto-launch.
+
+RULES
+  Your own / legitimately licensed apps and games only.
+  No DRM bypass, no anti-cheat circumvention, no repacks.
+  Wine/redistributables are NOT bundled — official sources / the
+  installers already inside your game folder only.
+
+v1.8.0 SPEED — DO NOT CANCEL A LIVE TRANSFER
+  6 files in parallel (largest first) in BOTH phases: browser queueing
+  and LAN send. 16 MiB chunks, keep-alive connections, rolling ETA.
+  Update during a transfer: files download, restart DEFERS until chunks
+  are quiet, then it restarts itself and RESUMES from .part offsets —
+  no re-queue, no lost bytes. Wired Ethernet both machines is fastest;
+  else 5 GHz Wi-Fi close to the router, tab in front, plugged in.
+  CURRENT v1.6.1 TRANSFER RUNNING? Let queueing finish first (old code
+  restarts immediately on update). Once it says verified+queued /
+  sending, tap Get Updates on BOTH — brief restart, auto-resume,
+  parallel speed for the rest. Never cancel/re-queue: that restarts
+  staging from a new queue.
+
+v1.8.0 ETHERNET — cable plugged in but still slow?
+  PortKit + BOOST now enumerate EVERY network interface and prefer
+  wired: discovery broadcasts from Ethernet first, peers dedupe to the
+  wired route, header shows 🔌 Ethernet (wired) + speed + IPs, and
+  plugging/unplugging a cable triggers re-discovery automatically.
+  A live transfer is NEVER interrupted — it keeps its connection; the
+  wired route applies to the next queue, on resume, or if a chunk fails.
+  CHECK THE CABLE IS LIVE: both machines wired to the router/switch
+  (not just to each other, unless direct-cable link-local), link lights
+  on at both ends, Windows Settings > Network shows Ethernet connected,
+  Mac Settings > Network shows Ethernet connected with an IP. Then
+  reopen PortKit both sides / drag the folder onto Boost-Windows.bat
+  again — it resumes from .part offsets, nothing re-sends.
+
+v1.8.0 FAST STREAMING — MB/s on the wire, no data loss
+Receiver streams straight to .part (no whole-chunk RAM buffer), HTTP/1.1
+keep-alive, 4 MiB socket buffers, TCP_NODELAY, async verify. BOOST v1.3.0
+streams whole files, hashes in background, 12 parallel. A live transfer
+is never restarted: update defers until quiet, resume from .part.
+
+v1.8.0 TORRENT MODE — full-speed uTorrent instead of LAN (eli, Dec 14)
+  Windows: drag the WHOLE game folder onto Torrent-Windows.bat
+  (or open PortKit, paste the folder path in the 🧲 Torrent card,
+  tap Make torrent + magnet & seed). It hashes every piece with
+  progress %, writes <Game>.torrent to Downloads\PortKit-Torrents,
+  prints the magnet, and opens uTorrent/qBittorrent SEEDING from the
+  folder already on disk — no copy, no LAN staging.
+  Mac: paste the magnet into uTorrent/qBittorrent (or open the
+  .torrent), save to Downloads/PortKit-Incoming. Trackerless — DHT +
+  Peer Exchange + Local Peer Discovery find the Windows seeder;
+  magnet carries LAN peer hints. Listening port 6881 BOTH sides,
+  allow through firewall, DHT/PEX/LSD ON. Windows client stays open
+  seeding until the Mac reaches 100%.
+  Resume/verify: Force Recheck in the client keeps good pieces and
+  re-downloads only missing ones. Or: python3 portkit.py
+  verify-torrent "<Game>.torrent" "<download folder>".
+  Privacy: anyone with the magnet can download. Share only with your
+  own Mac; remove the torrent from both clients when done.
+  CLI: python portkit.py torrent "C:\Games\MyGame" [--no-seed]
