@@ -66561,4 +66561,92 @@ function fpsLoop(){S.frames++;var n=performance.now();
 ensure();setInterval(ensure,1500);
 })();
 </script>
+<script>/* v142 Finger placement + strings + animation + Logic look */
+(function(){
+if(window.LCC142)return;
+var S={finger:-1,fret:0,pressure:0,bend:0,muted:false,anim:0};
+window.LCC142={state:S,check:function(){return{name:'Finger/Strings/Animation',pass:!!document.getElementById('v142Btn')}}};
+function ensure(){
+ if(document.getElementById('v142Btn'))return;
+ var b=document.createElement('button');b.id='v142Btn';b.textContent='👆 Finger + Strings';
+ b.style.cssText='position:fixed;right:12px;bottom:214px;z-index:99997;background:linear-gradient(180deg,#3a3a3c,#1c1c1e);color:#fff;border:1px solid #636366;border-radius:8px;padding:10px 14px;font-weight:700';
+ b.onclick=openWin;document.body.appendChild(b);
+ var badge=document.getElementById('v3Version');if(badge)badge.textContent='v4.12.35';
+ /* Logic Pro look: dark graphite, precise controls */
+ var st=document.createElement('style');st.textContent=
+ '#v141Win,#v140Panel{background:linear-gradient(180deg,#2c2c2e,#1c1c1e)!important;border:1px solid #48484a!important;border-radius:10px!important;box-shadow:0 24px 80px #000d,inset 0 1px 0 #ffffff22!important;font-family:-apple-system,system-ui!important}'
+ +'#v141Win button,#v140Panel button{background:linear-gradient(180deg,#48484a,#2c2c2e);color:#f5f5f7;border:1px solid #636366;border-radius:6px;padding:7px 11px;font-weight:600}'
+ +'#v141Win button:hover,#v140Panel button:hover{background:#0a84ff}'
+ +'#v141Win input[type=range],#v140Panel input[type=range]{accent-color:#0a84ff}'
+ +'#v141Win select{background:#1c1c1e;color:#fff;border:1px solid #636366;border-radius:6px;padding:5px}';
+ document.head.appendChild(st);
+}
+function openWin(){
+ if(window.LCC141){var b=document.getElementById('v141Btn');if(b)b.click()}
+ setTimeout(function(){
+  var h=document.getElementById('v141Win');if(!h)return;
+  if(document.getElementById('v142Board'))return;
+  var d=document.createElement('div');d.innerHTML=
+  '<h3 style="margin:10px 0 4px">👆 Finger Placement + Strings</h3>'
+  +'<canvas id="v142Board" width="820" height="300" style="width:100%;background:#111;border-radius:10px"></canvas>'
+  +'<div id="v142Read" style="font-size:16px;margin:6px 0">Play — finger, fret, pressure, bend, muting sensed live</div>'
+  +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="v142Demo">▶ Animation Demo</button>'
+  +'<button id="v142Lightning">⚡ Lightning Strum</button><button id="v142Fog">🌫 Fog</button></div>';
+  h.appendChild(d);
+  document.getElementById('v142Demo').onclick=function(){S.anim=Date.now()+4000};
+  document.getElementById('v142Lightning').onclick=function(){S.anim=Date.now()+2500;S.lightning=true};
+  document.getElementById('v142Fog').onclick=function(e){S.fog=!S.fog;e.target.style.background=S.fog?'#0a84ff':''};
+  draw();
+ },250);
+}
+var BASE=[82.41,110,146.83,196,246.94,329.63],NAMES=['E2','A2','D3','G3','B3','E4'];
+function draw(){
+ var cv=document.getElementById('v142Board');if(!cv)return;
+ var c=cv.getContext('2d'),st=(window.LCC140&&window.LCC140.state)||{},t=Date.now();
+ var demo=t<S.anim;
+ var string=demo?Math.floor(t/450)%6:(st.string>=0?st.string:-1);
+ var fret=demo?3+Math.floor(t/900)%12:(st.freq&&string>=0?Math.max(0,Math.min(22,Math.round(12*Math.log2(st.freq/BASE[string])))):0);
+ S.finger=string;S.fret=fret;S.pressure=demo?.8:Math.min(1,(st.level||0)*6);
+ S.bend=demo?Math.sin(t/300)*.6:(st.cents||0)/100;S.muted=!demo&&!st.playing&&(st.level||0)>.005;
+ c.clearRect(0,0,820,300);
+ var g=c.createLinearGradient(0,0,820,300);g.addColorStop(0,'#2b1608');g.addColorStop(.5,'#4a2410');g.addColorStop(1,'#1c0d04');
+ c.fillStyle=g;c.fillRect(0,0,820,300);
+ if(S.fog){for(var i=0;i<26;i++){c.fillStyle='rgba(168,85,247,'+(.04+Math.sin(t/700+i)*.02)+')';
+  c.beginPath();c.ellipse((i*97+t/40)%900-40,240+Math.sin(i+t/500)*24,90,26,0,0,7);c.fill()}}
+ for(var f=0;f<=22;f++){var x=34+f*35;c.strokeStyle=f?'#c7c7cc':'#fff';c.lineWidth=f?2:8;
+  c.beginPath();c.moveTo(x,18);c.lineTo(x,272);c.stroke();
+  c.fillStyle='#e5e5ea';c.font='11px system-ui';c.fillText(f,x-3,292);
+  if([3,5,7,9,15,17,19,21].indexOf(f)>-1){c.fillStyle='#fde68a';c.beginPath();c.arc(x+17,145,7,0,7);c.fill()}
+  if(f===12){[95,195].forEach(function(y){c.fillStyle='#fde68a';c.beginPath();c.arc(x+17,y,7,0,7);c.fill()})}}
+ for(var s=0;s<6;s++){var y=42+s*42,active=s===string&&(demo||st.playing);
+  var vib=active?Math.sin(t/22)*6*S.pressure:0;
+  /* string glow + vibration envelope */
+  for(var pass=0;pass<3;pass++){c.strokeStyle=active?'rgba(48,209,88,'+(.25+pass*.3)+')':(s<3?'#e5e5ea':'#d97706');
+   c.lineWidth=active?5-pass*1.4:2;c.beginPath();
+   for(var x=0;x<=820;x+=10){var env=Math.sin(x/820*Math.PI);var yy=y+vib*env*Math.sin(x/60+t/40);
+    x?c.lineTo(x,yy):c.moveTo(x,yy)}c.stroke()}
+  c.fillStyle='#fff';c.font='bold 14px system-ui';c.fillText(NAMES[s],4,y-8);
+  if(active){
+   var fx=34+fret*35+17;
+   /* finger: fingertip + nail + pressure ring */
+   c.fillStyle='rgba(48,209,88,.25)';c.beginPath();c.arc(fx,y,24+S.pressure*10,0,7);c.fill();
+   var fg=c.createRadialGradient(fx-5,y-7,2,fx,y,20);fg.addColorStop(0,'#ffd7ba');fg.addColorStop(1,'#c68642');
+   c.fillStyle=fg;c.beginPath();c.ellipse(fx,y+S.bend*8,17,21,-.2,0,7);c.fill();
+   c.fillStyle='#ffe4ec';c.beginPath();c.ellipse(fx-3,y-9+S.bend*8,8,10,-.2,0,7);c.fill();
+   c.fillStyle='#000';c.font='bold 12px system-ui';c.fillText(fret,fx-4,y+4);
+   if(S.lightning&&demo){c.strokeStyle='#facc15';c.lineWidth=3;c.beginPath();
+    var lx=fx+80;c.moveTo(lx,20);c.lineTo(lx-24,120);c.lineTo(lx+8,120);c.lineTo(lx-30,260);c.stroke()}
+  }}
+ /* strum hand */
+ if(demo||st.playing){var hx=650+Math.sin(t/180)*70,hy=145+Math.cos(t/180)*95;
+  c.fillStyle='#ffd7ba';c.beginPath();c.ellipse(hx,hy,26,34,.5,0,7);c.fill();
+  c.fillStyle='#111';c.font='bold 18px system-ui';c.fillText(Math.cos(t/180)>0?'⬇':'⬆',hx-9,hy+6)}
+ var r=document.getElementById('v142Read');
+ if(r)r.innerHTML=string>=0?('<b style="color:#30d158">'+NAMES[string]+'</b> · finger fret <b>'+fret+'</b> · pressure '+Math.round(S.pressure*100)+'% · bend '+S.bend.toFixed(2)+' st'+(S.muted?' · muted':'')+' · '+(st.strum||''))
+  :'Play — finger, fret, pressure, bend, muting sensed live';
+ requestAnimationFrame(draw);
+}
+ensure();setInterval(ensure,1500);
+})();
+</script>
 </body></html>

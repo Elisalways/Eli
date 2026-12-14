@@ -1,6 +1,6 @@
 {
-  "version": "4.12.34",
-  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.34",
-  "sha256": "ba161e90090b5c565ca17439887db4b65f0fd04765a226124c05591c10bebe8f",
-  "notes": "v4.12.34 Logic Live 3D Guitar own window, all controls/animation, auto-corrected models, GPU+CPU Ultra, fretboard close-up."
+  "version": "4.12.35",
+  "bundleUrl": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/index.html?v=4.12.35",
+  "sha256": "32a3b00a9503a4a7af30db224ab320b2cb66a4a987f47e23ec733925790b4c01",
+  "notes": "v4.12.35 Finger placement/strings, awesome animation, Logic Pro look, nothing 3D left out."
 }
