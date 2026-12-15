@@ -231,6 +231,12 @@ build the finished package first, torrent it for fast download, install-checks +
 <p id="woodStatus" aria-live="polite">Under $5, always. Apple Pay / card / PayPal / Cash App via Stripe hosted checkout.</p></section>
 <section class="card panel-wrap" id="demoCard"><h2>🎁 Free demos — 2–3 days, everything</h2>
 <p>Every port/app: <b>2–3 day free demo</b>. Small ports <b>$3–5</b> · big/polished ports <b>$8–12</b> · 🎸 Eli's Luthier Workshop VR <b>$14.99</b> (autobiography silhouette walkthrough → free-walk story → workshop). Demo timer/checkout activates with hosted store; nothing charged now.</p></section>
+<section class="card panel-wrap" id="gcloudCard"><h2>🎮 Logitech G Cloud — 2D Android compiler</h2>
+<p>Windows <b>or Mac</b> → G Cloud, <b>2D only, no 3D</b>. Pick <b>Windows → G Cloud</b> / <b>Mac → G Cloud</b> above: build finished package FIRST → torrent+seed → ADB install cable/Wi-Fi. APK/source/web = real Android app; closed .exe = Winlator container on-device (Wine+Box64+DXVK) or Moonlight/Sunshine streaming — labelled, never faked. Gamepad mapping travels in controls.json (Xbox/SDL/Android), drivers/frameworks+licences checked in-app.</p>
+<p class="row"><input id="gcPath" placeholder="Whole app/game folder or .apk" style="flex:1;min-width:260px"><input id="gcWifiIp" placeholder="G Cloud Wi-Fi IP (optional)"></p>
+<p class="row"><button id="gcCheckBtn" type="button">🎮 Compiler check</button><button id="gcSenseBtn" type="button">🔎 Sense G Cloud</button><button id="gcInstallCableBtn" type="button">🔌 Install cable</button><button id="gcInstallWifiBtn" type="button">📶 Install Wi-Fi</button><button id="gcDriversBtn" type="button">🕹️ Drivers + gamepad + frameworks</button><button id="gcTesterBtn" type="button">🧪 G Cloud tester</button></p>
+<p><small>Display 1920×1080/60 · resolution scale, FPS cap, texture, AA, vsync, deadzone, trigger curve, gyro, rumble, button profile, touch overlay in Game Settings; 👑 OLED-sim/max graphics Premium. Developer options + USB/Wireless debugging on G Cloud; ADB auto-downloads.</small></p>
+<pre id="gcOut" aria-live="polite"></pre></section>
 <section class="card panel-wrap" id="repairCard"><h2>🛠️ Repair — scan any app, DAW, game, emulator or Oculus folder</h2>
 <p>Whole-folder scan for <b>every kind of app</b> — DAWs (audio route, AU/VST3/CLAP plug-ins, buffer/sample-rate), games (DirectX 9/10/11/12, GPU shader compile, DXVK/WineD3D/VKD3D), emulators/Dolphin settings, Oculus APK/OBB checks, plain apps: missing files, runtimes (VC++/UCRT/.NET/XNA/XInput/XAudio/OpenAL/PhysX), error logs, <b>why it won't boot</b> and the <b>correct fix</b>. Nothing changes until you answer <b>yes</b> per fix.</p>
 <p class="row"><input id="repairPath" placeholder="Whole app / DAW / game folder path (downloaded or pointed-at)" style="flex:1;min-width:260px">
@@ -253,12 +259,12 @@ creator or admin Eli</b>. Publishing a finished port auto-enables community uplo
 <p class="row" role="tablist" aria-label="Community platform">
 <button type="button" data-community-platform="pc">🪟 PC</button>
 <button type="button" data-community-platform="mac">🍎 Mac</button>
-<button type="button" data-community-platform="oculus">🥽 Oculus</button>
+<button type="button" data-community-platform="oculus">🥽 Oculus</button><button type="button" data-community-platform="gcloud">🎮 G Cloud</button>
 <button type="button" data-community-platform="">All</button></p>
 <div id="communityList" aria-live="polite">Loading community ports…</div>
 <details class="advanced panel-wrap"><summary>➕ Publish a finished port</summary>
 <p class="row"><input id="commTitle" placeholder="Title" style="flex:1;min-width:160px">
-<select id="commPlatform" aria-label="Platform"><option value="pc">🪟 PC</option><option value="mac">🍎 Mac</option><option value="oculus">🥽 Oculus</option></select>
+<select id="commPlatform" aria-label="Platform"><option value="pc">🪟 PC</option><option value="mac">🍎 Mac</option><option value="oculus">🥽 Oculus</option><option value="gcloud">🎮 G Cloud</option></select>
 <input id="commCategory" placeholder="Category (game, DAW, app…)" style="flex:1;min-width:140px"></p>
 <p class="row"><input id="commMagnet" placeholder="Magnet link of the FINISHED port" style="flex:2;min-width:240px">
 <input id="commDesc" placeholder="Description" style="flex:1;min-width:160px"></p>
@@ -267,7 +273,7 @@ creator or admin Eli</b>. Publishing a finished port auto-enables community uplo
 <p id="commStatus" aria-live="polite"></p></details></section>
 <section class="card" id="torrentFlow"><h2>🧲 Build the finished app FIRST, then torrent it — any direction, full-speed uTorrent</h2>
 <p id="seamlessSteps"><b>Same seamless order every direction:</b> 1️⃣ Select whole folder → 2️⃣ Pick direction → 3️⃣ Build finished package FIRST → 4️⃣ Torrent + seed → 5️⃣ <span id="seamlessTarget">Open it on the Mac</span>. Oculus is no different.</p>
-<p><b>Direction:</b> <select id="directionSel" aria-label="Repack direction"><option value="windows-to-mac">🪟 Windows → 🍎 Mac</option><option value="mac-to-windows">🍎 Mac → 🪟 Windows</option><option value="windows-to-oculus">🪟 Windows → 🥽 Oculus</option><option value="mac-to-oculus">🍎 Mac → 🥽 Oculus</option></select> Same repack flow every direction, on PC or Mac: scan+verify every file, integrate dependencies/sounds, build finished package, then torrent+seed.</p>
+<p><b>Direction:</b> <select id="directionSel" aria-label="Repack direction"><option value="windows-to-mac">🪟 Windows → 🍎 Mac</option><option value="mac-to-windows">🍎 Mac → 🪟 Windows</option><option value="windows-to-oculus">🪟 Windows → 🥽 Oculus</option><option value="mac-to-oculus">🍎 Mac → 🥽 Oculus</option><option value="windows-to-gcloud">🪟 Windows → 🎮 Logitech G Cloud</option><option value="mac-to-gcloud">🍎 Mac → 🎮 Logitech G Cloud</option></select> Same repack flow every direction, on PC or Mac: scan+verify every file, integrate dependencies/sounds, build finished package, then torrent+seed.</p>
 <p id="torrentVrOpts" class="row" style="display:none" role="radiogroup" aria-label="Oculus options"><b>🥽 Oculus:</b>
 <label><input type="radio" name="torrentVrMode" value="2d" checked> 🖼️ 2D panel</label>
 <label><input type="radio" name="torrentVrMode" value="3d"> 🧊 3D</label>
@@ -924,11 +930,11 @@ $("selectFolderBtn").onclick=async()=>{const st=$("torrentStatus");st.textConten
 const DIR_UI={"windows-to-mac":{ph:"Full game folder path, e.g. C:\\Games\\MyGame",btn:"🍎🧲 Build Mac app + torrent & seed",build:"Mac app on Windows"},
 "mac-to-windows":{ph:"Full .app/folder path, e.g. /Applications/MyDAW.app",btn:"🪟🧲 Build Windows package + torrent & seed",build:"Windows package on Mac"},
 "windows-to-oculus":{ph:"Full Windows game/app folder, .apk, or web-game folder",btn:"🥽🧲 Build Oculus package + torrent & seed",build:"Oculus package from Windows"},
-"mac-to-oculus":{ph:"Full Mac .app/folder, .apk, or web-game folder",btn:"🥽🧲 Build Oculus package + torrent & seed",build:"Oculus package from Mac"}};
+"mac-to-oculus":{ph:"Full Mac .app/folder, .apk, or web-game folder",btn:"🥽🧲 Build Oculus package + torrent & seed",build:"Oculus package from Mac"},"windows-to-gcloud":{ph:"Full Windows folder, .apk, or web-game folder",btn:"🎮🧲 Build G Cloud package + torrent & seed",build:"G Cloud 2D package from Windows"},"mac-to-gcloud":{ph:"Full Mac folder, .apk, or web-game folder",btn:"🎮🧲 Build G Cloud package + torrent & seed",build:"G Cloud 2D package from Mac"}};
 $("directionSel").onchange=()=>{const d=DIR_UI[$("directionSel").value]||DIR_UI["windows-to-mac"];
  $("torrentPath").placeholder=d.ph;$("torrentBtn").textContent=d.btn;
  $("torrentVrOpts").style.display=$("directionSel").value.endsWith("to-oculus")?"":"none";
- $("seamlessTarget").textContent={"windows-to-mac":"Open it on the Mac","mac-to-windows":"Open it on Windows","windows-to-oculus":"Sideload/open it on the Oculus","mac-to-oculus":"Sideload/open it on the Oculus"}[$("directionSel").value]||"Open it on the target";};
+ $("seamlessTarget").textContent={"windows-to-mac":"Open it on the Mac","mac-to-windows":"Open it on Windows","windows-to-oculus":"Sideload/open it on the Oculus","mac-to-oculus":"Sideload/open it on the Oculus","windows-to-gcloud":"Install/open it on G Cloud","mac-to-gcloud":"Install/open it on G Cloud"}[$("directionSel").value]||"Open it on the target";};
 
 $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
  try{
@@ -1271,7 +1277,7 @@ let communityPlatform="";
 async function loadCommunity(){try{
  const q=communityPlatform?"?platform="+communityPlatform:"";
  const d=await (await fetch("/api/community"+q)).json();
- const icon={pc:"🪟 PC",mac:"🍎 Mac",oculus:"🥽 Oculus"};
+ const icon={pc:"🪟 PC",mac:"🍎 Mac",oculus:"🥽 Oculus",gcloud:"🎮 G Cloud"};
  $("communityList").innerHTML=d.ports.length?d.ports.map(p=>'<div class="peer"><span><b>'+esc(p.title)
   +'</b> · '+icon[p.platform]+(p.category?" · "+esc(p.category):"")+" · v"+esc(p.version)
   +"<br><small>by "+esc(p.creator)+" · 🧲 finished-port torrent upload auto-enabled (locked)"
@@ -1426,6 +1432,9 @@ if($("adminReopenBtn"))$("adminReopenBtn").onclick=()=>{delete $("adminPanel").d
  $("adminPanel").scrollIntoView({behavior:"smooth"});};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("adminPanel").style.display==="block"&&$("subscriptionModal").style.display!=="block")$("adminCloseX").click();});
 
+/* G Cloud */ const gcBody=()=>({path:$("gcPath").value.trim(),wifi_ip:$("gcWifiIp").value.trim()});
+const gcPost=async(u,b)=>{const o=$("gcOut");o.textContent="Working…";try{o.textContent=JSON.stringify(await(await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)})).json(),null,2)}catch(e){o.textContent="❌ "+e.message}};
+if($("gcCheckBtn")){$("gcCheckBtn").onclick=()=>gcPost("/api/gcloud/check",gcBody());$("gcSenseBtn").onclick=async()=>{$("gcOut").textContent=JSON.stringify(await(await fetch("/api/gcloud/devices")).json(),null,2)};$("gcInstallCableBtn").onclick=()=>gcPost("/api/gcloud/install",{...gcBody(),method:"cable"});$("gcInstallWifiBtn").onclick=()=>gcPost("/api/gcloud/install",{...gcBody(),method:"wifi"});$("gcDriversBtn").onclick=async()=>{$("gcOut").textContent=JSON.stringify(await(await fetch("/api/gcloud/drivers")).json(),null,2)};$("gcTesterBtn").onclick=async()=>{$("gcOut").textContent=JSON.stringify(await(await fetch("/api/gcloud/tester?path="+encodeURIComponent($("gcPath").value.trim()))).json(),null,2)};}
 /* v1.24.0: Oculus compiler/checker/repair, installer, companion */
 function collectMetaDisplay(){return {resolution_scale:+$("metaResScale").value,
  refresh_hz:+$("metaRefresh").value,oled_sim:$("metaOled").checked,

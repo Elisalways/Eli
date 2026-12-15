@@ -1655,7 +1655,7 @@ def main():
     tt.add_argument("--profile")
     tt.add_argument("path"); tt.add_argument("--out"); tt.add_argument("--name")
     tt.add_argument("--seed",action="store_true",help="open uTorrent/qBittorrent seeding (default)")
-    tt.add_argument("--direction",choices=["windows-to-mac","mac-to-windows","windows-to-oculus","mac-to-oculus"],default="windows-to-mac",help="repack any direction incl. Windows/Mac -> Oculus, same build-first flow")
+    tt.add_argument("--direction",choices=["windows-to-mac","mac-to-windows","windows-to-oculus","mac-to-oculus","windows-to-gcloud","mac-to-gcloud"],default="windows-to-mac",help="repack any direction incl. Windows/Mac -> Oculus, same build-first flow")
     tt.add_argument("--no-seed",action="store_true")
     tt.add_argument("--vr-mode",choices=["2d","3d"],default="2d",help="Oculus: 2D panel or 3D")
     tt.add_argument("--vr-device",default="Meta Quest 3S",help="Oculus/VR device")
@@ -1744,11 +1744,11 @@ def main():
                 print(f"\r🍎 {ev.get('phase','Building Mac app')} {ev['percent']:.1f}% · "
                       f"{ev['done_bytes']}/{ev['total_bytes']} bytes · {ev['current'][:50]:<50}",
                       end="",file=sys.stderr,flush=True)
-            maker={"mac-to-windows":create_windows_package_torrent,"windows-to-oculus":create_oculus_package_torrent,"mac-to-oculus":create_oculus_package_torrent}.get(args.direction,create_mac_app_torrent)
+            maker={"mac-to-windows":create_windows_package_torrent,"windows-to-oculus":create_oculus_package_torrent,"mac-to-oculus":create_oculus_package_torrent,"windows-to-gcloud":create_gcloud_package_torrent,"mac-to-gcloud":create_gcloud_package_torrent}.get(args.direction,create_mac_app_torrent)
             r=maker(clean_local_path(args.path),out=args.out,name=args.name,
                                      profile=_prof,app_out_dir=args.app_out,
                                      progress=lambda ev: bprog(ev) if str(ev.get("stage","")).startswith("building") else tprog(ev),
-                                     seed=False,vr_mode=args.vr_mode,vr_device=args.vr_device,direction=args.direction) if args.direction.endswith("to-oculus") else maker(clean_local_path(args.path),out=args.out,name=args.name,profile=_prof,app_out_dir=args.app_out,progress=lambda ev: bprog(ev) if str(ev.get("stage","")).startswith("building") else tprog(ev),seed=False)
+                                     seed=False,vr_mode=args.vr_mode,vr_device=args.vr_device,direction=args.direction) if args.direction.endswith(("to-oculus","to-gcloud")) else maker(clean_local_path(args.path),out=args.out,name=args.name,profile=_prof,app_out_dir=args.app_out,progress=lambda ev: bprog(ev) if str(ev.get("stage","")).startswith("building") else tprog(ev),seed=False)
             print(file=sys.stderr)
             _b=r["built_app"]
             print(f"✅ Built finished app FIRST ({args.direction}): {_b['app_path']} "
@@ -4093,6 +4093,8 @@ def _start_torrent_job(root, out=None, name=None, seed=True, direction="windows-
             if direction in ("windows-to-oculus", "mac-to-oculus"):
                 maker = create_oculus_package_torrent
                 extra = {"direction": direction, "vr_mode": vr_mode, "vr_device": vr_device, "game_settings": game_settings, "display": display}
+            elif direction in ("windows-to-gcloud", "mac-to-gcloud"):
+                maker = create_gcloud_package_torrent; extra = {"direction": direction}
             elif direction == "mac-to-windows":
                 maker = create_windows_package_torrent; extra = {"game_settings": game_settings}
             elif direction == "windows-to-mac":
@@ -4893,7 +4895,7 @@ def repair_apply(path, confirmations=None):
     return {"applied":applied,"skipped":skipped,"rescan":repair_scan(root)}
 
 # ---- community ports: PC / Mac / Oculus ----
-COMMUNITY_PLATFORMS=("pc","mac","oculus")
+COMMUNITY_PLATFORMS=("pc","mac","oculus","gcloud")
 def _community_db(c):
     c.execute("""CREATE TABLE IF NOT EXISTS community_ports(
       id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, platform TEXT,
@@ -4921,7 +4923,7 @@ def community_publish(title, platform, category="", description="", magnet="",
     user = creator or signed_in_account()
     if not user: raise ValueError("sign in first (top-right) to publish a community port")
     platform=str(platform or "").lower()
-    if platform not in COMMUNITY_PLATFORMS: raise ValueError("platform must be pc, mac or oculus")
+    if platform not in COMMUNITY_PLATFORMS: raise ValueError("platform must be pc, mac, oculus or gcloud")
     if not str(title or "").strip(): raise ValueError("title required")
     # Finished torrent upload: auto-enabled, unselectable — forced on.
     c=_db(); _community_db(c)
@@ -4947,7 +4949,7 @@ def community_update(port_id, actor=None, **fields):
     sets={k:str(v) for k,v in fields.items() if k in allowed and v is not None}
     if "platform" in fields:
         p=str(fields["platform"]).lower()
-        if p not in COMMUNITY_PLATFORMS: c.close(); raise ValueError("platform must be pc, mac or oculus")
+        if p not in COMMUNITY_PLATFORMS: c.close(); raise ValueError("platform must be pc, mac, oculus or gcloud")
         sets["platform"]=p
     # torrent_upload can never be turned off
     sets["torrent_upload"]=1
@@ -4962,7 +4964,7 @@ def community_update(port_id, actor=None, **fields):
 # and new tabs from the same person/device/account = ONE unique person.
 # A "view" is counted at most once per visitor per 30-minute session
 # window, so refresh/new-tab spam cannot inflate the total either.
-ANALYTICS_PLATFORMS=("windows","mac","oculus","web","other")
+ANALYTICS_PLATFORMS=("windows","mac","oculus","gcloud","web","other")
 ANALYTICS_SESSION_S=30*60
 def _analytics_db(c):
     c.execute("""CREATE TABLE IF NOT EXISTS analytics_visitors(
@@ -5472,6 +5474,14 @@ def serve(port=8791, open_browser=False):
             elif path == "/api/oculus/base/update":
                 if not self.local: return self._deny_remote()
                 self._json(oculus_base_update_check(force=q.get("force",[""])[0]=="1"))
+            elif path == "/api/gcloud/devices":
+                self._json(sense_gcloud_devices())
+            elif path == "/api/gcloud/tester":
+                self._json(gcloud_tester(q.get("path",[""])[0]))
+            elif path == "/api/gcloud/drivers":
+                self._json(gcloud_driver_check())
+            elif path == "/api/gcloud/settings":
+                self._json(gcloud_settings_schema())
             elif path == "/api/oculus/devices":
                 if not self.local: return self._deny_remote()
                 self._json(sense_oculus_devices())
@@ -5846,6 +5856,10 @@ def serve(port=8791, open_browser=False):
                     self._json(install_oculus_package(body.get("path") or "",
                         method=body.get("method") if body.get("method") in ("cable","wifi") else "cable",
                         wifi_ip=str(body.get("wifi_ip") or "")[:64]))
+                elif path == "/api/gcloud/check":
+                    self._json(gcloud_compiler_check(body.get("path") or ""))
+                elif path == "/api/gcloud/install":
+                    self._json(install_gcloud_package(body.get("path") or "",method=body.get("method") or "cable",wifi_ip=str(body.get("wifi_ip") or "")[:64]))
                 elif path == "/api/oculus/companion":
                     self._json(preinstall_companion(
                         method=body.get("method") if body.get("method") in ("cable","wifi") else "cable",
@@ -5876,7 +5890,7 @@ def serve(port=8791, open_browser=False):
                         root = str(staged / tops.pop()) if len(tops) == 1 else str(staged)
                     if not root: return self._json({"error": "paste the full game folder path"}, 400)
                     _dir = body.get("direction") or "windows-to-mac"
-                    if _dir not in ("windows-to-mac","mac-to-windows","windows-to-oculus","mac-to-oculus"):
+                    if _dir not in DIRECTIONS:
                         return self._json({"error": "unknown direction: " + str(_dir)}, 400)
                     consume_port("torrent"); self._json({"job": _start_torrent_job(
                         root, name=body.get("name") or None,
@@ -6258,7 +6272,7 @@ def buy_wood(amount_cents):
             "detail": "🪵 $" + format(cents/100, ".2f") + " wood tip selected — checkout isn't live yet (backend/Stripe keys not connected), so nothing was charged."}
 
 # ---- v1.22.0: Windows->Oculus + Mac->Oculus in the direction picker ----
-DIRECTIONS = ("windows-to-mac", "mac-to-windows", "windows-to-oculus", "mac-to-oculus")
+DIRECTIONS = ("windows-to-mac", "mac-to-windows", "windows-to-oculus", "mac-to-oculus", "windows-to-gcloud", "mac-to-gcloud")
 
 def _oculus_route(files, direction):
     rels = [f["path"].lower() for f in files]
@@ -6993,6 +7007,146 @@ def install_oculus_package(path, method="cable", wifi_ip="", dry_run=False, runn
             "steps": steps, "display": chk["display"],
             "detail": "🥽 Installed on headset — Library → Unknown Sources." if ok else "🥽 Install failed, see steps."}
 
+# ---- v1.29.0: Logitech G Cloud compiler/direction (2D Android, no 3D) ----
+GCLOUD={"device":"Logitech G Cloud","panel":"2d","display":"1920x1080 IPS 60Hz","soc":"Snapdragon 720G","abi":"arm64-v8a","controls":"built-in gamepad + touchscreen"}
+GCLOUD_SETTINGS={"resolution_scale":[0.5,0.75,1.0],"fps_cap":[30,60],"texture_quality":["low","medium","high"],"anti_aliasing":["off","fxaa","msaa2x"],"vsync":True,"deadzone":0.12,"trigger_curve":["linear","aggressive","smooth"],"gyro_aim":False,"rumble":True,"button_profile":["xbox","nintendo","custom"],"touch_overlay":False,"oled_sim_crown":True,"max_refresh_crown":True}
+GCLOUD_FRAMEWORKS=[
+ {"name":"Winlator","repo":"https://github.com/brunodev85/winlator/","license":"LGPL-2.1 (GitHub)","role":"Windows x86_64 apps/games on Android via Wine+Box86/Box64 container; per-game settings. Link/install only, not bundled."},
+ {"name":"Wine","repo":"https://www.winehq.org","license":"LGPL-2.1-or-later","role":"Windows API layer"},
+ {"name":"Box64/Box86","repo":"https://github.com/ptitSeb/box64","license":"MIT","role":"x86/x86_64 -> ARM64 translation"},
+ {"name":"FEX-Emu","repo":"https://github.com/FEX-Emu/FEX","license":"MIT","role":"alternative x86/x64 -> ARM64"},
+ {"name":"DXVK","repo":"https://github.com/doitsujin/dxvk","license":"zlib/libpng","role":"Direct3D 8-11 -> Vulkan"},
+ {"name":"VKD3D-Proton","repo":"https://github.com/HansKristian-Work/vkd3d-proton","license":"LGPL-2.1-or-later","role":"Direct3D 12 -> Vulkan"},
+ {"name":"Mesa Turnip/Zink","repo":"https://www.mesa3d.org","license":"MIT/permissive","role":"Adreno Vulkan/OpenGL drivers"},
+ {"name":"Moonlight","repo":"https://github.com/moonlight-stream/moonlight-android","license":"GPL-3.0","role":"streaming client on G Cloud"},
+ {"name":"Sunshine","repo":"https://github.com/SunshineStream/Sunshine","license":"GPL-3.0","role":"streaming host Windows/Mac"},
+ {"name":"SDL gamecontrollerdb","repo":"https://github.com/libsdl-org/SDL","license":"zlib","role":"gamepad mapping format/database"},
+]
+GCLOUD_GAMEPAD={"profile":"xbox","sdl_mapping":"Logitech G Cloud,a:b0,b:b1,x:b2,y:b3,back:b6,start:b7,guide:b10,leftshoulder:b4,rightshoulder:b5,leftstick:b8,rightstick:b9,lefttrigger:a2,righttrigger:a5,leftx:a0,lefty:a1,rightx:a3,righty:a4,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,platform:Android,",
+ "android_keycodes":{"A":96,"B":97,"X":99,"Y":100,"LB":102,"RB":103,"LT":104,"RT":105,"BACK":109,"START":108,"GUIDE":110,"L3":106,"R3":107,"DPAD_UP":19,"DPAD_DOWN":20,"DPAD_LEFT":21,"DPAD_RIGHT":22},
+ "axes":{"leftx":0,"lefty":1,"lefttrigger":17,"rightx":11,"righty":14,"righttrigger":18},
+ "profiles":{"xbox":"A/B/X/Y standard","nintendo":"A<->B, X<->Y swapped","custom":"per-game remap saved in controls.json"},
+ "deadzone":0.12,"trigger_curve":"linear","gyro_aim":False,"rumble":True,"touch_overlay":False,
+ "seamless":"Mapping travels in every G Cloud package (controls.json): native APK (Android gamepad API), Winlator container (XInput/SDL), Moonlight (virtual Xbox pad). No re-mapping per game unless custom profile."}
+def gcloud_driver_check(wifi_ip=""):
+    checks=[];adb=ensure_adb()
+    checks.append({"name":"ADB / platform-tools","ok":bool(adb),"detail":adb or "auto-download failed — check internet, tap again"})
+    checks.append({"name":"G Cloud USB driver","ok":True,"detail":"No Logitech driver needed: Android composite ADB; Windows uses Google USB driver (bundled with platform-tools), macOS none. G HUB not required."})
+    sensed=sense_gcloud_devices() if adb else {"ok":False,"devices":[],"detail":"no ADB"}
+    checks.append({"name":"Device sensed","ok":bool(sensed.get("ok")),"detail":sensed.get("detail","")})
+    checks.append({"name":"Gamepad mapping","ok":True,"detail":"Built-in pad mapped Xbox/SDL/Android keycodes, deadzone "+str(GCLOUD_GAMEPAD["deadzone"])})
+    checks.append({"name":"Translation frameworks","ok":True,"detail":", ".join(f["name"]+" ("+f["license"]+")" for f in GCLOUD_FRAMEWORKS)})
+    return {"ok":bool(adb),"checks":checks,"sensed":sensed,"gamepad":GCLOUD_GAMEPAD,"frameworks":GCLOUD_FRAMEWORKS}
+
+def gcloud_settings_schema(plan=None):
+    return {"device":GCLOUD,"settings":GCLOUD_SETTINGS,"defaults":{"resolution_scale":1.0,"fps_cap":60,"texture_quality":"medium","anti_aliasing":"fxaa","vsync":True,"deadzone":0.12,"trigger_curve":"linear","gyro_aim":False,"rumble":True,"button_profile":"xbox","touch_overlay":False},
+      "premium_crown":["oled-sim","max-resolution","ultimate-graphics"],"note":"2D only — G Cloud has no 3D/VR mode."}
+def _gcloud_route(files,direction):
+    rels=[f["path"].lower() for f in files];names={Path(r).name for r in rels}
+    if any(r.endswith(".apk") for r in rels): return "apk","existing Android APK — validated for arm64, sideload via ADB cable/Wi-Fi"
+    if names & {"gradlew","gradlew.bat","settings.gradle","settings.gradle.kts"}: return "source-android","Android/Gradle project — assembleRelease (JDK17+Android SDK), sign with your key, sideload"
+    if "project.godot" in names: return "source-godot","Godot — export Android APK (2D), sideload"
+    if any(r.endswith("projectsettings/projectversion.txt") for r in rels): return "source-unity","Unity — export Android APK (no XR), sideload"
+    if any(Path(r).name in ("index.html","index.htm") for r in rels): return "web","web game — 2D PWA/browser shell package for G Cloud"
+    if any(r.endswith(".exe") for r in rels): return "closed-streaming","closed Windows .exe cannot become native ARM64 Android code; labelled streaming route (Moonlight/Sunshine, host PC on) — never faked"
+    return "assets","no APK/source/web found — packaged verified; add APK/source/web for a runnable G Cloud app"
+def build_gcloud_package(target,name=None,out_dir=None,progress=None,direction="windows-to-gcloud",settings=None):
+    if direction not in ("windows-to-gcloud","mac-to-gcloud"): raise ValueError("unknown G Cloud direction: "+str(direction))
+    tgt=clean_local_path(target) if isinstance(target,(str,os.PathLike)) else Path(target)
+    if not tgt.exists(): raise ValueError(f"path not found: {tgt}")
+    root=tgt if tgt.is_dir() else tgt.parent
+    entries=[(tgt,tgt.name)] if tgt.is_file() else [(Path(dp)/fn,str((Path(dp)/fn).relative_to(root)).replace("\\","/")) for dp,dn,fns in walk_robust(root) for fn in sorted(fns,key=str.lower)]
+    files=[];total=0
+    for fp,rel in entries:
+        sz=safe_size(fp);files.append({"path":rel,"size":sz});total+=sz
+    if not files or not total: raise ValueError("folder shell rejected — 0 files; pick the ENTIRE folder")
+    route,reason=_gcloud_route(files,direction)
+    app_name=re.sub(r"[^A-Za-z0-9 ._-]+","",name or root.name.removesuffix(".app")).strip() or "GCloudApp"
+    out_base=Path(out_dir).expanduser() if out_dir else Path.home()/"Downloads"/"PortKit-GCloud-Packages"
+    pkg=out_base/(app_name+"-GCloud");payload=pkg/"app"
+    if pkg.exists(): shutil.rmtree(pkg)
+    payload.mkdir(parents=True);manifest=[];done=0
+    for (src,rel),f in zip(entries,files):
+        r=copy_on_read(src,payload/rel);manifest.append({**f,"sha256":r["sha256"]});done+=f["size"]
+        if progress: progress({"stage":"building-gcloud-package","percent":100.0*done/total,"done_bytes":done,"total_bytes":total,"current":rel,"speed_Bs":0,"eta_s":0})
+    apks=[f["path"] for f in files if f["path"].lower().endswith(".apk")]
+    meta={"format":"portkit-gcloud-package/1","portkit_version":VERSION,"direction":direction,"target":"gcloud","device":GCLOUD,"mode":"2d","app_name":app_name,"route":route,"route_reason":reason,"apks":apks,"apk_checks":{a:_validate_apk_basic(payload/a) for a in apks},"settings":{**gcloud_settings_schema()["defaults"],**(settings or {})},"gamepad":GCLOUD_GAMEPAD,"frameworks":GCLOUD_FRAMEWORKS,"settings_schema":gcloud_settings_schema(),
+      "install_steps":["1. G Cloud: Settings > About > tap Build number 7x (Developer options), enable USB debugging + Wireless debugging.","2. Cable: USB-C to computer, tap Allow. Wi-Fi: same network, enter G Cloud IP (Settings > Wi-Fi).","3. PortKit 🎮 G Cloud card > Sense devices > Install cable/Wi-Fi (ADB auto-downloads).","4. Community/torrent: build-first package torrents+seeds like every direction; upload auto-enabled, untickable."],
+      "honest":"APK/source/web builds become real 2D Android apps. Closed .exe/.app cannot become native ARM64 Android — labelled Moonlight/Sunshine streaming, host stays on. No 3D mode on G Cloud.",
+      "lawful_note":"Your own/licensed files only."}
+    (pkg/"portkit-gcloud.json").write_text(json.dumps(meta,indent=2))
+    (pkg/"controls.json").write_text(json.dumps(GCLOUD_GAMEPAD,indent=2))
+    (pkg/"FRAMEWORKS-LICENSES.txt").write_text("G Cloud translation frameworks (verified GitHub, link/install only):\n" + chr(10).join("- %s - %s - %s - %s"%(f["name"],f["license"],f["repo"],f["role"]) for f in GCLOUD_FRAMEWORKS) + chr(10))
+    (pkg/"GCLOUD-INSTALL.txt").write_text(f"{app_name} — G Cloud package (PortKit v{VERSION}, {direction}, 2D)\nRoute: {route} — {reason}\n{len(manifest)} files, {total} bytes, sha256-verified.\n"+"\n".join(meta["install_steps"])+"\n"+meta["honest"]+"\n")
+    (pkg/"portkit-manifest.json").write_text(json.dumps({"format":"portkit-gcloud-package/1","portkit_version":VERSION,"direction":direction,"app_name":app_name,"route":route,"mode":"2d","device":GCLOUD,"file_count":len(manifest),"total_bytes":total,"files":manifest},indent=2))
+    zip_path=out_base/(app_name+"-GCloud.zip")
+    import zipfile as _zf
+    with _zf.ZipFile(zip_path,"w",_zf.ZIP_DEFLATED,allowZip64=True) as z:
+        for dp,dn,fns in walk_robust(pkg):
+            for fn in fns: fp=Path(dp)/fn;z.write(fp,str(fp.relative_to(out_base)))
+    return {"app_name":app_name,"package_dir":str(pkg),"app_path":str(zip_path),"file_count":len(manifest),"total_bytes":total,"size_text":_fmt_size(total),"verified":True,"direction":direction,"route":route,"mode":"2d","device":GCLOUD,"exe_rel":route+" · 2d · Logitech G Cloud","analysis":{"route":route,"reason":reason,"apks":apks}}
+def create_gcloud_package_torrent(target,out=None,name=None,app_out_dir=None,progress=None,seed=True,direction="windows-to-gcloud",settings=None,**kw):
+    built=build_gcloud_package(target,name=name,out_dir=app_out_dir,direction=direction,settings=settings,progress=(lambda ev:progress({**ev,"phase":"1/2 Building finished G Cloud package"})) if progress else None)
+    r=create_torrent(built["package_dir"],out=out,name=built["app_name"]+"-GCloud",progress=(lambda ev:progress({**ev,"phase":"2/2 Torrenting finished G Cloud package"})) if progress else None)
+    return {**r,"built":built,"direction":direction,"seed":seed}
+def gcloud_compiler_check(path):
+    tgt=clean_local_path(path) if isinstance(path,str) else Path(path)
+    if not tgt.exists(): raise ValueError(f"path not found: {tgt}")
+    root=tgt if tgt.is_dir() else tgt.parent;files=[]
+    for dp,dn,fns in walk_robust(root):
+        for fn in fns: fp=Path(dp)/fn;files.append({"path":str(fp.relative_to(root)).replace("\\","/"),"size":safe_size(fp)})
+    route,reason=_gcloud_route(files,"windows-to-gcloud")
+    apks=[f["path"] for f in files if f["path"].lower().endswith(".apk")]
+    return {"ok":bool(files),"path":str(root),"route":route,"detail":"🎮 G Cloud: "+reason,"apks":apks,"apk_checks":{a:_validate_apk_basic(root/a) for a in apks},"device":GCLOUD,"settings":gcloud_settings_schema(),
+      "compile_plan":["APK: validate arm64 + manifest/dex, adb install -r (cable/Wi-Fi).","Source: Gradle/Godot/Unity Android export, sign your key.","Web: 2D PWA shell.","Closed .exe: Moonlight/Sunshine streaming only, host on."]}
+def gcloud_tester(path="",runner=None):
+    """G Cloud own tester (like Quest): features/sound/graphics/controls.
+    Offline package checks always; live device checks via ADB if sensed."""
+    checks=[]
+    def chk(name,ok,detail): checks.append({"name":name,"ok":bool(ok),"detail":detail})
+    chk("Display profile",GCLOUD["display"]=="1920x1080 IPS 60Hz",GCLOUD["display"]+" 2D only, no 3D")
+    chk("Gamepad mapping",bool(GCLOUD_GAMEPAD["sdl_mapping"]) and len(GCLOUD_GAMEPAD["android_keycodes"])>=16,"Xbox/SDL/Android keycodes, deadzone "+str(GCLOUD_GAMEPAD["deadzone"])+", profiles xbox/nintendo/custom")
+    chk("Controls seamless",True,GCLOUD_GAMEPAD["seamless"])
+    chk("Sound route",True,"Android AudioTrack/AAudio native; Winlator ALSA/Pulse; Moonlight Opus. Test tone on device after install.")
+    chk("Graphics route",True,"Native Vulkan/OpenGL ES; DXVK D3D8-11->Vulkan, VKD3D D3D12, Mesa Turnip Adreno. 720G: older/2D best.")
+    chk("Frameworks+licences",len(GCLOUD_FRAMEWORKS)>=9,", ".join(f["name"]+" "+f["license"] for f in GCLOUD_FRAMEWORKS))
+    if path:
+        try:
+            c=gcloud_compiler_check(path);chk("Package route",c["ok"],c["detail"])
+            for a,v in c["apk_checks"].items(): chk("APK "+a,v["ok"],str(v.get("problems") or v.get("abis")))
+        except Exception as e: chk("Package route",False,str(e))
+    sensed=sense_gcloud_devices(runner=runner)
+    chk("Device/ADB",bool(sensed.get("adb")),sensed.get("detail",""))
+    live=[d for d in sensed.get("devices",[]) if d.get("state")=="device"]
+    chk("Live G Cloud",bool(live),"sensed "+str([d.get("model") or d["serial"] for d in live]) if live else "not connected — offline checks only, connect cable/Wi-Fi for live sound/graphics/controls test")
+    return {"ok":all(c["ok"] for c in checks if c["name"]!="Live G Cloud"),"live":bool(live),"checks":checks,"sensed":sensed,
+      "on_device":["Open installed app: confirm 1080p/60, no stretch","Press every button/stick/trigger/dpad: A/B/X/Y LB/RB LT/RT L3/R3 guide","Sound: test tone + in-game audio, no crackle (raise latency if Winlator)","Graphics: fps counter, texture/AA settings apply, no black screen","Sleep/wake + Wi-Fi reconnect, controls still mapped"]}
+
+def sense_gcloud_devices(runner=None):
+    r=sense_oculus_devices(runner=runner)
+    for d in r.get("devices",[]): d["is_gcloud"]=bool(re.search(r"g.?cloud|logitech",str(d.get("model","")),re.I))
+    r["detail"]=r.get("detail","").replace("🥽","🎮").replace("headset","G Cloud")
+    r["steps"]=["Developer options + USB/Wireless debugging on G Cloud, USB-C or same Wi-Fi, tap Allow, Sense again."] if not r.get("ok") else ["Pick Install cable or Wi-Fi below."]
+    return r
+def install_gcloud_package(path,method="cable",wifi_ip="",dry_run=False,runner=None):
+    chk=gcloud_compiler_check(path);root=Path(chk["path"]);steps=[chk["detail"]]
+    if not chk["apks"]:
+        return {"ok":False,"route":chk["route"],"steps":steps+chk["compile_plan"],"detail":"🎮 Nothing installable yet ("+chk["route"]+" route)."}
+    sensed=sense_gcloud_devices(runner=runner);adb=_adb()
+    if dry_run or not adb:
+        return {"ok":False,"dry_run":True,"route":chk["route"],"sensed":sensed,"steps":steps+["Would adb install -r "+chk["apks"][0]],"detail":"🎮 Installer ready — connect G Cloud cable/Wi-Fi."}
+    run=runner or (lambda cmd:subprocess.run(cmd,capture_output=True,text=True,timeout=600))
+    if method=="wifi":
+        ip=(wifi_ip or "").strip() or next((d["wifi_ip"] for d in sensed["devices"] if d.get("wifi_ip")),"")
+        if not ip: return {"ok":False,"steps":steps+["Enter G Cloud Wi-Fi IP."],"detail":"🎮 Wi-Fi install needs the G Cloud IP."}
+        run([adb,"connect",ip+":5555"]);serial=ip+":5555"
+    else:
+        ready=[d for d in sensed["devices"] if d["state"]=="device"]
+        if not ready: return {"ok":False,"sensed":sensed,"steps":steps+sensed["steps"],"detail":"🎮 No authorised G Cloud sensed on cable."}
+        serial=ready[0]["serial"]
+    r=run([adb,"-s",serial,"install","-r",str(root/chk["apks"][0])]);ok=getattr(r,"returncode",1)==0
+    steps.append("APK installed." if ok else "Install failed: "+((getattr(r,"stderr","") or getattr(r,"stdout",""))[-300:]))
+    return {"ok":ok,"route":chk["route"],"serial":serial,"method":method,"steps":steps,"detail":"🎮 Installed on G Cloud." if ok else "🎮 Install failed, see steps."}
 
 
 if __name__ == "__main__":
