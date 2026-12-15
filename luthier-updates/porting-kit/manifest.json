@@ -1,6 +1,6 @@
 {
- "version": "1.28.0",
- "notes": "No shell windows (hidden installs, in-app progress), Mac/Windows first-run ADB/Oculus driver setup, shared accounts LAN sync + profile export/import + backend-ready, full self-check/auto-fix every feature.",
+ "version": "1.29.0",
+ "notes": "Read-any-app (Windows long/locked/readonly/OneDrive, Mac quarantine/permissions, copy-on-read) + Logitech G Cloud direction/compiler/tester/gamepad/drivers/frameworks.",
  "license": {
   "checkout_url": "",
   "tiers": {}
@@ -8,14 +8,14 @@
  "files": [
   {
    "path": "portkit.py",
-   "size": 425439,
-   "sha256": "ebfcf0d23688b5f0e0918e0095f2c7fbf2ee444beb13610cf1cf8eff90d6caaa",
+   "size": 447368,
+   "sha256": "c62840f9775cb7d752f69576dedeffc1faf29a37ed37fbafd091f08d213ef184",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py"
   },
   {
    "path": "app/index.html",
-   "size": 139290,
-   "sha256": "f9d2d4fd88f2ff429afe5ea402a4a0b782f0e29cfb5a4e98eb9a02d8f155d062",
+   "size": 142624,
+   "sha256": "6bed94b18b15e985b788bf474cd89bd4eeffae63bba9b1a4a868bd151ca17967",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html"
   },
   {
