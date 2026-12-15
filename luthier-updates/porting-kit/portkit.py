@@ -1781,7 +1781,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.29.1"
+VERSION = "1.29.2"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -5476,6 +5476,8 @@ def serve(port=8791, open_browser=False):
                 self._json(oculus_base_update_check(force=q.get("force",[""])[0]=="1"))
             elif path == "/api/gcloud/devices":
                 self._json(sense_gcloud_devices())
+            elif path == "/api/gcloud/bootloader":
+                self._json(gcloud_custom_bootloader_plan())
             elif path == "/api/gcloud/advanced":
                 self._json(gcloud_advanced())
             elif path == "/api/gcloud/tester":
@@ -7160,6 +7162,22 @@ def gcloud_bootloader_status(runner=None):
       "official_route":"Logitech does not publish an official bootloader-unlock program for G Cloud (no unlock code/fastboot flashing support documented). PortKit will NOT provide exploit/bypass/root tools.",
       "what_unlock_would_enable":"custom ROM/kernel/drivers — unavailable lawfully/officially on this device today",
       "instead":"ADB permitted settings, launcher replacement (home-role), Winlator/Moonlight, community ports — all without unlock"}
+def gcloud_custom_bootloader_plan(runner=None):
+    """Custom bootloader ONLY if already unlocked / officially unlockable.
+    Verify status FIRST. No exploit/bypass. Backup/recovery warnings."""
+    st=gcloud_bootloader_status(runner=runner)
+    unlocked=st["props"].get("ro.boot.flash.locked")=="0" or st["props"].get("ro.boot.verifiedbootstate")=="orange"
+    steps=[
+      "1. VERIFY FIRST: connect G Cloud, read ro.boot.flash.locked / verifiedbootstate (done in status above).",
+      "2. BACKUP: full userdata backup + controls.json/settings export; charge >80%; note stock firmware version.",
+      "3. RECOVERY: confirm stock firmware + fastboot/recovery access and a known-good cable BEFORE any flash; wrong image = brick.",
+      "4. Only if already unlocked (flash.locked=0 / verifiedboot orange) or Logitech publishes an official unlock: flash a G Cloud-specific signed/custom image built for this exact device.",
+      "5. Verify boot, gamepad, Wi-Fi, audio, display; keep stock image to restore.",
+    ]
+    return {"allowed":bool(unlocked),"status":st,"steps":steps,
+      "warnings":["Unlocking/flashing usually WIPES userdata and may void warranty.","No official Logitech unlock program documented for G Cloud — if locked, STOP. No exploit/bypass tool provided.","Never flash another device's bootloader/image."],
+      "detail":("🎮 Device reports unlocked — custom bootloader plan unlocked, follow steps in order." if unlocked else "🎮 Device locked/not verified — custom bootloader BLOCKED. Use ADB settings/launcher/Winlator/Moonlight instead.")}
+
 def gcloud_advanced(path=""):
     return {"settings":GCLOUD_ADVANCED_SETTINGS,"driver_gaps":GCLOUD_DRIVER_GAPS,"bootloader":gcloud_bootloader_status(),
       "launcher_sync":{"export":"controls.json + settings + community library list travel in every package; import on another G Cloud/Android restores layout profiles",
