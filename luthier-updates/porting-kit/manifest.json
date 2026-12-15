@@ -1,6 +1,6 @@
 {
-  "version": "1.21.1",
-  "notes": "v1.21.1 auto-update fix (CDN mirror+refetch, 60s retry, restart/port race) + v1.21.0 VR/wood/nav",
+  "version": "1.22.1",
+  "notes": "v1.22.1 auto-update fix (CDN mirror+refetch, 60s retry, restart/port race) + v1.22.0 Oculus directions",
   "license": {
     "checkout_url": "",
     "tiers": {}
@@ -8,25 +8,25 @@
   "files": [
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.21.1",
-      "sha256": "876c0d50b3be513b3bc2204f2f7a9f578da049fed541ea335c3f7b083b8a7149",
-      "size": 331331
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.22.1",
+      "sha256": "1d0cd849d47480cf4d1494b9e127c517df8103feaa61f688d3e60dda581cc4af",
+      "size": 345808
     },
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.21.1",
-      "sha256": "94e414f6212d279d4af077cfcc9ccb93d7f33fdb923d40ddcdd1112120d9e0a4",
-      "size": 118565
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.22.1",
+      "sha256": "21df7411b81e47d6715b015efd37ac95778903db2ce74b46ffeeb21aa03690ba",
+      "size": 120245
     },
     {
       "path": "START-HERE.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.21.1",
-      "sha256": "e6242f12476558ca2c244b1ae8a0dcc5f87e0847b5eb3223586a7df73583dcf7",
-      "size": 18716
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.22.1",
+      "sha256": "9b131f23ac97caac6379ed88ff198c6cd34179f1fe2b71a9593962f72cb7153c",
+      "size": 19225
     },
     {
       "path": "portkit_backend.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.21.1",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.22.1",
       "sha256": "ebdf3e9e228dcc61431424e02ca42fdbd7df957b989593acf2432ae879ac952a",
       "size": 24882
     }
