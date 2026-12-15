@@ -1,0 +1,11 @@
+Eli's Porting Station v1.27.2 — Mac
+1. Unzip this in Downloads. Keep the whole folder together.
+2. Double-click Eli-Porting-Station-Mac.command ONCE.
+   If macOS blocks it: right-click it > Open > Open.
+   If it says no permission: right-click > Open still works; do NOT
+   move single files out of the folder.
+3. Browser opens http://127.0.0.1:8791 — badge must read v1.27.2.
+4. Repair: scroll to Repair > "Scan ALL my plugins / presets / apps"
+   (no file picking), then "Scan all + safe fixes" for permissions.
+5. Quit Logic, open EliPlugins.app once, then Logic Settings >
+   Plug-in Manager > Reset & Rescan Selection.

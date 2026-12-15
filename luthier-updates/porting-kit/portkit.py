@@ -1683,7 +1683,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.27.2"
+VERSION = "1.27.3"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -3504,92 +3504,78 @@ def multirepair_run(path, fix=False):
     except Exception as e:
         return {"ok": False, "error": f"MultiRepair failed to run: {e}"}
 
-
-
-_ELI_PRESETS_B64 = {'Eli Plugins Eli Tune/Bass-Sub-Contour.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP7mZmZmZmZojP9MzMzMzMzMQtBAGIz/zMzMzMzMzEAAQASM/tHrhR64UexJFbGlQbxASAEIAYQBzAHMAICAUACAAUwB1AGIAIABDAG8AbgB0AG8AdQByEmV0dW4SYXVmeAAIABUAGgAnACwANAA5AEEAWABhAGcAbgB1AHkAgwCOAJYAnQClALAAuQDCAMQAxgDPANEA0wDcAOEBCAENAAAAAAAAAgEAAAAAAAAAHwAAAAAAAAAAAAAAAAAAARI=', 'Eli Plugins Eli Tune/Country-Thinline-Clean-Twang.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxobHB0YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgXGBgZGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP9AAAAAAAAAjP764UeuFHrgRBwgQBRABEAAjP9MzMzMzMzMSRWxpUG8QHgBDAG8AdQBuAHQAcgB5ACAAVABoAGkAbgBsAGkAbgBlACAgFAAgAEMAbABlAGEAbgAgAFQAdwBhAG4AZxJldHVuEmF1ZngACAAVABoAJwAsADQAOQBBAFgAYQBnAG4AdQB5AIMAjgCWAJ0ApQCwALkAwgDFAMcAyQDLANQA2QEYAR0AAAAAAAACAQAAAAAAAAAeAAAAAAAAAAAAAAAAAAABIg==', 'Eli Plugins Eli Tune/Eli-Tune-Hard-Tune.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxkaGxwYVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgXGBcTGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8mZmZmZmZojP8MzMzMzMzMRAfQQAxABEAASRWxpUG8QFABFAGwAaQAgAFQAdQBuAGUAICAUACAASABhAHIAZAAgAFQAdQBuAGUSZXR1bhJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDHAMkAywDQAPsBAAAAAAAAAAIBAAAAAAAAAB0AAAAAAAAAAAAAAAAAAAEF', 'Eli Plugins Eli Tune/Eli-Tune-Natural-Vocal.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxwdHh8YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBobGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8R64UeuFHsjP7mZmZmZmZoRASwT//////////0jP+mZmZmZmZoQACM/6AAAAAAAABABIz/OuFHrhR64EkVsaVBvEBgARQBsAGkAIABUAHUAbgBlACAgFAAgAE4AYQB0AHUAcgBhAGwAIABWAG8AYwBhAGwSZXR1bhJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDOANcA2QDiAOQA7QDyASUBKgAAAAAAAAIBAAAAAAAAACAAAAAAAAAAAAAAAAAAAAEv', 'Eli Plugins Eli Tune/Eli-Tune-Rap---R&B-Polish.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgXGBkaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8wo9cKPXCkjP7R64UeuFHsRAZAT//////////wjP+zMzMzMzM0QABABIz/R64UeuFHsEkVsaVBvEBsARQBsAGkAIABUAHUAbgBlACAgFAAgAFIAYQBwACAALwAgAFIAJgBCACAAUABvAGwAaQBzAGgSZXR1bhJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDOANcA2QDbAOQA6QEiAScAAAAAAAACAQAAAAAAAAAfAAAAAAAAAAAAAAAAAAABLA==', 'Eli Plugins Eli Tune/Epi-Clipper-Dark-Warm.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8MzMzMzMzMjP9HrhR64UewRAooT//////////gjP+zMzMzMzM0QABABIz/Qo9cKPXCkEkVsaVBvEBcARQBwAGkAIABDAGwAaQBwAHAAZQByACAgFAAgAEQAYQByAGsAIABXAGEAcgBtEmV0dW4SYXVmeAAIABUAGgAnACwANAA5AEEAWABhAGcAbgB1AHkAgwCOAJYAnQClALAAuQDCAMUAzgDXANkA2wDkAOkBGgEfAAAAAAAAAgEAAAAAAAAAHwAAAAAAAAAAAAAAAAAAASQ=', 'Eli Plugins Eli Tune/Gio-Bright-Cut.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8cKPXCj1wojP+GZmZmZmZoRBEwQBCM/9mZmZmZmZhAAEAEjP764UeuFHrgSRWxpUG8QEABHAGkAbwAgIBQAIABCAHIAaQBnAGgAdAAgAEMAdQB0EmV0dW4SYXVmeAAIABUAGgAnACwANAA5AEEAWABhAGcAbgB1AHkAgwCOAJYAnQClALAAuQDCAMUAxwDQANIA1ADdAOIBBQEKAAAAAAAAAgEAAAAAAAAAHwAAAAAAAAAAAAAAAAAAAQ8=', 'Eli Plugins Eli Tune/Hard-Rock-Scoop-+-Whammy.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxwdHh8YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaG1hkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8mZmZmZmZojP+mZmZmZmZoRAyAT//////////QjP/zMzMzMzM0QABABIz/DMzMzMzMzEAwSRWxpUG8QGgBIAGEAcgBkACAAUgBvAGMAawAgIBQAIABTAGMAbwBvAHAAIAArACAAVwBoAGEAbQBtAHkSZXR1bhJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDOANcA2QDbAOQA5gDrASIBJwAAAAAAAAIBAAAAAAAAACAAAAAAAAAAAAAAAAAAAAEs', 'Eli Plugins Eli Tune/LC-Sweeper-Wah-Motion.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxwdHh8aVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGhobGlhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8mZmZmZmZojP9ZmZmZmZmYRA4QQChAEIz/zMzMzMzMzEAEQACM/weuFHrhR7BJFbGlQbxAXAEwAQwAgAFMAdwBlAGUAcABlAHIAICAUACAAVwBhAGgAIABNAG8AdABpAG8AbhJldHVuEmF1ZngACAAVABoAJwAsADQAOQBBAFgAYQBnAG4AdQB5AIMAjgCWAJ0ApQCwALkAwgDFAMcAyQDSANQA1gDfAOQBFQEaAAAAAAAAAgEAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAR8=', 'Eli Plugins Eli Tune/Quontom-JT-EL-Deep-Lead.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8wo9cKPXCkjP9zMzMzMzM0RAaQT//////////ojP/GZmZmZmZoQABABIz/HCj1wo9cKEkVsaVBvEBkAUQB1AG8AbgB0AG8AbQAgAEoAVAAtAEUATAAgIBQAIABEAGUAZQBwACAATABlAGEAZBJldHVuEmF1ZngACAAVABoAJwAsADQAOQBBAFgAYQBnAG4AdQB5AIMAjgCWAJ0ApQCwALkAwgDFAM4A1wDZANsA5ADpAR4BIwAAAAAAAAIBAAAAAAAAAB8AAAAAAAAAAAAAAAAAAAEo', 'Eli Plugins LC Sweeper/Bass-Sub-Contour.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP7mZmZmZmZojP9MzMzMzMzMQtBAGIz/zMzMzMzMzEAAQASM/tHrhR64UexJFbGlQbxASAEIAYQBzAHMAICAUACAAUwB1AGIAIABDAG8AbgB0AG8AdQByEmxjc3cSYXVmeAAIABUAGgAnACwANAA5AEEAWABhAGcAbgB1AHkAgwCOAJYAnQClALAAuQDCAMQAxgDPANEA0wDcAOEBCAENAAAAAAAAAgEAAAAAAAAAHwAAAAAAAAAAAAAAAAAAARI=', 'Eli Plugins LC Sweeper/Country-Thinline-Clean-Twang.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxobHB0YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgXGBgZGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP9AAAAAAAAAjP764UeuFHrgRBwgQBRABEAAjP9MzMzMzMzMSRWxpUG8QHgBDAG8AdQBuAHQAcgB5ACAAVABoAGkAbgBsAGkAbgBlACAgFAAgAEMAbABlAGEAbgAgAFQAdwBhAG4AZxJsY3N3EmF1ZngACAAVABoAJwAsADQAOQBBAFgAYQBnAG4AdQB5AIMAjgCWAJ0ApQCwALkAwgDFAMcAyQDLANQA2QEYAR0AAAAAAAACAQAAAAAAAAAeAAAAAAAAAAAAAAAAAAABIg==', 'Eli Plugins LC Sweeper/Eli-Tune-Hard-Tune.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxkaGxwYVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgXGBcTGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8mZmZmZmZojP8MzMzMzMzMRAfQQAxABEAASRWxpUG8QFABFAGwAaQAgAFQAdQBuAGUAICAUACAASABhAHIAZAAgAFQAdQBuAGUSbGNzdxJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDHAMkAywDQAPsBAAAAAAAAAAIBAAAAAAAAAB0AAAAAAAAAAAAAAAAAAAEF', 'Eli Plugins LC Sweeper/Eli-Tune-Natural-Vocal.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxwdHh8YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBobGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8R64UeuFHsjP7mZmZmZmZoRASwT//////////0jP+mZmZmZmZoQACM/6AAAAAAAABABIz/OuFHrhR64EkVsaVBvEBgARQBsAGkAIABUAHUAbgBlACAgFAAgAE4AYQB0AHUAcgBhAGwAIABWAG8AYwBhAGwSbGNzdxJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDOANcA2QDiAOQA7QDyASUBKgAAAAAAAAIBAAAAAAAAACAAAAAAAAAAAAAAAAAAAAEv', 'Eli Plugins LC Sweeper/Eli-Tune-Rap---R&B-Polish.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgXGBkaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8wo9cKPXCkjP7R64UeuFHsRAZAT//////////wjP+zMzMzMzM0QABABIz/R64UeuFHsEkVsaVBvEBsARQBsAGkAIABUAHUAbgBlACAgFAAgAFIAYQBwACAALwAgAFIAJgBCACAAUABvAGwAaQBzAGgSbGNzdxJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDOANcA2QDbAOQA6QEiAScAAAAAAAACAQAAAAAAAAAfAAAAAAAAAAAAAAAAAAABLA==', 'Eli Plugins LC Sweeper/Epi-Clipper-Dark-Warm.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8MzMzMzMzMjP9HrhR64UewRAooT//////////gjP+zMzMzMzM0QABABIz/Qo9cKPXCkEkVsaVBvEBcARQBwAGkAIABDAGwAaQBwAHAAZQByACAgFAAgAEQAYQByAGsAIABXAGEAcgBtEmxjc3cSYXVmeAAIABUAGgAnACwANAA5AEEAWABhAGcAbgB1AHkAgwCOAJYAnQClALAAuQDCAMUAzgDXANkA2wDkAOkBGgEfAAAAAAAAAgEAAAAAAAAAHwAAAAAAAAAAAAAAAAAAASQ=', 'Eli Plugins LC Sweeper/Gio-Bright-Cut.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8cKPXCj1wojP+GZmZmZmZoRBEwQBCM/9mZmZmZmZhAAEAEjP764UeuFHrgSRWxpUG8QEABHAGkAbwAgIBQAIABCAHIAaQBnAGgAdAAgAEMAdQB0Emxjc3cSYXVmeAAIABUAGgAnACwANAA5AEEAWABhAGcAbgB1AHkAgwCOAJYAnQClALAAuQDCAMUAxwDQANIA1ADdAOIBBQEKAAAAAAAAAgEAAAAAAAAAHwAAAAAAAAAAAAAAAAAAAQ8=', 'Eli Plugins LC Sweeper/Hard-Rock-Scoop-+-Whammy.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxwdHh8YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaG1hkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8mZmZmZmZojP+mZmZmZmZoRAyAT//////////QjP/zMzMzMzM0QABABIz/DMzMzMzMzEAwSRWxpUG8QGgBIAGEAcgBkACAAUgBvAGMAawAgIBQAIABTAGMAbwBvAHAAIAArACAAVwBoAGEAbQBtAHkSbGNzdxJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDOANcA2QDbAOQA5gDrASIBJwAAAAAAAAIBAAAAAAAAACAAAAAAAAAAAAAAAAAAAAEs', 'Eli Plugins LC Sweeper/LC-Sweeper-Wah-Motion.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxwdHh8aVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGhobGlhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8mZmZmZmZojP9ZmZmZmZmYRA4QQChAEIz/zMzMzMzMzEAEQACM/weuFHrhR7BJFbGlQbxAXAEwAQwAgAFMAdwBlAGUAcABlAHIAICAUACAAVwBhAGgAIABNAG8AdABpAG8AbhJsY3N3EmF1ZngACAAVABoAJwAsADQAOQBBAFgAYQBnAG4AdQB5AIMAjgCWAJ0ApQCwALkAwgDFAMcAyQDSANQA1gDfAOQBFQEaAAAAAAAAAgEAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAR8=', 'Eli Plugins LC Sweeper/Quontom-JT-EL-Deep-Lead.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8wo9cKPXCkjP9zMzMzMzM0RAaQT//////////ojP/GZmZmZmZoQABABIz/HCj1wo9cKEkVsaVBvEBkAUQB1AG8AbgB0AG8AbQAgAEoAVAAtAEUATAAgIBQAIABEAGUAZQBwACAATABlAGEAZBJsY3N3EmF1ZngACAAVABoAJwAsADQAOQBBAFgAYQBnAG4AdQB5AIMAjgCWAJ0ApQCwALkAwgDFAM4A1wDZANsA5ADpAR4BIwAAAAAAAAIBAAAAAAAAAB8AAAAAAAAAAAAAAAAAAAEo', 'Eli Plugins Pedalboard/Bass-Sub-Contour.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP7mZmZmZmZojP9MzMzMzMzMQtBAGIz/zMzMzMzMzEAAQASM/tHrhR64UexJFbGlQbxASAEIAYQBzAHMAICAUACAAUwB1AGIAIABDAG8AbgB0AG8AdQByEmVwYmQSYXVmeAAIABUAGgAnACwANAA5AEEAWABhAGcAbgB1AHkAgwCOAJYAnQClALAAuQDCAMQAxgDPANEA0wDcAOEBCAENAAAAAAAAAgEAAAAAAAAAHwAAAAAAAAAAAAAAAAAAARI=', 'Eli Plugins Pedalboard/Country-Thinline-Clean-Twang.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxobHB0YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgXGBgZGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP9AAAAAAAAAjP764UeuFHrgRBwgQBRABEAAjP9MzMzMzMzMSRWxpUG8QHgBDAG8AdQBuAHQAcgB5ACAAVABoAGkAbgBsAGkAbgBlACAgFAAgAEMAbABlAGEAbgAgAFQAdwBhAG4AZxJlcGJkEmF1ZngACAAVABoAJwAsADQAOQBBAFgAYQBnAG4AdQB5AIMAjgCWAJ0ApQCwALkAwgDFAMcAyQDLANQA2QEYAR0AAAAAAAACAQAAAAAAAAAeAAAAAAAAAAAAAAAAAAABIg==', 'Eli Plugins Pedalboard/Eli-Tune-Hard-Tune.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxkaGxwYVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgXGBcTGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8mZmZmZmZojP8MzMzMzMzMRAfQQAxABEAASRWxpUG8QFABFAGwAaQAgAFQAdQBuAGUAICAUACAASABhAHIAZAAgAFQAdQBuAGUSZXBiZBJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDHAMkAywDQAPsBAAAAAAAAAAIBAAAAAAAAAB0AAAAAAAAAAAAAAAAAAAEF', 'Eli Plugins Pedalboard/Eli-Tune-Natural-Vocal.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxwdHh8YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBobGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8R64UeuFHsjP7mZmZmZmZoRASwT//////////0jP+mZmZmZmZoQACM/6AAAAAAAABABIz/OuFHrhR64EkVsaVBvEBgARQBsAGkAIABUAHUAbgBlACAgFAAgAE4AYQB0AHUAcgBhAGwAIABWAG8AYwBhAGwSZXBiZBJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDOANcA2QDiAOQA7QDyASUBKgAAAAAAAAIBAAAAAAAAACAAAAAAAAAAAAAAAAAAAAEv', 'Eli Plugins Pedalboard/Eli-Tune-Rap---R&B-Polish.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgXGBkaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8wo9cKPXCkjP7R64UeuFHsRAZAT//////////wjP+zMzMzMzM0QABABIz/R64UeuFHsEkVsaVBvEBsARQBsAGkAIABUAHUAbgBlACAgFAAgAFIAYQBwACAALwAgAFIAJgBCACAAUABvAGwAaQBzAGgSZXBiZBJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDOANcA2QDbAOQA6QEiAScAAAAAAAACAQAAAAAAAAAfAAAAAAAAAAAAAAAAAAABLA==', 'Eli Plugins Pedalboard/Epi-Clipper-Dark-Warm.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8MzMzMzMzMjP9HrhR64UewRAooT//////////gjP+zMzMzMzM0QABABIz/Qo9cKPXCkEkVsaVBvEBcARQBwAGkAIABDAGwAaQBwAHAAZQByACAgFAAgAEQAYQByAGsAIABXAGEAcgBtEmVwYmQSYXVmeAAIABUAGgAnACwANAA5AEEAWABhAGcAbgB1AHkAgwCOAJYAnQClALAAuQDCAMUAzgDXANkA2wDkAOkBGgEfAAAAAAAAAgEAAAAAAAAAHwAAAAAAAAAAAAAAAAAAASQ=', 'Eli Plugins Pedalboard/Gio-Bright-Cut.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8cKPXCj1wojP+GZmZmZmZoRBEwQBCM/9mZmZmZmZhAAEAEjP764UeuFHrgSRWxpUG8QEABHAGkAbwAgIBQAIABCAHIAaQBnAGgAdAAgAEMAdQB0EmVwYmQSYXVmeAAIABUAGgAnACwANAA5AEEAWABhAGcAbgB1AHkAgwCOAJYAnQClALAAuQDCAMUAxwDQANIA1ADdAOIBBQEKAAAAAAAAAgEAAAAAAAAAHwAAAAAAAAAAAAAAAAAAAQ8=', 'Eli Plugins Pedalboard/Hard-Rock-Scoop-+-Whammy.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxwdHh8YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaG1hkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8mZmZmZmZojP+mZmZmZmZoRAyAT//////////QjP/zMzMzMzM0QABABIz/DMzMzMzMzEAwSRWxpUG8QGgBIAGEAcgBkACAAUgBvAGMAawAgIBQAIABTAGMAbwBvAHAAIAArACAAVwBoAGEAbQBtAHkSZXBiZBJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDOANcA2QDbAOQA5gDrASIBJwAAAAAAAAIBAAAAAAAAACAAAAAAAAAAAAAAAAAAAAEs', 'Eli Plugins Pedalboard/LC-Sweeper-Wah-Motion.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxwdHh8aVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGhobGlhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8mZmZmZmZojP9ZmZmZmZmYRA4QQChAEIz/zMzMzMzMzEAEQACM/weuFHrhR7BJFbGlQbxAXAEwAQwAgAFMAdwBlAGUAcABlAHIAICAUACAAVwBhAGgAIABNAG8AdABpAG8AbhJlcGJkEmF1ZngACAAVABoAJwAsADQAOQBBAFgAYQBnAG4AdQB5AIMAjgCWAJ0ApQCwALkAwgDFAMcAyQDSANQA1gDfAOQBFQEaAAAAAAAAAgEAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAR8=', 'Eli Plugins Pedalboard/Quontom-JT-EL-Deep-Lead.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8wo9cKPXCkjP9zMzMzMzM0RAaQT//////////ojP/GZmZmZmZoQABABIz/HCj1wo9cKEkVsaVBvEBkAUQB1AG8AbgB0AG8AbQAgAEoAVAAtAEUATAAgIBQAIABEAGUAZQBwACAATABlAGEAZBJlcGJkEmF1ZngACAAVABoAJwAsADQAOQBBAFgAYQBnAG4AdQB5AIMAjgCWAJ0ApQCwALkAwgDFAM4A1wDZANsA5ADpAR4BIwAAAAAAAAIBAAAAAAAAAB8AAAAAAAAAAAAAAAAAAAEo', 'Eli Plugins Whammy/Bass-Sub-Contour.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP7mZmZmZmZojP9MzMzMzMzMQtBAGIz/zMzMzMzMzEAAQASM/tHrhR64UexJFbGlQbxASAEIAYQBzAHMAICAUACAAUwB1AGIAIABDAG8AbgB0AG8AdQByEndobXkSYXVmeAAIABUAGgAnACwANAA5AEEAWABhAGcAbgB1AHkAgwCOAJYAnQClALAAuQDCAMQAxgDPANEA0wDcAOEBCAENAAAAAAAAAgEAAAAAAAAAHwAAAAAAAAAAAAAAAAAAARI=', 'Eli Plugins Whammy/Country-Thinline-Clean-Twang.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxobHB0YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgXGBgZGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP9AAAAAAAAAjP764UeuFHrgRBwgQBRABEAAjP9MzMzMzMzMSRWxpUG8QHgBDAG8AdQBuAHQAcgB5ACAAVABoAGkAbgBsAGkAbgBlACAgFAAgAEMAbABlAGEAbgAgAFQAdwBhAG4AZxJ3aG15EmF1ZngACAAVABoAJwAsADQAOQBBAFgAYQBnAG4AdQB5AIMAjgCWAJ0ApQCwALkAwgDFAMcAyQDLANQA2QEYAR0AAAAAAAACAQAAAAAAAAAeAAAAAAAAAAAAAAAAAAABIg==', 'Eli Plugins Whammy/Eli-Tune-Hard-Tune.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxkaGxwYVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgXGBcTGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8mZmZmZmZojP8MzMzMzMzMRAfQQAxABEAASRWxpUG8QFABFAGwAaQAgAFQAdQBuAGUAICAUACAASABhAHIAZAAgAFQAdQBuAGUSd2hteRJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDHAMkAywDQAPsBAAAAAAAAAAIBAAAAAAAAAB0AAAAAAAAAAAAAAAAAAAEF', 'Eli Plugins Whammy/Eli-Tune-Natural-Vocal.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxwdHh8YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBobGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8R64UeuFHsjP7mZmZmZmZoRASwT//////////0jP+mZmZmZmZoQACM/6AAAAAAAABABIz/OuFHrhR64EkVsaVBvEBgARQBsAGkAIABUAHUAbgBlACAgFAAgAE4AYQB0AHUAcgBhAGwAIABWAG8AYwBhAGwSd2hteRJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDOANcA2QDiAOQA7QDyASUBKgAAAAAAAAIBAAAAAAAAACAAAAAAAAAAAAAAAAAAAAEv', 'Eli Plugins Whammy/Eli-Tune-Rap---R&B-Polish.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgXGBkaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8wo9cKPXCkjP7R64UeuFHsRAZAT//////////wjP+zMzMzMzM0QABABIz/R64UeuFHsEkVsaVBvEBsARQBsAGkAIABUAHUAbgBlACAgFAAgAFIAYQBwACAALwAgAFIAJgBCACAAUABvAGwAaQBzAGgSd2hteRJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDOANcA2QDbAOQA6QEiAScAAAAAAAACAQAAAAAAAAAfAAAAAAAAAAAAAAAAAAABLA==', 'Eli Plugins Whammy/Epi-Clipper-Dark-Warm.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8MzMzMzMzMjP9HrhR64UewRAooT//////////gjP+zMzMzMzM0QABABIz/Qo9cKPXCkEkVsaVBvEBcARQBwAGkAIABDAGwAaQBwAHAAZQByACAgFAAgAEQAYQByAGsAIABXAGEAcgBtEndobXkSYXVmeAAIABUAGgAnACwANAA5AEEAWABhAGcAbgB1AHkAgwCOAJYAnQClALAAuQDCAMUAzgDXANkA2wDkAOkBGgEfAAAAAAAAAgEAAAAAAAAAHwAAAAAAAAAAAAAAAAAAASQ=', 'Eli Plugins Whammy/Gio-Bright-Cut.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8cKPXCj1wojP+GZmZmZmZoRBEwQBCM/9mZmZmZmZhAAEAEjP764UeuFHrgSRWxpUG8QEABHAGkAbwAgIBQAIABCAHIAaQBnAGgAdAAgAEMAdQB0EndobXkSYXVmeAAIABUAGgAnACwANAA5AEEAWABhAGcAbgB1AHkAgwCOAJYAnQClALAAuQDCAMUAxwDQANIA1ADdAOIBBQEKAAAAAAAAAgEAAAAAAAAAHwAAAAAAAAAAAAAAAAAAAQ8=', 'Eli Plugins Whammy/Hard-Rock-Scoop-+-Whammy.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxwdHh8YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaG1hkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8mZmZmZmZojP+mZmZmZmZoRAyAT//////////QjP/zMzMzMzM0QABABIz/DMzMzMzMzEAwSRWxpUG8QGgBIAGEAcgBkACAAUgBvAGMAawAgIBQAIABTAGMAbwBvAHAAIAArACAAVwBoAGEAbQBtAHkSd2hteRJhdWZ4AAgAFQAaACcALAA0ADkAQQBYAGEAZwBuAHUAeQCDAI4AlgCdAKUAsAC5AMIAxQDOANcA2QDbAOQA5gDrASIBJwAAAAAAAAIBAAAAAAAAACAAAAAAAAAAAAAAAAAAAAEs', 'Eli Plugins Whammy/LC-Sweeper-Wah-Motion.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxwdHh8aVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGhobGlhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8mZmZmZmZojP9ZmZmZmZmYRA4QQChAEIz/zMzMzMzMzEAEQACM/weuFHrhR7BJFbGlQbxAXAEwAQwAgAFMAdwBlAGUAcABlAHIAICAUACAAVwBhAGgAIABNAG8AdABpAG8AbhJ3aG15EmF1ZngACAAVABoAJwAsADQAOQBBAFgAYQBnAG4AdQB5AIMAjgCWAJ0ApQCwALkAwgDFAMcAyQDSANQA1gDfAOQBFQEaAAAAAAAAAgEAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAR8=', 'Eli Plugins Whammy/Quontom-JT-EL-Deep-Lead.aupreset': 'YnBsaXN0MDDWAQIDBAUGBxscHR4YVGRhdGFcbWFudWZhY3R1cmVyVG5hbWVXc3VidHlwZVR0eXBlV3ZlcnNpb27bCAkKCwwNDg8QERITFBUWFxgZGBgaGFhkZWxheU1peFVkcml2ZVZsY0ZyZXFWbGNHYWluU2xjUVlzd2VlcFJhdGVadHVuZUFtb3VudFd0dW5lS2V5VnR1bmVPbld2ZXJiTWl4WndoYW1teVNlbWkjP8wo9cKPXCkjP9zMzMzMzM0RAaQT//////////ojP/GZmZmZmZoQABABIz/HCj1wo9cKEkVsaVBvEBkAUQB1AG8AbgB0AG8AbQAgAEoAVAAtAEUATAAgIBQAIABEAGUAZQBwACAATABlAGEAZBJ3aG15EmF1ZngACAAVABoAJwAsADQAOQBBAFgAYQBnAG4AdQB5AIMAjgCWAJ0ApQCwALkAwgDFAM4A1wDZANsA5ADpAR4BIwAAAAAAAAIBAAAAAAAAAB8AAAAAAAAAAAAAAAAAAAEo'}
-def repair_scan_all(fix=False, home=None):
-    """v1.27.2 ONE BUTTON, no file picking: auto-search every known
-    location for eli's custom plugins/presets/apps — EliPlugins.app,
-    Components/VST3/VST/CLAP (user+system), Audio Presets, Logic
-    Plug-In Settings, User Patches, User Channel Strip Settings.
-    Checks bundle structure, preset plist validity, readability.
-    fix=True (only on eli's yes): creates missing Logic user dirs and
-    installs bundled Eli presets where missing (never overwrites)."""
-    import plistlib as _pl
-    home = Path(home).expanduser() if home else Path.home()
-    is_mac = sys.platform == "darwin" or home is not None and str(home).startswith("/Users")
-    roots = {
-      "EliPlugins app": [Path("/Applications/EliPlugins.app"), home/"Applications/EliPlugins.app"],
-      "Logic Pro app": [Path("/Applications/Logic Pro.app")],
-      "AU Components (user)": [home/"Library/Audio/Plug-Ins/Components"],
-      "AU Components (system)": [Path("/Library/Audio/Plug-Ins/Components")],
-      "VST3 (user)": [home/"Library/Audio/Plug-Ins/VST3"],
-      "VST3 (system)": [Path("/Library/Audio/Plug-Ins/VST3")],
-      "VST (user)": [home/"Library/Audio/Plug-Ins/VST"],
-      "CLAP (user)": [home/"Library/Audio/Plug-Ins/CLAP"],
-      "Audio Presets (user)": [home/"Library/Audio/Presets"],
-      "Audio Presets (system)": [Path("/Library/Audio/Presets")],
-      "Logic Plug-In Settings": [home/"Music/Audio Music Apps/Plug-In Settings",
-                                 home/"Library/Application Support/Logic/Plug-In Settings"],
-      "User Patches": [home/"Music/Audio Music Apps/Patches",
-                       home/"Music/Audio Music Apps/User Patches",
-                       home/"Library/Application Support/Logic/Patches"],
-      "User Channel Strip Settings": [home/"Music/Audio Music Apps/Channel Strip Settings",
-                       home/"Music/Audio Music Apps/User Channel Strip Settings",
-                       home/"Library/Application Support/Logic/Channel Strip Settings"],
-      "Custom apps (Applications)": [Path("/Applications"), home/"Applications"],
-    }
-    exts = (".component", ".vst3", ".vst", ".clap", ".app", ".appex")
-    locations, issues, eli_items = [], [], []
-    for label, paths in roots.items():
-        for p in paths:
-            entry = {"label": label, "path": str(p), "exists": p.exists(), "count": 0, "eli": []}
-            if p.is_dir():
+def scan_all_plugins(fix=False):
+    """One-button: auto-find Eli plugins/presets/apps, no file picking.
+    Checks bundle Info.plist (missing = black box), preset plist validity
+    (unreadable = click does nothing), and PERMISSIONS (not user-readable/
+    writable, quarantine flag). fix=True: chmod u+rwX on items in the
+    user's own folders, create missing Logic user folders, strip
+    quarantine from EliPlugins.app only. Never deletes/overwrites.
+    System folders are read-only here (need admin password in macOS)."""
+    import plistlib, stat as _stat
+    home=Path.home()
+    locs=[("/Applications/EliPlugins.app","EliPlugins app"),
+      ("/Applications/Logic Pro.app","Logic Pro"),
+      (str(home/"Library/Audio/Plug-Ins/Components"),"AU Components (user)"),
+      ("/Library/Audio/Plug-Ins/Components","AU Components (system)"),
+      (str(home/"Library/Audio/Plug-Ins/VST3"),"VST3 (user)"),
+      ("/Library/Audio/Plug-Ins/VST3","VST3 (system)"),
+      (str(home/"Library/Audio/Plug-Ins/VST"),"VST (user)"),
+      (str(home/"Library/Audio/Plug-Ins/CLAP"),"CLAP (user)"),
+      (str(home/"Library/Audio/Presets"),"Audio Presets (user)"),
+      ("/Library/Audio/Presets","Audio Presets (system)"),
+      (str(home/"Music/Audio Music Apps/Plug-In Settings"),"Logic Plug-In Settings"),
+      (str(home/"Music/Audio Music Apps/Patches"),"User Patches"),
+      (str(home/"Music/Audio Music Apps/Channel Strip Settings"),"User Channel Strip Settings"),
+      (str(home/"Library/Application Support/Logic"),"Logic support (user)")]
+    create=[home/"Music/Audio Music Apps/Plug-In Settings",
+            home/"Music/Audio Music Apps/Patches",
+            home/"Music/Audio Music Apps/Channel Strip Settings"]
+    issues=[]; fixed=[]; found={}
+    for c in create:
+        if not c.is_dir():
+            issues.append(f"MISSING FOLDER: {c}")
+            if fix:
+                try: c.mkdir(parents=True,exist_ok=True); fixed.append(f"created {c}")
+                except Exception as e: issues.append(f"could not create {c}: {e}")
+    for raw,label in locs:
+        base=Path(raw); items=[]
+        if base.is_dir() and base.suffix in (".app",".component",".vst3",".vst",".clap"):
+            items=[base]
+        elif base.is_dir():
+            items=sorted(x for x in base.rglob("*") if x.suffix.lower() in
+                         (".app",".component",".vst3",".vst",".clap",".aupreset",".pst",".cst",".patch"))[:400]
+        elif base.exists(): items=[base]
+        eli=[x for x in items if "eli" in x.name.lower()]
+        found[label]={"path":raw,"exists":base.exists(),"items":len(items),"eli_items":len(eli)}
+        for x in items:
+            try: mode=_stat.S_IMODE(x.stat().st_mode)
+            except Exception as e: issues.append(f"UNREADABLE {x}: {e}"); continue
+            own=str(x).startswith(str(home))
+            if x.suffix.lower() in (".app",".component",".vst3",".vst",".clap") and x.is_dir():
+                if not (x/"Contents/Info.plist").is_file():
+                    issues.append(f"BROKEN BUNDLE (no Contents/Info.plist = black box): {x}")
+            if x.suffix.lower() in (".aupreset",".pst",".cst",".patch") and x.is_file():
                 try:
-                    kids = sorted(p.iterdir(), key=lambda x: x.name.lower())
-                except Exception as e:
-                    issues.append(f"{label}: cannot read {p} ({e})"); kids = []
-                entry["count"] = len(kids)
-                for k in kids:
-                    if re.search(r"eli|forever|quontom|clipper", k.name, re.I):
-                        entry["eli"].append(k.name); eli_items.append(str(k))
-                    if k.suffix.lower() in exts and k.is_dir():
-                        if not (k/"Contents/Info.plist").is_file():
-                            issues.append(f"broken bundle (no Contents/Info.plist): {k}")
-                # preset validity, bounded walk
-                bad = 0; total_presets = 0
-                for f in list(p.rglob("*.aupreset"))[:2000]:
-                    total_presets += 1
-                    try: _pl.loads(f.read_bytes())
-                    except Exception: bad += 1; issues.append(f"unreadable preset (clicking does nothing): {f}")
-                if total_presets: entry["presets"] = total_presets; entry["bad_presets"] = bad
-            locations.append(entry)
-    fixes = []
-    if fix:
-        for d in [home/"Music/Audio Music Apps/Plug-In Settings",
-                  home/"Music/Audio Music Apps/Patches",
-                  home/"Music/Audio Music Apps/Channel Strip Settings",
-                  home/"Library/Audio/Presets"]:
-            if not d.exists():
-                d.mkdir(parents=True, exist_ok=True); fixes.append(f"created {d}")
-        import base64 as _b64
-        for rel, data_b64 in sorted(_ELI_PRESETS_B64.items()):
-            for dest_root in [home/"Music/Audio Music Apps/Plug-In Settings",
-                              home/"Library/Audio/Presets"]:
-                dest = dest_root/rel
-                if not dest.exists():
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    dest.write_bytes(_b64.b64decode(data_b64)); fixes.append(f"installed preset {dest}")
-    found_app = any(e["label"]=="EliPlugins app" and e["exists"] for e in locations)
-    return {"ok": True, "fix": bool(fix), "platform": sys.platform,
-            "eliplugins_app_found": found_app,
-            "locations": locations, "eli_items": sorted(set(eli_items)),
-            "issues": issues, "fixes_applied": fixes,
-            "next_steps": (["Quit Logic, reopen EliPlugins.app once (registers AUv3), then Logic > Settings > Plug-in Manager > Reset & Rescan Selection",
-                            "Presets appear under User Patches / Plug-In Settings > Eli Plugins …"] if is_mac else
-                           ["Mac locations scanned as paths; run on the Mac for live auval/Logic rescan"]),
-            "message": f"Scanned {len(locations)} known locations, {len(set(eli_items))} Eli items, {len(issues)} issues"
-                       + (f", {len(fixes)} fixes applied" if fix else " — tap Fix to apply safe fixes")}
+                    with open(x,"rb") as f: plistlib.load(f)
+                except Exception:
+                    issues.append(f"UNREADABLE PRESET (click does nothing): {x}")
+            need=_stat.S_IRUSR|_stat.S_IWUSR|(_stat.S_IXUSR if x.is_dir() else 0)
+            if own and (mode & need)!=need:
+                issues.append(f"PERMISSIONS {oct(mode)} (you can't fully read/write): {x}")
+                if fix:
+                    try: os.chmod(x,mode|need); fixed.append(f"chmod {oct(mode)}->{oct(mode|need)} {x}")
+                    except Exception as e: issues.append(f"chmod failed {x}: {e}")
+            try: quar="com.apple.quarantine" in os.listxattr(x)
+            except Exception: quar=False
+            if quar and "eli" in x.name.lower():
+                issues.append(f"QUARANTINED (macOS may block it): {x}")
+                if fix:
+                    try: os.removexattr(x,"com.apple.quarantine"); fixed.append(f"quarantine removed {x}")
+                    except Exception as e: issues.append(f"quarantine removal failed {x}: {e}")
+    return {"ok":True,"fix":bool(fix),"locations":found,"issues":issues,"fixed":fixed,
+            "summary":f"{sum(v['eli_items'] for v in found.values())} Eli items, {len(issues)} issues, {len(fixed)} fixed",
+            "next":"Quit Logic, open EliPlugins.app once, then Logic Settings > Plug-in Manager > Reset & Rescan Selection."}
 
 def subscription_status():
     lic=license_check()
@@ -5530,7 +5516,7 @@ def serve(port=8791):
                 elif path == "/api/repair/scan":
                     self._json(repair_scan(body.get("path") or ""))
                 elif path == "/api/repair/scan-all":
-                    self._json(repair_scan_all(fix=bool(body.get("fix"))))
+                    self._json(scan_all_plugins(fix=bool(body.get("fix"))))
                 elif path == "/api/multirepair":
                     self._json(multirepair_run(body.get("path") or "", fix=bool(body.get("fix"))))
                 elif path == "/api/repair/apply":
@@ -6300,8 +6286,35 @@ def normalize_meta_display(opts=None, device="Meta Quest 3S", premium=None):
               "premium_unlocked": bool(premium), "locked_clamped": locked})
     return o
 
+_ADB_URLS={"darwin":"https://dl.google.com/android/repository/platform-tools-latest-darwin.zip",
+ "win32":"https://dl.google.com/android/repository/platform-tools-latest-windows.zip",
+ "linux":"https://dl.google.com/android/repository/platform-tools-latest-linux.zip"}
+def ensure_adb():
+    """ADB instantly: bundled runtime/platform-tools first, system adb,
+    else auto-download Google platform-tools (~13MB) into runtime/."""
+    exe="adb.exe" if sys.platform=="win32" else "adb"
+    bundled=Path(__file__).resolve().parent/"runtime"/"platform-tools"/exe
+    if bundled.is_file(): return str(bundled)
+    found=shutil.which("adb")
+    if found: return found
+    url=_ADB_URLS.get(sys.platform) or _ADB_URLS["linux"]
+    try:
+        import urllib.request, zipfile, io
+        data=urllib.request.urlopen(url,timeout=120).read()
+        dest=Path(__file__).resolve().parent/"runtime"; dest.mkdir(exist_ok=True)
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            for n in z.namelist():
+                if n.startswith("platform-tools/") and not n.endswith("/"):
+                    out=dest/n; out.parent.mkdir(parents=True,exist_ok=True)
+                    out.write_bytes(z.read(n))
+        if bundled.is_file():
+            if sys.platform!="win32": os.chmod(bundled,0o755)
+            return str(bundled)
+    except Exception:
+        return None
+    return None
 def _adb():
-    return shutil.which("adb")
+    return ensure_adb()
 
 def sense_oculus_devices(runner=None):
     """Custom installer sensing: ADB devices (cable + Wi-Fi), model,
@@ -6310,7 +6323,7 @@ def sense_oculus_devices(runner=None):
     if not adb:
         return {"ok": False, "adb": False, "devices": [],
                 "detail": "🥽 ADB not installed on this computer yet.",
-                "steps": ["Install Android platform-tools (free, Google), or use the Wi-Fi companion in-headset.",
+                "steps": ["ADB auto-download failed (no internet?) — reconnect and tap Sense devices again; it downloads itself.",
                           "Developer mode ON (Meta Horizon app), USB-C plugged in, Allow USB debugging, then Sense devices again."]}
     run = runner or (lambda cmd: subprocess.run(cmd, capture_output=True, text=True, timeout=15))
     try:
