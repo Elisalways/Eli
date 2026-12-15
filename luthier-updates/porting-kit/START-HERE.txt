@@ -1,3 +1,13 @@
+v1.24.0: Oculus own compiler/checker/repair + custom installer.
+Sense devices (cable/Wi-Fi, model/battery/Wi-Fi IP), compiler check
+(route/toolchains/APK-OBB/Meta display), Oculus repair (yes/no fixes),
+Meta options (resolution scale, refresh, OLED-sim, foveated, textures,
+guardian, passthrough, hand tracking, spatial audio; max/OLED crown
+Premium), send via torrent (same seamless build-first order) OR cable
+install OR Wi-Fi install (APK + OBB placed automatically), and
+preinstall the torrent-extractor companion from this computer by
+cable or Wi-Fi buttons. Merged on v1.22.1 auto-update fix + v1.23.
+
 v1.23.0: Eli corrections. (1) X close toggle on EVERY card/panel
 (tap title or nav tile to reopen), admin panel closable with its
 own X + Open Admin button. (2) Repair scans ALL apps/DAWs/games/

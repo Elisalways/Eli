@@ -1,6 +1,6 @@
 {
-  "version": "1.23.0",
-  "notes": "v1.23.0 X close toggles everywhere, closable admin, repair all apps/DAWs, seamless Oculus order, useful Game/Dolphin/DAW settings wired into packages",
+  "version": "1.24.0",
+  "notes": "v1.24.0 Oculus compiler/checker/repair, device-sensing custom installer, Meta max res/refresh/OLED options, torrent/cable/Wi-Fi send, preinstall torrent-extractor companion (merged on v1.22.1 auto-update + v1.23, one atomic publish)",
   "license": {
     "checkout_url": "",
     "tiers": {}
@@ -8,31 +8,31 @@
   "files": [
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.23.0",
-      "sha256": "56c54a6dd94dec0552f7461248be2d4c61c7d3693430dcac379a7336b92e9c83",
-      "size": 357228
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.24.0",
+      "sha256": "fae7cfc57ae3a9c9431699dbb6919beec19719c054a590bfc16fd7a71fed9a2b",
+      "size": 377706
     },
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.23.0",
-      "sha256": "34cc14f120923625d6d0b38199e3bc0b3cec47f06bd73e6101afc8d130cc001d",
-      "size": 125816
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.24.0",
+      "sha256": "b20bb1743ae86d2bbb472823aa5f8487a2cbb00171d3c38d7a572a72ae347de8",
+      "size": 131606
     },
     {
       "path": "START-HERE.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.23.0",
-      "sha256": "c20b489b4adba805d77a0e7a9b63c200a26b656cb8c37820e339deeaf9a1dbee",
-      "size": 20062
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.24.0",
+      "sha256": "e1bfa16b7afe6158620e4b79960aa628d3f15cea86ba37863c07c3b85ac30a90",
+      "size": 20670
     },
     {
       "path": "portkit_backend.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.23.0",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.24.0",
       "sha256": "ebdf3e9e228dcc61431424e02ca42fdbd7df957b989593acf2432ae879ac952a",
       "size": 24882
     },
     {
       "path": "PAYMENTS-SECURITY.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PAYMENTS-SECURITY.txt?v=1.23.0",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PAYMENTS-SECURITY.txt?v=1.24.0",
       "sha256": "cbf27a69e9e9ae1360dc384dec1791adf87b3baa6eccc9466d5be811f43f65a5",
       "size": 1754
     }

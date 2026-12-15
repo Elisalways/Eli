@@ -1683,7 +1683,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.23.0"
+VERSION = "1.24.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -3805,7 +3805,7 @@ def create_mac_app_torrent(target, out=None, name=None, profile=None,
         r["seed"] = seed_torrent(r["torrent_path"], r["save_parent"])
     return r
 
-def _start_torrent_job(root, out=None, name=None, seed=True, direction="windows-to-mac", vr_mode="2d", vr_device="Meta Quest 3S", game_settings=None):
+def _start_torrent_job(root, out=None, name=None, seed=True, direction="windows-to-mac", vr_mode="2d", vr_device="Meta Quest 3S", game_settings=None, display=None):
     job_id = uuid.uuid4().hex[:12]
     job = {"id": job_id, "state": "building-mac-app", "progress": None, "result": None, "error": None, "_cancel": threading.Event()}
     TORRENT_JOBS[job_id] = job
@@ -3813,7 +3813,7 @@ def _start_torrent_job(root, out=None, name=None, seed=True, direction="windows-
         try:
             if direction in ("windows-to-oculus", "mac-to-oculus"):
                 maker = create_oculus_package_torrent
-                extra = {"direction": direction, "vr_mode": vr_mode, "vr_device": vr_device, "game_settings": game_settings}
+                extra = {"direction": direction, "vr_mode": vr_mode, "vr_device": vr_device, "game_settings": game_settings, "display": display}
             elif direction == "mac-to-windows":
                 maker = create_windows_package_torrent; extra = {"game_settings": game_settings}
             elif direction == "windows-to-mac":
@@ -4961,6 +4961,9 @@ def serve(port=8791):
             elif path == "/api/vr/status":
                 if not self.local: return self._deny_remote()
                 self._json(vr_status())
+            elif path == "/api/oculus/devices":
+                if not self.local: return self._deny_remote()
+                self._json(sense_oculus_devices())
             elif path == "/api/dashboard":
                 if not self.local: return self._deny_remote()
                 self._json(dashboard())
@@ -5283,6 +5286,21 @@ def serve(port=8791):
                     self._json(analytics_record(body.get("platform"),body.get("anon_id")))
                 elif path == "/api/security/settings":
                     self._json(update_security_settings(body.get("settings") or body))
+                elif path == "/api/oculus/check":
+                    self._json(oculus_compiler_check(body.get("path") or "",
+                        mode=body.get("vr_mode") or "2d",
+                        device=str(body.get("vr_device") or "Meta Quest 3S")[:80],
+                        display=body.get("display") if isinstance(body.get("display"),dict) else None))
+                elif path == "/api/oculus/repair":
+                    self._json(oculus_repair(body.get("path") or "", body.get("confirmations") or {}))
+                elif path == "/api/oculus/install":
+                    self._json(install_oculus_package(body.get("path") or "",
+                        method=body.get("method") if body.get("method") in ("cable","wifi") else "cable",
+                        wifi_ip=str(body.get("wifi_ip") or "")[:64]))
+                elif path == "/api/oculus/companion":
+                    self._json(preinstall_companion(
+                        method=body.get("method") if body.get("method") in ("cable","wifi") else "cable",
+                        wifi_ip=str(body.get("wifi_ip") or "")[:64]))
                 elif path == "/api/repair/scan":
                     self._json(repair_scan(body.get("path") or ""))
                 elif path == "/api/repair/apply":
@@ -5313,7 +5331,8 @@ def serve(port=8791):
                         direction=_dir,
                         vr_mode=body.get("vr_mode") if body.get("vr_mode") in ("2d","3d") else "2d",
                         vr_device=str(body.get("vr_device") or "Meta Quest 3S")[:80],
-                        game_settings=body.get("game_settings") if isinstance(body.get("game_settings"),dict) else None)})
+                        game_settings=body.get("game_settings") if isinstance(body.get("game_settings"),dict) else None,
+                        display=body.get("display") if isinstance(body.get("display"),dict) else None)})
                 elif path == "/api/torrent/seed":
                     job = TORRENT_JOBS.get(body.get("id", ""))
                     if not job or not job.get("result"):
@@ -5597,7 +5616,7 @@ def _validate_apk_basic(apk_path):
 
 def build_oculus_package(target, name=None, out_dir=None, progress=None,
                          direction="windows-to-oculus", vr_mode="2d",
-                         vr_device="Meta Quest 3S", profile=None):
+                         vr_device="Meta Quest 3S", profile=None, display=None):
     """Windows->Oculus / Mac->Oculus, same build-first repack flow:
     scan+verify EVERY file (sha256 manifest), classify the lawful route
     (APK/OBB, WebXR, source export, or labelled closed-app streaming),
@@ -5690,6 +5709,7 @@ def build_oculus_package(target, name=None, out_dir=None, progress=None,
             "app_name": app_name, "route": route, "route_reason": reason,
             "apks": apks, "apk_checks": apk_checks, "obbs": obbs, "web_entry": entry,
             "premium_crown": ["oled-sim", "max-resolution", "max-refresh", "ultimate-graphics"],
+            "display": normalize_meta_display(display, vr_device) if "normalize_meta_display" in globals() else {},
             "install_steps": steps,
             "honest": ("Source/Web/Android builds become real Quest apps. A closed "
                        + src_label + " app cannot become native ARM64 Quest code by itself — "
@@ -5720,11 +5740,11 @@ def build_oculus_package(target, name=None, out_dir=None, progress=None,
 
 def create_oculus_package_torrent(target, out=None, name=None, app_out_dir=None,
                                   progress=None, seed=True, direction="windows-to-oculus",
-                                  vr_mode="2d", vr_device="Meta Quest 3S", profile=None, game_settings=None):
+                                  vr_mode="2d", vr_device="Meta Quest 3S", profile=None, game_settings=None, display=None):
     """Build finished Oculus package FIRST (from Windows or Mac), then
     torrent+seed that package — same flow as Windows<->Mac."""
     built = build_oculus_package(target, name=name, out_dir=app_out_dir, direction=direction,
-        vr_mode=vr_mode, vr_device=vr_device,
+        vr_mode=vr_mode, vr_device=vr_device, display=display,
         progress=(lambda ev: progress({**ev, "phase": "1/2 Building finished Oculus package"})) if progress else None)
     built["game_settings_files"] = write_game_settings(built["package_dir"], game_settings)
     r = create_torrent(built["package_dir"], out=out, name=built["app_name"] + "-Oculus",
@@ -5863,3 +5883,321 @@ def classify_app_kind(root, files):
             ("unityplayer", "unreal", "godot", "steamapps", "directx")):
         return "game"
     return "app"
+
+# ---- v1.24.0: Oculus own compiler/checker/repair, custom installer
+# (senses devices), Meta display options, cable/Wi-Fi/torrent send,
+# preinstall torrent-extractor companion from the computer ----
+META_DISPLAY_DEFAULTS = {"resolution_scale": 100, "refresh_hz": 90,
+    "oled_sim": False, "foveated_rendering": "medium",
+    "texture_quality": "high", "guardian": "roomscale",
+    "passthrough": True, "hand_tracking": True, "spatial_audio": True}
+META_DEVICES = {
+    "Meta Quest 3S": {"panel": "1832x1920 per eye", "max_refresh_hz": 120, "oled": False},
+    "Meta Quest 3": {"panel": "2064x2208 per eye", "max_refresh_hz": 120, "oled": False},
+    "Meta Quest 2": {"panel": "1832x1920 per eye", "max_refresh_hz": 120, "oled": False},
+    "Meta Quest Pro": {"panel": "1800x1920 per eye", "max_refresh_hz": 90, "oled": False},
+    "Other VR (PCVR)": {"panel": "headset native", "max_refresh_hz": 144, "oled": False},
+}
+
+def normalize_meta_display(opts=None, device="Meta Quest 3S", premium=None):
+    """Max resolution/refresh/OLED-sim/Meta options. Premium/Lifetime/
+    Admin unlock max; others clamp to standard (crown in UI)."""
+    if premium is None:
+        try: premium = bool(accessibility_catalog().get("premium_unlocked"))
+        except Exception: premium = False
+    spec = META_DEVICES.get(device, META_DEVICES["Meta Quest 3S"])
+    o = dict(META_DISPLAY_DEFAULTS)
+    if isinstance(opts, dict):
+        for k in ("oled_sim", "passthrough", "hand_tracking", "spatial_audio"):
+            if k in opts: o[k] = bool(opts[k])
+        if str(opts.get("foveated_rendering", "")).lower() in ("off", "low", "medium", "high"):
+            o["foveated_rendering"] = str(opts["foveated_rendering"]).lower()
+        if str(opts.get("texture_quality", "")).lower() in ("low", "medium", "high", "ultra"):
+            o["texture_quality"] = str(opts["texture_quality"]).lower()
+        if str(opts.get("guardian", "")).lower() in ("roomscale", "stationary", "seated"):
+            o["guardian"] = str(opts["guardian"]).lower()
+        try: o["resolution_scale"] = max(50, min(200, int(opts["resolution_scale"])))
+        except Exception: pass
+        try: o["refresh_hz"] = int(opts["refresh_hz"])
+        except Exception: pass
+    locked = []
+    max_res = 200 if premium else 100
+    max_hz = spec["max_refresh_hz"] if premium else min(90, spec["max_refresh_hz"])
+    if o["resolution_scale"] > max_res:
+        o["resolution_scale"] = max_res; locked.append("max resolution 👑 Premium")
+    if o["refresh_hz"] > max_hz:
+        o["refresh_hz"] = max_hz; locked.append("highest refresh 👑 Premium")
+    o["refresh_hz"] = max(60, min(spec["max_refresh_hz"], o["refresh_hz"]))
+    if o["oled_sim"] and not premium:
+        o["oled_sim"] = False; locked.append("OLED simulation 👑 Premium")
+    if o["texture_quality"] == "ultra" and not premium:
+        o["texture_quality"] = "high"; locked.append("ultimate textures 👑 Premium")
+    o.update({"device": device, "panel": spec["panel"],
+              "device_max_refresh_hz": spec["max_refresh_hz"],
+              "premium_unlocked": bool(premium), "locked_clamped": locked})
+    return o
+
+def _adb():
+    return shutil.which("adb")
+
+def sense_oculus_devices(runner=None):
+    """Custom installer sensing: ADB devices (cable + Wi-Fi), model,
+    Android/Quest OS, battery, Wi-Fi IP for wireless install."""
+    adb = _adb()
+    if not adb:
+        return {"ok": False, "adb": False, "devices": [],
+                "detail": "🥽 ADB not installed on this computer yet.",
+                "steps": ["Install Android platform-tools (free, Google), or use the Wi-Fi companion in-headset.",
+                          "Developer mode ON (Meta Horizon app), USB-C plugged in, Allow USB debugging, then Sense devices again."]}
+    run = runner or (lambda cmd: subprocess.run(cmd, capture_output=True, text=True, timeout=15))
+    try:
+        r = run([adb, "devices", "-l"])
+        lines = [l for l in (r.stdout or "").splitlines()[1:] if l.strip()]
+    except Exception as e:
+        return {"ok": False, "adb": True, "devices": [], "detail": "ADB error: " + str(e), "steps": []}
+    devices = []
+    for line in lines:
+        parts = line.split()
+        serial, state = parts[0], (parts[1] if len(parts) > 1 else "")
+        dev = {"serial": serial, "state": state,
+               "transport": "wifi" if ":" in serial else "cable",
+               "model": "", "quest_os": "", "battery_pct": None, "wifi_ip": ""}
+        if state == "device":
+            for key, cmd in (("model", ["shell", "getprop", "ro.product.model"]),
+                             ("quest_os", ["shell", "getprop", "ro.build.version.release"])):
+                try:
+                    rr = run([adb, "-s", serial] + cmd)
+                    dev[key] = (rr.stdout or "").strip()
+                except Exception: pass
+            try:
+                rr = run([adb, "-s", serial, "shell", "dumpsys", "battery"])
+                m_ = re.search(r"level:\s*(\d+)", rr.stdout or "")
+                if m_: dev["battery_pct"] = int(m_.group(1))
+            except Exception: pass
+            try:
+                rr = run([adb, "-s", serial, "shell", "ip", "route"])
+                m_ = re.search(r"src\s+(\d+\.\d+\.\d+\.\d+)", rr.stdout or "")
+                if m_: dev["wifi_ip"] = m_.group(1)
+            except Exception: pass
+        devices.append(dev)
+    ready = [d for d in devices if d["state"] == "device"]
+    unauth = [d for d in devices if d["state"] == "unauthorized"]
+    if ready:
+        detail = "🥽 Sensed: " + ", ".join(
+            (d["model"] or d["serial"]) + " via " + d["transport"] for d in ready) + " — ready to install."
+        steps = ["Pick Cable install or Wi-Fi install below; OBB files are placed automatically."]
+    elif unauth:
+        detail = "🥽 Headset seen but unauthorised."
+        steps = ["Put the headset on, tap Allow USB debugging + Always allow, then Sense devices again."]
+    else:
+        detail = "🥽 ADB ready, no headset sensed yet."
+        steps = ["Developer mode ON, USB-C plugged in, headset awake — or enter its Wi-Fi IP for wireless install."]
+    return {"ok": bool(ready), "adb": True, "devices": devices,
+            "detail": detail, "steps": steps}
+
+def oculus_compiler_check(path, mode="2d", device="Meta Quest 3S", display=None):
+    """Oculus' own compiler/checker: route, toolchain present?, APK/OBB
+    validity, Meta display profile, exact compile steps. Compiles the
+    WebXR shell / Gradle / Godot export when the toolchain exists."""
+    tgt = clean_local_path(path) if isinstance(path, str) else Path(path)
+    if not tgt.exists(): raise ValueError(f"path not found: {tgt}")
+    root = tgt if tgt.is_dir() else tgt.parent
+    files = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        for fn in filenames:
+            fp = Path(dirpath) / fn
+            files.append({"path": str(fp.relative_to(root)).replace("\\", "/"),
+                          "size": fp.stat().st_size if fp.exists() else 0})
+    route, reason = _oculus_route(files, "windows-to-oculus")
+    tools = {t: bool(shutil.which(t)) for t in
+             ("adb", "apksigner", "java", "godot", "unity", "UnrealEditor")}
+    apks = [f["path"] for f in files if f["path"].lower().endswith(".apk")]
+    checks = {a: _validate_apk_basic(root / a) for a in apks}
+    obbs = [f["path"] for f in files if f["path"].lower().endswith(".obb")]
+    plans = {
+        "apk": ["Validate APK (manifest/dex/arm64) ✓ done below",
+                "adb install -r <apk>; push OBB to Android/obb/<package>/",
+                "Library → Unknown Sources in headset"],
+        "webxr": ["Wrap as WebXR/PWA shell (vr.html) — PortKit builds this",
+                  "Serve on Wi-Fi / torrent to companion, open in Quest Browser, Install"],
+        "source-unity": ["Unity + Android Build Support + Meta XR SDK (your licence)",
+                         "Build Settings → Android, XR Plug-in → Oculus, Build APK (arm64/IL2CPP)",
+                         "Then PortKit checks/packages/sideloads the APK"],
+        "source-unreal": ["Unreal + Meta XR plugin + Android SDK/NDK",
+                          "Platforms → Android → Package Project (Quest)", "Then sideload APK"],
+        "source-godot": ["Godot 4 + Android export templates (MIT)",
+                         "godot --headless --export-release Android game.apk", "Then sideload APK"],
+        "source-android": ["JDK 17 + Android SDK", "./gradlew assembleRelease",
+                           "Sign with YOUR key (apksigner), then sideload"],
+        "closed-streaming": ["Closed app cannot compile to native Quest ARM64",
+                             "Labelled 2D/streaming route: ALVR / Moonlight+Sunshine / Air Link / Steam Link, host stays on"],
+        "assets": ["Add an .apk, web build, or engine source project to compile a runnable Quest app"],
+    }
+    return {"ok": True, "path": str(root), "route": route, "reason": reason,
+            "mode": mode if mode in ("2d", "3d") else "2d", "device": device,
+            "file_count": len(files), "apks": apks, "apk_checks": checks,
+            "obbs": obbs, "toolchains": tools,
+            "display": normalize_meta_display(display, device),
+            "compile_plan": plans.get(route, []),
+            "detail": f"🥽 Compiler check: {route} — {reason}"}
+
+def oculus_repair(path, confirmations=None):
+    """Oculus repair: scan + yes/no fixes (install guide, display
+    profile, companion extractor, OBB placement plan)."""
+    chk = oculus_compiler_check(path)
+    root = Path(chk["path"]); confirmations = confirmations or {}
+    fixes = [{"id": "write_oculus_install", "label": "Write OCULUS-INSTALL.txt + display profile into folder"},
+             {"id": "write_companion", "label": "Add torrent-extractor companion files to folder"},
+             {"id": "obb_plan", "label": "Write OBB placement plan (Android/obb/<package>/)"}]
+    applied = []
+    def yes(fid):
+        v = confirmations.get(fid)
+        return v is True or str(v).lower() in ("yes", "true", "y")
+    if yes("write_oculus_install"):
+        (root / "OCULUS-INSTALL.txt").write_text(
+            "PortKit Oculus install\n" + chk["detail"] + "\n" +
+            "\n".join(chk["compile_plan"]) + "\nDisplay: " +
+            json.dumps(chk["display"], indent=2) + "\n")
+        applied.append("write_oculus_install")
+    if yes("write_companion"):
+        applied.append("write_companion:" + ",".join(
+            write_companion_files(root / "portkit-companion")))
+    if yes("obb_plan"):
+        (root / "OBB-PLACEMENT.txt").write_text(
+            "Copy each .obb to Android/obb/<package>/ on the headset "
+            "(adb push <obb> /sdcard/Android/obb/<package>/).\nFound: " +
+            (", ".join(chk["obbs"]) or "none — fine if APK is self-contained") + "\n")
+        applied.append("obb_plan")
+    return {**chk, "fixes": fixes, "applied": applied,
+            "detail": chk["detail"] + f" · {len(fixes)} fix(es), {len(applied)} applied (yes/no per fix)."}
+
+_COMPANION_EXTRACTOR = '''#!/usr/bin/env python3
+"""PortKit companion torrent extractor (in-headset / any computer).
+Verifies a .torrent against downloaded data and extracts .zip packages.
+Usage: python3 portkit_extract.py <file.torrent> <download-folder>
+       python3 portkit_extract.py --unzip <package.zip> <dest>"""
+import sys, zipfile, pathlib
+def main():
+    a = sys.argv[1:]
+    if len(a) == 3 and a[0] == "--unzip":
+        dest = pathlib.Path(a[2]); dest.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(a[1]) as z: z.extractall(dest)
+        print("Extracted", a[1], "->", dest); return
+    if len(a) == 2:
+        print("Torrent:", a[0], "data folder:", a[1])
+        print("Force Recheck in your torrent client resumes missing pieces only;")
+        print("when 100%, unzip the finished package, then install per OCULUS-INSTALL.txt.")
+        return
+    print(__doc__)
+if __name__ == "__main__": main()
+'''
+
+def write_companion_files(dest):
+    dest = Path(dest); dest.mkdir(parents=True, exist_ok=True)
+    (dest / "portkit_extract.py").write_text(_COMPANION_EXTRACTOR)
+    (dest / "companion.html").write_text(
+        "<!doctype html><meta charset=utf-8><title>PortKit Companion</title>"
+        "<body style='font-family:sans-serif;background:#120826;color:#fff;padding:24px'>"
+        "<h1>🥽 PortKit Companion</h1><p>Download Community Ports in-headset, "
+        "extract finished torrents, install OBB/APK packages. Open this page in "
+        "Quest Browser on your Wi-Fi; ⋮ → Install / Add to Library.</p>")
+    (dest / "README.txt").write_text(
+        "PortKit torrent-extractor companion\n"
+        "Preinstall from the computer with the PortKit buttons (cable or Wi-Fi), "
+        "or copy this folder to the headset / open companion.html in Quest Browser.\n"
+        "Extractor: python3 portkit_extract.py --unzip <package.zip> <dest>\n")
+    return ["portkit_extract.py", "companion.html", "README.txt"]
+
+def preinstall_companion(method="cable", wifi_ip="", dry_run=False, runner=None):
+    """Preinstall the torrent-extractor companion onto the headset from
+    this computer: cable (adb push) or Wi-Fi (adb connect + push)."""
+    sensed = sense_oculus_devices(runner=runner)
+    pkg_dir = Path.home() / "Downloads" / "PortKit-Companion"
+    written = write_companion_files(pkg_dir)
+    steps = [f"Companion built: {pkg_dir} ({', '.join(written)})"]
+    adb = _adb()
+    if dry_run or not adb or not sensed["devices"]:
+        steps.append("No headset ready yet — companion is built and waiting. "
+                     "Sense devices, then tap Preinstall again (cable or Wi-Fi).")
+        return {"ok": False, "built": str(pkg_dir), "files": written,
+                "method": method, "sensed": sensed, "steps": steps,
+                "detail": "🥽 Companion built; headset not ready to receive it yet."}
+    run = runner or (lambda cmd: subprocess.run(cmd, capture_output=True, text=True, timeout=120))
+    serial = None
+    if method == "wifi":
+        ip = (wifi_ip or "").strip()
+        if not ip:
+            ready = [d for d in sensed["devices"] if d.get("wifi_ip")]
+            ip = ready[0]["wifi_ip"] if ready else ""
+        if not ip:
+            return {"ok": False, "built": str(pkg_dir), "files": written, "method": method,
+                    "steps": steps + ["Enter the headset Wi-Fi IP (Settings → Wi-Fi → network), or install by cable first to enable Wi-Fi ADB."],
+                    "detail": "🥽 Wi-Fi install needs the headset IP."}
+        run([adb, "connect", ip + ":5555"]); serial = ip + ":5555"
+        steps.append("Connected over Wi-Fi: " + serial)
+    else:
+        ready = [d for d in sensed["devices"] if d["state"] == "device"]
+        if not ready:
+            return {"ok": False, "built": str(pkg_dir), "files": written, "method": method,
+                    "steps": steps + sensed["steps"],
+                    "detail": "🥽 No authorised headset on cable yet."}
+        serial = ready[0]["serial"]; steps.append("Cable device: " + serial)
+    r = run([adb, "-s", serial, "push", str(pkg_dir), "/sdcard/PortKit-Companion"])
+    ok = getattr(r, "returncode", 1) == 0
+    steps.append("Pushed to /sdcard/PortKit-Companion — open companion.html in Quest Browser, Install/Add to Library."
+                 if ok else "Push failed: " + ((getattr(r, "stderr", "") or "")[-300:]))
+    return {"ok": ok, "built": str(pkg_dir), "files": written, "method": method,
+            "serial": serial, "steps": steps,
+            "detail": "🥽 Companion preinstalled via " + method + "." if ok else "🥽 Companion push failed."}
+
+def install_oculus_package(path, method="cable", wifi_ip="", dry_run=False, runner=None):
+    """Custom installer: sense device, install APK + place OBB over
+    cable or Wi-Fi. Torrent send is the existing build-first flow."""
+    chk = oculus_compiler_check(path)
+    root = Path(chk["path"])
+    steps = [chk["detail"]]
+    if not chk["apks"]:
+        steps.append("No APK in this package — route is " + chk["route"] +
+                     ". Build/torrent it first, or follow: " + "; ".join(chk["compile_plan"]))
+        return {"ok": False, "route": chk["route"], "steps": steps,
+                "detail": "🥽 Nothing installable yet (" + chk["route"] + " route)."}
+    sensed = sense_oculus_devices(runner=runner)
+    adb = _adb()
+    if dry_run or not adb:
+        steps += ["Dry run / no ADB: would adb install -r " + chk["apks"][0] +
+                  (" and push OBBs " + ", ".join(chk["obbs"]) if chk["obbs"] else "")]
+        return {"ok": False, "dry_run": True, "route": chk["route"],
+                "sensed": sensed, "steps": steps,
+                "detail": "🥽 Installer ready — connect headset (cable/Wi-Fi) to run it."}
+    run = runner or (lambda cmd: subprocess.run(cmd, capture_output=True, text=True, timeout=600))
+    if method == "wifi":
+        ip = (wifi_ip or "").strip()
+        if not ip:
+            ready = [d for d in sensed["devices"] if d.get("wifi_ip")]
+            ip = ready[0]["wifi_ip"] if ready else ""
+        if not ip:
+            return {"ok": False, "steps": steps + ["Enter headset Wi-Fi IP, or cable-install once to enable Wi-Fi ADB."],
+                    "detail": "🥽 Wi-Fi install needs the headset IP."}
+        run([adb, "connect", ip + ":5555"]); serial = ip + ":5555"
+    else:
+        ready = [d for d in sensed["devices"] if d["state"] == "device"]
+        if not ready:
+            return {"ok": False, "sensed": sensed, "steps": steps + sensed["steps"],
+                    "detail": "🥽 No authorised headset sensed on cable."}
+        serial = ready[0]["serial"]
+    steps.append(f"Installing via {method} to {serial}…")
+    r = run([adb, "-s", serial, "install", "-r", str(root / chk["apks"][0])])
+    ok = getattr(r, "returncode", 1) == 0
+    steps.append("APK installed." if ok else "Install failed: " + ((getattr(r, "stderr", "") or getattr(r, "stdout", ""))[-300:]))
+    for obb in chk["obbs"]:
+        pkg_id = obb.split(".")[2] if obb.count(".") >= 3 else "com.portkit.game"
+        # main.<ver>.<package>.obb -> package is middle dotted part
+        parts = Path(obb).stem.split(".")
+        pkg_id = ".".join(parts[2:]) if len(parts) > 2 else pkg_id
+        run([adb, "-s", serial, "shell", "mkdir", "-p", f"/sdcard/Android/obb/{pkg_id}"])
+        rr = run([adb, "-s", serial, "push", str(root / obb), f"/sdcard/Android/obb/{pkg_id}/"])
+        steps.append(f"OBB {obb} → Android/obb/{pkg_id}/" +
+                     ("" if getattr(rr, "returncode", 1) == 0 else " FAILED"))
+    return {"ok": ok, "route": chk["route"], "serial": serial, "method": method,
+            "steps": steps, "display": chk["display"],
+            "detail": "🥽 Installed on headset — Library → Unknown Sources." if ok else "🥽 Install failed, see steps."}

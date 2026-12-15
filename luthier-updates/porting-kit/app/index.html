@@ -89,7 +89,7 @@ footer{max-width:1080px;margin:auto;padding:0 28px 48px;color:#d8ccff;font-size:
 <header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
 <h1>🪟→🍎 PortKit</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
 <p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p><div class="trust-strip" aria-label="Trust and security"><span class="trust-pill">🔒 Secure checkout by Stripe</span><span class="trust-pill">💳 Card details never touch PortKit</span><span class="trust-pill">↩️ Cancel subscription anytime</span><span class="trust-pill">🧾 Receipt for every payment</span></div>
-<div class="badges"><span class="badge" id="versionBadge">v1.23.0</span>
+<div class="badges"><span class="badge" id="versionBadge">v1.24.0</span>
 <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span>
 <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span>
 <span class="badge" id="trialBadge">🎟️ checking plan…</span>
@@ -181,9 +181,34 @@ build the finished package first, torrent it for fast download, install-checks +
 <label><input type="radio" name="vrMode" value="2d" checked> 🖼️ 2D panel app</label>
 <label><input type="radio" name="vrMode" value="3d"> 🧊 3D app</label>
 <select id="vrDevice" aria-label="VR device"><option>Meta Quest 3S</option><option>Meta Quest 3</option><option>Meta Quest 2</option><option>Meta Quest Pro</option><option>Other VR (PCVR)</option></select></p>
-<h3>✅ Basics — unlocked for every plan</h3>
-<p class="row"><button id="vrCheckBtn" type="button">🔎 Check ADB + headset connection</button>
-<button id="vrGuideBtn" type="button">📖 Developer-mode setup guide</button></p>
+<h3>🛠️ Oculus compiler / checker / repair + custom installer</h3>
+<p class="row"><input id="vrPath" placeholder="Whole app/game folder, .apk, or finished Oculus package" style="flex:1;min-width:260px">
+<button id="vrPick" type="button">📁 Select Folder</button></p>
+<p class="row"><button id="vrCompileBtn" type="button">🧪 Compiler check</button>
+<button id="vrRepairBtn" type="button">🛠️ Oculus repair</button>
+<button id="vrSenseBtn" type="button">📡 Sense devices</button>
+<button id="vrCheckBtn" type="button">🔎 Check ADB + headset</button>
+<button id="vrGuideBtn" type="button">📖 Developer-mode guide</button></p>
+<h3>📤 Send / install — torrent, cable, or Wi-Fi</h3>
+<p class="row"><button id="vrTorrentBtn" type="button">🧲 Send via torrent (build-first)</button>
+<button id="vrInstallCableBtn" type="button">🔌 Cable install</button>
+<button id="vrInstallWifiBtn" type="button">📶 Wi-Fi install</button>
+<input id="vrWifiIp" placeholder="Headset Wi-Fi IP (for Wi-Fi install)" style="flex:1;min-width:180px"></p>
+<h3>🧲 Torrent-extractor companion — preinstall from this computer</h3>
+<p class="row"><button id="vrCompanionCableBtn" type="button">🔌 Preinstall companion (cable)</button>
+<button id="vrCompanionWifiBtn" type="button">📶 Preinstall companion (Wi-Fi)</button></p>
+<h3>🥽 Meta display options</h3>
+<div style="display:grid;gap:8px">
+<label>Resolution scale <select id="metaResScale"><option>50</option><option>75</option><option selected>100</option><option>125</option><option>150</option><option>200</option></select>% <span class="premium-crown">👑 over 100% Premium</span></label>
+<label>Refresh rate <select id="metaRefresh"><option>72</option><option selected>90</option><option>120</option></select> Hz <span class="premium-crown">👑 over 90 Premium</span></label>
+<label><input type="checkbox" id="metaOled"> Simulate OLED (true-black) <span class="premium-crown">👑 Premium</span></label>
+<label>Foveated rendering <select id="metaFoveated"><option value="off">Off</option><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High (fastest)</option></select></label>
+<label>Texture quality <select id="metaTextures"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option><option value="ultra">Ultra 👑</option></select></label>
+<label>Guardian <select id="metaGuardian"><option value="roomscale" selected>Roomscale</option><option value="stationary">Stationary</option><option value="seated">Seated</option></select></label>
+<label><input type="checkbox" id="metaPassthrough" checked> Passthrough / AR</label>
+<label><input type="checkbox" id="metaHandTracking" checked> Hand tracking</label>
+<label><input type="checkbox" id="metaSpatialAudio" checked> Spatial audio</label>
+</div>
 <div id="vrOut" aria-live="polite">Tap Check: PortKit looks for ADB (Android Debug Bridge) on this computer and a connected headset, then tells you the exact next step. OBB/data files are placed during install; Wi-Fi sideload uses the companion app inside the headset so you can also download Community Ports from in-headset.</div>
 <h3>👑 Premium VR extras — greyed + crown until Premium/Lifetime</h3>
 <div id="vrPremium" style="display:grid;gap:8px">
@@ -522,7 +547,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.23.0";
+const KIT_VERSION="1.24.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -902,7 +927,7 @@ $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
   if(!path)throw new Error("Paste the full game folder path first (Copy as path — quotes/parentheses are fine).");
   st.innerHTML="<span class='spin'></span> ⏳ 1/2 Building finished "+(DIR_UI[$("directionSel").value]||{}).build+"…";
   const r=await (await fetch("/api/torrent/create",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({path,seed:true,direction:$("directionSel").value,vr_mode:(document.querySelector("input[name=torrentVrMode]:checked")||{}).value||"2d",vr_device:$("torrentVrDevice").value,game_settings:collectGameSettings()})})).json();
+   body:JSON.stringify({path,seed:true,direction:$("directionSel").value,vr_mode:(document.querySelector("input[name=torrentVrMode]:checked")||{}).value||"2d",vr_device:$("torrentVrDevice").value,game_settings:collectGameSettings(),display:collectMetaDisplay()})})).json();
   if(r.error)throw new Error(r.error);
   torrentJob=r.job;
   for(let i=0;i<7200;i++){
@@ -1356,7 +1381,7 @@ const _accP=accRefresh;accRefresh=async()=>{await _accP();
  }catch(e){}})();
 })();
 
-/* v1.23.0: ✕ close toggle on EVERY card + admin; game settings wired */
+/* v1.24.0: ✕ close toggle on EVERY card + admin; game settings wired */
 const GS_KEY="portkitGameSettings";
 const GS_FIELDS=["backend","resolution_scale","fps_cap","vsync","windowed","texture_filtering","anti_aliasing","shader_compile","shader_cache","texture_cache_mb","dolphin_internal_resolution","dolphin_widescreen_hack","dolphin_cpu_clock_pct","dolphin_dual_core","dolphin_skip_efb_access","dolphin_store_efb_copies","dolphin_texture_cache_accuracy","dolphin_async_shader_compile","dolphin_wait_for_shaders","controller_profile","audio_latency_ms","daw_buffer_samples","daw_sample_rate","captions","auto_launch"];
 function collectGameSettings(){const o={};GS_FIELDS.forEach(f=>{const el=$("gs_"+f);if(!el)return;
@@ -1390,5 +1415,41 @@ if($("adminReopenBtn"))$("adminReopenBtn").onclick=()=>{delete $("adminPanel").d
  $("adminPanel").style.display="block";$("adminReopenBtn").style.display="none";
  $("adminPanel").scrollIntoView({behavior:"smooth"});};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("adminPanel").style.display==="block"&&$("subscriptionModal").style.display!=="block")$("adminCloseX").click();});
+
+/* v1.24.0: Oculus compiler/checker/repair, installer, companion */
+function collectMetaDisplay(){return {resolution_scale:+$("metaResScale").value,
+ refresh_hz:+$("metaRefresh").value,oled_sim:$("metaOled").checked,
+ foveated_rendering:$("metaFoveated").value,texture_quality:$("metaTextures").value,
+ guardian:$("metaGuardian").value,passthrough:$("metaPassthrough").checked,
+ hand_tracking:$("metaHandTracking").checked,spatial_audio:$("metaSpatialAudio").checked};}
+window.collectMetaDisplay=collectMetaDisplay;
+(function(){const out=$("vrOut");
+ const show=j=>{out.innerHTML="<b>"+esc(j.detail||"Done")+"</b><br>"
+  +((j.steps||j.compile_plan||[]).map(esc).join("<br>"))
+  +(j.display?"<br>Display: "+esc(JSON.stringify(j.display)):"")
+  +(j.devices&&j.devices.length?"<br>"+j.devices.map(d=>esc((d.model||d.serial)+" · "+d.transport+" · "+d.state+(d.battery_pct!=null?" · 🔋"+d.battery_pct+"%":"")+(d.wifi_ip?" · Wi-Fi "+d.wifi_ip:""))).join("<br>"):"");};
+ const post=async(url,body)=>{out.textContent="Working…";
+  try{const j=await (await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})).json();
+   if(j.error)throw new Error(j.error);show(j);return j;}
+  catch(e){out.textContent="❌ "+e.message;}};
+ const vrBody=()=>({path:$("vrPath").value.trim(),vr_mode:(document.querySelector("input[name=vrMode]:checked")||{}).value||"2d",
+  vr_device:$("vrDevice").value,display:collectMetaDisplay(),wifi_ip:$("vrWifiIp").value.trim()});
+ $("vrPick").onclick=async()=>{const r=await (await fetch("/api/pick-folder",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).json();
+  if(r.path)$("vrPath").value=r.path;};
+ $("vrCompileBtn").onclick=()=>post("/api/oculus/check",vrBody());
+ $("vrRepairBtn").onclick=()=>post("/api/oculus/repair",{...vrBody(),confirmations:{write_oculus_install:true,write_companion:true,obb_plan:true}});
+ $("vrSenseBtn").onclick=async()=>{out.textContent="Sensing devices…";
+  try{show(await (await fetch("/api/oculus/devices")).json());}catch(e){out.textContent="❌ "+e.message;}};
+ $("vrInstallCableBtn").onclick=()=>post("/api/oculus/install",{...vrBody(),method:"cable"});
+ $("vrInstallWifiBtn").onclick=()=>post("/api/oculus/install",{...vrBody(),method:"wifi"});
+ $("vrCompanionCableBtn").onclick=()=>post("/api/oculus/companion",{method:"cable",wifi_ip:$("vrWifiIp").value.trim()});
+ $("vrCompanionWifiBtn").onclick=()=>post("/api/oculus/companion",{method:"wifi",wifi_ip:$("vrWifiIp").value.trim()});
+ $("vrTorrentBtn").onclick=()=>{const p=$("vrPath").value.trim();
+  if(p)$("torrentPath").value=p;
+  $("directionSel").value="windows-to-oculus";$("directionSel").onchange();
+  document.querySelector("input[name=torrentVrMode][value='"+((document.querySelector("input[name=vrMode]:checked")||{}).value||"2d")+"']").checked=true;
+  $("torrentFlow").scrollIntoView({behavior:"smooth"});
+  out.innerHTML="🧲 Torrent send ready below — same seamless order: folder → direction → build finished Oculus package FIRST → torrent+seed → sideload. Tap <b>Build Oculus package + torrent</b>.";};
+})();
 </script>
 </body></html>
