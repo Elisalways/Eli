@@ -117,6 +117,14 @@ Bank details go only on Stripe's secure hosted page — never type them here, no
 <button id="payoutSave" type="button">💸 Save payout destination</button>
 <button id="payoutSetup" type="button">🔐 Open secure Stripe payout setup</button></p>
 <p id="payoutStatus" aria-live="polite"></p>
+<h3>👛 Admin wallet (Stripe balance)</h3>
+<p>Payments land in your <b>Stripe wallet balance</b> first. Leave money sitting there, transfer out manually whenever to bank / eligible debit / Apple Cash where supported. You can delay connecting a bank during setup, but Stripe will eventually require identity verification + a payout bank/debit before money can leave (legal/KYC) and may hold payouts until then. Funds stay in Stripe, not PortKit; no bank details stored here.</p>
+<p id="walletBalance" aria-live="polite">Wallet: sign in as admin to view.</p>
+<p class="row"><input id="walletAmount" type="number" min="0.01" step="0.01" placeholder="Transfer $ amount">
+<button id="walletTransfer" type="button">👛 Transfer out</button>
+<button id="walletRefresh" type="button">↻ Wallet balance</button></p>
+<p id="walletStatus" aria-live="polite"></p><div id="walletHistory"></div>
+
 <h3>👥 Users</h3><div id="usersList">Loading…</div>
 <h3>🌐 My websites / apps</h3>
 <p class="row"><input id="webName" placeholder="Name" style="flex:1;min-width:140px">
@@ -1201,6 +1209,19 @@ async function loadPayout(){try{const p=await (await fetch("/api/admin/payout"))
  if(p.destination)$("payoutDest").value=p.destination;
  $("payoutStatus").textContent=p.explanation+" Current: "+p.destination+(p.configured?" · Stripe setup configured.":" · Stripe setup not configured yet (backend env).");
 }catch(e){}}
+
+async function loadWallet(){try{const w=await (await fetch("/api/admin/wallet")).json();
+ $("walletBalance").textContent=w.available_cents==null?("Wallet: "+(w.detail||"not configured yet")):
+  ("Wallet available $"+(w.available_cents/100).toFixed(2)+" · pending $"+((w.pending_cents||0)/100).toFixed(2));
+ $("walletStatus").textContent=w.explanation||"";
+ $("walletHistory").innerHTML=(w.history||[]).map(x=>"<div>👛 $"+(x.amount_cents/100).toFixed(2)+" → "+x.destination+" · "+x.status+"</div>").join("");}catch(e){}}
+if($("walletRefresh"))$("walletRefresh").onclick=loadWallet;
+if($("walletTransfer"))$("walletTransfer").onclick=async()=>{
+ const cents=Math.round(parseFloat($("walletAmount").value||"0")*100);
+ const r=await (await fetch("/api/admin/wallet/transfer",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({amount_cents:cents,destination:$("payoutDest").value,password:$("payoutPass").value})})).json();
+ $("payoutPass").value="";$("walletStatus").textContent=r.error?("❌ "+r.error):("✅ "+(r.detail||"Transfer sent"));loadWallet();};
+
 if($("payoutSave"))$("payoutSave").onclick=async()=>{
  const r=await (await fetch("/api/admin/payout",{method:"POST",headers:{"Content-Type":"application/json"},
   body:JSON.stringify({action:"destination",destination:$("payoutDest").value,password:$("payoutPass").value})})).json();
@@ -1212,6 +1233,6 @@ if($("payoutSetup"))$("payoutSetup").onclick=async()=>{
  if(r.setup_url)window.open(r.setup_url,"_blank");
  $("payoutStatus").textContent=r.error?("❌ "+r.error):r.detail;};
 const _accP=accRefresh;accRefresh=async()=>{await _accP();
- try{const j=await (await fetch("/api/account/status")).json();if(j.admin)loadPayout();}catch(e){}};
+ try{const j=await (await fetch("/api/account/status")).json();if(j.admin){loadPayout();loadWallet();}}catch(e){}};
 </script>
 </body></html>

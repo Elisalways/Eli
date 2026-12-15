@@ -66,7 +66,7 @@ class H(BaseHTTPRequestHandler):
    if self.path=="/checkout":
     try:return self.j(stripe_checkout(str(b.get("plan","")),str(b.get("username","")),str(b.get("method","card"))))
     except Exception as e:return self.j({"error":str(e)},503)
-   if self.path in ("/admin/payout","/admin/payout/setup","/admin/payout/destination"):
+   if self.path in ("/admin/payout","/admin/payout/setup","/admin/payout/destination","/admin/wallet","/admin/wallet/transfer","/admin/wallet/manual"):
     u=self.user()
     if not u or u["role"]!="admin":return self.j({"error":"backend: admin sign-in required"},403)
     if not reauth(c,u,str(b.get("password",""))):
@@ -79,6 +79,15 @@ class H(BaseHTTPRequestHandler):
     if self.path=="/admin/payout/setup":
      try:return self.j(stripe_payout_setup_link())
      except Exception as e:return self.j({"error":str(e),"configured":False},503)
+    if self.path=="/admin/wallet":
+     try:return self.j(wallet_status(c))
+     except Exception as e:return self.j({"error":str(e),"configured":False},503)
+    if self.path=="/admin/wallet/manual":
+     try:return self.j(wallet_enable_manual(c))
+     except Exception as e:return self.j({"error":str(e)},503)
+    if self.path=="/admin/wallet/transfer":
+     try:return self.j(wallet_transfer(c,b.get("amount_cents"),b.get("destination"),b.get("idempotency_key")))
+     except Exception as e:return self.j({"error":str(e)},400)
     return self.j(payout_status(c))
    if self.path=="/analytics/visit":
     return self.j(analytics_record(c,b.get("platform"),b.get("anon_id"),
@@ -257,3 +266,65 @@ def stripe_payout_setup_link():
     with urllib.request.urlopen(req,timeout=20) as r: link=json.loads(r.read())
     return {"ok":True,"setup_url":link.get("url"),"expires_at":link.get("expires_at"),
             "detail":"Open Stripe secure setup to add/verify payout bank or debit card."}
+
+
+# ---- v1.20.2 admin wallet (Stripe balance, manual payout) ----
+WALLET_EXPLANATION=("Payments land in your Stripe balance (your wallet) first. You can leave money "
+ "sitting there and transfer out manually whenever, to bank / eligible debit / Apple Cash where supported, "
+ "once payout setup is verified. Delaying bank connect: you can delay adding a bank while setting up, but "
+ "Stripe will eventually require identity verification and a payout bank/debit before money can leave, and "
+ "may hold/restrict payouts until then (legal/KYC rules) — funds stay in Stripe, not in PortKit. "
+ "No bank details are ever stored here; they go only on Stripe's hosted setup.")
+def _stripe_api(method,path,data=None,idempotency_key=None):
+    import urllib.request,urllib.parse
+    key=os.environ.get("STRIPE_SECRET_KEY","")
+    if not key:raise ValueError("wallet not configured: set STRIPE_SECRET_KEY in backend env")
+    headers={"Authorization":"Bearer "+key}
+    acct=os.environ.get("STRIPE_CONNECTED_ACCOUNT_ID","")
+    if acct and not path.startswith("/v1/accounts/"):headers["Stripe-Account"]=acct
+    if idempotency_key:headers["Idempotency-Key"]=str(idempotency_key)[:255]
+    body=None
+    if data is not None:
+        body=urllib.parse.urlencode(data).encode();headers["Content-Type"]="application/x-www-form-urlencoded"
+    req=urllib.request.Request("https://api.stripe.com"+path,data=body,headers=headers,method=method)
+    with urllib.request.urlopen(req,timeout=25) as r:return json.loads(r.read())
+def _wallet_table(c):
+    c.execute("CREATE TABLE IF NOT EXISTS wallet_payouts(id TEXT PRIMARY KEY,amount_cents INT,currency TEXT,destination TEXT,status TEXT,created REAL,idempotency_key TEXT UNIQUE)")
+def wallet_status(c):
+    _wallet_table(c)
+    hist=[dict(r) for r in c.execute("SELECT * FROM wallet_payouts ORDER BY created DESC LIMIT 50")]
+    base={"explanation":WALLET_EXPLANATION,"raw_details_stored":False,"history":hist,
+      "destinations":list(PAYOUT_DESTINATIONS),"manual_payout":True,
+      "bank_connect_delay":"Delay as long as Stripe allows during setup; identity + payout bank/debit eventually required before transfer out."}
+    if not os.environ.get("STRIPE_SECRET_KEY"):
+        return {**base,"configured":False,"available_cents":None,"pending_cents":None,"currency":"usd",
+          "detail":"Wallet not configured yet: host backend, set STRIPE_SECRET_KEY (+ STRIPE_CONNECTED_ACCOUNT_ID) in backend env."}
+    bal=_stripe_api("GET","/v1/balance")
+    def total(k):return sum(int(x.get("amount",0)) for x in bal.get(k,[]) if x.get("currency")=="usd")
+    return {**base,"configured":True,"available_cents":total("available"),"pending_cents":total("pending"),
+      "currency":"usd","balance":bal}
+def wallet_enable_manual(c):
+    acct=os.environ.get("STRIPE_CONNECTED_ACCOUNT_ID","")
+    if not acct:raise ValueError("set STRIPE_CONNECTED_ACCOUNT_ID first, then enable manual payouts")
+    r=_stripe_api("POST",f"/v1/accounts/{acct}",{"settings[payouts][schedule][interval]":"manual"})
+    return {"ok":True,"manual_payout":True,"detail":"Manual payouts on: money sits in Stripe wallet until you transfer out. Identity/bank verification still eventually required by Stripe.","account":r.get("id")}
+def wallet_transfer(c,amount_cents,destination="bank",idempotency_key=None):
+    _wallet_table(c)
+    dest=str(destination or "bank").lower()
+    if dest not in PAYOUT_DESTINATIONS:raise ValueError("destination must be bank, apple_cash or debit_card")
+    try:amt=int(amount_cents)
+    except Exception:raise ValueError("amount_cents must be a whole number of cents")
+    if amt<=0:raise ValueError("transfer amount must be more than $0")
+    idem=str(idempotency_key or secrets.token_hex(16))
+    prev=c.execute("SELECT * FROM wallet_payouts WHERE idempotency_key=?",(idem,)).fetchone()
+    if prev:return {"ok":True,"duplicate":True,"payout":dict(prev),"detail":"Already sent — duplicate transfer blocked."}
+    st=wallet_status(c)
+    if not st["configured"]:raise ValueError(st["detail"])
+    if amt>int(st["available_cents"] or 0):raise ValueError("amount is more than available wallet balance")
+    data={"amount":str(amt),"currency":"usd","method":"instant" if dest=="debit_card" else "standard",
+          "metadata[destination]":dest,"metadata[source]":"portkit_admin_wallet"}
+    po=_stripe_api("POST","/v1/payouts",data,idempotency_key=idem)
+    c.execute("INSERT INTO wallet_payouts VALUES(?,?,?,?,?,?,?)",
+      (po.get("id") or idem,amt,"usd",dest,po.get("status","pending"),time.time(),idem));c.commit()
+    return {"ok":True,"payout_id":po.get("id"),"amount_cents":amt,"destination":dest,
+      "status":po.get("status"),"detail":"Transfer sent from Stripe wallet. Arrival time is Stripe/bank dependent."}

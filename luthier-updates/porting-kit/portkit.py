@@ -1400,7 +1400,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
-           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.20.1"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.20.2"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -1681,7 +1681,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.20.1"
+VERSION = "1.20.2"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -4564,6 +4564,40 @@ PAYOUT_DESTINATIONS={
  "bank":{"label":"Bank account (Stripe payout)","note":"Standard Stripe payout to the bank on file with Stripe."},
  "apple_cash":{"label":"Apple Cash (where supported)","note":"Only if Stripe/your bank support payout to Apple Cash; otherwise use bank, then move it to Apple Cash yourself."},
  "debit_card":{"label":"Eligible debit card (Stripe instant payout)","note":"Instant payout to an eligible debit card where Stripe supports it; fees/eligibility are Stripe's."}}
+
+WALLET_EXPLANATION=("Payments land in your Stripe balance (your wallet) first. Leave money sitting there and "
+ "transfer out manually whenever, to bank / eligible debit / Apple Cash where supported, once payout setup "
+ "is verified. You can delay connecting a bank during setup, but Stripe will eventually require identity "
+ "verification and a payout bank/debit before money can leave (legal/KYC) and may hold payouts until then. "
+ "Funds stay in Stripe, not PortKit; no bank details stored here.")
+def wallet_status():
+    backend=os.environ.get("PORTKIT_BACKEND_URL","").rstrip("/")
+    base={"explanation":WALLET_EXPLANATION,"raw_details_stored":False,"manual_payout":True,
+      "destinations":list(PAYOUT_DESTINATIONS),"history":[],
+      "bank_connect_delay":"Delay during setup as long as Stripe allows; identity + bank/debit eventually required before transfer out."}
+    if not backend:
+        return {**base,"configured":False,"available_cents":None,"pending_cents":None,"currency":"usd",
+          "detail":"Wallet needs the hosted backend (PORTKIT_BACKEND_URL) + Stripe keys in backend env. Balance lives in Stripe."}
+    return {**base,"configured":True,"backend":backend,"available_cents":None,"pending_cents":None,
+      "detail":"Use Transfer out (admin re-auth) — backend reads live Stripe balance and sends manual payout."}
+def wallet_transfer(amount_cents,destination="bank",password=None,idempotency_key=None):
+    _reauth_admin(password)
+    dest=str(destination or "bank").lower()
+    if dest not in PAYOUT_DESTINATIONS:raise ValueError("destination must be bank, apple_cash or debit_card")
+    try:amt=int(amount_cents)
+    except Exception:raise ValueError("amount must be whole cents")
+    if amt<=0:raise ValueError("transfer amount must be more than $0")
+    backend=os.environ.get("PORTKIT_BACKEND_URL","").rstrip("/")
+    if not backend:raise ValueError("wallet not configured: host backend + set PORTKIT_BACKEND_URL and Stripe keys in backend env; money stays in Stripe wallet until then")
+    import urllib.request as _u,uuid as _uuid
+    payload=json.dumps({"amount_cents":amt,"destination":dest,"password":password,
+      "idempotency_key":idempotency_key or _uuid.uuid4().hex}).encode()
+    headers={"Content-Type":"application/json"}
+    tok=os.environ.get("PORTKIT_BACKEND_TOKEN","")
+    if tok:headers["Authorization"]="Bearer "+tok
+    req=_u.Request(backend+"/admin/wallet/transfer",data=payload,headers=headers)
+    with _u.urlopen(req,timeout=25) as r:return json.loads(r.read())
+
 PAYOUT_EXPLANATION=("Apple Pay is how buyers pay — processors do not settle card/PayPal/Cash App "
   "money into an Apple Pay wallet. PortKit uses Stripe: buyers pay by Apple Pay/card/PayPal/Cash App, "
   "Stripe pays out to your bank (or eligible debit card / Apple Cash where supported). "
@@ -4708,10 +4742,10 @@ def serve(port=8791):
             elif path == "/api/account/status":
                 if not self.local: return self._deny_remote()
                 self._json({**admin_status(), "user": current_user(), "license": license_check()})
-            elif path == "/api/admin/payout":
+            elif path in ("/api/admin/payout","/api/admin/wallet"):
                 if not self.local: return self._deny_remote()
                 if not is_admin(): return self._json({"error":"admin sign-in required"},403)
-                self._json(payout_status())
+                self._json(wallet_status() if path.endswith("wallet") else payout_status())
             elif path == "/api/admin/analytics":
                 if not self.local: return self._deny_remote()
                 if not is_admin(): return self._json({"error":"admin sign-in required"},403)
@@ -5010,8 +5044,13 @@ def serve(port=8791):
                     self._json(ensure_torrent_client())
                 elif path == "/api/pick-folder":
                     self._json(pick_folder_native(body.get("initial")))
-                elif path == "/api/admin/payout":
-                    if body.get("action")=="setup":
+                elif path in ("/api/admin/payout","/api/admin/wallet","/api/admin/wallet/transfer"):
+                    if path.endswith("/wallet/transfer") or body.get("action")=="transfer":
+                        self._json(wallet_transfer(body.get("amount_cents"),body.get("destination"),body.get("password"),body.get("idempotency_key")))
+                    elif body.get("action")=="wallet_status":
+                        if not is_admin(): raise ValueError("admin sign-in required")
+                        self._json(wallet_status())
+                    elif body.get("action")=="setup":
                         self._json(payout_setup_link(body.get("password")))
                     else:
                         self._json(set_payout_destination(body.get("destination"),body.get("password")))

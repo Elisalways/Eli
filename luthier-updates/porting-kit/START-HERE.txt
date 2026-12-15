@@ -289,3 +289,6 @@ created becomes admin (Eli), one-time only — globally via
 portkit_backend.py hosted once (PORTKIT_BACKEND_URL), so reinstalls/
 new downloads can never create a second first-admin. Backend (users,
 websites, permissions, controls) opens only with correct admin sign-in.
+
+
+v1.20.2 Admin Wallet: payments land in Stripe balance; manual transfer out whenever (bank/debit/Apple Cash where supported). Delay bank connect during setup only — Stripe eventually requires identity + payout bank/debit before withdrawal (KYC), may hold payouts until verified. Enable manual payouts via backend /admin/wallet/manual; keys in backend env only.
