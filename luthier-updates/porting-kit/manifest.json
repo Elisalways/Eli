@@ -1,6 +1,6 @@
 {
- "version": "1.27.3",
- "notes": "Scan ALL plugins/presets/apps + permissions fix; ADB/platform-tools auto-downloads instantly (launcher + in-app).",
+ "version": "1.27.4",
+ "notes": "Oculus USB/Thunderbolt check: ADB auto-download, drivers, Quest Link, dev mode, cable speed, Wi-Fi ADB pairing. Scan-ALL repair included.",
  "license": {
   "checkout_url": "",
   "tiers": {}
@@ -8,14 +8,14 @@
  "files": [
   {
    "path": "portkit.py",
-   "size": 404373,
-   "sha256": "8fd0241bb4573bd322b1740b86199cef251476eabfb1b5282d197f94835f905d",
+   "size": 410434,
+   "sha256": "9472c7b543bf37937aabc23c8495d410a5f4692610ac5e65298c8f20a2139ded",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py"
   },
   {
    "path": "app/index.html",
-   "size": 135385,
-   "sha256": "ef8a0fa440dbc88742a62cad802a78279a937a8bb7e7423b3c5ce84cebb9a58e",
+   "size": 136383,
+   "sha256": "ccacfff2b099c29a5ff5c0bf108bee63cd98f17d4f5d7c460c3f3ed167e0d11f",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html"
   },
   {
@@ -135,7 +135,7 @@
   {
    "path": "START-HERE-MAC.txt",
    "size": 628,
-   "sha256": "43364517b7048d1ef82a8177c4cc4a258de9c26a31977cb7529270ab4da31297",
+   "sha256": "c7cfed64740184994fd707958a02662a315393d1ecff7318a76f2d3aea252150",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE-MAC.txt"
   }
  ]

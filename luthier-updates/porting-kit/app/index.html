@@ -187,6 +187,8 @@ build the finished package first, torrent it for fast download, install-checks +
 <p class="row"><button id="vrCompileBtn" type="button">🧪 Compiler check</button>
 <button id="vrRepairBtn" type="button">🛠️ Oculus repair</button>
 <button id="vrSenseBtn" type="button">📡 Sense devices</button>
+<button id="vrUsbBtn" type="button">🔌 USB/Thunderbolt check (ADB, drivers, Link, dev mode, cable speed, Wi-Fi pairing)</button>
+<input id="vrWifiIp" placeholder="Headset Wi-Fi IP (optional)" style="max-width:170px"><input id="vrPairPort" placeholder="Pair port" style="max-width:90px"><input id="vrPairCode" placeholder="Pair code" style="max-width:90px">
 <button id="vrCheckBtn" type="button">🔎 Check ADB + headset</button>
 <button id="vrGuideBtn" type="button">📖 Developer-mode guide</button></p>
 <h3>📤 Send / install — torrent, cable, or Wi-Fi</h3>
@@ -1446,7 +1448,11 @@ window.collectMetaDisplay=collectMetaDisplay;
   if(r.path)$("vrPath").value=r.path;};
  $("vrCompileBtn").onclick=()=>post("/api/oculus/check",vrBody());
  $("vrRepairBtn").onclick=()=>post("/api/oculus/repair",{...vrBody(),confirmations:{write_oculus_install:true,write_companion:true,obb_plan:true}});
- $("vrSenseBtn").onclick=async()=>{out.textContent="Sensing devices…";
+ $("vrUsbBtn").onclick=async()=>{out.textContent="Checking USB/Thunderbolt, ADB, drivers, Quest Link, dev mode, cable speed…";
+ try{const r=await (await fetch("/api/oculus/usb-check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({wifi_ip:$("vrWifiIp").value.trim(),pair_port:$("vrPairPort").value.trim(),pair_code:$("vrPairCode").value.trim()})})).json();
+ out.innerHTML="<pre style='white-space:pre-wrap'>"+String((r.checks||[]).map(c=>(c.ok?"✅ ":"⚠️ ")+c.name+": "+c.detail).join("\n")+"\n"+(r.requirements||"")).replace(/</g,"&lt;")+"</pre>";}
+ catch(e){out.textContent="USB check error: "+e;}};
+$("vrSenseBtn").onclick=async()=>{out.textContent="Sensing devices…";
   try{show(await (await fetch("/api/oculus/devices")).json());}catch(e){out.textContent="❌ "+e.message;}};
  $("vrInstallCableBtn").onclick=()=>post("/api/oculus/install",{...vrBody(),method:"cable"});
  $("vrInstallWifiBtn").onclick=()=>post("/api/oculus/install",{...vrBody(),method:"wifi"});

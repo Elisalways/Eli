@@ -1683,7 +1683,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.27.3"
+VERSION = "1.27.4"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -5498,6 +5498,9 @@ def serve(port=8791):
                     self._json(save_oculus_base_settings(body.get("settings") or body))
                 elif path == "/api/oculus/base/repair":
                     self._json(oculus_base_repair_scan(body.get("path") or ""))
+                elif path == "/api/oculus/usb-check":
+                    self._json(oculus_usb_check(str(body.get("wifi_ip") or "")[:64],
+                        str(body.get("pair_code") or "")[:16],str(body.get("pair_port") or "")[:8]))
                 elif path == "/api/oculus/check":
                     self._json(oculus_compiler_check(body.get("path") or "",
                         mode=body.get("vr_mode") or "2d",
@@ -6315,6 +6318,86 @@ def ensure_adb():
     return None
 def _adb():
     return ensure_adb()
+
+def oculus_usb_check(wifi_ip="", pair_code="", pair_port=""):
+    """All Oculus USB/Thunderbolt requirements in one check:
+    ADB (auto-download), drivers, Meta Quest Link/support app,
+    USB debugging + developer mode, cable speed test, Wi-Fi ADB pairing."""
+    import subprocess as _sp, time as _t, tempfile
+    checks=[]; 
+    def run(cmd,timeout=15):
+        try:
+            r=_sp.run(cmd,capture_output=True,text=True,timeout=timeout)
+            return r.returncode,(r.stdout or "")+(r.stderr or "")
+        except Exception as e: return 1,str(e)
+    adb=ensure_adb()
+    checks.append({"name":"ADB / platform-tools","ok":bool(adb),
+      "detail":adb or "auto-download failed — check internet, tap again"})
+    # Drivers / USB enumeration
+    if sys.platform=="win32":
+        rc,out=run(["powershell","-NoProfile","-Command",
+          "Get-PnpDevice -PresentOnly | Where-Object {$_.InstanceId -match 'VID_2833|VID_2D40'} | Select-Object Status,FriendlyName,InstanceId | Format-List"],30)
+        ok="OK" in out; detail=out.strip()[:600] or "No Meta (VID_2833) USB device seen — plug USB-C cable in, headset awake. Windows driver installs with Meta Quest Link app."
+    elif sys.platform=="darwin":
+        rc,out=run(["system_profiler","SPUSBDataType","SPThunderboltDataType"],30)
+        meta=[l.strip() for l in out.splitlines() if any(k in l for k in ("Quest","Meta","Oculus","2833","Speed:"))]
+        ok=bool(meta); detail="; ".join(meta[:8]) or "No Quest on USB/Thunderbolt yet — plug USB-C in, headset awake. macOS needs no driver."
+    else:
+        rc,out=run(["lsusb"],10); ok="2833" in out
+        detail=out.strip()[:400] or "lsusb unavailable"
+    checks.append({"name":"USB/Thunderbolt device + drivers","ok":ok,"detail":detail})
+    # Meta Quest Link / support app
+    if sys.platform=="win32":
+        cands=[r"C:\Program Files\Oculus\Support\oculus-client\OculusClient.exe",
+               r"C:\Program Files\Meta Quest Link\MetaQuestLink.exe"]
+    elif sys.platform=="darwin":
+        cands=["/Applications/Meta Quest Link.app","/Applications/Oculus.app","/Applications/Meta Horizon.app"]
+    else: cands=[]
+    link=[c for c in cands if Path(c).exists()]
+    checks.append({"name":"Meta Quest Link / support app","ok":bool(link),
+      "detail":(", ".join(link) if link else
+        "Not found — optional for sideloading; needed for PCVR Link/Air Link + Windows drivers. Get it: meta.com/quest/setup (Quest Link app).")})
+    serial=None; dev_ok=False; cable=None
+    if adb:
+        if wifi_ip and pair_code and pair_port:
+            rc,out=run([adb,"pair",f"{wifi_ip}:{pair_port}",str(pair_code)],20)
+            checks.append({"name":"Wi-Fi ADB pairing","ok":rc==0,"detail":out.strip()[:300]})
+        if wifi_ip:
+            rc,out=run([adb,"connect",f"{wifi_ip}:5555"],15)
+            checks.append({"name":"Wi-Fi ADB connect","ok":"connected" in out.lower(),"detail":out.strip()[:300]})
+        rc,out=run([adb,"devices","-l"],10)
+        lines=[l for l in out.splitlines()[1:] if l.strip()]
+        ready=[l for l in lines if "\tdevice" in l or " device " in l]
+        unauth=[l for l in lines if "unauthorized" in l]
+        if ready: serial=ready[0].split()[0]
+        checks.append({"name":"USB debugging authorized","ok":bool(ready),
+          "detail":(ready[0] if ready else
+            ("Headset seen but UNAUTHORIZED — put it on, tap Allow USB debugging (Always allow)." if unauth else
+             "No authorized headset — Developer Mode ON in Meta Horizon phone app (Devices > headset > Developer Mode), USB-C plugged, tap Allow."))})
+        if serial:
+            rc,out=run([adb,"-s",serial,"shell","getprop","ro.product.model"],10)
+            rc2,out2=run([adb,"-s",serial,"shell","settings","get","global","development_settings_enabled"],10)
+            dev_ok=out2.strip()=="1"
+            checks.append({"name":"Developer mode","ok":dev_ok,
+              "detail":f"{out.strip()} development_settings_enabled={out2.strip() or '?'}"+("" if dev_ok else " — turn Developer Mode on in Meta Horizon app")})
+            # Cable speed: push+pull 16MB temp, timed, cleaned up
+            try:
+                with tempfile.NamedTemporaryFile(delete=False,suffix=".bin") as tf:
+                    tf.write(os.urandom(16*1024*1024)); tmp=tf.name
+                t0=_t.time(); rc,out=run([adb,"-s",serial,"push",tmp,"/sdcard/portkit-speedtest.bin"],60)
+                dt=max(_t.time()-t0,0.01); mbps=16/dt
+                run([adb,"-s",serial,"shell","rm","/sdcard/portkit-speedtest.bin"],10); os.unlink(tmp)
+                grade="USB 3 / Thunderbolt-class ✅" if mbps>40 else ("USB 2 speed ⚠️ — use USB 3/Thunderbolt port + cable for Link" if mbps>5 else "Very slow ⚠️ — change cable/port")
+                cable={"mb_per_s":round(mbps,1),"grade":grade}
+                checks.append({"name":"Cable speed test (16MB push)","ok":mbps>5,"detail":f"{mbps:.1f} MB/s — {grade}"})
+            except Exception as e:
+                checks.append({"name":"Cable speed test","ok":False,"detail":str(e)})
+    checks.append({"name":"Wi-Fi ADB (no cable)","ok":bool(wifi_ip),
+      "detail":("Pairing/connect attempted above." if wifi_ip else
+        "Enter headset IP (Settings > Wi-Fi > connected network) + pairing code/port from Developer options > Wireless debugging > Pair device, then tap USB check again. After first pair, connect uses IP:5555.")})
+    return {"ok":all(c["ok"] for c in checks if c["name"] not in ("Meta Quest Link / support app","Wi-Fi ADB (no cable)")),
+            "checks":checks,"serial":serial,"cable":cable,
+            "requirements":"USB-C cable (USB 3/Thunderbolt for Link, USB 2 ok for sideload), Developer Mode ON, Allow USB debugging, ADB auto-downloaded, Meta Quest Link app only for PCVR/drivers on Windows."}
 
 def sense_oculus_devices(runner=None):
     """Custom installer sensing: ADB devices (cable + Wi-Fi), model,
