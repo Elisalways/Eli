@@ -76,7 +76,7 @@ body.reduce-blur .card{backdrop-filter:none}
 body.cursor-large,body.cursor-large button{cursor:zoom-in}
 body.simple-layout .card{border-radius:14px;box-shadow:none}
 
-/* v1.21.0 Apple-like trust: clean, calm, honest cues only */
+/* v1.22.0 Apple-like trust: clean, calm, honest cues only */
 .trust-strip{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
 .trust-pill{background:rgba(255,255,255,.92);color:#1d1d1f;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:650;letter-spacing:-.01em}
 .wallet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
@@ -89,7 +89,7 @@ footer{max-width:1080px;margin:auto;padding:0 28px 48px;color:#d8ccff;font-size:
 <header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
 <h1>🪟→🍎 PortKit</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
 <p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p><div class="trust-strip" aria-label="Trust and security"><span class="trust-pill">🔒 Secure checkout by Stripe</span><span class="trust-pill">💳 Card details never touch PortKit</span><span class="trust-pill">↩️ Cancel subscription anytime</span><span class="trust-pill">🧾 Receipt for every payment</span></div>
-<div class="badges"><span class="badge" id="versionBadge">v1.21.1</span>
+<div class="badges"><span class="badge" id="versionBadge">v1.22.0</span>
 <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span>
 <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span>
 <span class="badge" id="trialBadge">🎟️ checking plan…</span>
@@ -174,7 +174,7 @@ Bank details go only on Stripe's secure hosted page — never type them here, no
 </div><p id="autoSettingsNotice" aria-live="polite"></p></section>
 
 <section class="card panel-wrap" id="vrCard"><h2>🥽 Oculus / VR PortKit — Quest 3S &amp; any VR</h2>
-<p>Windows app/game → Oculus Quest app, your choice <b>2D panel</b> or <b>3D</b>. Same flow as PC/Mac:
+<p>Windows <b>or Mac</b> app/game → Oculus Quest app, your choice <b>2D panel</b> or <b>3D</b> — pick <b>Windows → Oculus</b> or <b>Mac → Oculus</b> in the Direction picker in the build-first section below. Same flow as PC/Mac:
 build the finished package first, torrent it for fast download, install-checks + security before sideload.</p>
 <p class="row" role="radiogroup" aria-label="VR mode">
 <label><input type="radio" name="vrMode" value="2d" checked> 🖼️ 2D panel app</label>
@@ -231,8 +231,13 @@ creator or admin Eli</b>. Publishing a finished port auto-enables community uplo
 <label><input type="checkbox" id="commTorrentUpload" checked> 🧲 Upload finished port to Community Ports — auto-enabled, untick to skip</label>
 <p class="row"><button id="commPublish" type="button">🌍 Publish to community</button></p>
 <p id="commStatus" aria-live="polite"></p></details></section>
-<section class="card" id="torrentFlow"><h2>🧲 Build the finished app FIRST, then torrent it — either direction, full-speed uTorrent</h2>
-<p><b>Direction:</b> <select id="directionSel" aria-label="Repack direction"><option value="windows-to-mac">🪟 Windows → 🍎 Mac</option><option value="mac-to-windows">🍎 Mac → 🪟 Windows</option></select> Same repack flow both ways, on PC or Mac: scan+verify every file, integrate dependencies/sounds, build finished package, then torrent+seed.</p>
+<section class="card" id="torrentFlow"><h2>🧲 Build the finished app FIRST, then torrent it — any direction, full-speed uTorrent</h2>
+<p><b>Direction:</b> <select id="directionSel" aria-label="Repack direction"><option value="windows-to-mac">🪟 Windows → 🍎 Mac</option><option value="mac-to-windows">🍎 Mac → 🪟 Windows</option><option value="windows-to-oculus">🪟 Windows → 🥽 Oculus</option><option value="mac-to-oculus">🍎 Mac → 🥽 Oculus</option></select> Same repack flow every direction, on PC or Mac: scan+verify every file, integrate dependencies/sounds, build finished package, then torrent+seed.</p>
+<p id="torrentVrOpts" class="row" style="display:none" role="radiogroup" aria-label="Oculus options"><b>🥽 Oculus:</b>
+<label><input type="radio" name="torrentVrMode" value="2d" checked> 🖼️ 2D panel</label>
+<label><input type="radio" name="torrentVrMode" value="3d"> 🧊 3D</label>
+<select id="torrentVrDevice" aria-label="VR device"><option>Meta Quest 3S</option><option>Meta Quest 3</option><option>Meta Quest 2</option><option>Meta Quest Pro</option><option>Other VR (PCVR)</option></select>
+<span>Builds the finished Oculus package first (APK/OBB check, WebXR shell, source-export plan, or labelled 2D/streaming route for closed apps), then torrents it. 👑 OLED-sim / max res / max refresh stay Premium in Accessibility.</span></p>
 <p><b>Windows FIRST builds the finished Mac app</b> — whole game folder copied inside
 <b>&lt;Game&gt;.app</b> (Intel Mac Pro Wine wrapper, DirectX/redistributables detected + bundled
 installers included, relative paths, verified file count/bytes). <b>Then</b> it torrents that
@@ -249,7 +254,7 @@ Trackerless DHT+PEX+Local Peer Discovery, port <b>6881</b>, Windows stays open s
 <button id="torrentBtn" type="button">🧲 Build finished app + torrent &amp; seed</button></p>
 <div id="torrentStatus" aria-live="polite"></div>
 <div id="torrentOut" style="display:none">
-<p><label>🧲 Magnet link (paste into uTorrent/qBittorrent on the Mac)<br>
+<p><label>🧲 Magnet link (paste into uTorrent/qBittorrent on the other machine)<br>
 <textarea id="magnetBox" rows="3" readonly style="width:100%;background:#120826;color:#fff;border:1px solid #7c3aed;border-radius:9px;padding:9px"></textarea></label></p>
 <p style="display:flex;gap:10px;flex-wrap:wrap"><button id="copyMagnet" type="button">📋 Copy magnet</button>
 <a class="btn" id="torrentFile" href="#" download style="font-size:20px;padding:16px 22px;font-weight:800">🧲 OPEN .TORRENT IN UTORRENT / QBITTORRENT</a>
@@ -508,7 +513,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.21.1";
+const KIT_VERSION="1.22.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -573,7 +578,7 @@ if(location.protocol.startsWith("http")){
    if(_seenVer&&j.version!==_seenVer){$("updateStatus").textContent="✅ Updated to v"+j.version+" — reloading…";
      setTimeout(()=>location.reload(),500);return;}
    _seenVer=j.version;}catch(e){}};
- _pollVer(); setInterval(_pollVer,5000);}
+ _pollVer(); setInterval(_pollVer,15000);}
 
 /* v1.1.0 in-progress identifier: header badge + window title + favicon + Mac Dock (best effort) */
 const BASE_TITLE=document.title;
@@ -873,18 +878,22 @@ $("selectFolderBtn").onclick=async()=>{const st=$("torrentStatus");st.textConten
   if(r.cancelled){st.textContent="Folder pick cancelled — paste the path or tap Select Folder again.";return;}
   $("torrentPath").value=r.path;st.textContent="📁 Selected: "+r.path+" ("+r.method+") — check direction, then Build.";}
  catch(e){st.textContent="❌ "+e.message;}};
-$("directionSel").onchange=()=>{const mac=$("directionSel").value==="mac-to-windows";
- $("torrentPath").placeholder=mac?"Full .app/folder path, e.g. /Applications/MyDAW.app":"Full game folder path, e.g. C:\\Games\\MyGame";
- $("torrentBtn").textContent=mac?"🪟🧲 Build Windows package + torrent & seed":"🍎🧲 Build Mac app + torrent & seed";};
+const DIR_UI={"windows-to-mac":{ph:"Full game folder path, e.g. C:\\Games\\MyGame",btn:"🍎🧲 Build Mac app + torrent & seed",build:"Mac app on Windows"},
+"mac-to-windows":{ph:"Full .app/folder path, e.g. /Applications/MyDAW.app",btn:"🪟🧲 Build Windows package + torrent & seed",build:"Windows package on Mac"},
+"windows-to-oculus":{ph:"Full Windows game/app folder, .apk, or web-game folder",btn:"🥽🧲 Build Oculus package + torrent & seed",build:"Oculus package from Windows"},
+"mac-to-oculus":{ph:"Full Mac .app/folder, .apk, or web-game folder",btn:"🥽🧲 Build Oculus package + torrent & seed",build:"Oculus package from Mac"}};
+$("directionSel").onchange=()=>{const d=DIR_UI[$("directionSel").value]||DIR_UI["windows-to-mac"];
+ $("torrentPath").placeholder=d.ph;$("torrentBtn").textContent=d.btn;
+ $("torrentVrOpts").style.display=$("directionSel").value.endsWith("to-oculus")?"":"none";};
 
 $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
  try{
   if(!location.protocol.startsWith("http"))throw new Error("Open via the PortKit app (server) so it can hash the folder on this machine.");
   const path=$("torrentPath").value.trim();
   if(!path)throw new Error("Paste the full game folder path first (Copy as path — quotes/parentheses are fine).");
-  st.innerHTML="<span class='spin'></span> ⏳ 1/2 Building finished "+($("directionSel").value==="mac-to-windows"?"Windows package on Mac":"Mac app on Windows")+"…";
+  st.innerHTML="<span class='spin'></span> ⏳ 1/2 Building finished "+(DIR_UI[$("directionSel").value]||{}).build+"…";
   const r=await (await fetch("/api/torrent/create",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({path,seed:true,direction:$("directionSel").value})})).json();
+   body:JSON.stringify({path,seed:true,direction:$("directionSel").value,vr_mode:(document.querySelector("input[name=torrentVrMode]:checked")||{}).value||"2d",vr_device:$("torrentVrDevice").value})})).json();
   if(r.error)throw new Error(r.error);
   torrentJob=r.job;
   for(let i=0;i<7200;i++){
@@ -912,8 +921,8 @@ $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
   throw new Error("hashing timed out in the page — torrent job may still finish; check Downloads/PortKit-Torrents");
  }catch(e){st.textContent="❌ "+e.message;setWorkBadge("");}};
 $("copyMagnet").onclick=async()=>{const box=$("magnetBox");box.select();
- try{await navigator.clipboard.writeText(box.value);$("seedStatus").textContent="📋 Magnet copied — paste it into uTorrent/qBittorrent on the Mac.";}
- catch(e){document.execCommand("copy");$("seedStatus").textContent="📋 Magnet selected — press Ctrl/Cmd+C, paste into uTorrent/qBittorrent on the Mac.";}};
+ try{await navigator.clipboard.writeText(box.value);$("seedStatus").textContent="📋 Magnet copied — paste it into uTorrent/qBittorrent on the other machine.";}
+ catch(e){document.execCommand("copy");$("seedStatus").textContent="📋 Magnet selected — press Ctrl/Cmd+C, paste into uTorrent/qBittorrent on the other machine.";}};
 $("seedBtn").onclick=async()=>{if(!torrentJob)return;
  const r=await (await fetch("/api/torrent/seed",{method:"POST",headers:{"Content-Type":"application/json"},
   body:JSON.stringify({id:torrentJob})})).json();
@@ -1317,7 +1326,7 @@ const _accP=accRefresh;accRefresh=async()=>{await _accP();
  try{const j=await (await fetch("/api/account/status")).json();if(j.admin){loadPayout();loadWallet();}}catch(e){}};
 </script>
 <script>
-/* v1.21.0: organised order (dashboard first, nothing buried), VR card, buy-wood */
+/* v1.22.0: organised order (dashboard first, nothing buried), VR card, buy-wood */
 (function(){const main=document.querySelector("main");
  ["dashboardCard","torrentFlow","communityCard","vrCard","repairCard","accessibilityCard","securityCard","buyWoodCard","subscriptionCard","accountCard"]
  .forEach(id=>{const el=document.getElementById(id);if(el)main.appendChild(el);});

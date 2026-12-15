@@ -1,9 +1,13 @@
-PortKit v1.21.1 — auto-update fix: CDN-lag mirror + refetch, 60s retry
-until current, restart/port race fixed (old server no longer blocks the
-new one). Badge must read v1.21.1. Close PortKit fully, reopen once,
-wait ~10s — it updates itself, page reloads, badge v1.21.1.
+v1.22.0: DIRECTION PICKER NOW HAS ALL FOUR — Windows -> Mac,
+Mac -> Windows, Windows -> Oculus, Mac -> Oculus — in the
+'Build the finished app FIRST, then torrent it' section.
+Oculus directions show 2D-panel/3D + device (Quest 3S default)
+options, build the finished Oculus package first (APK/OBB check,
+WebXR shell, source-export plan, or labelled closed-app
+2D/streaming route), then torrent+seed it like every direction.
+Closed .exe/.app still cannot become native Quest code — labelled.
 
-v1.21.0: NOTHING BURIED. Sticky category nav on top (Dashboard /
+v1.21.0 (previous): NOTHING BURIED. Sticky category nav on top (Dashboard /
 Port / Community / Oculus-VR / Repair / Accessibility / Security /
 Subscription / Buy Wood / Account) and Dashboard is now FIRST.
 NEW Oculus/VR card in the main app: Quest 3S + any VR, 2D panel

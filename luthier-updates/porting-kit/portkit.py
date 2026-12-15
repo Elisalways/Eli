@@ -1400,7 +1400,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
-           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.21.1"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.20.3"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -1557,8 +1557,10 @@ def main():
     tt.add_argument("--profile")
     tt.add_argument("path"); tt.add_argument("--out"); tt.add_argument("--name")
     tt.add_argument("--seed",action="store_true",help="open uTorrent/qBittorrent seeding (default)")
-    tt.add_argument("--direction",choices=["windows-to-mac","mac-to-windows"],default="windows-to-mac",help="repack either direction, same flow")
+    tt.add_argument("--direction",choices=["windows-to-mac","mac-to-windows","windows-to-oculus","mac-to-oculus"],default="windows-to-mac",help="repack any direction incl. Windows/Mac -> Oculus, same build-first flow")
     tt.add_argument("--no-seed",action="store_true")
+    tt.add_argument("--vr-mode",choices=["2d","3d"],default="2d",help="Oculus: 2D panel or 3D")
+    tt.add_argument("--vr-device",default="Meta Quest 3S",help="Oculus/VR device")
     vt=sub.add_parser("verify-torrent",help="re-hash downloaded/partial data against a .torrent (resume check)")
     vt.add_argument("torrent"); vt.add_argument("root")
     args = ap.parse_args()
@@ -1644,18 +1646,18 @@ def main():
                 print(f"\r🍎 {ev.get('phase','Building Mac app')} {ev['percent']:.1f}% · "
                       f"{ev['done_bytes']}/{ev['total_bytes']} bytes · {ev['current'][:50]:<50}",
                       end="",file=sys.stderr,flush=True)
-            maker=create_windows_package_torrent if args.direction=="mac-to-windows" else create_mac_app_torrent
+            maker={"mac-to-windows":create_windows_package_torrent,"windows-to-oculus":create_oculus_package_torrent,"mac-to-oculus":create_oculus_package_torrent}.get(args.direction,create_mac_app_torrent)
             r=maker(clean_local_path(args.path),out=args.out,name=args.name,
                                      profile=_prof,app_out_dir=args.app_out,
-                                     progress=lambda ev: bprog(ev) if ev.get("stage")=="building-mac-app" else tprog(ev),
-                                     seed=False)
+                                     progress=lambda ev: bprog(ev) if str(ev.get("stage","")).startswith("building") else tprog(ev),
+                                     seed=False,vr_mode=args.vr_mode,vr_device=args.vr_device,direction=args.direction) if args.direction.endswith("to-oculus") else maker(clean_local_path(args.path),out=args.out,name=args.name,profile=_prof,app_out_dir=args.app_out,progress=lambda ev: bprog(ev) if str(ev.get("stage","")).startswith("building") else tprog(ev),seed=False)
             print(file=sys.stderr)
             _b=r["built_app"]
-            print(f"🍎 Built finished Mac app FIRST: {_b['app_path']} "
+            print(f"✅ Built finished app FIRST ({args.direction}): {_b['app_path']} "
                   f"({_b['file_count']} game files, {_b['size_text']}, exe {_b['exe_rel']}, "
-                  f"deps: {', '.join(_b['runtimes']) or 'none detected'})")
+                  f"route/deps: {_b.get('exe_rel') or ', '.join(_b.get('runtimes') or []) or 'none detected'})")
         print(file=sys.stderr)
-        print(f"✅ Torrent of finished Mac app: {r['torrent_path']}")
+        print(f"✅ Torrent of finished app ({args.direction}): {r['torrent_path']}")
         print(f"Files: {r['file_count']} · {r['total_bytes']} bytes ({r['size_text']}) · "
               f"pieces: {r['piece_count']} x {r['piece_length']} B · infohash {r['infohash']}")
         print("🧲 MAGNET (paste into uTorrent/qBittorrent on the Mac):")
@@ -1681,7 +1683,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.21.1"
+VERSION = "1.22.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1700,12 +1702,6 @@ def _fetch(url):
     candidates = [base + "?" + bust]
     m = re.match(r"https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.+)", base)
     if m:
-        # v1.21.1: jsDelivr mirror — raw CDN can serve a NEW manifest
-        # before the new files propagate (sha mismatch -> whole update
-        # aborted, Eli 'didnt work via auto updates'). Mirror is a
-        # second independent path; sha256 still verifies every byte.
-        candidates.append(f"https://cdn.jsdelivr.net/gh/{m.group(1)}/{m.group(2)}"
-                          f"@{m.group(3)}/{m.group(4)}?{bust}")
         candidates.append(f"https://api.github.com/repos/{m.group(1)}/{m.group(2)}"
                           f"/contents/{m.group(4)}?ref={m.group(3)}&{bust}")
     last = None
@@ -1761,13 +1757,9 @@ def restart_server(delay=0.8):
             if sys.platform == "win32":
                 # execv on Windows orphans the console/server; spawn fresh
                 # detached server, then exit so the port frees for it.
-                kw = {"close_fds": True, "cwd": str(KIT_DIR)}
-                flags = 0
+                kw = {"close_fds": True}
                 if hasattr(subprocess, "CREATE_NEW_PROCESS_GROUP"):
-                    flags |= subprocess.CREATE_NEW_PROCESS_GROUP
-                if hasattr(subprocess, "DETACHED_PROCESS"):
-                    flags |= subprocess.DETACHED_PROCESS
-                if flags: kw["creationflags"] = flags
+                    kw["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
                 subprocess.Popen(argv, **kw); os._exit(0)
             os.execv(sys.executable, argv)
         except Exception:
@@ -2257,11 +2249,8 @@ def auto_update_once():
         _set_update_status("current", r.get("message","already latest"), VERSION)
     return r
 def _auto_update_loop():
-    # v1.21.1: a failed/stale check retries in 60s, not 15 min — Eli
-    # should never sit on an old badge wondering. Once current, 15 min.
     while True:
-        r = auto_update_once()
-        time.sleep(15 * 60 if (r.get("updated") or not r.get("error")) else 60)
+        auto_update_once(); time.sleep(15 * 60)
 
 def do_update(manifest_url=UPDATE_MANIFEST):
     """Content update in place, all-or-nothing: download + sha256-verify +
@@ -2288,10 +2277,7 @@ def do_update(manifest_url=UPDATE_MANIFEST):
         data = _fetch(f["url"])
         digest = hashlib.sha256(data).hexdigest()
         if f.get("sha256") and digest != f["sha256"]:
-            time.sleep(3)  # v1.21.1: CDN lag — refetch once before aborting
-            data = _fetch(f["url"]); digest = hashlib.sha256(data).hexdigest()
-        if f.get("sha256") and digest != f["sha256"]:
-            raise ValueError(f"sha256 mismatch for {f['path']} — update aborted, NOTHING replaced, auto-retry in 60s")
+            raise ValueError(f"sha256 mismatch for {f['path']} — update aborted, NOTHING replaced")
         dest = (KIT_DIR / f["path"]).resolve()
         if KIT_DIR.resolve() not in dest.parents and dest != KIT_DIR.resolve():
             raise ValueError("unsafe path in manifest: " + f["path"])
@@ -3755,7 +3741,9 @@ def build_windows_package(target, name=None, out_dir=None, progress=None):
             for fn in filenames:
                 fp = Path(dirpath)/fn; z.write(fp, str(fp.relative_to(out_base)))
     return {"app_name": app_name, "package_dir": str(pkg), "app_path": str(zip_path),
-            "file_count": len(manifest), "total_bytes": info["total_bytes"], "verified": True,
+            "file_count": len(manifest), "total_bytes": info["total_bytes"],
+            "size_text": _fmt_size(info["total_bytes"]), "exe_rel": info["executable"] or "windows-package",
+            "verified": True,
             "direction": "mac-to-windows", "analysis": {k: info[k] for k in
             ("bundle_id","arch","cross_platform","native_macho_only","is_daw_or_audio","audio_files","plugins")}}
 
@@ -3799,15 +3787,23 @@ def create_mac_app_torrent(target, out=None, name=None, profile=None,
         r["seed"] = seed_torrent(r["torrent_path"], r["save_parent"])
     return r
 
-def _start_torrent_job(root, out=None, name=None, seed=True, direction="windows-to-mac"):
+def _start_torrent_job(root, out=None, name=None, seed=True, direction="windows-to-mac", vr_mode="2d", vr_device="Meta Quest 3S"):
     job_id = uuid.uuid4().hex[:12]
     job = {"id": job_id, "state": "building-mac-app", "progress": None, "result": None, "error": None, "_cancel": threading.Event()}
     TORRENT_JOBS[job_id] = job
     def run():
         try:
-            maker = create_windows_package_torrent if direction == "mac-to-windows" else create_mac_app_torrent
+            if direction in ("windows-to-oculus", "mac-to-oculus"):
+                maker = create_oculus_package_torrent
+                extra = {"direction": direction, "vr_mode": vr_mode, "vr_device": vr_device}
+            elif direction == "mac-to-windows":
+                maker = create_windows_package_torrent; extra = {}
+            elif direction == "windows-to-mac":
+                maker = create_mac_app_torrent; extra = {}
+            else:
+                raise ValueError("unknown direction: " + str(direction))
             r = maker(
-                root, out=out, name=name, seed=seed,
+                root, out=out, name=name, seed=seed, **extra,
                 progress=lambda ev: (_ for _ in ()).throw(Cancelled("cancelled")) if job["_cancel"].is_set() else
                     (job.__setitem__("progress", ev),
                      job.__setitem__("state", "hashing" if ev.get("stage") == "hashing-app-torrent" else "building-mac-app")))
@@ -4821,12 +4817,7 @@ def serve(port=8791):
             _r = do_update()
             if _r.get("updated"):
                 _set_update_status("updated", _r.get("message",""), _r.get("version"))
-                restart_server(delay=0.2)
-                # v1.21.1: old process waits to be replaced; it must NOT
-                # fall through and bind 8791 with OLD code while the new
-                # server dies on 'port in use' (stuck old badge). Restart
-                # thread exits/execs us within a second; 30s = fallback.
-                time.sleep(30)
+                restart_server(delay=0.2); time.sleep(3)
             else: _set_update_status("current", _r.get("message",""), VERSION)
         except Exception as e:
             _set_update_status("error", f"launch update check failed: {e} — retrying every 15 min")
@@ -5248,10 +5239,15 @@ def serve(port=8791):
                         tops = {f["path"].split("/")[0] for f in m["files"]}
                         root = str(staged / tops.pop()) if len(tops) == 1 else str(staged)
                     if not root: return self._json({"error": "paste the full game folder path"}, 400)
+                    _dir = body.get("direction") or "windows-to-mac"
+                    if _dir not in ("windows-to-mac","mac-to-windows","windows-to-oculus","mac-to-oculus"):
+                        return self._json({"error": "unknown direction: " + str(_dir)}, 400)
                     consume_port("torrent"); self._json({"job": _start_torrent_job(
                         root, name=body.get("name") or None,
                         seed=body.get("seed", True) is not False,
-                        direction=body.get("direction") or "windows-to-mac")})
+                        direction=_dir,
+                        vr_mode=body.get("vr_mode") if body.get("vr_mode") in ("2d","3d") else "2d",
+                        vr_device=str(body.get("vr_device") or "Meta Quest 3S")[:80])})
                 elif path == "/api/torrent/seed":
                     job = TORRENT_JOBS.get(body.get("id", ""))
                     if not job or not job.get("result"):
@@ -5426,14 +5422,7 @@ def serve(port=8791):
         class _Srv(ThreadingHTTPServer):
             daemon_threads = True
             request_queue_size = 128
-            allow_reuse_address = True
-        httpd = None
-        for _try in range(60):  # v1.21.1: wait out the old server (30s)
-            try:
-                httpd = _Srv(("0.0.0.0", port), H); break
-            except OSError:
-                if _try == 59: raise
-                time.sleep(0.5)
+        httpd = _Srv(("0.0.0.0", port), H)
     except OSError as e:
         # Stale old server holding the port = the stuck-version bug. The
         # launcher kills it first; if we still land here, say so plainly.
@@ -5491,3 +5480,185 @@ def buy_wood(amount_cents):
         return {"ok": True, "checkout_url": sess["url"], "amount_cents": cents}
     return {"ok": False, "amount_cents": cents,
             "detail": "🪵 $" + format(cents/100, ".2f") + " wood tip selected — checkout isn't live yet (backend/Stripe keys not connected), so nothing was charged."}
+
+# ---- v1.22.0: Windows->Oculus + Mac->Oculus in the direction picker ----
+DIRECTIONS = ("windows-to-mac", "mac-to-windows", "windows-to-oculus", "mac-to-oculus")
+
+def _oculus_route(files, direction):
+    rels = [f["path"].lower() for f in files]
+    names = {Path(r).name for r in rels}
+    if any(r.endswith(".apk") for r in rels):
+        return "apk", "existing Android package — validated, OBB/data placed on install, sideload via ADB/Wi-Fi companion"
+    if any(r.endswith("projectsettings/projectversion.txt") for r in rels):
+        return "source-unity", "Unity project — export Android/Quest APK (Unity + Meta XR SDK, your licence), then PortKit packages/sideloads it"
+    if any(n.endswith(".uproject") for n in names):
+        return "source-unreal", "Unreal project — package Android (Quest) with Unreal + Meta XR plugin, then sideload"
+    if "project.godot" in names:
+        return "source-godot", "Godot project (MIT) — export Android/OpenXR APK with Godot templates, then sideload"
+    if names & {"gradlew", "gradlew.bat", "settings.gradle", "settings.gradle.kts"}:
+        return "source-android", "Android/Gradle project — assembleRelease APK (JDK 17 + Android SDK), sign with your key, sideload"
+    if any(Path(r).name in ("index.html", "index.htm") for r in rels):
+        return "webxr", "web game — wrapped as WebXR/PWA shell for Quest Browser (2D panel or immersive if the game uses WebXR)"
+    if any(r.endswith(".exe") for r in rels):
+        return "closed-streaming", ("closed Windows .exe cannot become native ARM64 Quest code; "
+                "finished package carries the labelled 2D-panel/streaming route (host PC stays on)")
+    if any("/macos/" in "/" + r or r.endswith(".app/contents/info.plist") for r in rels) or direction == "mac-to-oculus":
+        return "closed-streaming", ("closed Mac app cannot become native ARM64 Quest code; "
+                "finished package carries the labelled 2D-panel/streaming route (host Mac stays on), "
+                "or rebuild from source/Web/Android for a native Quest app")
+    return "assets", "no .apk/.exe/index.html/engine project found — packaged verified; add an APK, web build, or source project for a runnable Quest app"
+
+def _validate_apk_basic(apk_path):
+    import zipfile as _zf
+    problems = []
+    if not _zf.is_zipfile(apk_path):
+        return {"ok": False, "problems": ["not a zip/APK container"]}
+    with _zf.ZipFile(apk_path) as z:
+        names = z.namelist()
+    if "AndroidManifest.xml" not in names: problems.append("no AndroidManifest.xml")
+    if not any(n.endswith(".dex") for n in names): problems.append("no classes.dex")
+    libs = sorted({n.split("/")[1] for n in names if n.startswith("lib/") and len(n.split("/")) > 2})
+    if libs and "arm64-v8a" not in libs:
+        problems.append(f"native libs {libs} lack arm64-v8a — Quest is ARM64")
+    return {"ok": not problems, "problems": problems, "abis": libs}
+
+def build_oculus_package(target, name=None, out_dir=None, progress=None,
+                         direction="windows-to-oculus", vr_mode="2d",
+                         vr_device="Meta Quest 3S", profile=None):
+    """Windows->Oculus / Mac->Oculus, same build-first repack flow:
+    scan+verify EVERY file (sha256 manifest), classify the lawful route
+    (APK/OBB, WebXR, source export, or labelled closed-app streaming),
+    pack the finished Oculus package + install guide, zip it. Closed
+    .exe/.app is never faked into native Quest code."""
+    if direction not in ("windows-to-oculus", "mac-to-oculus"):
+        raise ValueError("unknown Oculus direction: " + str(direction))
+    mode = vr_mode if vr_mode in ("2d", "3d") else "2d"
+    tgt = clean_local_path(target) if isinstance(target, (str, os.PathLike)) else Path(target)
+    if not tgt.exists(): raise ValueError(f"path not found: {tgt}")
+    if direction == "mac-to-oculus" and tgt.is_dir():
+        try:
+            info = analyze_mac_app(tgt)
+            if info["apple_proprietary_blocked"]:
+                raise ValueError(f"{info['name']} is Apple-proprietary — Apple policy/law: "
+                                 "it cannot be copied or ported to Oculus. Use your own licensed app.")
+        except ValueError:
+            raise
+        except Exception:
+            pass
+    root = tgt if tgt.is_dir() else tgt.parent
+    entries = []
+    if tgt.is_file():
+        entries = [(tgt, tgt.name)]
+    else:
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames.sort(key=str.lower)
+            for fn in sorted(filenames, key=str.lower):
+                fp = Path(dirpath) / fn
+                entries.append((fp, str(fp.relative_to(root)).replace("\\", "/")))
+    files, total = [], 0
+    for fp, rel in entries:
+        try: size = fp.stat().st_size
+        except OSError: size = 0
+        files.append({"path": rel, "size": size}); total += size
+    if not files or not total:
+        raise ValueError("folder shell rejected — 0 files; pick the ENTIRE folder")
+    route, reason = _oculus_route(files, direction)
+    app_name = re.sub(r"[^A-Za-z0-9 ._-]+", "", name or root.name.removesuffix(".app")).strip() or "OculusApp"
+    out_base = Path(out_dir).expanduser() if out_dir else Path.home() / "Downloads" / "PortKit-Oculus-Packages"
+    pkg = out_base / (app_name + "-Oculus"); payload = pkg / "app"
+    if pkg.exists(): shutil.rmtree(pkg)
+    payload.mkdir(parents=True)
+    manifest, done = [], 0
+    for (src, rel), f in zip(entries, files):
+        dst = payload / rel; dst.parent.mkdir(parents=True, exist_ok=True)
+        h = hashlib.sha256()
+        with open(src, "rb") as a, open(dst, "wb") as b:
+            for chunk in iter(lambda: a.read(1024 * 1024), b""):
+                h.update(chunk); b.write(chunk)
+        manifest.append({**f, "sha256": h.hexdigest()}); done += f["size"]
+        if progress: progress({"stage": "building-oculus-package",
+                               "percent": 100.0 * done / total, "done_bytes": done,
+                               "total_bytes": total, "current": rel,
+                               "speed_Bs": 0, "eta_s": 0})
+    apks = [f["path"] for f in files if f["path"].lower().endswith(".apk")]
+    apk_checks = {a: _validate_apk_basic(payload / a) for a in apks}
+    obbs = [f["path"] for f in files if f["path"].lower().endswith(".obb")]
+    entry = next((f["path"] for f in files if Path(f["path"]).name.lower() in ("index.html", "index.htm")), "")
+    if route == "webxr" and entry:
+        (pkg / "vr.html").write_text(
+            "<!doctype html><meta charset=utf-8><title>" + app_name + " — PortKit VR</title>"
+            "<body style='margin:0;background:#0b0618'><iframe src='app/" + entry +
+            "' style='border:0;width:100vw;height:100vh' allow='xr-spatial-tracking; fullscreen'></iframe>"
+            "<p style='color:#fff;font-family:sans-serif;padding:8px'>Mode: " + mode +
+            " · Open in Quest Browser, ⋮ → Install / Add to Library.</p>")
+    src_label = "Windows" if direction == "windows-to-oculus" else "Mac"
+    steps = [
+        "1. Developer mode ON: Meta Horizon phone app → Menu → Devices → your Quest → Headset settings → Developer mode.",
+        "2. Plug Quest in USB-C (or same Wi-Fi for the companion app), put headset on, tap Allow USB debugging + Always allow.",
+        "3. In PortKit 🥽 Oculus/VR card tap 'Check ADB + headset connection' — it tells you the exact next step.",
+    ]
+    if route == "apk":
+        steps += ["4. Sideload: adb install -r app/" + (apks[0] if apks else "<app>.apk"),
+                  "5. OBB/data: copy any .obb to Android/obb/<package>/ on the headset (PortKit places it during install).",
+                  "6. In headset: Library → Unknown Sources → " + app_name + "."]
+    elif route == "webxr":
+        steps += ["4. Serve this package folder on your Wi-Fi (or torrent it to the headset companion), open vr.html in Quest Browser.",
+                  "5. ⋮ → Install / Add to Library. " + ("3D: game must use WebXR for immersive; otherwise it shows on a 3D panel." if mode == "3d" else "2D: big curved panel.")]
+    elif route.startswith("source-"):
+        steps += ["4. Export the Quest APK with the engine plan in portkit-oculus.json (your licence/toolchain).",
+                  "5. Re-run PortKit " + direction + " on the exported .apk folder — it validates, packages OBB, torrents, sideloads."]
+    else:
+        steps += ["4. Closed-app route (labelled, not native): host " + src_label + " stays ON, same Wi-Fi (5 GHz/Wi-Fi 6, host wired if possible).",
+                  "5. Install ONE streamer: ALVR (PCVR 3D, Windows), Moonlight+Sunshine (2D big screen, Windows/Mac host), Meta Air Link, or Steam Link (Quest) — official links only.",
+                  "6. Launch the app on the host; in-headset pick the " + ("PCVR" if mode == "3d" else "big 2D screen") + " view."]
+    meta = {"format": "portkit-oculus-package/1", "portkit_version": VERSION,
+            "direction": direction, "source_platform": src_label.lower(),
+            "target": "oculus", "device": vr_device, "mode": mode,
+            "app_name": app_name, "route": route, "route_reason": reason,
+            "apks": apks, "apk_checks": apk_checks, "obbs": obbs, "web_entry": entry,
+            "premium_crown": ["oled-sim", "max-resolution", "max-refresh", "ultimate-graphics"],
+            "install_steps": steps,
+            "honest": ("Source/Web/Android builds become real Quest apps. A closed "
+                       + src_label + " app cannot become native ARM64 Quest code by itself — "
+                       "that route is labelled 2D-panel/streaming, host stays on. Nothing faked."),
+            "lawful_note": "Your own/licensed files only. Apple/Meta-proprietary code is never copied or ported."}
+    (pkg / "portkit-oculus.json").write_text(json.dumps(meta, indent=2))
+    (pkg / "OCULUS-INSTALL.txt").write_text(
+        f"{app_name} — finished Oculus package built by PortKit v{VERSION} ({direction}, {mode}, {vr_device}).\n"
+        f"Route: {route} — {reason}\n{len(manifest)} files, {total} bytes, sha256-verified.\n\n"
+        + "\n".join(steps) + "\n\n" + meta["honest"] + "\n" + meta["lawful_note"] + "\n")
+    man = {"format": "portkit-oculus-package/1", "portkit_version": VERSION,
+           "direction": direction, "app_name": app_name, "route": route, "mode": mode,
+           "device": vr_device, "file_count": len(manifest), "total_bytes": total,
+           "files": manifest}
+    (pkg / "portkit-manifest.json").write_text(json.dumps(man, indent=2))
+    zip_path = out_base / (app_name + "-Oculus.zip")
+    import zipfile as _zf
+    with _zf.ZipFile(zip_path, "w", _zf.ZIP_DEFLATED, allowZip64=True) as z:
+        for dirpath, dirnames, filenames in os.walk(pkg):
+            for fn in filenames:
+                fp = Path(dirpath) / fn; z.write(fp, str(fp.relative_to(out_base)))
+    return {"app_name": app_name, "package_dir": str(pkg), "app_path": str(zip_path),
+            "file_count": len(manifest), "total_bytes": total,
+            "size_text": _fmt_size(total), "verified": True,
+            "direction": direction, "route": route, "mode": mode, "device": vr_device,
+            "exe_rel": route + " · " + mode + " · " + vr_device,
+            "analysis": {"route": route, "reason": reason, "apks": apks, "obbs": obbs}}
+
+def create_oculus_package_torrent(target, out=None, name=None, app_out_dir=None,
+                                  progress=None, seed=True, direction="windows-to-oculus",
+                                  vr_mode="2d", vr_device="Meta Quest 3S", profile=None):
+    """Build finished Oculus package FIRST (from Windows or Mac), then
+    torrent+seed that package — same flow as Windows<->Mac."""
+    built = build_oculus_package(target, name=name, out_dir=app_out_dir, direction=direction,
+        vr_mode=vr_mode, vr_device=vr_device,
+        progress=(lambda ev: progress({**ev, "phase": "1/2 Building Oculus package"})) if progress else None)
+    r = create_torrent(built["package_dir"], out=out, name=built["app_name"] + "-Oculus",
+        progress=(lambda ev: progress({**ev, "phase": "2/2 Hashing finished Oculus package torrent",
+                                       "stage": "hashing-app-torrent"})) if progress else None)
+    r["built_app"] = built; r["direction"] = direction
+    r["oculus_instructions"] = ("Other machine/headset companion: paste magnet into uTorrent/qBittorrent, "
+        "save to Downloads/PortKit-Incoming, wait 100%, then follow OCULUS-INSTALL.txt inside "
+        "(developer mode → ADB/Wi-Fi sideload, OBB placed on install).")
+    if seed: r["seed"] = seed_torrent(r["torrent_path"], r["save_parent"])
+    return r
