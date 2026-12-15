@@ -89,7 +89,7 @@ footer{max-width:1080px;margin:auto;padding:0 28px 48px;color:#d8ccff;font-size:
 <header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
 <h1>🪟→🍎 PortKit</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
 <p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p><div class="trust-strip" aria-label="Trust and security"><span class="trust-pill">🔒 Secure checkout by Stripe</span><span class="trust-pill">💳 Card details never touch PortKit</span><span class="trust-pill">↩️ Cancel subscription anytime</span><span class="trust-pill">🧾 Receipt for every payment</span></div>
-<div class="badges"><span class="badge" id="versionBadge">v1.21.0</span>
+<div class="badges"><span class="badge" id="versionBadge">v1.21.1</span>
 <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span>
 <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span>
 <span class="badge" id="trialBadge">🎟️ checking plan…</span>
@@ -508,7 +508,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.21.0";
+const KIT_VERSION="1.21.1";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -573,7 +573,7 @@ if(location.protocol.startsWith("http")){
    if(_seenVer&&j.version!==_seenVer){$("updateStatus").textContent="✅ Updated to v"+j.version+" — reloading…";
      setTimeout(()=>location.reload(),500);return;}
    _seenVer=j.version;}catch(e){}};
- _pollVer(); setInterval(_pollVer,15000);}
+ _pollVer(); setInterval(_pollVer,5000);}
 
 /* v1.1.0 in-progress identifier: header badge + window title + favicon + Mac Dock (best effort) */
 const BASE_TITLE=document.title;

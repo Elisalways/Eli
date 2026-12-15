@@ -1400,7 +1400,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
-           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.20.3"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.21.1"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -1681,7 +1681,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.21.0"
+VERSION = "1.21.1"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1700,6 +1700,12 @@ def _fetch(url):
     candidates = [base + "?" + bust]
     m = re.match(r"https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.+)", base)
     if m:
+        # v1.21.1: jsDelivr mirror — raw CDN can serve a NEW manifest
+        # before the new files propagate (sha mismatch -> whole update
+        # aborted, Eli 'didnt work via auto updates'). Mirror is a
+        # second independent path; sha256 still verifies every byte.
+        candidates.append(f"https://cdn.jsdelivr.net/gh/{m.group(1)}/{m.group(2)}"
+                          f"@{m.group(3)}/{m.group(4)}?{bust}")
         candidates.append(f"https://api.github.com/repos/{m.group(1)}/{m.group(2)}"
                           f"/contents/{m.group(4)}?ref={m.group(3)}&{bust}")
     last = None
@@ -1755,9 +1761,13 @@ def restart_server(delay=0.8):
             if sys.platform == "win32":
                 # execv on Windows orphans the console/server; spawn fresh
                 # detached server, then exit so the port frees for it.
-                kw = {"close_fds": True}
+                kw = {"close_fds": True, "cwd": str(KIT_DIR)}
+                flags = 0
                 if hasattr(subprocess, "CREATE_NEW_PROCESS_GROUP"):
-                    kw["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+                    flags |= subprocess.CREATE_NEW_PROCESS_GROUP
+                if hasattr(subprocess, "DETACHED_PROCESS"):
+                    flags |= subprocess.DETACHED_PROCESS
+                if flags: kw["creationflags"] = flags
                 subprocess.Popen(argv, **kw); os._exit(0)
             os.execv(sys.executable, argv)
         except Exception:
@@ -2247,8 +2257,11 @@ def auto_update_once():
         _set_update_status("current", r.get("message","already latest"), VERSION)
     return r
 def _auto_update_loop():
+    # v1.21.1: a failed/stale check retries in 60s, not 15 min — Eli
+    # should never sit on an old badge wondering. Once current, 15 min.
     while True:
-        auto_update_once(); time.sleep(15 * 60)
+        r = auto_update_once()
+        time.sleep(15 * 60 if (r.get("updated") or not r.get("error")) else 60)
 
 def do_update(manifest_url=UPDATE_MANIFEST):
     """Content update in place, all-or-nothing: download + sha256-verify +
@@ -2275,7 +2288,10 @@ def do_update(manifest_url=UPDATE_MANIFEST):
         data = _fetch(f["url"])
         digest = hashlib.sha256(data).hexdigest()
         if f.get("sha256") and digest != f["sha256"]:
-            raise ValueError(f"sha256 mismatch for {f['path']} — update aborted, NOTHING replaced")
+            time.sleep(3)  # v1.21.1: CDN lag — refetch once before aborting
+            data = _fetch(f["url"]); digest = hashlib.sha256(data).hexdigest()
+        if f.get("sha256") and digest != f["sha256"]:
+            raise ValueError(f"sha256 mismatch for {f['path']} — update aborted, NOTHING replaced, auto-retry in 60s")
         dest = (KIT_DIR / f["path"]).resolve()
         if KIT_DIR.resolve() not in dest.parents and dest != KIT_DIR.resolve():
             raise ValueError("unsafe path in manifest: " + f["path"])
@@ -4805,7 +4821,12 @@ def serve(port=8791):
             _r = do_update()
             if _r.get("updated"):
                 _set_update_status("updated", _r.get("message",""), _r.get("version"))
-                restart_server(delay=0.2); time.sleep(3)
+                restart_server(delay=0.2)
+                # v1.21.1: old process waits to be replaced; it must NOT
+                # fall through and bind 8791 with OLD code while the new
+                # server dies on 'port in use' (stuck old badge). Restart
+                # thread exits/execs us within a second; 30s = fallback.
+                time.sleep(30)
             else: _set_update_status("current", _r.get("message",""), VERSION)
         except Exception as e:
             _set_update_status("error", f"launch update check failed: {e} — retrying every 15 min")
@@ -5405,7 +5426,14 @@ def serve(port=8791):
         class _Srv(ThreadingHTTPServer):
             daemon_threads = True
             request_queue_size = 128
-        httpd = _Srv(("0.0.0.0", port), H)
+            allow_reuse_address = True
+        httpd = None
+        for _try in range(60):  # v1.21.1: wait out the old server (30s)
+            try:
+                httpd = _Srv(("0.0.0.0", port), H); break
+            except OSError:
+                if _try == 59: raise
+                time.sleep(0.5)
     except OSError as e:
         # Stale old server holding the port = the stuck-version bug. The
         # launcher kills it first; if we still land here, say so plainly.

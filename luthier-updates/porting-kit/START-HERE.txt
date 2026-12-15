@@ -1,3 +1,8 @@
+PortKit v1.21.1 — auto-update fix: CDN-lag mirror + refetch, 60s retry
+until current, restart/port race fixed (old server no longer blocks the
+new one). Badge must read v1.21.1. Close PortKit fully, reopen once,
+wait ~10s — it updates itself, page reloads, badge v1.21.1.
+
 v1.21.0: NOTHING BURIED. Sticky category nav on top (Dashboard /
 Port / Community / Oculus-VR / Repair / Accessibility / Security /
 Subscription / Buy Wood / Account) and Dashboard is now FIRST.
