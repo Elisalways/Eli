@@ -1683,7 +1683,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.25.0"
+VERSION = "1.26.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -3394,6 +3394,38 @@ SUBSCRIPTION_PLANS=[
  {"id":"lifetime","name":"Lifetime","price_usd":85,"period":"one-time","ports_per_week":None,"hardware":"max",
   "tagline":"Pay once, unlimited","features":["Unlimited ports forever","Max hardware reach","Everything in Premium"]},
 ]
+
+DEMO_PRICING = {"demo_days": 3, "demo_min_days": 2,
+  "note": "2-3 day free demo for everything; demo is local UI until store/checkout hosted",
+  "ports": {"small_usd": "3-5", "big_usd": "8-12"},
+  "workshop_usd": 14.99,
+  "items": [
+    {"id":"portkit","name":"PortKit","demo_days":3,"price":"subscription tiers"},
+    {"id":"multirepair","name":"Eli MultiRepair","demo_days":3,"price_usd":"3-5"},
+    {"id":"eli-plugins","name":"Eli Plugins (Logic AUv3)","demo_days":3,"price_usd":"8-12"},
+    {"id":"luthier-workshop-vr","name":"Eli's Luthier Workshop VR","demo_days":3,"price_usd":14.99},
+    {"id":"community-port-small","name":"Community port (small)","demo_days":2,"price_usd":"3-5"},
+    {"id":"community-port-big","name":"Community port (big/polished)","demo_days":3,"price_usd":"8-12"}]}
+def demo_pricing():
+    return DEMO_PRICING
+def multirepair_run(path, fix=False):
+    """Super-automatic multi-repair: folder/file/drive/device, dry-run unless fix.
+    Non-destructive only (see repair/multirepair.py); honest limits in its report."""
+    import subprocess as _sp
+    target = str(path or "").strip()
+    if not target: return {"ok": False, "error": "Select a folder, file, drive or device path first."}
+    script = Path(__file__).resolve().parent / "repair" / "multirepair.py"
+    if not script.is_file(): return {"ok": False, "error": "multirepair.py missing — reinstall/update PortKit."}
+    cmd = [sys.executable, str(script), target, "--report-dir", str(Path(__file__).resolve().parent / "multirepair-reports")]
+    if fix: cmd.append("--fix")
+    try:
+        r = _sp.run(cmd, capture_output=True, text=True, timeout=600)
+        return {"ok": r.returncode in (0,1), "exit": r.returncode, "fix": bool(fix),
+                "output": (r.stdout or "")[-12000:], "stderr": (r.stderr or "")[-2000:],
+                "limits": "No bypass/restore/erase/format; disk/device read-only; fixes non-destructive with backup+undo."}
+    except Exception as e:
+        return {"ok": False, "error": f"MultiRepair failed to run: {e}"}
+
 def subscription_status():
     lic=license_check()
     plan=lic.get("plan") or "free"
@@ -5004,6 +5036,9 @@ def serve(port=8791):
             elif path == "/api/repair/catalog":
                 if not self.local: return self._deny_remote()
                 self._json(REPAIR_CATALOG)
+            elif path == "/api/demos":
+                if not self.local: return self._deny_remote()
+                self._json(demo_pricing())
             elif path == "/api/subscription":
                 if not self.local: return self._deny_remote()
                 self._json(subscription_status())
@@ -5326,6 +5361,8 @@ def serve(port=8791):
                         wifi_ip=str(body.get("wifi_ip") or "")[:64]))
                 elif path == "/api/repair/scan":
                     self._json(repair_scan(body.get("path") or ""))
+                elif path == "/api/multirepair":
+                    self._json(multirepair_run(body.get("path") or "", fix=bool(body.get("fix"))))
                 elif path == "/api/repair/apply":
                     self._json(repair_apply(body.get("path") or "", body.get("confirmations") or {}))
                 elif path == "/api/community/publish":
