@@ -9,112 +9,134 @@
   {
    "path": "portkit.py",
    "size": 404373,
-   "sha256": "8fd0241bb4573bd322b1740b86199cef251476eabfb1b5282d197f94835f905d"
+   "sha256": "8fd0241bb4573bd322b1740b86199cef251476eabfb1b5282d197f94835f905d",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py"
   },
   {
    "path": "app/index.html",
    "size": 135385,
-   "sha256": "ef8a0fa440dbc88742a62cad802a78279a937a8bb7e7423b3c5ce84cebb9a58e"
+   "sha256": "ef8a0fa440dbc88742a62cad802a78279a937a8bb7e7423b3c5ce84cebb9a58e",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html"
   },
   {
    "path": "START-HERE.txt",
    "size": 21739,
-   "sha256": "f05f3d2750be927b9eb6b5ef65c701373f80bb9165d98a6b30a2fddc84a8a9b7"
+   "sha256": "f05f3d2750be927b9eb6b5ef65c701373f80bb9165d98a6b30a2fddc84a8a9b7",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt"
   },
   {
    "path": "portkit_backend.py",
    "size": 24882,
-   "sha256": "ebdf3e9e228dcc61431424e02ca42fdbd7df957b989593acf2432ae879ac952a"
+   "sha256": "ebdf3e9e228dcc61431424e02ca42fdbd7df957b989593acf2432ae879ac952a",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py"
   },
   {
    "path": "PAYMENTS-SECURITY.txt",
    "size": 1754,
-   "sha256": "cbf27a69e9e9ae1360dc384dec1791adf87b3baa6eccc9466d5be811f43f65a5"
+   "sha256": "cbf27a69e9e9ae1360dc384dec1791adf87b3baa6eccc9466d5be811f43f65a5",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PAYMENTS-SECURITY.txt"
   },
   {
    "path": "oculus-base/index.html",
    "size": 6142,
-   "sha256": "aa36728927427ce0ddee6c7febbdeb77038200c1c282e54b44b41bf26c8cf697"
+   "sha256": "aa36728927427ce0ddee6c7febbdeb77038200c1c282e54b44b41bf26c8cf697",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/index.html"
   },
   {
    "path": "oculus-base/manifest.webmanifest",
    "size": 162,
-   "sha256": "4fdfc2e6752b3566a65cd1d42c4f145e494f32fb33592414c671fe503398574f"
+   "sha256": "4fdfc2e6752b3566a65cd1d42c4f145e494f32fb33592414c671fe503398574f",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/manifest.webmanifest"
   },
   {
    "path": "oculus-base/sw.js",
    "size": 484,
-   "sha256": "c4863b67d8fee608398cc8b49e60a4f304324ddade460cdc3b4558374fe20cb7"
+   "sha256": "c4863b67d8fee608398cc8b49e60a4f304324ddade460cdc3b4558374fe20cb7",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/sw.js"
   },
   {
    "path": "oculus-base/README.md",
    "size": 723,
-   "sha256": "c8fe3350e98e11a408d3ede1a5a3af56b4bea7d99b1517b4daf18d6428c3a881"
+   "sha256": "c8fe3350e98e11a408d3ede1a5a3af56b4bea7d99b1517b4daf18d6428c3a881",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/README.md"
   },
   {
    "path": "oculus-base/android/app/build.gradle",
    "size": 205,
-   "sha256": "ddf0685496fca2c94d2a3d2fa5e479f8622950aa379e92f4abb719504f3cdc5c"
+   "sha256": "ddf0685496fca2c94d2a3d2fa5e479f8622950aa379e92f4abb719504f3cdc5c",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/android/app/build.gradle"
   },
   {
    "path": "oculus-base/android/app/src/main/AndroidManifest.xml",
    "size": 536,
-   "sha256": "30d83dd410ef5c1f0bc688d6c5ed934b6bdf36fad9e52d5826588bfba7aad6a4"
+   "sha256": "30d83dd410ef5c1f0bc688d6c5ed934b6bdf36fad9e52d5826588bfba7aad6a4",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/android/app/src/main/AndroidManifest.xml"
   },
   {
    "path": "oculus-base/android/app/src/main/java/com/eli/portkitbase/MainActivity.kt",
    "size": 621,
-   "sha256": "e9f93d68e455950d98ecb194314241a2dffc5b16649269b7f34f5beb8d3d038c"
+   "sha256": "e9f93d68e455950d98ecb194314241a2dffc5b16649269b7f34f5beb8d3d038c",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/android/app/src/main/java/com/eli/portkitbase/MainActivity.kt"
   },
   {
    "path": "oculus-base/android/app/src/main/assets/index.html",
    "size": 6044,
-   "sha256": "792e7d06b93819e21b46dd4b2482e61ca6228eafbd5820fc4ad4f3164f534d72"
+   "sha256": "792e7d06b93819e21b46dd4b2482e61ca6228eafbd5820fc4ad4f3164f534d72",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/android/app/src/main/assets/index.html"
   },
   {
    "path": "repair/multirepair.py",
    "size": 44765,
-   "sha256": "4f75940e0a953ab803f1e5a6bb7b748ac95e81bc8fb4fd8648ce211d6b3df123"
+   "sha256": "4f75940e0a953ab803f1e5a6bb7b748ac95e81bc8fb4fd8648ce211d6b3df123",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/repair/multirepair.py"
   },
   {
    "path": "repair/MULTIREPAIR-README.md",
    "size": 6200,
-   "sha256": "6275cf1ab0302ced4a5fef5bc7d373e5603e94ac72b5a44f95af383eada18a95"
+   "sha256": "6275cf1ab0302ced4a5fef5bc7d373e5603e94ac72b5a44f95af383eada18a95",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/repair/MULTIREPAIR-README.md"
   },
   {
    "path": "Eli-Porting-Station-Windows.bat",
    "size": 1397,
-   "sha256": "c4d9ff90b8235e4a91232c4b65007cc169fc9f8dfc2a009b0edb032499acac3b"
+   "sha256": "c4d9ff90b8235e4a91232c4b65007cc169fc9f8dfc2a009b0edb032499acac3b",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Eli-Porting-Station-Windows.bat"
   },
   {
    "path": "Eli-Porting-Station-Mac.command",
    "size": 804,
-   "sha256": "842a1c8e0358aef2a08e0bd93948350393d9d6b3dc63d17462b0ee12b26e29ef"
+   "sha256": "842a1c8e0358aef2a08e0bd93948350393d9d6b3dc63d17462b0ee12b26e29ef",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Eli-Porting-Station-Mac.command"
   },
   {
    "path": "STOP-Kill-Duplicates-Windows.bat",
    "size": 674,
-   "sha256": "1166067b9b267f389b8f979f4e1151aaf37e81b4e9cc34a8ea793400169fc537"
+   "sha256": "1166067b9b267f389b8f979f4e1151aaf37e81b4e9cc34a8ea793400169fc537",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/STOP-Kill-Duplicates-Windows.bat"
   },
   {
    "path": "STOP-Kill-Duplicates-Mac.command",
    "size": 266,
-   "sha256": "e0169b0d8dc796ebdc857d513d0bbbcc5c284dd76830c49bc1f7da5779b9688f"
+   "sha256": "e0169b0d8dc796ebdc857d513d0bbbcc5c284dd76830c49bc1f7da5779b9688f",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/STOP-Kill-Duplicates-Mac.command"
   },
   {
    "path": "PortKit-Windows.bat",
    "size": 1397,
-   "sha256": "c4d9ff90b8235e4a91232c4b65007cc169fc9f8dfc2a009b0edb032499acac3b"
+   "sha256": "c4d9ff90b8235e4a91232c4b65007cc169fc9f8dfc2a009b0edb032499acac3b",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PortKit-Windows.bat"
   },
   {
    "path": "PortKit-Mac.command",
    "size": 804,
-   "sha256": "842a1c8e0358aef2a08e0bd93948350393d9d6b3dc63d17462b0ee12b26e29ef"
+   "sha256": "842a1c8e0358aef2a08e0bd93948350393d9d6b3dc63d17462b0ee12b26e29ef",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PortKit-Mac.command"
   },
   {
    "path": "START-HERE-MAC.txt",
    "size": 628,
-   "sha256": "43364517b7048d1ef82a8177c4cc4a258de9c26a31977cb7529270ab4da31297"
+   "sha256": "43364517b7048d1ef82a8177c4cc4a258de9c26a31977cb7529270ab4da31297",
+   "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE-MAC.txt"
   }
  ]
 }
