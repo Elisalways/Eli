@@ -1,6 +1,6 @@
 {
- "version": "1.29.1",
- "notes": "Read-any-app + G Cloud direction/compiler/tester/gamepad/drivers/frameworks/advanced settings/launcher/OS planning (bootloader official-route only).",
+ "version": "1.29.2",
+ "notes": "Read-any-app + G Cloud organized numbered push, compiler/tester/gamepad/drivers/advanced, bootloader gated on verified unlock.",
  "license": {
   "checkout_url": "",
   "tiers": {}
@@ -8,14 +8,14 @@
  "files": [
   {
    "path": "portkit.py",
-   "size": 453433,
-   "sha256": "af9dddbb2a3716bfd8a36d5819d60980293bed440347fce5d9396492cc871571",
+   "size": 455123,
+   "sha256": "087f0ba45097a59e096a2131f732e8473b9f260e66d696581e27abe33318fddc",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py"
   },
   {
    "path": "app/index.html",
-   "size": 142829,
-   "sha256": "5b7b74bb2d1257c6666eabb44101fd642b55b72c8d58b8aa03ea7cdab4d153de",
+   "size": 143380,
+   "sha256": "ab1c306e56601e21b2a5a4e79fadc4da15eb031aff771da075d8c81ec6c5144f",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html"
   },
   {
