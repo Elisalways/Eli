@@ -1683,7 +1683,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.24.0"
+VERSION = "1.25.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -4961,6 +4961,25 @@ def serve(port=8791):
             elif path == "/api/vr/status":
                 if not self.local: return self._deny_remote()
                 self._json(vr_status())
+            elif path in ("/oculus-base","/oculus-base/","/oculus-base/index.html"):
+                if not self.local: return self._deny_remote()
+                f=KIT_DIR/"oculus-base/index.html"
+                if not f.exists(): return self._json({"error":"oculus-base missing — Force Refresh / Get Updates restores it"},404)
+                data=f.read_bytes(); self.send_response(200)
+                self.send_header("Content-Type","text/html"); self.send_header("Cache-Control","no-store")
+                self.send_header("Content-Length",str(len(data))); self.end_headers(); self.wfile.write(data)
+            elif path == "/api/oculus/base":
+                if not self.local: return self._deny_remote()
+                self._json(oculus_base_info())
+            elif path == "/api/oculus/base/settings":
+                if not self.local: return self._deny_remote()
+                self._json({**oculus_base_settings_schema(),"saved":oculus_base_saved_settings()})
+            elif path == "/api/oculus/base/repair":
+                if not self.local: return self._deny_remote()
+                self._json(oculus_base_repair_scan(q.get("path",[""])[0]))
+            elif path == "/api/oculus/base/update":
+                if not self.local: return self._deny_remote()
+                self._json(oculus_base_update_check(force=q.get("force",[""])[0]=="1"))
             elif path == "/api/oculus/devices":
                 if not self.local: return self._deny_remote()
                 self._json(sense_oculus_devices())
@@ -5286,6 +5305,10 @@ def serve(port=8791):
                     self._json(analytics_record(body.get("platform"),body.get("anon_id")))
                 elif path == "/api/security/settings":
                     self._json(update_security_settings(body.get("settings") or body))
+                elif path == "/api/oculus/base/settings":
+                    self._json(save_oculus_base_settings(body.get("settings") or body))
+                elif path == "/api/oculus/base/repair":
+                    self._json(oculus_base_repair_scan(body.get("path") or ""))
                 elif path == "/api/oculus/check":
                     self._json(oculus_compiler_check(body.get("path") or "",
                         mode=body.get("vr_mode") or "2d",
@@ -5523,6 +5546,139 @@ def serve(port=8791):
               "PortKit app, which clears stale servers automatically.")
         raise SystemExit(3)
     httpd.serve_forever()
+
+
+# ---- v1.25.0: Oculus BASE app (2D panel, SideQuest-like) ----
+# Eli: own base app for Oculus, 2D panel, essentially PortKit site/app
+# but NO Windows/Mac conversion features — community ports + torrents
+# only, full graphics/model/compiler settings, repair + own error logs
+# + missing files, automatic online updates + force refresh.
+OCULUS_BASE_SETTINGS = {
+ # key: (label, group, choices-or-(min,max,step), default, premium_crown)
+ "resolution_scale": ("Resolution scale","Display",[0.5,0.7,0.85,1.0,1.15,1.3,1.5,1.75,2.0],1.0,True),
+ "refresh_rate": ("Refresh rate (Hz)","Display",[60,72,80,90,120],90,True),
+ "simulate_oled": ("Simulate OLED display","Display",[False,True],False,True),
+ "oled_black_level": ("OLED black level","Display",(0,100,1),85,True),
+ "brightness": ("Brightness","Display",(0,100,1),80,False),
+ "contrast": ("Contrast","Display",(0,100,1),50,False),
+ "saturation": ("Colour saturation","Display",(0,200,1),100,False),
+ "gamma": ("Gamma","Display",(0.5,2.5,0.05),1.0,False),
+ "foveated_rendering": ("Foveated rendering","Graphics",["off","low","medium","high","dynamic"], "dynamic",False),
+ "texture_quality": ("Texture quality","Graphics",["low","medium","high","ultra"],"high",True),
+ "shader_quality": ("Shader quality","Graphics",["low","medium","high","ultra"],"high",True),
+ "model_quality": ("Model / geometry quality","Graphics",["low","medium","high","ultra"],"high",True),
+ "anti_aliasing": ("Anti-aliasing","Graphics",["off","FXAA","MSAA 2x","MSAA 4x","TAA"],"MSAA 4x",False),
+ "anisotropic_filtering": ("Anisotropic filtering","Graphics",[0,2,4,8,16],8,False),
+ "shadows": ("Shadows","Graphics",["off","low","medium","high","ultra"],"medium",False),
+ "shadow_resolution": ("Shadow resolution","Graphics",[512,1024,2048,4096],2048,True),
+ "draw_distance": ("Draw distance","Graphics",(10,100,5),70,False),
+ "lod_bias": ("LOD bias","Graphics",(-2,2,0.1),0,False),
+ "particle_quality": ("Particles","Graphics",["low","medium","high","ultra"],"medium",False),
+ "reflections": ("Reflections","Graphics",["off","screen-space","planar","ray-traced"],"screen-space",True),
+ "post_processing": ("Post-processing","Graphics",["off","low","medium","high","ultra"],"medium",False),
+ "motion_blur": ("Motion blur","Graphics",[False,True],False,False),
+ "vignette_comfort": ("Comfort vignette","Comfort",[False,True],True,False),
+ "snap_turn_degrees": ("Snap turn (degrees, 0=smooth)","Comfort",[0,15,30,45,60,90],30,False),
+ "hand_tracking": ("Hand tracking","Input",[False,True],True,False),
+ "hand_tracking_sensitivity": ("Hand-tracking sensitivity","Input",(0,100,1),60,False),
+ "controller_haptics": ("Controller haptics","Input",(0,100,1),70,False),
+ "passthrough": ("AR passthrough background","Comfort",[False,True],False,False),
+ "guardian": ("Guardian boundary","Comfort",["off","stationary","roomscale"],"roomscale",False),
+ "spatial_audio": ("Spatial audio","Audio",[False,True],True,False),
+ "audio_quality": ("Audio quality","Audio",["low","medium","high","lossless"],"high",False),
+ "compiler_backend": ("Shader compiler backend","Compiler",["auto","vulkan","opengl-es","metal-translate"],"auto",False),
+ "shader_cache": ("Shader cache","Compiler",[False,True],True,False),
+ "shader_precache": ("Pre-compile shaders on install","Compiler",[False,True],True,True),
+ "texture_compression": ("Texture compression","Compiler",["auto","ASTC","ETC2","none"],"auto",False),
+ "cpu_level": ("CPU performance level","Performance",[0,1,2,3,4],2,False),
+ "gpu_level": ("GPU performance level","Performance",[0,1,2,3,4],3,True),
+ "frame_pacing": ("Frame pacing / reprojection","Performance",["off","ASW","SSW","auto"],"auto",False),
+ "dynamic_resolution": ("Dynamic resolution","Performance",[False,True],True,False),
+ "target_fps": ("Target FPS","Performance",[30,45,60,72,90,120],90,False),
+}
+_PREMIUM_PLANS = ("premium","lifetime","admin","dev")
+def oculus_base_settings_schema(plan=None):
+    plan = plan or (_LICENSE.get("plan") or "free")
+    if is_admin(): plan = "admin"
+    out=[]
+    for k,(label,group,spec,default,crown) in OCULUS_BASE_SETTINGS.items():
+        locked = bool(crown and plan not in _PREMIUM_PLANS)
+        out.append({"key":k,"label":label,"group":group,
+          "choices":spec if isinstance(spec,list) else None,
+          "range":list(spec) if isinstance(spec,tuple) else None,
+          "default":default,"premium":crown,"locked":locked,
+          "crown":"👑" if crown else ""})
+    return {"ok":True,"plan":plan,"settings":out,
+      "note":"👑 = Premium/Lifetime/Admin. Locked settings stay at safe defaults on lower tiers — nothing is charged or changed silently."}
+def validate_oculus_base_settings(settings, plan=None):
+    """Clamp/validate; crown settings above default need premium."""
+    plan = plan or (_LICENSE.get("plan") or "free")
+    if is_admin(): plan="admin"
+    clean={}; clamped=[]; locked=[]
+    for k,(label,group,spec,default,crown) in OCULUS_BASE_SETTINGS.items():
+        v=(settings or {}).get(k, default)
+        if isinstance(spec,list):
+            if v not in spec: clamped.append(k); v=default
+        else:
+            try: v=float(v)
+            except Exception: clamped.append(k); v=default
+            lo,hi,_=spec
+            if v<lo or v>hi: clamped.append(k); v=min(hi,max(lo,v))
+            if float(v).is_integer() and isinstance(default,int): v=int(v)
+        if crown and plan not in _PREMIUM_PLANS and v!=default:
+            locked.append(k); v=default
+        clean[k]=v
+    return {"ok":True,"plan":plan,"settings":clean,"clamped":clamped,
+            "locked_to_default":locked}
+def oculus_base_saved_settings():
+    st=_state(); return validate_oculus_base_settings(st.get("oculus_base_settings") or {})
+def save_oculus_base_settings(settings):
+    r=validate_oculus_base_settings(settings)
+    st=_state(); st["oculus_base_settings"]=r["settings"]; _save_state(st)
+    return {**r,"saved":True,"detail":"🥽 Oculus base settings saved — they travel with community-port installs."}
+_BASE_REQUIRED=("index.html","manifest.webmanifest","sw.js")
+def oculus_base_repair_scan(path=""):
+    """Repair for the base app itself: own error logs, missing files,
+    fetch plan. Read-only scan; fixes are yes/no in the panel."""
+    base = Path(path).expanduser() if str(path or "").strip() else (KIT_DIR/"oculus-base")
+    issues=[]; logs=[]
+    if not base.exists():
+        issues.append({"kind":"missing_folder","detail":f"Base app folder not found: {base}",
+          "fix":"Re-run Get Updates / Force Refresh — update restores oculus-base/."})
+    else:
+        for req in _BASE_REQUIRED:
+            if not (base/req).exists():
+                issues.append({"kind":"missing_file","file":req,
+                  "detail":f"Missing {req}","fix":"Force Refresh re-downloads it from the update channel (sha256-verified)."})
+        for lp in sorted(base.rglob("*.log"))[:20]:
+            try: tail=lp.read_text(errors="replace").splitlines()[-30:]
+            except Exception: tail=[]
+            errs=[l for l in tail if re.search(r"(?i)error|fail|exception|crash",l)]
+            logs.append({"file":str(lp.relative_to(base)),"error_lines":errs[-10:]})
+            if errs: issues.append({"kind":"error_log","file":str(lp.relative_to(base)),
+              "detail":errs[-1][:200],"fix":"See log tail in this report; repair re-checks after Force Refresh."})
+    return {"ok":not issues,"base_dir":str(base),"issues":issues,"logs":logs,
+      "missing":[i.get("file") for i in issues if i["kind"]=="missing_file"],
+      "detail":("🥽 Base app healthy — no missing files, no error-log faults." if not issues
+                else f"🥽 {len(issues)} issue(s) found — fixes listed per issue, nothing changed yet.")}
+def oculus_base_update_check(force=False):
+    """Automatic online updates, same channel as everything else."""
+    try:
+        manifest=json.loads(_fetch(UPDATE_MANIFEST))
+        latest=manifest.get("version")
+        return {"ok":True,"running":VERSION,"latest":latest,
+          "update_available":_ver(latest)>_ver(VERSION),"force":bool(force),
+          "notes":manifest.get("notes",""),
+          "detail":(f"Update v{latest} available — Get Updates installs it." if _ver(latest)>_ver(VERSION)
+                    else f"Up to date (v{VERSION}).")}
+    except Exception as e:
+        return {"ok":False,"running":VERSION,"detail":"Update check failed (offline?): "+str(e)[:200]}
+def oculus_base_info():
+    return {"ok":True,"app":"PortKit Oculus Base","version":VERSION,"panel":"2d",
+      "conversion":False,
+      "does":["community ports","torrents","graphics/model/compiler settings","repair + error logs","auto updates + force refresh"],
+      "does_not":["Windows/Mac conversion (that stays on PC/Mac PortKit)"],
+      "url":"/oculus-base","settings":oculus_base_settings_schema()}
 
 if __name__ == "__main__":
     main()
@@ -6201,3 +6357,5 @@ def install_oculus_package(path, method="cable", wifi_ip="", dry_run=False, runn
     return {"ok": ok, "route": chk["route"], "serial": serial, "method": method,
             "steps": steps, "display": chk["display"],
             "detail": "🥽 Installed on headset — Library → Unknown Sources." if ok else "🥽 Install failed, see steps."}
+
+

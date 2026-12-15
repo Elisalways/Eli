@@ -1,6 +1,6 @@
 {
-  "version": "1.24.0",
-  "notes": "v1.24.0 Oculus compiler/checker/repair, device-sensing custom installer, Meta max res/refresh/OLED options, torrent/cable/Wi-Fi send, preinstall torrent-extractor companion (merged on v1.22.1 auto-update + v1.23, one atomic publish)",
+  "version": "1.25.0",
+  "notes": "v1.25.0 Oculus Base App 2D panel (community ports/torrents only, no conversion; full graphics/model/compiler settings OLED/res/refresh/texture/shader/AA/hand tracking crown-gated; repair+error logs+missing files; auto updates+force refresh) + Eli's Luthier Workshop VR compiled (WebXR, 42/42 tests, torrent) \u2014 one atomic publish",
   "license": {
     "checkout_url": "",
     "tiers": {}
@@ -8,33 +8,81 @@
   "files": [
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.24.0",
-      "sha256": "fae7cfc57ae3a9c9431699dbb6919beec19719c054a590bfc16fd7a71fed9a2b",
-      "size": 377706
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.25.0",
+      "sha256": "c182d7fd896a97e0af011c0f3f6777411f005120ec2ad27dc1a924465fc4c01e",
+      "size": 388201
     },
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.24.0",
-      "sha256": "b20bb1743ae86d2bbb472823aa5f8487a2cbb00171d3c38d7a572a72ae347de8",
-      "size": 131606
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.25.0",
+      "sha256": "9db1873b85b88e561f2c33104175a692fd8ee24090a8ef808e0f828b37e7b0fa",
+      "size": 131798
     },
     {
       "path": "START-HERE.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.24.0",
-      "sha256": "e1bfa16b7afe6158620e4b79960aa628d3f15cea86ba37863c07c3b85ac30a90",
-      "size": 20670
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.25.0",
+      "sha256": "0cd5fc2d71453a8ebe36ce8642e0e31820ed9ee5905d8a2f13c25de657961404",
+      "size": 21305
     },
     {
       "path": "portkit_backend.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.24.0",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.25.0",
       "sha256": "ebdf3e9e228dcc61431424e02ca42fdbd7df957b989593acf2432ae879ac952a",
       "size": 24882
     },
     {
       "path": "PAYMENTS-SECURITY.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PAYMENTS-SECURITY.txt?v=1.24.0",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PAYMENTS-SECURITY.txt?v=1.25.0",
       "sha256": "cbf27a69e9e9ae1360dc384dec1791adf87b3baa6eccc9466d5be811f43f65a5",
       "size": 1754
+    },
+    {
+      "path": "oculus-base/index.html",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/index.html?v=1.25.0",
+      "sha256": "792e7d06b93819e21b46dd4b2482e61ca6228eafbd5820fc4ad4f3164f534d72",
+      "size": 6044
+    },
+    {
+      "path": "oculus-base/manifest.webmanifest",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/manifest.webmanifest?v=1.25.0",
+      "sha256": "4fdfc2e6752b3566a65cd1d42c4f145e494f32fb33592414c671fe503398574f",
+      "size": 162
+    },
+    {
+      "path": "oculus-base/sw.js",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/sw.js?v=1.25.0",
+      "sha256": "c4863b67d8fee608398cc8b49e60a4f304324ddade460cdc3b4558374fe20cb7",
+      "size": 484
+    },
+    {
+      "path": "oculus-base/README.md",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/README.md?v=1.25.0",
+      "sha256": "74c931e9b76ae144277795b5ff3016e067a57b9456f1f4d3f3fdb4b14458dd98",
+      "size": 681
+    },
+    {
+      "path": "oculus-base/android/app/build.gradle",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/android/app/build.gradle?v=1.25.0",
+      "sha256": "ddf0685496fca2c94d2a3d2fa5e479f8622950aa379e92f4abb719504f3cdc5c",
+      "size": 205
+    },
+    {
+      "path": "oculus-base/android/app/src/main/AndroidManifest.xml",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/android/app/src/main/AndroidManifest.xml?v=1.25.0",
+      "sha256": "30d83dd410ef5c1f0bc688d6c5ed934b6bdf36fad9e52d5826588bfba7aad6a4",
+      "size": 536
+    },
+    {
+      "path": "oculus-base/android/app/src/main/java/com/eli/portkitbase/MainActivity.kt",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/android/app/src/main/java/com/eli/portkitbase/MainActivity.kt?v=1.25.0",
+      "sha256": "e9f93d68e455950d98ecb194314241a2dffc5b16649269b7f34f5beb8d3d038c",
+      "size": 621
+    },
+    {
+      "path": "oculus-base/android/app/src/main/assets/index.html",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/oculus-base/android/app/src/main/assets/index.html?v=1.25.0",
+      "sha256": "792e7d06b93819e21b46dd4b2482e61ca6228eafbd5820fc4ad4f3164f534d72",
+      "size": 6044
     }
   ]
 }

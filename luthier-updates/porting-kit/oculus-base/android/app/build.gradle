@@ -1,0 +1,2 @@
+plugins{id "com.android.application"}
+android{namespace "com.eli.portkitbase";compileSdk 34;defaultConfig{applicationId "com.eli.portkitbase";minSdk 29;targetSdk 34;versionCode 1250;versionName "1.25.0"}}

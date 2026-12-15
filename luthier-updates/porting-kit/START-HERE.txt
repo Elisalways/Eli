@@ -343,3 +343,13 @@ websites, permissions, controls) opens only with correct admin sign-in.
 
 
 v1.20.2 Admin Wallet: payments land in Stripe balance; manual transfer out whenever (bank/debit/Apple Cash where supported). Delay bank connect during setup only — Stripe eventually requires identity + payout bank/debit before withdrawal (KYC), may hold payouts until verified. Enable manual payouts via backend /admin/wallet/manual; keys in backend env only.
+
+v1.25.0 — Oculus Base App (2D panel, SideQuest-like)
+Open PortKit -> Oculus/VR card -> "Open Oculus Base App" (or /oculus-base).
+Community ports + torrents only, no conversion. Full graphics/model/compiler
+settings (OLED sim, resolution, refresh, texture/shader/model, AA, hand
+tracking; crown = premium), repair + error logs + missing files, auto
+updates + Force Refresh. Android wrapper source in oculus-base/android
+(not a built APK — needs Android Studio/Gradle, then sideload).
+Eli's Luthier Workshop VR: first community port, WebXR build compiled +
+42/42 sector tests pass; not headset-tested yet, torrent package separate.

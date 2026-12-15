@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PortKit Oculus Base</title><link rel="manifest" href="manifest.webmanifest">
+<style>body{font-family:system-ui;background:#0b0618;color:#f2efff;margin:0;padding:18px}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px;margin:14px 0;backdrop-filter:blur(14px)}
+button{background:#7c3aed;color:#fff;border:0;border-radius:12px;padding:10px 14px;margin:4px;cursor:pointer}
+button.gold{background:linear-gradient(135deg,#b8860b,#ffd700);color:#221a00}
+input,select{background:#1b1233;color:#fff;border:1px solid #554;border-radius:8px;padding:7px}
+.locked{opacity:.45}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.set{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+pre{white-space:pre-wrap;word-break:break-word}h1{margin:4px 0}.muted{opacity:.75}</style></head>
+<body><h1>🥽 PortKit Oculus Base</h1>
+<p class="muted">2D panel, like SideQuest. Community ports + torrents only — no Windows/Mac conversion in here (that stays on PC/Mac PortKit). <span id="ver"></span></p>
+<nav class="row"><button data-t="ports">🌍 Community Ports</button><button data-t="settings">🎛️ Graphics / Model / Compiler</button>
+<button data-t="repair">🛠️ Repair + Error Logs</button><button data-t="updates">🔄 Updates</button>
+<button id="force" class="gold">⚡ Force Refresh</button></nav>
+
+<section class="card" id="ports"><h2>🌍 Community Ports — Oculus</h2>
+<div class="row"><input id="q" placeholder="Search ports…" style="flex:1"><button id="loadPorts">Load</button></div>
+<div id="portList">Loading…</div>
+<p class="muted">Torrent download/install runs through PortKit companion on the headset; magnet links open your torrent handler.</p></section>
+
+<section class="card" id="settings"><h2>🎛️ Settings</h2>
+<p class="muted">👑 crown = Premium/Lifetime/Admin (greyed on lower tiers, safe defaults kept). Hand tracking, OLED simulation, resolution scale, refresh, texture/shader/model quality, anti-aliasing and compiler options all live here.</p>
+<div id="setList">Loading…</div><button id="saveSet">💾 Save settings</button><span id="setMsg"></span></section>
+
+<section class="card" id="repair"><h2>🛠️ Repair</h2>
+<p>Reads this app's own error logs, checks for missing files, and tells you the exact fix. Nothing changes without your yes.</p>
+<button id="scan">🔎 Scan base app</button><pre id="repairOut"></pre></section>
+
+<section class="card" id="updates"><h2>🔄 Updates</h2>
+<p>Automatic online updates, same channel as PC/Mac PortKit. Force Refresh re-checks and reloads now.</p>
+<button id="upd">Check for updates</button><pre id="updOut"></pre></section>
+
+<script>
+const $=id=>document.getElementById(id);
+async function j(u,o){const r=await fetch(u,o);return r.json()}
+async function ports(){try{const d=await j('/api/community?platform=oculus');
+ const list=(d.ports||d.items||[]);const q=$('q').value.toLowerCase();
+ $('portList').innerHTML=list.filter(p=>!q||JSON.stringify(p).toLowerCase().includes(q))
+  .map(p=>`<div class="set"><span><b>${p.title||'Port'}</b> <span class="muted">${p.category||''} v${p.version||''} by ${p.creator||''}</span><br>${p.description||''}</span>
+  ${p.magnet?`<a href="${p.magnet}"><button>🧲 Torrent</button></a>`:''}</div>`).join('')||'No Oculus community ports yet — publish one from PC/Mac PortKit.';
+}catch(e){$('portList').textContent='Offline / not connected to PortKit host: '+e.message}}
+let schema=[],saved={};
+async function settings(){try{const d=await j('/api/oculus/base/settings');schema=d.settings;saved=d.saved.settings||{};
+ let g='';$('setList').innerHTML=schema.map(s=>{const head=s.group!==g?`<h3>${s.group}</h3>`:'';g=s.group;
+  const v=saved[s.key]!==undefined?saved[s.key]:s.default;
+  const ctl=s.choices?`<select data-k="${s.key}" ${s.locked?'disabled':''}>${s.choices.map(c=>`<option ${String(c)===String(v)?'selected':''} value="${c}">${c}</option>`).join('')}</select>`
+   :`<input type="number" data-k="${s.key}" value="${v}" min="${s.range[0]}" max="${s.range[1]}" step="${s.range[2]}" ${s.locked?'disabled':''}>`;
+  return head+`<div class="set ${s.locked?'locked':''}"><span>${s.crown} ${s.label}</span>${ctl}</div>`}).join('');
+}catch(e){$('setList').textContent='Settings unavailable offline: '+e.message}}
+$('saveSet').onclick=async()=>{const o={};document.querySelectorAll('[data-k]').forEach(el=>{
+ const s=schema.find(x=>x.key===el.dataset.k);let v=el.value;
+ if(s&&typeof s.default==='number')v=Number(v); if(s&&typeof s.default==='boolean')v=(v==='true');
+ o[el.dataset.k]=v});
+ const d=await j('/api/oculus/base/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:o})});
+ $('setMsg').textContent=d.detail+(d.locked_to_default&&d.locked_to_default.length?' 👑 kept at default: '+d.locked_to_default.join(', '):'');settings()};
+$('scan').onclick=async()=>{$('repairOut').textContent=JSON.stringify(await j('/api/oculus/base/repair'),null,2)};
+$('upd').onclick=async()=>{$('updOut').textContent=JSON.stringify(await j('/api/oculus/base/update'),null,2)};
+$('force').onclick=async()=>{await j('/api/oculus/base/update?force=1').catch(()=>{});
+ if('serviceWorker' in navigator){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.update()}
+ location.reload(true)};
+$('loadPorts').onclick=ports;$('q').oninput=ports;
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>$(b.dataset.t).scrollIntoView({behavior:'smooth'}));
+j('/api/version').then(d=>$('ver').textContent='v'+d.version).catch(()=>{});
+ports();settings();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+setInterval(()=>j('/api/oculus/base/update').then(d=>{if(d.update_available)$('updOut').textContent=d.detail}).catch(()=>{}),300000);
+</script></body></html>
