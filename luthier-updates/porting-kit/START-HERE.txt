@@ -1,3 +1,8 @@
+PortKit v1.20.4 — auto-update fix: CDN-lag mirror + refetch, 60s retry
+until current, restart/port race fixed (old server no longer blocks the
+new one). Badge must read v1.20.4. Close PortKit fully, reopen once,
+wait ~10s — it updates itself, page reloads, badge v1.20.4.
+
 v1.20.1: ADMIN PAYOUT DESTINATION + v1.20.0 DASHBOARD + REPAIR + COMMUNITY + ACCESSIBILITY TIERS.
 Dashboard (My Ports / My Tier / Community / Repair / Accessibility /
 Security). Accessibility basics (28 controls) free for everyone;
