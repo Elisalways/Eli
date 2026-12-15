@@ -1781,7 +1781,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.29.0"
+VERSION = "1.29.1"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -5476,6 +5476,8 @@ def serve(port=8791, open_browser=False):
                 self._json(oculus_base_update_check(force=q.get("force",[""])[0]=="1"))
             elif path == "/api/gcloud/devices":
                 self._json(sense_gcloud_devices())
+            elif path == "/api/gcloud/advanced":
+                self._json(gcloud_advanced())
             elif path == "/api/gcloud/tester":
                 self._json(gcloud_tester(q.get("path",[""])[0]))
             elif path == "/api/gcloud/drivers":
@@ -5856,6 +5858,8 @@ def serve(port=8791, open_browser=False):
                     self._json(install_oculus_package(body.get("path") or "",
                         method=body.get("method") if body.get("method") in ("cable","wifi") else "cable",
                         wifi_ip=str(body.get("wifi_ip") or "")[:64]))
+                elif path == "/api/gcloud/setting":
+                    self._json(gcloud_apply_setting(body.get("key") or "",serial=str(body.get("serial") or ""),value=str(body.get("value") or ""),dry_run=body.get("confirm") is not True))
                 elif path == "/api/gcloud/check":
                     self._json(gcloud_compiler_check(body.get("path") or ""))
                 elif path == "/api/gcloud/install":
@@ -7109,6 +7113,7 @@ def gcloud_tester(path="",runner=None):
     chk("Controls seamless",True,GCLOUD_GAMEPAD["seamless"])
     chk("Sound route",True,"Android AudioTrack/AAudio native; Winlator ALSA/Pulse; Moonlight Opus. Test tone on device after install.")
     chk("Graphics route",True,"Native Vulkan/OpenGL ES; DXVK D3D8-11->Vulkan, VKD3D D3D12, Mesa Turnip Adreno. 720G: older/2D best.")
+    chk("Advanced/launcher/OS limits",True,"ADB-permitted settings, launcher home-role sync, Linux userland, Windows via Winlator/streaming; bootloader official-route only, no exploit")
     chk("Frameworks+licences",len(GCLOUD_FRAMEWORKS)>=9,", ".join(f["name"]+" "+f["license"] for f in GCLOUD_FRAMEWORKS))
     if path:
         try:
@@ -7121,6 +7126,61 @@ def gcloud_tester(path="",runner=None):
     chk("Live G Cloud",bool(live),"sensed "+str([d.get("model") or d["serial"] for d in live]) if live else "not connected — offline checks only, connect cable/Wi-Fi for live sound/graphics/controls test")
     return {"ok":all(c["ok"] for c in checks if c["name"]!="Live G Cloud"),"live":bool(live),"checks":checks,"sensed":sensed,
       "on_device":["Open installed app: confirm 1080p/60, no stretch","Press every button/stick/trigger/dpad: A/B/X/Y LB/RB LT/RT L3/R3 guide","Sound: test tone + in-game audio, no crackle (raise latency if Winlator)","Graphics: fps counter, texture/AA settings apply, no black screen","Sleep/wake + Wi-Fi reconnect, controls still mapped"]}
+
+# ---- G Cloud advanced: permitted settings, launcher sync, OS planning ----
+GCLOUD_ADVANCED_SETTINGS=[
+ {"key":"wm_size","label":"Resolution override","adb":"shell wm size {w}x{h}","reset":"shell wm size reset","risk":"low, reversible"},
+ {"key":"wm_density","label":"Display density","adb":"shell wm density {dpi}","reset":"shell wm density reset","risk":"low, reversible"},
+ {"key":"refresh_rate","label":"Refresh rate cap","adb":"shell settings put system peak_refresh_rate {hz}","reset":"shell settings delete system peak_refresh_rate","risk":"panel is 60Hz max — cannot exceed hardware"},
+ {"key":"game_mode","label":"Android Game Mode","adb":"shell cmd game mode {mode} {package}","reset":"shell cmd game mode standard {package}","risk":"Android 12+, per-app"},
+ {"key":"animation_scale","label":"Animation speed","adb":"shell settings put global window_animation_scale {v}","reset":"shell settings put global window_animation_scale 1.0","risk":"low"},
+ {"key":"stay_awake","label":"Stay awake while charging","adb":"shell settings put global stay_on_while_plugged_in 3","reset":"shell settings put global stay_on_while_plugged_in 0","risk":"low"},
+ {"key":"rotation","label":"Force landscape","adb":"shell settings put system accelerometer_rotation 0; shell settings put system user_rotation 1","reset":"shell settings put system accelerometer_rotation 1","risk":"low"},
+ {"key":"brightness_volume","label":"Brightness/volume","adb":"shell settings put system screen_brightness {v}; shell media volume --set {vol}","reset":"manual","risk":"low"},
+ {"key":"wifi_bt","label":"Wi-Fi/Bluetooth toggles","adb":"shell svc wifi {on|off}; shell svc bluetooth {on|off}","reset":"manual","risk":"Wi-Fi off kills wireless ADB"},
+]
+GCLOUD_DRIVER_GAPS=[
+ {"area":"GPU Adreno 618 (Snapdragon 720G)","status":"stock Vulkan/OpenGL ES only; Mesa Turnip via Winlator containers, no system driver replacement without root/unlock"},
+ {"area":"Wi-Fi/Bluetooth","status":"stock drivers only; no custom firmware without unlock"},
+ {"area":"Gamepad","status":"built-in HID, fully mappable in software (controls.json) — no driver gap"},
+ {"area":"USB","status":"ADB composite, Google USB driver on Windows, none on Mac"},
+ {"area":"Audio","status":"stock AAudio/AudioTrack; latency tuning in-app only"},
+]
+def gcloud_bootloader_status(runner=None):
+    """Status + official-route guidance ONLY. No exploit/bypass/root tool."""
+    sensed=sense_gcloud_devices(runner=runner);live=[d for d in sensed.get("devices",[]) if d.get("state")=="device"]
+    props={}
+    if live and _adb():
+        run=runner or (lambda cmd:subprocess.run(cmd,capture_output=True,text=True,timeout=15))
+        for k in ("ro.boot.flash.locked","ro.boot.verifiedbootstate","ro.boot.vbmeta.device_state","ro.build.version.release"):
+            try: props[k]=(run([_adb(),"-s",live[0]["serial"],"shell","getprop",k]).stdout or "").strip()
+            except Exception: pass
+    return {"live":bool(live),"props":props,
+      "locked":props.get("ro.boot.flash.locked")=="1" or props.get("ro.boot.verifiedbootstate") in ("green","yellow"),
+      "official_route":"Logitech does not publish an official bootloader-unlock program for G Cloud (no unlock code/fastboot flashing support documented). PortKit will NOT provide exploit/bypass/root tools.",
+      "what_unlock_would_enable":"custom ROM/kernel/drivers — unavailable lawfully/officially on this device today",
+      "instead":"ADB permitted settings, launcher replacement (home-role), Winlator/Moonlight, community ports — all without unlock"}
+def gcloud_advanced(path=""):
+    return {"settings":GCLOUD_ADVANCED_SETTINGS,"driver_gaps":GCLOUD_DRIVER_GAPS,"bootloader":gcloud_bootloader_status(),
+      "launcher_sync":{"export":"controls.json + settings + community library list travel in every package; import on another G Cloud/Android restores layout profiles",
+        "home_role":"Install a launcher APK, Settings > Apps > Default apps > Home app — no unlock needed. PortKit packages a 2D launcher profile (grid, categories PC/Mac/Oculus/G Cloud, gamepad-first nav)."},
+      "os_planning":{"linux":"Termux/PRoot or Winlator container (userland Linux, no kernel) — lawful, no unlock. Native Linux ROM needs unlock: unavailable.",
+        "windows":"Native Windows ARM64 needs unlocked bootloader + drivers: NOT available. Routes: Winlator (on-device translation) or Moonlight/Sunshine streaming.",
+        "android_custom":"Custom ROM needs unlock: unavailable officially. Debloat via adb pm disable-user (reversible) is permitted."},
+      "limits":"Hidden settings only where Android/ADB permits; nothing bypasses bootloader, verified boot, DRM or app sandbox."}
+def gcloud_apply_setting(key,serial="",value="",runner=None,dry_run=True):
+    spec=next((x for x in GCLOUD_ADVANCED_SETTINGS if x["key"]==key),None)
+    if not spec: raise ValueError("unknown setting: "+str(key))
+    cmd=spec["adb"]
+    for ph in ("{w}","{h}","{dpi}","{hz}","{mode}","{package}","{v}","{vol}","{on|off}"):
+        cmd=cmd.replace(ph,str(value or ""))
+    if dry_run or not serial or not _adb():
+        return {"ok":False,"dry_run":True,"key":key,"would_run":"adb shell "+cmd,"reset":spec["reset"],"risk":spec["risk"]}
+    run=runner or (lambda c:subprocess.run(c,capture_output=True,text=True,timeout=30))
+    outs=[]
+    for part in cmd.split(";"):
+        r=run([_adb(),"-s",serial]+part.strip().split());outs.append((r.stdout or r.stderr or "").strip()[:200])
+    return {"ok":True,"key":key,"output":outs,"reset":spec["reset"]}
 
 def sense_gcloud_devices(runner=None):
     r=sense_oculus_devices(runner=runner)
