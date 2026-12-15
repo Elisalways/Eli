@@ -1400,7 +1400,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
-           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.20.2"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.20.3"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -1681,7 +1681,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.20.2"
+VERSION = "1.20.3"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1907,6 +1907,10 @@ def _db():
       role TEXT DEFAULT 'user', plan TEXT DEFAULT 'free',
       permissions TEXT DEFAULT '[]', disabled INTEGER DEFAULT 0,
       created REAL, last_login REAL);
+    CREATE TABLE IF NOT EXISTS security(username TEXT PRIMARY KEY,totp_secret TEXT,totp_enabled INTEGER DEFAULT 0,recovery TEXT DEFAULT '[]');
+    CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,username TEXT,device TEXT,fingerprint TEXT,created REAL,last_seen REAL,revoked INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT,event TEXT,detail TEXT,created REAL);
+    CREATE TABLE IF NOT EXISTS passkeys(id TEXT PRIMARY KEY,username TEXT,public_key TEXT,created REAL,last_used REAL);
     CREATE TABLE IF NOT EXISTS websites(
       id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, url TEXT,
       category TEXT DEFAULT '', notes TEXT DEFAULT '', created REAL);
@@ -1946,11 +1950,11 @@ def db_register(username,password):
     # Subscription immediately; admin Eli is infinite, no purchase).
     st=_state(); st["current_user"]=u
     a=dict(st.get("admin") or {}); a["signed_in"]=(role=="admin"); st["admin"]=a; _save_state(st)
-    _LICENSE["checked"]=False
+    _LICENSE["checked"]=False;_audit(u,"account_created",role)
     return {**_user_public(_get_user(u)),"signed_in":True,"admin":role=="admin",
             "open_subscription":role!="admin",
             "detail":("👑 Admin Eli — infinite ports" if role=="admin" else "Account created — choose your subscription")}
-def db_login(username,password):
+def db_login(username,password,totp=None,recovery=None,device="This device",fingerprint=""):
     u=str(username or "").strip(); _check_login_rate(u); r=_get_user(u)
     if not r:
         raise ValueError("unknown account — create one first (first account ever becomes admin)")
@@ -1960,13 +1964,15 @@ def db_login(username,password):
     _legacy=hashlib.pbkdf2_hmac("sha256",_pw.encode(),bytes.fromhex(r["pw_salt"]),200_000).hex()
     if not (_hm.compare_digest(_pw_hash(_pw,r["pw_salt"]),r["pw_hash"]) or _hm.compare_digest(_legacy,r["pw_hash"])):
         _login_fail(u); raise ValueError("wrong password")
+    _check_second_factor(r["username"],totp,recovery)
     _login_ok(u)
+    _sess=_new_session(r["username"],device,fingerprint or device)
     c=_db(); c.execute("UPDATE users SET last_login=? WHERE username=?",(time.time(),r["username"])); c.commit(); c.close()
     st=_state(); st["current_user"]=r["username"]
     a=dict(st.get("admin") or {}); a["signed_in"]=(r["role"]=="admin"); st["admin"]=a; _save_state(st)
     _LICENSE["checked"]=False
     pub=_user_public(_get_user(u))
-    return {**pub,"signed_in":True,"admin":r["role"]=="admin",
+    return {**pub,"signed_in":True,"admin":r["role"]=="admin",**_sess,
             "detail":("👑 Admin Eli — full control, infinite ports, no trial/quota, max hardware"
                       if r["role"]=="admin" else f"Signed in as {r['username']} ({r['plan']})")}
 def current_user():
@@ -2026,6 +2032,131 @@ def website_action(action,**kw):
         c.execute("DELETE FROM websites WHERE id=?",(kw.get("id"),))
     else: raise ValueError("unknown website action")
     c.commit(); c.close(); return {"ok":True,"action":action,"websites":websites_list()}
+
+# ---- v1.20.3 account security: 2FA/passkeys/devices/audit/recovery ----
+import base64 as _b64,hmac as _hmac,struct as _struct,secrets
+def _audit(u,event,detail=""):
+ c=_db();c.execute("INSERT INTO audit(username,event,detail,created) VALUES(?,?,?,?)",(u,event,str(detail)[:300],time.time()));c.commit();c.close()
+def audit_log(username=None,limit=100):
+ c=_db();rows=c.execute("SELECT * FROM audit WHERE (? IS NULL OR username=?) ORDER BY id DESC LIMIT ?",(username,username,int(limit))).fetchall();c.close();return [dict(r) for r in rows]
+def _sec_row(u):
+ c=_db();r=c.execute("SELECT * FROM security WHERE username=?",(u,)).fetchone();c.close();return r
+def totp_code(secret,at=None):
+ key=_b64.b32decode(secret);counter=int((at or time.time())//30)
+ mac=_hmac.new(key,_struct.pack(">Q",counter),hashlib.sha1).digest();o=mac[-1]&15
+ return "%06d"%((_struct.unpack(">I",mac[o:o+4])[0]&0x7fffffff)%1000000)
+def _totp_ok(secret,code):
+ return any(_hmac.compare_digest(totp_code(secret,time.time()+d*30),str(code or "").strip()) for d in (-1,0,1))
+def security_status(username=None):
+ u=username or _state().get("current_user")
+ if not u:return {"signed_in":False}
+ r=_sec_row(u);c=_db()
+ sess=[dict(x) for x in c.execute("SELECT id,device,created,last_seen,revoked FROM sessions WHERE username=? ORDER BY last_seen DESC",(u,))]
+ keys=[dict(x) for x in c.execute("SELECT id,created,last_used FROM passkeys WHERE username=?",(u,))];c.close()
+ return {"username":u,"totp_enabled":bool(r and r["totp_enabled"]),"recovery_codes_left":len(json.loads(r["recovery"] or "[]")) if r else 0,
+  "sessions":sess,"passkeys":keys,"audit":audit_log(u,30),
+  "note":"Passkeys need HTTPS or localhost in the browser; TOTP works anywhere. Recovery codes are hashed and one-time."}
+def totp_enroll(password):
+ u=_state().get("current_user")
+ if not u:raise ValueError("sign in first")
+ _reauth_user(u,password);secret=_b64.b32encode(os.urandom(20)).decode().rstrip("=")
+ codes=["-".join(secrets.token_hex(2).upper() for _ in range(3)) for _ in range(8)]
+ hashed=[hashlib.sha256(c.replace("-","").encode()).hexdigest() for c in codes]
+ c=_db();c.execute("INSERT INTO security(username,totp_secret,totp_enabled,recovery) VALUES(?,?,0,?) ON CONFLICT(username) DO UPDATE SET totp_secret=excluded.totp_secret,totp_enabled=0,recovery=excluded.recovery",(u,secret,json.dumps(hashed)));c.commit();c.close()
+ _audit(u,"2fa_enroll_started")
+ return {"secret":secret,"otpauth":f"otpauth://totp/PortKit:{u}?secret={secret}&issuer=PortKit","recovery_codes":codes,
+  "detail":"Save recovery codes offline — shown once. Confirm with a 6-digit code to turn 2FA on."}
+def totp_confirm(code):
+ u=_state().get("current_user");r=_sec_row(u) if u else None
+ if not r or not _totp_ok(r["totp_secret"],code):raise ValueError("wrong 6-digit code")
+ c=_db();c.execute("UPDATE security SET totp_enabled=1 WHERE username=?",(u,));c.commit();c.close();_audit(u,"2fa_enabled");return security_status(u)
+def _reauth_user(u,password):
+ r=_get_user(u)
+ if not r or not password or not _hmac.compare_digest(_pw_hash(str(password),r["pw_salt"]),r["pw_hash"]):raise ValueError("re-enter your password")
+ return True
+def _check_second_factor(u,totp=None,recovery=None):
+ r=_sec_row(u)
+ if not r or not r["totp_enabled"]:return True
+ if totp and _totp_ok(r["totp_secret"],totp):return True
+ if recovery:
+  h=hashlib.sha256(str(recovery).replace("-","").strip().upper().encode()).hexdigest();codes=json.loads(r["recovery"] or "[]")
+  if h in codes:
+   codes.remove(h);c=_db();c.execute("UPDATE security SET recovery=? WHERE username=?",(json.dumps(codes),u));c.commit();c.close();_audit(u,"recovery_code_used");return True
+ _audit(u,"2fa_failed");raise ValueError("2FA required: enter 6-digit authenticator code or a recovery code")
+def _new_session(u,device="This device",fingerprint=""):
+ fp=hashlib.sha256(str(fingerprint or device).encode()).hexdigest()
+ c=_db();known=c.execute("SELECT 1 FROM sessions WHERE username=? AND fingerprint=?",(u,fp)).fetchone()
+ sid=secrets.token_urlsafe(18)
+ c.execute("INSERT INTO sessions VALUES(?,?,?,?,?,?,0)",(sid,u,str(device)[:120],fp,time.time(),time.time()));c.commit();c.close()
+ suspicious=not bool(known)
+ _audit(u,"login_suspicious_new_device" if suspicious else "login",device)
+ return {"session_id":sid,"new_device":suspicious,
+  "alert":("⚠️ New device sign-in detected — if this wasn't you, revoke sessions and change password." if suspicious else "")}
+def revoke_session(session_id,password):
+ u=_state().get("current_user");_reauth_user(u,password)
+ c=_db();c.execute("UPDATE sessions SET revoked=1 WHERE id=? AND username=?",(session_id,u));c.commit();c.close();_audit(u,"session_revoked",session_id);return security_status(u)
+def revoke_all_sessions(password):
+ u=_state().get("current_user");_reauth_user(u,password)
+ c=_db();c.execute("UPDATE sessions SET revoked=1 WHERE username=?",(u,));c.commit();c.close();_audit(u,"all_sessions_revoked");return security_status(u)
+def passkey_challenge():
+ u=_state().get("current_user")
+ if not u:raise ValueError("sign in first")
+ ch=secrets.token_urlsafe(32);st=_state();st["passkey_challenge"]=ch;_save_state(st)
+ return {"challenge":ch,"rp_name":"PortKit","username":u,"note":"Browser passkey prompt (Face ID / fingerprint / security key). HTTPS or localhost required."}
+def passkey_register(credential_id,public_key_b64,password):
+ u=_state().get("current_user");_reauth_user(u,password)
+ if not credential_id or not public_key_b64:raise ValueError("passkey credential missing")
+ c=_db();c.execute("INSERT OR REPLACE INTO passkeys VALUES(?,?,?,?,NULL)",(str(credential_id),u,str(public_key_b64),time.time()));c.commit();c.close();_audit(u,"passkey_added");return security_status(u)
+def _ecdsa_p256_verify(pub_spki_der,msg,sig_der):
+ # minimal SPKI EC point + DER ECDSA verify, pure python
+ i=pub_spki_der.rfind(b"\x04\x04"); 
+ # uncompressed point is last 65 bytes in SPKI
+ pt=pub_spki_der[-65:]
+ if pt[0]!=4:return False
+ x,y=int.from_bytes(pt[1:33],"big"),int.from_bytes(pt[33:],"big")
+ p=0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff
+ a=p-3;b=0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b
+ n=0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551
+ gx=0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296
+ gy=0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5
+ def inv(v,m):return pow(v,-1,m)
+ def add(P,Q):
+  if P is None:return Q
+  if Q is None:return P
+  x1,y1=P;x2,y2=Q
+  if x1==x2 and (y1+y2)%p==0:return None
+  lam=((3*x1*x1+a)*inv(2*y1,p) if P==Q else (y2-y1)*inv(x2-x1,p))%p
+  x3=(lam*lam-x1-x2)%p;return x3,(lam*(x1-x3)-y1)%p
+ def mul(k,P):
+  R=None
+  while k:
+   if k&1:R=add(R,P)
+   P=add(P,P);k>>=1
+  return R
+ # DER sig
+ if sig_der[0]!=0x30:return False
+ j=2
+ if sig_der[j]!=2:return False
+ rl=sig_der[j+1];r=int.from_bytes(sig_der[j+2:j+2+rl],"big");j+=2+rl
+ if sig_der[j]!=2:return False
+ sl=sig_der[j+1];sv=int.from_bytes(sig_der[j+2:j+2+sl],"big")
+ if not(1<=r<n and 1<=sv<n):return False
+ e=int.from_bytes(hashlib.sha256(msg).digest(),"big");w=inv(sv,n)
+ P=add(mul(e*w%n,(gx,gy)),mul(r*w%n,(x,y)))
+ return bool(P and P[0]%n==r)
+def passkey_login(username,credential_id,auth_data_b64,client_data_b64,signature_b64):
+ c=_db();r=c.execute("SELECT * FROM passkeys WHERE id=? AND username=?",(credential_id,username)).fetchone();c.close()
+ if not r:raise ValueError("passkey not registered for this account")
+ auth=_b64.b64decode(auth_data_b64);client=_b64.b64decode(client_data_b64);sig=_b64.b64decode(signature_b64)
+ pub=_b64.b64decode(r["public_key"])
+ if not _ecdsa_p256_verify(pub,auth+hashlib.sha256(client).digest(),sig):raise ValueError("passkey signature failed")
+ user=_get_user(username)
+ if not user or user["disabled"]:raise ValueError("account unavailable")
+ c=_db();c.execute("UPDATE passkeys SET last_used=? WHERE id=?",(time.time(),credential_id));c.commit();c.close()
+ st=_state();st["current_user"]=username;a=dict(st.get("admin") or {});a["signed_in"]=(user["role"]=="admin");st["admin"]=a;_save_state(st)
+ sess=_new_session(username,"Passkey device",credential_id)
+ return {**_user_public(user),"signed_in":True,"admin":user["role"]=="admin",**sess}
+
 
 def license_check(force=False):
     """Internet-required weekly-port gate. ok=True = app runs; creating a
@@ -4980,7 +5111,7 @@ def serve(port=8791):
                     return self._deny_remote()
                 elif path == "/api/account/login":
                     if not self.local: return self._deny_remote()
-                    self._json(db_login(body.get("username"), body.get("password")))
+                    self._json(db_login(body.get("username"),body.get("password"),body.get("totp"),body.get("recovery"),body.get("device") or "This device",body.get("fingerprint") or ""))
                 elif path == "/api/account/register":
                     if not self.local: return self._deny_remote()
                     self._json(db_register(body.get("username"), body.get("password")))
@@ -5011,6 +5142,18 @@ def serve(port=8791):
                                     "license":license_check(force=True),"connection":connection_status(),
                                     "hardware":hardware_reach("admin")})
                     else: self._json({"error":"unknown admin action"},400)
+                elif path == "/api/security":
+                    if not self.local: return self._deny_remote()
+                    act=body.get("action")
+                    if act=="status": self._json(security_status())
+                    elif act=="totp_enroll": self._json(totp_enroll(body.get("password")))
+                    elif act=="totp_confirm": self._json(totp_confirm(body.get("code")))
+                    elif act=="revoke_session": self._json(revoke_session(body.get("session_id"),body.get("password")))
+                    elif act=="revoke_all": self._json(revoke_all_sessions(body.get("password")))
+                    elif act=="passkey_challenge": self._json(passkey_challenge())
+                    elif act=="passkey_register": self._json(passkey_register(body.get("credential_id"),body.get("public_key"),body.get("password")))
+                    elif act=="passkey_login": self._json(passkey_login(body.get("username"),body.get("credential_id"),body.get("auth_data"),body.get("client_data"),body.get("signature")))
+                    else: self._json({"error":"unknown security action"},400)
                 elif path == "/api/update":
                     res = do_update(body.get("manifestUrl") or UPDATE_MANIFEST)
                     if res.get("updated") and transfer_active():

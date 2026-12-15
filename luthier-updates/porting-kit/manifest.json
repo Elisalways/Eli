@@ -1,6 +1,6 @@
 {
-  "version": "1.20.2",
-  "notes": "v1.20.2 admin wallet: Stripe balance, manual transfer out whenever, delay bank connect lawful limit explained, reauth+idempotent",
+  "version": "1.20.3",
+  "notes": "v1.20.3 wallet+trust+security: Stripe balance manual payout, Apple-like secure checkout, 2FA/passkeys/devices/audit/recovery",
   "license": {
     "checkout_url": "",
     "tiers": {}
@@ -8,27 +8,27 @@
   "files": [
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.20.2",
-      "sha256": "0434c3d126b26afb727b4144798213bdcee3d32d8c7ecb80f08163d6467e62f4",
-      "size": 316538
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.20.3",
+      "sha256": "0fb78b518a7de3db9fae25be4623492b7d9cc23811c061cebb5e427d304c6109",
+      "size": 326758
     },
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.20.2",
-      "sha256": "49ab3e0b944f8616c48b6f713a6ecdf9ad1ed110198f9f5026fed9d982767dfe",
-      "size": 105285
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.20.3",
+      "sha256": "b6f55ed5f549be875b691ed3964a32087007933a2d5fa1c410716efe6146b61e",
+      "size": 111029
     },
     {
       "path": "START-HERE.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.20.2",
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.20.3",
       "sha256": "1e7ae268db5cd5d4de7c98bb1b14dd0ab900a3982923b24146f19c799b605a9a",
       "size": 17638
     },
     {
       "path": "portkit_backend.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.20.2",
-      "sha256": "2ed72993a3a07526add1f66f42cbf7a0b9c28cb5cdfc17ec0c20cb878776c9fb",
-      "size": 23898
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.20.3",
+      "sha256": "4d89e79f140be24a1ce65b7a350c602c9c021fb4b18555fb8c8886784490705e",
+      "size": 24651
     }
   ]
 }

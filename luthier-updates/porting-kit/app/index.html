@@ -75,11 +75,21 @@ body.pause-animations *,body.flash-reduction *{animation:none!important}
 body.reduce-blur .card{backdrop-filter:none}
 body.cursor-large,body.cursor-large button{cursor:zoom-in}
 body.simple-layout .card{border-radius:14px;box-shadow:none}
+
+/* v1.20.3 Apple-like trust: clean, calm, honest cues only */
+.trust-strip{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.trust-pill{background:rgba(255,255,255,.92);color:#1d1d1f;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:650;letter-spacing:-.01em}
+.wallet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.wallet-tile{background:rgba(255,255,255,.94);color:#1d1d1f;border-radius:20px;padding:18px}
+.wallet-tile small{color:#6e6e73;font-weight:650}.wallet-tile b{display:block;font-size:28px;letter-spacing:-.03em;margin-top:4px}
+.checkout-trust{background:rgba(255,255,255,.96);color:#1d1d1f;border-radius:22px;padding:20px;margin:18px 0}
+.checkout-trust h3{margin:0 0 8px}.checkout-trust p{color:#424245}
+footer{max-width:1080px;margin:auto;padding:0 28px 48px;color:#d8ccff;font-size:13px}
 </style></head><body>
 <header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
 <h1>🪟→🍎 PortKit</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
-<p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p>
-<div class="badges"><span class="badge" id="versionBadge">v1.20.1</span>
+<p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p><div class="trust-strip" aria-label="Trust and security"><span class="trust-pill">🔒 Secure checkout by Stripe</span><span class="trust-pill">💳 Card details never touch PortKit</span><span class="trust-pill">↩️ Cancel subscription anytime</span><span class="trust-pill">🧾 Receipt for every payment</span></div>
+<div class="badges"><span class="badge" id="versionBadge">v1.20.3</span>
 <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span>
 <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span>
 <span class="badge" id="trialBadge">🎟️ checking plan…</span>
@@ -92,7 +102,7 @@ body.simple-layout .card{border-radius:14px;box-shadow:none}
 <div id="signedOut">
 <p><b>First account ever created becomes admin (Eli)</b> — one-time only, globally. Admin = full control online, <b>infinite ports, no trial/quota</b>, backend access. Later accounts are normal users.</p>
 <p class="row"><input id="accUser" placeholder="Username" autocomplete="username" style="flex:1;min-width:180px">
-<input id="accPass" type="password" placeholder="Password" autocomplete="current-password" style="flex:1;min-width:180px">
+<input id="accPass" type="password" placeholder="Password" autocomplete="current-password" style="flex:1;min-width:180px"><input id="accTotp" placeholder="2FA code / recovery (if on)" autocomplete="one-time-code" style="flex:1;min-width:180px">
 <button id="accLogin" type="button">Sign in</button> <button id="accRegister" type="button">Create account</button></p>
 <p id="accStatus" aria-live="polite"></p></div>
 <div id="adminPanel"><p><b>👑 Admin Eli — full control.</b> Infinite ports, max hardware reach, no trial.</p>
@@ -119,7 +129,7 @@ Bank details go only on Stripe's secure hosted page — never type them here, no
 <p id="payoutStatus" aria-live="polite"></p>
 <h3>👛 Admin wallet (Stripe balance)</h3>
 <p>Payments land in your <b>Stripe wallet balance</b> first. Leave money sitting there, transfer out manually whenever to bank / eligible debit / Apple Cash where supported. You can delay connecting a bank during setup, but Stripe will eventually require identity verification + a payout bank/debit before money can leave (legal/KYC) and may hold payouts until then. Funds stay in Stripe, not PortKit; no bank details stored here.</p>
-<p id="walletBalance" aria-live="polite">Wallet: sign in as admin to view.</p>
+<div class="wallet-grid"><div class="wallet-tile"><small>Available balance</small><b id="walletAvailable">—</b></div><div class="wallet-tile"><small>Pending</small><b id="walletPending">—</b></div><div class="wallet-tile"><small>Payout destination</small><b id="walletDest" style="font-size:20px">Bank</b></div></div><p id="walletBalance" aria-live="polite">Wallet: sign in as admin to view.</p>
 <p class="row"><input id="walletAmount" type="number" min="0.01" step="0.01" placeholder="Transfer $ amount">
 <button id="walletTransfer" type="button">👛 Transfer out</button>
 <button id="walletRefresh" type="button">↻ Wallet balance</button></p>
@@ -311,6 +321,16 @@ status updates are announced to screen readers. Settings save on this machine + 
 </div></details></section>
 <section class="card panel-wrap" id="securityCard"><details><summary>🔒 Security settings</summary>
 <div id="securitySettings" style="display:grid;gap:8px">Loading…</div>
+<div id="securityCenter"><h3>🛡️ Account security center</h3>
+<p>Authenticator 2FA, passkeys (Face ID / fingerprint / security key), devices &amp; sessions, suspicious sign-in alerts, recovery codes and audit history. Passwords are salted PBKDF2 hashes (600k rounds); failed sign-ins lock for 15 minutes; admin money actions need password re-entry.</p>
+<p class="row"><input id="secPass" type="password" placeholder="Re-enter password" autocomplete="current-password">
+<button id="secEnroll" type="button">📱 Set up authenticator 2FA</button>
+<input id="secCode" placeholder="6-digit code" autocomplete="one-time-code">
+<button id="secConfirm" type="button">✅ Turn 2FA on</button>
+<button id="secPasskey" type="button">🔑 Add passkey</button>
+<button id="secRefresh" type="button">↻ Devices &amp; audit</button>
+<button id="secRevokeAll" type="button">🚫 Revoke all sessions</button></p>
+<pre id="secOut" aria-live="polite">Sign in, then refresh.</pre></div>
 <p><small>Passwords are salted hashes only — never stored, shown or sent anywhere. Same-account auto-connect and
 sha256 verification are hard guards and cannot be switched off.</small></p></details></section>
 
@@ -330,16 +350,16 @@ sha256 verification are hard guards and cannot be switched off.</small></p></det
 <div id="subPlans" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px"></div>
 <div id="subLifetime" style="margin-top:18px"></div>
 <p id="subStatus" aria-live="polite" style="min-height:24px"></p>
-<div id="payMethods" style="margin:18px 0"><h3>💳 Pay with</h3>
+<div class="checkout-trust"><h3>🔒 Secure checkout</h3><p>Payment is completed on <b>Stripe's hosted checkout</b> — the same payment company used by millions of businesses. PortKit never sees, stores, or transmits your full card number. You'll see the exact total before you confirm, get an email receipt, and can cancel a subscription anytime. No hidden charges.</p><p><small>Apple Pay, card, PayPal and Cash App Pay are offered by Stripe where available. Plan activates only after Stripe confirms payment.</small></p></div><div id="payMethods" style="margin:18px 0"><h3>💳 Pay with</h3>
 <p class="row" role="radiogroup" aria-label="Payment method">
 <button type="button" data-pay="apple_pay" style="background:#000;color:#fff;padding:14px 22px;font-weight:800"> Apple Pay</button>
 <button type="button" data-pay="card" style="padding:14px 22px;font-weight:800">💳 Debit / Credit card</button>
 <button type="button" data-pay="paypal" style="padding:14px 22px;font-weight:800">PayPal</button>
 <button type="button" data-pay="cashapp" style="padding:14px 22px;font-weight:800">$ Cash App Pay</button></p>
-<p><small id="payNote">Secure hosted checkout by Stripe — card details go to Stripe only, never PortKit. Apple Pay is how you pay; payouts settle to Eli's bank via Stripe.</small></p></div>
+<p><small id="payNote">🔒 Secure hosted checkout by Stripe — card details go to Stripe only, never PortKit. Exact total shown before confirming · email receipt · cancel anytime.</small></p></div>
 <p><small>Premium/Lifetime unlock max hardware reach only — game menu settings are never locked and no lag is added. Admin Eli is infinite and never needs a subscription.</small></p>
 </div></div>
-</main>
+</main><footer>PortKit by Forever Repairs · Secure payments by Stripe · Card details are never stored by PortKit · Subscriptions can be cancelled anytime; weekly ports reset and unused ports do not stack.</footer>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -447,7 +467,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.20.1";
+const KIT_VERSION="1.20.3";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -910,6 +930,23 @@ document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{window._payMet
  $("payNote").textContent="Paying with "+b.textContent.trim()+" — secure hosted checkout by Stripe; card details never touch PortKit.";});
 setInterval(pollConnection,3000);pollConnection();
 loadSelf();setInterval(pollOffers,2000);pollOffers();
+
+async function secCall(body){const r=await (await fetch("/api/security",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})).json();
+ $("secOut").textContent=r.error?("❌ "+r.error):JSON.stringify(r,null,2);return r;}
+if($("secRefresh"))$("secRefresh").onclick=()=>secCall({action:"status"});
+if($("secEnroll"))$("secEnroll").onclick=()=>secCall({action:"totp_enroll",password:$("secPass").value});
+if($("secConfirm"))$("secConfirm").onclick=()=>secCall({action:"totp_confirm",code:$("secCode").value});
+if($("secRevokeAll"))$("secRevokeAll").onclick=()=>secCall({action:"revoke_all",password:$("secPass").value});
+if($("secPasskey"))$("secPasskey").onclick=async()=>{try{
+ const ch=await secCall({action:"passkey_challenge"});if(ch.error)return;
+ const b64=s=>btoa(String.fromCharCode(...new Uint8Array(s)));
+ const cred=await navigator.credentials.create({publicKey:{challenge:Uint8Array.from(atob(ch.challenge.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)),
+  rp:{name:"PortKit"},user:{id:new TextEncoder().encode(ch.username),name:ch.username,displayName:ch.username},
+  pubKeyCredParams:[{type:"public-key",alg:-7}],authenticatorSelection:{residentKey:"preferred",userVerification:"preferred"},timeout:60000}});
+ const pub=cred.response.getPublicKey?cred.response.getPublicKey():null;
+ if(!pub){$("secOut").textContent="❌ This browser didn't expose the passkey public key — use TOTP here, passkey on HTTPS/Chrome/Safari.";return;}
+ await secCall({action:"passkey_register",credential_id:b64(cred.rawId),public_key:b64(pub),password:$("secPass").value});
+}catch(e){$("secOut").textContent="❌ Passkey: "+e.message+" (needs HTTPS or localhost)";}};
 </script><script>fetch("/api/license").then(r=>r.json()).then(j=>{var e=document.getElementById("trialBadge");if(e)e.textContent="🎟️ "+j.plan+(j.days_left!=null?" · "+j.days_left+" days left":"");}).catch(()=>{});</script><script>
 $("cancelCurrentBtn").onclick=async()=>{const st=$("updateStatus");st.textContent="Cancelling…";
  try{const j=await (await fetch("/api/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).json();
@@ -930,7 +967,7 @@ async function accRefresh(){try{const j=await (await fetch("/api/account/status"
 }catch(e){}}
 $("accLogin").onclick=async()=>{$("accStatus").textContent="Signing in…";
  try{const r=await fetch("/api/account/login",{method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({username:$("accUser").value,password:$("accPass").value})});
+  body:JSON.stringify({username:$("accUser").value,password:$("accPass").value,totp:$("accTotp")?$("accTotp").value:"",device:navigator.platform+" · "+navigator.userAgent.slice(0,60),fingerprint:navigator.userAgent})});
   const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||"sign-in failed");
   $("accPass").value="";$("accStatus").textContent=j.detail;accRefresh();
  }catch(e){$("accStatus").textContent="⚠️ "+e.message;}};
@@ -945,7 +982,7 @@ $("signInBtn").onclick=()=>{const c=$("accountCard");const open=c.style.display!
  if(open){c.style.display="none";$("signInBtn").classList.remove("lit");$("signInBtn").setAttribute("aria-expanded","false");return;}
  c.style.display="";c.dataset.touched="1";$("signInBtn").classList.add("lit");$("signInBtn").setAttribute("aria-expanded","true");
  c.scrollIntoView({behavior:"smooth"});setTimeout(()=>$("accUser").focus(),400);};
-$("accRegister").onclick=async()=>{try{const r=await fetch("/api/account/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("accUser").value,password:$("accPass").value})});
+$("accRegister").onclick=async()=>{try{const r=await fetch("/api/account/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("accUser").value,password:$("accPass").value,totp:$("accTotp")?$("accTotp").value:"",device:navigator.platform+" · "+navigator.userAgent.slice(0,60),fingerprint:navigator.userAgent})});
  const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||"failed");
  $("accStatus").textContent=j.detail||"Account created.";$("accPass").value="";accRefresh();if(j.open_subscription!==false&&!j.admin)openSubscription(true);}catch(e){$("accStatus").textContent="⚠️ "+e.message;}};
 async function loadUsers(){try{const j=await (await fetch("/api/admin/users")).json();
@@ -1213,6 +1250,9 @@ async function loadPayout(){try{const p=await (await fetch("/api/admin/payout"))
 async function loadWallet(){try{const w=await (await fetch("/api/admin/wallet")).json();
  $("walletBalance").textContent=w.available_cents==null?("Wallet: "+(w.detail||"not configured yet")):
   ("Wallet available $"+(w.available_cents/100).toFixed(2)+" · pending $"+((w.pending_cents||0)/100).toFixed(2));
+ if($("walletAvailable"))$("walletAvailable").textContent=w.available_cents==null?"—":"$"+(w.available_cents/100).toFixed(2);
+ if($("walletPending"))$("walletPending").textContent=w.pending_cents==null?"—":"$"+(w.pending_cents/100).toFixed(2);
+ if($("walletDest"))$("walletDest").textContent=({bank:"Bank account",apple_cash:"Apple Cash",debit_card:"Debit card"})[$("payoutDest").value]||"Bank account";
  $("walletStatus").textContent=w.explanation||"";
  $("walletHistory").innerHTML=(w.history||[]).map(x=>"<div>👛 $"+(x.amount_cents/100).toFixed(2)+" → "+x.destination+" · "+x.status+"</div>").join("");}catch(e){}}
 if($("walletRefresh"))$("walletRefresh").onclick=loadWallet;

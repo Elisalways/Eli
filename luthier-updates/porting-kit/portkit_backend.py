@@ -17,9 +17,13 @@ def db():
  CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);
  CREATE TABLE IF NOT EXISTS analytics_visitors(visitor_hash TEXT PRIMARY KEY,platform TEXT,first_seen REAL,last_seen REAL,views INT DEFAULT 0,opens INT DEFAULT 0,last_view_at REAL DEFAULT 0);
  CREATE TABLE IF NOT EXISTS analytics_platform_views(visitor_hash TEXT,platform TEXT,views INT DEFAULT 0,PRIMARY KEY(visitor_hash,platform));
+ CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT,event TEXT,detail TEXT,created REAL);
  CREATE TABLE IF NOT EXISTS community_ports(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,platform TEXT,category TEXT,description TEXT,creator TEXT,magnet TEXT,torrent_name TEXT,torrent_upload INT DEFAULT 1,version TEXT,created REAL,updated REAL);""")
  return c
-def pw(p,s):return hashlib.pbkdf2_hmac("sha256",p.encode(),bytes.fromhex(s),200000).hex()
+def pw(p,s):return hashlib.pbkdf2_hmac("sha256",p.encode(),bytes.fromhex(s),600000).hex()
+def pw_ok(p,r):return hmac.compare_digest(pw(p,r["pw_salt"]),r["pw_hash"]) or hmac.compare_digest(hashlib.pbkdf2_hmac("sha256",p.encode(),bytes.fromhex(r["pw_salt"]),200000).hex(),r["pw_hash"])
+_FAILS={}
+def audit(c,u,e,d=""):c.execute("INSERT INTO audit(username,event,detail,created) VALUES(?,?,?,?)",(u,e,str(d)[:300],time.time()))
 def pub(r):
  d=dict(r);d.pop("pw_hash",None);d.pop("pw_salt",None)
  d["permissions"]=json.loads(d.get("permissions") or "[]")
@@ -46,7 +50,7 @@ class H(BaseHTTPRequestHandler):
   try:
    if self.path=="/register":
     u,p=str(b.get("username","")).strip(),str(b.get("password",""))
-    if len(u)<2 or len(p)<6:return self.j({"error":"username/password too short"},400)
+    if len(u)<2 or len(p)<8:return self.j({"error":"username/password too short"},400)
     if c.execute("SELECT 1 FROM users WHERE lower(username)=lower(?)",(u,)).fetchone():
      return self.j({"error":"username exists — sign in"},409)
     first=c.execute("SELECT COUNT(*) FROM users").fetchone()[0]==0
@@ -56,9 +60,13 @@ class H(BaseHTTPRequestHandler):
     c.commit();return self.j({**pub(c.execute("SELECT * FROM users WHERE username=?",(u,)).fetchone()),
       "first_account_admin":first,"open_subscription":not first,"signed_in":True})
    if self.path=="/login":
+    _u=str(b.get("username","")).lower();_n,_t=_FAILS.get(_u,(0,0))
+    if _n>=8 and time.time()-_t<900:return self.j({"error":"too many failed sign-ins — wait 15 minutes"},429)
     r=c.execute("SELECT * FROM users WHERE lower(username)=lower(?)",(str(b.get("username","")),)).fetchone()
-    if not r or r["disabled"] or not hmac.compare_digest(pw(str(b.get("password","")),r["pw_salt"]),r["pw_hash"]):
+    if not r or r["disabled"] or not pw_ok(str(b.get("password","")),r):
+     _FAILS[_u]=((_n+1 if time.time()-_t<900 else 1),time.time());audit(c,_u,"login_failed");c.commit()
      return self.j({"error":"wrong username/password"},401)
+    _FAILS.pop(_u,None);audit(c,r["username"],"login",self.headers.get("User-Agent","")[:120])
     tok=secrets.token_urlsafe(32)
     c.execute("INSERT INTO sessions VALUES(?,?,?)",(hashlib.sha256(tok.encode()).hexdigest(),r["username"],time.time()))
     c.execute("UPDATE users SET last_login=? WHERE username=?",(time.time(),r["username"]));c.commit()
@@ -244,7 +252,7 @@ PAYOUT_EXPLANATION=("Apple Pay is how buyers pay; processors do not settle card/
 def reauth(c,u,password):
     if not password:return False
     r=c.execute("SELECT * FROM users WHERE username=?",(u["username"],)).fetchone()
-    return bool(r and hmac.compare_digest(pw(password,r["pw_salt"]),r["pw_hash"]))
+    return bool(r and pw_ok(password,r))
 def payout_status(c):
     r=c.execute("SELECT value FROM settings WHERE key='payout_destination'").fetchone()
     return {"destination":(r[0] if r else "bank"),"destinations":list(PAYOUT_DESTINATIONS),
