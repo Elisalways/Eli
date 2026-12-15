@@ -20,7 +20,7 @@ import re, argparse, hashlib, json, os, plistlib, re, shutil, socket, struct, su
 from pathlib import Path
 import pathlib
 
-# v1.28.0: NO shell windows. Every child process on Windows runs hidden
+# v1.29.0 robust read-any-app (see READ LAYER) + v1.28.0: NO shell windows. Every child process on Windows runs hidden
 # (CREATE_NO_WINDOW) unless a caller explicitly asks otherwise. This was
 # the repeated-shells bug: powershell/ipconfig/etc each flashed a console.
 if sys.platform == "win32":
@@ -32,6 +32,90 @@ if sys.platform == "win32":
     class _PopenHidden(_orig_popen):
         def __init__(self, *a, **kw): super().__init__(*a, **_hidden_kw(kw))
     subprocess.run, subprocess.Popen = _run_hidden, _PopenHidden
+
+# ===== v1.29.0 READ LAYER: read ANY app's files, never mutate source =====
+# Windows: \\?\ long paths, FILE_SHARE_READ|WRITE|DELETE (locked/running
+# Microsoft apps), readonly/system/hidden fine, OneDrive placeholders
+# hydrate on read. Mac: quarantine/xattr never blocks reading; stripped
+# only from COPIES. ACL/TCC denials get plain-English fix, no silent skip.
+import errno as _errno, stat as _statmod
+class ReadError(OSError):
+    pass
+def _win_long(path):
+    s=str(path)
+    if sys.platform!="win32": return s
+    if s.startswith("\\\\?\\"): return s
+    s=os.path.abspath(s)
+    if s.startswith("\\\\"): return "\\\\?\\UNC\\"+s[2:]
+    return "\\\\?\\"+s
+def _explain_read_error(path,e):
+    err=getattr(e,"winerror",None) or getattr(e,"errno",None)
+    base=f"Could not read '{path}'"
+    if err in (5,13,_errno.EACCES,_errno.EPERM):
+        if sys.platform=="darwin":
+            return base+(": macOS blocked it (privacy/TCC or permissions). Fix: System Settings > Privacy & Security > Full Disk Access > enable Terminal/PortKit, then retry. Source was NOT changed.")
+        return base+(": Windows ACL denied read. Fix: right-click folder > Properties > Security > give your user Read, or copy the app folder to Desktop/Downloads and point PortKit there. Source was NOT changed (PortKit never takes ownership/changes ACLs).")
+    if err in (32,33):
+        return base+(": file is locked exclusively by a running app. Close that app (or pause sync) and retry — PortKit already retries with full sharing.")
+    if err in (2,_errno.ENOENT): return base+(": not found — moved/renamed, or OneDrive placeholder not downloaded. Right-click > 'Always keep on this device', wait for the green tick, retry.")
+    if err in (206,_errno.ENAMETOOLONG): return base+(": path too long even with long-path support — move the folder nearer the drive root (e.g. C:\\Games\\App) and retry.")
+    if isinstance(err,int) and 362<=err<=1000:
+        return base+(": cloud placeholder (OneDrive/Files On-Demand) could not hydrate — check internet, right-click > 'Always keep on this device', retry.")
+    return base+f": {e}"
+def _win_open_read(path):
+    import ctypes, msvcrt
+    from ctypes import wintypes
+    k=ctypes.windll.kernel32
+    k.CreateFileW.restype=wintypes.HANDLE
+    h=k.CreateFileW(_win_long(path),0x80000000,0x1|0x2|0x4,None,3,0x80|0x08000000,None)
+    if h in (-1,None,0xFFFFFFFFFFFFFFFF):
+        raise OSError(ctypes.get_last_error(),ctypes.FormatError(ctypes.get_last_error()),str(path))
+    fd=msvcrt.open_osfhandle(h,os.O_RDONLY|getattr(os,"O_BINARY",0))
+    return os.fdopen(fd,"rb",buffering=0)
+def open_read(path,retries=5):
+    """Shared, long-path, retrying read. Never writes/chmods source."""
+    last=None
+    for i in range(retries):
+        try:
+            if sys.platform=="win32":
+                try: return _win_open_read(path)
+                except Exception: return open(_win_long(path),"rb",buffering=0)
+            return open(path,"rb",buffering=0)
+        except OSError as e:
+            last=e; err=getattr(e,"winerror",None) or e.errno
+            if err in (32,33,_errno.EACCES) and i<retries-1: time.sleep(0.4*(i+1)); continue
+            break
+    raise ReadError(_explain_read_error(path,last)) from last
+def read_head(path,n=1024*1024):
+    with open_read(path) as fh: return fh.read(n)
+def safe_size(path):
+    try: return os.stat(_win_long(path)).st_size
+    except OSError as e: raise ReadError(_explain_read_error(path,e)) from e
+def walk_robust(root,errors=None):
+    """os.walk that records unreadable dirs instead of silently skipping."""
+    def onerror(e):
+        if errors is not None: errors.append(_explain_read_error(getattr(e,"filename",root),e))
+    yield from os.walk(_win_long(root) if sys.platform=="win32" else root,onerror=onerror,followlinks=False)
+def copy_on_read(src,dst,chunk=16*1024**2,on_chunk=None):
+    """Stream src->dst + sha256. Source untouched; readonly cleared on
+    COPY only; Mac quarantine stripped from copy only."""
+    dst=Path(dst); dst.parent.mkdir(parents=True,exist_ok=True)
+    if dst.exists():
+        try: dst.chmod(dst.stat().st_mode|0o200)
+        except OSError: pass
+    h=hashlib.sha256(); size=0
+    with open_read(src) as fin, open(dst,"wb",buffering=0) as fout:
+        while True:
+            data=fin.read(chunk)
+            if not data: break
+            fout.write(data); h.update(data); size+=len(data)
+            if on_chunk: on_chunk(len(data))
+    try: dst.chmod(dst.stat().st_mode|0o644)
+    except OSError: pass
+    if sys.platform=="darwin":
+        try: subprocess.run(["xattr","-d","com.apple.quarantine",str(dst)],capture_output=True,timeout=5)
+        except Exception: pass
+    return {"path":str(dst),"size":size,"sha256":h.hexdigest()}
 
 MACHINES = {0x8664: "x86_64 (64-bit Intel/AMD)", 0x14c: "x86 (32-bit)",
             0xaa64: "ARM64", 0x1c0: "ARM", 0x200: "IA64"}
@@ -153,10 +237,10 @@ def scan_file(p: Path):
     # counted/sized + filename-marker checked only — reading 1 MiB of
     # every asset was the slow part on a 429-file / 9.86 GB game.
     if p.suffix.lower() in _BINARY_SUFFIXES:
-        with open(p, "rb") as fh: data = fh.read(1024 * 1024)
+        data = read_head(p, 1024 * 1024)
     else:
         data = b""
-    info = {"path": str(p), "name": p.name, "size": p.stat().st_size}
+    info = {"path": str(p), "name": p.name, "size": safe_size(p)}
     info.update(parse_pe(data))
     hay = data.lower() + b" " + p.name.lower().encode()
     info["markers"] = [name for kws, name in MARKER_KEYWORDS if any(k in hay for k in kws)]
@@ -202,7 +286,8 @@ def collect(target: Path, progress=None):
         return files, target, stats
     _progress(progress, "Counting files", 0, 0, str(target), t0)
     found, folder_count = [], 0
-    for dirpath, dirnames, filenames in os.walk(target):
+    walk_errors=[]
+    for dirpath, dirnames, filenames in walk_robust(target, walk_errors):
         dirnames.sort(key=str.lower); folder_count += len(dirnames)
         for fn in sorted(filenames, key=str.lower):
             found.append(Path(dirpath) / fn)
@@ -240,7 +325,7 @@ def collect(target: Path, progress=None):
     main = max(game_exes, key=lambda f: f["size"]) if game_exes else None
     stats = {"total_recursive": total, "files_scanned": len(files),
              "files_failed": len(failed), "failed_files": failed[:20],
-             "count_match": len(files) + len(failed) == total and not failed,
+             "count_match": len(files) + len(failed) == total and not failed and not walk_errors, "walk_errors": walk_errors[:20],
              "folder_count": folder_count,
              "total_bytes": sum(f["size"] for f in files)}
     return files, main, stats
@@ -380,7 +465,7 @@ def preview_manifest(entries, folders=None):
 
 def sha256_file(path, chunk=CHUNK_BYTES):
     h = hashlib.sha256()
-    with open(path, "rb") as fh:
+    with open_read(path) as fh:
         while True:
             data = fh.read(chunk)
             if not data:
@@ -1175,7 +1260,7 @@ def repack_scan(src_files, exe_rel, progress=None):
     exe_path=next((fp for fp,rel in src_files if rel==exe_rel),None)
     pe={}
     if exe_path:
-        try: pe=parse_pe(exe_path.read_bytes()[:8*1024**2])
+        try: pe=parse_pe(read_head(exe_path,8*1024**2))
         except Exception as e: pe={"is_pe":False,"note":str(e)}
     imports=[str(i).lower() for i in pe.get("imports",[])] if isinstance(pe,dict) else []
     missing=sorted({i for i in imports if i not in names and i not in _SYSTEM_DLLS and not i.startswith("api-ms-")})
@@ -1308,7 +1393,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
     pkg_resolved = pkg.resolve()
     src_files, src_dirs = [], []
     if game_root is not None:
-        for dirpath, dirnames, filenames in os.walk(game_root):
+        for dirpath, dirnames, filenames in walk_robust(game_root):
             dirnames[:] = sorted([d for d in dirnames
                                   if pkg_resolved not in (Path(dirpath) / d).resolve().parents
                                   and (Path(dirpath) / d).resolve() != pkg_resolved],
@@ -1352,7 +1437,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
         dst = game_dst / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         h = hashlib.sha256(); size = 0
-        with open(fp, "rb", buffering=0) as fin, open(dst, "wb", buffering=0) as fout:
+        with open_read(fp) as fin, open(dst, "wb", buffering=0) as fout:
             while True:
                 chunk = fin.read(16 * 1024**2)
                 if not chunk:
@@ -1696,7 +1781,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.28.0"
+VERSION = "1.29.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -3200,7 +3285,7 @@ def _torrent_files(root):
     if root.is_file():
         return [(root, [root.name], root.stat().st_size)]
     files = []
-    for dirpath, dirnames, filenames in os.walk(root):
+    for dirpath, dirnames, filenames in walk_robust(root):
         dirnames.sort(key=str.lower)
         for fn in sorted(filenames, key=str.lower):
             fp = Path(dirpath) / fn
@@ -3275,7 +3360,7 @@ def create_torrent(root, out=None, name=None, progress=None):
     with ThreadPoolExecutor(max_workers=8) as ex:
         for fp, parts, size in files:
             cur = "/".join(parts)
-            with open(fp, "rb", buffering=0) as fh:
+            with open_read(fp) as fh:
                 while True:
                     chunk = fh.read(16 * 1024**2)
                     if not chunk:
@@ -3373,7 +3458,7 @@ def verify_torrent_data(torrent_path, download_root, progress=None):
             cur = f["path"]
             fp = root if (len(parsed["files"]) == 1 and root.is_file()) else root / Path(f["path"])
             remaining = f["size"]
-            fh = open(fp, "rb", buffering=0) if fp.is_file() else None
+            fh = open_read(fp) if fp.is_file() else None
             try:
                 while remaining > 0:
                     want = min(16 * 1024**2, remaining)
@@ -3815,7 +3900,7 @@ def analyze_mac_app(target):
     plist, bundle_id, exe_name = {}, "", ""
     for cand in [root/"Contents"/"Info.plist", root/"Info.plist"]:
         if cand.is_file():
-            try: plist = plistlib.loads(cand.read_bytes())
+            try: plist = plistlib.loads(read_head(cand,4*1024**2))
             except Exception: plist = {}
             break
     bundle_id = str(plist.get("CFBundleIdentifier", ""))
@@ -3823,7 +3908,7 @@ def analyze_mac_app(target):
     name = str(plist.get("CFBundleName") or root.name.removesuffix(".app"))
     files, audio, plugins, frameworks, cross = [], [], [], [], []
     total = 0
-    for dirpath, dirnames, filenames in os.walk(root):
+    for dirpath, dirnames, filenames in walk_robust(root):
         dirnames.sort(key=str.lower)
         for fn in sorted(filenames, key=str.lower):
             fp = Path(dirpath)/fn; rel = str(fp.relative_to(root)).replace("\\", "/")
@@ -3845,11 +3930,11 @@ def analyze_mac_app(target):
     for cand in [root/"Contents"/"MacOS"/exe_name, root/exe_name]:
         if exe_name and cand.is_file():
             exe_rel = str(cand.relative_to(root)).replace("\\", "/")
-            arch = _macho_arch(cand.read_bytes()[:4]); break
+            arch = _macho_arch(read_head(cand,4)); break
     if not arch:
         for f in files:
             if "/MacOS/" in "/"+f["path"]:
-                try: arch = _macho_arch((root/f["path"]).read_bytes()[:4])
+                try: arch = _macho_arch(read_head(root/f["path"],4))
                 except OSError: pass
                 if arch: exe_rel = f["path"]; break
     blob = " ".join(f["path"] for f in files)
@@ -3896,7 +3981,7 @@ def build_windows_package(target, name=None, out_dir=None, progress=None):
     for f in info["files"]:
         src, dst = root/f["path"], payload/f["path"]; dst.parent.mkdir(parents=True, exist_ok=True)
         h = hashlib.sha256()
-        with open(src, "rb") as a, open(dst, "wb") as b:
+        with open_read(src) as a, open(dst, "wb") as b:
             for chunk in iter(lambda: a.read(1024*1024), b""): h.update(chunk); b.write(chunk)
         manifest.append({**f, "sha256": h.hexdigest()}); done += f["size"]
         if progress: progress({"stage": "building-windows-package", "percent": 100.0*done/info["total_bytes"],
@@ -4087,7 +4172,7 @@ def _stream_post_persistent(base, offer, rel, disk_path, offset, length, progres
             f"Connection: keep-alive\r\nUser-Agent: PortKit/{VERSION}\r\n\r\n").encode()
     try:
         sock.sendall(head); sent = 0
-        with open(disk_path, "rb") as fh:
+        with open_read(disk_path) as fh:
             while sent < length:
                 want = min(STREAM_BLOCK, length - sent); done = 0
                 if hasattr(sock, "sendfile"):
@@ -6241,7 +6326,7 @@ def build_oculus_package(target, name=None, out_dir=None, progress=None,
     if tgt.is_file():
         entries = [(tgt, tgt.name)]
     else:
-        for dirpath, dirnames, filenames in os.walk(root):
+        for dirpath, dirnames, filenames in walk_robust(root):
             dirnames.sort(key=str.lower)
             for fn in sorted(filenames, key=str.lower):
                 fp = Path(dirpath) / fn
@@ -6263,7 +6348,7 @@ def build_oculus_package(target, name=None, out_dir=None, progress=None,
     for (src, rel), f in zip(entries, files):
         dst = payload / rel; dst.parent.mkdir(parents=True, exist_ok=True)
         h = hashlib.sha256()
-        with open(src, "rb") as a, open(dst, "wb") as b:
+        with open_read(src) as a, open(dst, "wb") as b:
             for chunk in iter(lambda: a.read(1024 * 1024), b""):
                 h.update(chunk); b.write(chunk)
         manifest.append({**f, "sha256": h.hexdigest()}); done += f["size"]
@@ -6709,7 +6794,7 @@ def oculus_compiler_check(path, mode="2d", device="Meta Quest 3S", display=None)
     if not tgt.exists(): raise ValueError(f"path not found: {tgt}")
     root = tgt if tgt.is_dir() else tgt.parent
     files = []
-    for dirpath, dirnames, filenames in os.walk(root):
+    for dirpath, dirnames, filenames in walk_robust(root):
         for fn in filenames:
             fp = Path(dirpath) / fn
             files.append({"path": str(fp.relative_to(root)).replace("\\", "/"),
