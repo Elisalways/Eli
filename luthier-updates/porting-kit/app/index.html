@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Windows → Mac Porting Kit — Analyzer</title>
+<title>Eli's Porting Station</title>
 <style>
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;color:#f7f3ff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;
@@ -87,8 +87,8 @@ body.simple-layout .card{border-radius:14px;box-shadow:none}
 footer{max-width:1080px;margin:auto;padding:0 28px 48px;color:#d8ccff;font-size:13px}
 </style></head><body>
 <header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
-<h1>🪟→🍎 PortKit</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
-<p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p><div class="trust-strip" aria-label="Trust and security"><span class="trust-pill">🔒 Secure checkout by Stripe</span><span class="trust-pill">💳 Card details never touch PortKit</span><span class="trust-pill">↩️ Cancel subscription anytime</span><span class="trust-pill">🧾 Receipt for every payment</span></div>
+<h1>🚉 Eli's Porting Station</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
+<p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p><div class="trust-strip" aria-label="Trust and security"><span class="trust-pill">🔒 Secure checkout by Stripe</span><span class="trust-pill">💳 Card details never touch Eli's Porting Station</span><span class="trust-pill">↩️ Cancel subscription anytime</span><span class="trust-pill">🧾 Receipt for every payment</span></div>
 <div class="badges"><span class="badge" id="versionBadge">v1.24.0</span>
 <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span>
 <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span>
@@ -141,7 +141,7 @@ Bank details go only on Stripe's secure hosted page — never type them here, no
 <button id="payoutSetup" type="button">🔐 Open secure Stripe payout setup</button></p>
 <p id="payoutStatus" aria-live="polite"></p>
 <h3>👛 Admin wallet (Stripe balance)</h3>
-<p>Payments land in your <b>Stripe wallet balance</b> first. Leave money sitting there, transfer out manually whenever to bank / eligible debit / Apple Cash where supported. You can delay connecting a bank during setup, but Stripe will eventually require identity verification + a payout bank/debit before money can leave (legal/KYC) and may hold payouts until then. Funds stay in Stripe, not PortKit; no bank details stored here.</p>
+<p>Payments land in your <b>Stripe wallet balance</b> first. Leave money sitting there, transfer out manually whenever to bank / eligible debit / Apple Cash where supported. You can delay connecting a bank during setup, but Stripe will eventually require identity verification + a payout bank/debit before money can leave (legal/KYC) and may hold payouts until then. Funds stay in Stripe, not Eli's Porting Station; no bank details stored here.</p>
 <div class="wallet-grid"><div class="wallet-tile"><small>Available balance</small><b id="walletAvailable">—</b></div><div class="wallet-tile"><small>Pending</small><b id="walletPending">—</b></div><div class="wallet-tile"><small>Payout destination</small><b id="walletDest" style="font-size:20px">Bank</b></div></div><p id="walletBalance" aria-live="polite">Wallet: sign in as admin to view.</p>
 <p class="row"><input id="walletAmount" type="number" min="0.01" step="0.01" placeholder="Transfer $ amount">
 <button id="walletTransfer" type="button">👛 Transfer out</button>
@@ -174,7 +174,7 @@ Bank details go only on Stripe's secure hosted page — never type them here, no
 <button type="button" class="dash-tile" data-jump="securityCard"><b>🔒 Security</b><br>Same-account only, verified hashes, session controls</button>
 </div><p id="autoSettingsNotice" aria-live="polite"></p></section>
 
-<section class="card panel-wrap" id="vrCard"><h2>🥽 Oculus / VR PortKit — Quest 3S &amp; any VR</h2>
+<section class="card panel-wrap" id="vrCard"><h2>🥽 Oculus / VR Eli's Porting Station — Quest 3S &amp; any VR</h2>
 <p>Windows <b>or Mac</b> app/game → Oculus Quest app, your choice <b>2D panel</b> or <b>3D</b> — pick <b>Windows → Oculus</b> or <b>Mac → Oculus</b> in the Direction picker in the build-first section below. Same flow as PC/Mac:
 build the finished package first, torrent it for fast download, install-checks + security before sideload.</p>
 <p class="row" role="radiogroup" aria-label="VR mode">
@@ -210,17 +210,17 @@ build the finished package first, torrent it for fast download, install-checks +
 <label><input type="checkbox" id="metaSpatialAudio" checked> Spatial audio</label>
 </div>
 <p class="row"><a href="/oculus-base" target="_blank" rel="noopener"><button type="button">🥽 Open Oculus Base App (2D panel — community ports/torrents, settings, repair)</button></a></p>
-<div id="vrOut" aria-live="polite">Tap Check: PortKit looks for ADB (Android Debug Bridge) on this computer and a connected headset, then tells you the exact next step. OBB/data files are placed during install; Wi-Fi sideload uses the companion app inside the headset so you can also download Community Ports from in-headset.</div>
+<div id="vrOut" aria-live="polite">Tap Check: Eli's Porting Station looks for ADB (Android Debug Bridge) on this computer and a connected headset, then tells you the exact next step. OBB/data files are placed during install; Wi-Fi sideload uses the companion app inside the headset so you can also download Community Ports from in-headset.</div>
 <h3>👑 Premium VR extras — greyed + crown until Premium/Lifetime</h3>
 <div id="vrPremium" style="display:grid;gap:8px">
 <label class="locked-premium"><input type="checkbox" disabled> Simulate OLED display (true-black contrast) <span class="premium-crown">👑 Premium</span></label>
 <label class="locked-premium"><input type="checkbox" disabled> Max resolution the headset supports <span class="premium-crown">👑 Premium</span></label>
 <label class="locked-premium"><input type="checkbox" disabled> Highest refresh rate available <span class="premium-crown">👑 Premium</span></label>
 <label class="locked-premium"><input type="checkbox" disabled> Ultimate graphics / texture pack <span class="premium-crown">👑 Premium</span></label></div>
-<p><small><b>Honest status:</b> the VR kit (ADB checks, developer-mode guide, 2D/3D packaging, OBB placement, Wi-Fi companion, in-headset Community Ports) is built as its own module — <b>PortKit-VR-Oculus</b> — and this card is its home in the main app. A closed Windows .exe still can't become native Quest code by itself: source/Web/Android builds port properly; closed games get the 2D-panel/streaming route, labelled as such. <b>🎸 Eli's Luthier Workshop</b> (first Community Port: VR studio, Eli Pro movie screen, BMO desk, AR passthrough guitar, Tony-Stark guitar chambers, 100+ magic gestures) is specced and in build — not published to Community Ports until every sector passes Quest 3S tests.</small></p>
+<p><small><b>Honest status:</b> the VR kit (ADB checks, developer-mode guide, 2D/3D packaging, OBB placement, Wi-Fi companion, in-headset Community Ports) is built as its own module — <b>Eli's Eli's Porting Station VR (Oculus)</b> — and this card is its home in the main app. A closed Windows .exe still can't become native Quest code by itself: source/Web/Android builds port properly; closed games get the 2D-panel/streaming route, labelled as such. <b>🎸 Eli's Luthier Workshop</b> (first Community Port: VR studio, Eli Pro movie screen, BMO desk, AR passthrough guitar, Tony-Stark guitar chambers, 100+ magic gestures) is specced and in build — not published to Community Ports until every sector passes Quest 3S tests.</small></p>
 </section>
 <section class="card panel-wrap" id="buyWoodCard"><h2>🪵 Buy me some wood</h2>
-<p>Like "buy me a coffee", but wood's expensive — so it's small. Tips go into the same secure Stripe wallet; card details never touch PortKit.</p>
+<p>Like "buy me a coffee", but wood's expensive — so it's small. Tips go into the same secure Stripe wallet; card details never touch Eli's Porting Station.</p>
 <p class="row" role="radiogroup" aria-label="Wood tip amount">
 <button type="button" data-wood="100">🪵 $1</button>
 <button type="button" data-wood="200">🪵 $2</button>
@@ -302,7 +302,7 @@ and remove the torrent from both clients when done. Your own/licensed files only
 <div id="verifyStatus" aria-live="polite"></div></details></section>
 <section class="card" id="oneFlow"><h2>LAN transfer (old way) — send a game to the other machine</h2><p><b>1.</b> Pick the WHOLE folder &nbsp; <b>2.</b> Check the preview (every .exe + file) &nbsp; <b>3.</b> Tick confirm, tap Queue — it sends itself.</p>
 <p><b>Pick the WHOLE game folder</b> — every file, every subfolder, full sizes (not just the light stuff).
-PortKit verifies file count + total bytes before queueing, then sends itself automatically when connected
+Eli's Porting Station verifies file count + total bytes before queueing, then sends itself automatically when connected
 (even if the other machine opens later). Remembered machine = no Accept popup. Received into <b>Downloads/PortKit-Incoming</b>, folder structure intact, verified file by file.</p>
 <p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
 <label class="btn">📁 Pick WHOLE game folder<input id="sendFolder" type="file" webkitdirectory multiple hidden></label>
@@ -325,12 +325,12 @@ PortKit verifies file count + total bytes before queueing, then sends itself aut
 <ul id="stages"></ul><button id="cancelBtn" type="button">✕ Cancel analysis</button></div>
 <div id="out"><p>Nothing analyzed yet.</p></div></details></section>
 <section class="card"><details><summary>🍎 Build Mac wrapper manually (optional — transfer auto-builds + launches)</summary>
-<p>After analysis, run this in Terminal inside the kit folder (or double-click <b>PortKit.command</b>):</p>
+<p>After analysis, run this in Terminal inside the kit folder (or double-click <b>Eli-Porting-Station-Mac.command</b>):</p>
 <pre id="cmd">python3 portkit.py build "/path/to/YourApp.exe" --name "YourApp" --route wine --profile profiles/game-dx11.json</pre>
 <p>Route: <b>wine</b> (free, native x86_64 on your Intel 2013 Mac Pro). GPTK is Apple Silicon only — not offered, cannot run on this Mac.
 Wrapper lands in ~/Applications, double-click to run. It calls your installed runtime — nothing bundled, nothing redistributed.</p></details></section>
 <section class="card"><h2>🔄 Connection</h2>
-<p><b>Zero setup:</b> Open PortKit on both (same Wi-Fi) — bam, connected.
+<p><b>Zero setup:</b> Open Eli's Porting Station on both (same Wi-Fi) — bam, connected.
 Same private Wi-Fi = auto-trusted and remembered: everything auto-accepts, auto-syncs and auto-sends.
 No GitHub token. No code. No pairing. No manual select. Nothing to turn on.</p>
 <p id="connStatus" aria-live="polite">🟡 Connecting…</p>
@@ -427,26 +427,26 @@ sha256 verification are hard guards and cannot be switched off.</small></p></det
 </div></div>
 <section class="card"><details open><summary id="sysInfoTitle">🖥️ This computer</summary>
 <p id="sysInfoDetail">Reading model, CPU, RAM and GPU from this machine…</p>
-<p><small>Auto-connects only to your other machine signed into the <b>same PortKit account</b> on the same Wi-Fi/LAN. Wired Ethernet is used first when plugged in; transfers/torrent run maxed (12 parallel, 16 MiB chunks, DHT+PEX+Local Peer Discovery, port 6881).</small></p></details></section>
+<p><small>Auto-connects only to your other machine signed into the <b>same Eli's Porting Station account</b> on the same Wi-Fi/LAN. Wired Ethernet is used first when plugged in; transfers/torrent run maxed (12 parallel, 16 MiB chunks, DHT+PEX+Local Peer Discovery, port 6881).</small></p></details></section>
 <div id="subscriptionModal" role="dialog" aria-modal="true" aria-label="Subscription" style="display:none;position:fixed;inset:0;background:rgba(5,2,15,.78);backdrop-filter:blur(14px);z-index:60;overflow:auto;padding:28px 16px">
 <div style="max-width:1080px;margin:auto;background:linear-gradient(160deg,rgba(88,28,135,.92),rgba(20,8,45,.96));border:1px solid rgba(255,255,255,.35);border-radius:28px;padding:30px;box-shadow:0 30px 80px rgba(0,0,0,.55)">
 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><div>
-<h2 style="font-size:34px;margin:0">🎟️ PortKit Subscription</h2>
+<h2 style="font-size:34px;margin:0">🎟️ Eli's Porting Station Subscription</h2>
 <p id="subModalCurrent" style="opacity:.9">Choose your plan. Cancel/switch anytime; weekly ports reset, unused don't stack.</p></div>
 <button id="closeSubscriptionBtn" class="panel-x" type="button" aria-label="Close subscription" style="font-size:20px;padding:10px 16px">✕</button></div>
 <div id="subPlans" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px"></div>
 <div id="subLifetime" style="margin-top:18px"></div>
 <p id="subStatus" aria-live="polite" style="min-height:24px"></p>
-<div class="checkout-trust"><h3>🔒 Secure checkout</h3><p>Payment is completed on <b>Stripe's hosted checkout</b> — the same payment company used by millions of businesses. PortKit never sees, stores, or transmits your full card number. You'll see the exact total before you confirm, get an email receipt, and can cancel a subscription anytime. No hidden charges.</p><p><small>Apple Pay, card, PayPal and Cash App Pay are offered by Stripe where available. Plan activates only after Stripe confirms payment.</small></p></div><div id="payMethods" style="margin:18px 0"><h3>💳 Pay with</h3>
+<div class="checkout-trust"><h3>🔒 Secure checkout</h3><p>Payment is completed on <b>Stripe's hosted checkout</b> — the same payment company used by millions of businesses. Eli's Porting Station never sees, stores, or transmits your full card number. You'll see the exact total before you confirm, get an email receipt, and can cancel a subscription anytime. No hidden charges.</p><p><small>Apple Pay, card, PayPal and Cash App Pay are offered by Stripe where available. Plan activates only after Stripe confirms payment.</small></p></div><div id="payMethods" style="margin:18px 0"><h3>💳 Pay with</h3>
 <p class="row" role="radiogroup" aria-label="Payment method">
 <button type="button" data-pay="apple_pay" style="background:#000;color:#fff;padding:14px 22px;font-weight:800"> Apple Pay</button>
 <button type="button" data-pay="card" style="padding:14px 22px;font-weight:800">💳 Debit / Credit card</button>
 <button type="button" data-pay="paypal" style="padding:14px 22px;font-weight:800">PayPal</button>
 <button type="button" data-pay="cashapp" style="padding:14px 22px;font-weight:800">$ Cash App Pay</button></p>
-<p><small id="payNote">🔒 Secure hosted checkout by Stripe — card details go to Stripe only, never PortKit. Exact total shown before confirming · email receipt · cancel anytime.</small></p></div>
+<p><small id="payNote">🔒 Secure hosted checkout by Stripe — card details go to Stripe only, never Eli's Porting Station. Exact total shown before confirming · email receipt · cancel anytime.</small></p></div>
 <p><small>Premium/Lifetime unlock max hardware reach only — game menu settings are never locked and no lag is added. Admin Eli is infinite and never needs a subscription.</small></p>
 </div></div>
-</main><footer>PortKit by Forever Repairs · Secure payments by Stripe · Card details are never stored by PortKit · Subscriptions can be cancelled anytime; weekly ports reset and unused ports do not stack.</footer>
+</main><footer>Eli's Porting Station by Forever Repairs · Secure payments by Stripe · Card details are never stored by Eli's Porting Station · Subscriptions can be cancelled anytime; weekly ports reset and unused ports do not stack.</footer>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -575,18 +575,18 @@ if($("updateBtn"))$("updateBtn").onclick=async()=>{const st=$("updateStatus");se
    if(j.updated&&j.deferred){
      st.textContent="⬇️ v"+j.version+" downloaded — transfer in progress, restart deferred until quiet. Tap ✕ Cancel to stop it, or 🔄 Force refresh to reopen now.";return;}
    if(j.updated){
-     st.textContent="⬇️ Updated to v"+j.version+" — PortKit is restarting itself…";
+     st.textContent="⬇️ Updated to v"+j.version+" — Eli's Porting Station is restarting itself…";
      const want="v"+j.version;
      for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,1000));
        try{const v=await (await fetch("/api/version?t="+Date.now(),{cache:"no-store"})).json();
          $("versionBadge").textContent="v"+v.version+" · "+v.platform;
          if("v"+v.version===want){st.textContent="✅ Now running "+want+" — reloading…";
            setTimeout(()=>location.reload(),600);return;}}catch(e){}}
-     st.textContent="⚠️ Update downloaded but server still old — close PortKit fully and reopen the app (new launcher clears stale servers).";}
+     st.textContent="⚠️ Update downloaded but server still old — close Eli's Porting Station fully and reopen the app (new launcher clears stale servers).";}
   }else{
    const m=await (await fetch(MANIFEST+"?t="+Date.now()+"-"+Math.random(),{cache:"no-store",headers:{"Cache-Control":"no-cache"}})).json();setWorkBadge("");
    st.textContent=m.version===KIT_VERSION?"Already latest v"+KIT_VERSION
-    :"v"+m.version+" available — launch via PortKit app (server) to auto-update in place, no zip.";
+    :"v"+m.version+" available — launch via Eli's Porting Station app (server) to auto-update in place, no zip.";
   }}catch(e){setWorkBadge("");st.textContent="❌ Update check failed: "+e.message;}};
 async function gh(path,token,method,body){
  const r=await fetch("https://api.github.com/repos/Elisalways/Eli/contents/"+path,
@@ -625,7 +625,7 @@ if(location.protocol.startsWith("http")){
 const BASE_TITLE=document.title;
 function setWorkBadge(label,pct){
  const b=$("workBadge");
- if(label){b.style.display="";b.textContent=label;document.title=label+" · PortKit";}
+ if(label){b.style.display="";b.textContent=label;document.title=label+" · Eli's Porting Station";}
  else{b.style.display="none";document.title=BASE_TITLE;}
  try{const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");
   x.font="52px serif";x.fillText("🍎",4,52);
@@ -672,18 +672,18 @@ async function peerSync(o){
  let host=o.peer.replace(/^https?:\/\//,"").replace(/\/.*$/,"");
  if(!host){try{const c=await (await fetch("/api/connection")).json();
    host=(c.peer&&c.peer.address)||"";}catch(e){}}
- if(!host)throw new Error("Other machine not found yet — open PortKit there on same Wi-Fi, wait 10s. Nothing to type.");
+ if(!host)throw new Error("Other machine not found yet — open Eli's Porting Station there on same Wi-Fi, wait 10s. Nothing to type.");
  const base="http://"+host+(host.includes(":")?"":":8791");
  if(o.dir!=="pull"){const t=transferRow("⬆️ Push → "+host+" ("+o.channel+")");
   try{t.pct(30,"connecting…");
    const r=await fetch(base+"/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify(scopedSync(saveLocalSync(localSync()),o))});
-   if(r.status===401)throw new Error("other machine not reachable — open PortKit there on same Wi-Fi, open PortKit on both");
+   if(r.status===401)throw new Error("other machine not reachable — open Eli's Porting Station there on same Wi-Fi, open Eli's Porting Station on both");
    t.pct(80,"sending…");if(!r.ok)throw new Error("peer HTTP "+r.status);t.done();}
-  catch(e){t.fail(e.message+" — is PortKit open on the other machine?");throw e;}}
+  catch(e){t.fail(e.message+" — is Eli's Porting Station open on the other machine?");throw e;}}
  if(o.dir!=="push"){const t=transferRow("⬇️ Pull ← "+host+" ("+o.channel+")");
   try{t.pct(30,"connecting…");const r=await fetch(base+"/api/sync",{headers:{}});
-   if(r.status===401)throw new Error("other machine not reachable — open PortKit there on same Wi-Fi, open PortKit on both");
+   if(r.status===401)throw new Error("other machine not reachable — open Eli's Porting Station there on same Wi-Fi, open Eli's Porting Station on both");
    t.pct(70,"receiving…");if(!r.ok)throw new Error("peer HTTP "+r.status);
    saveLocalSync(scopedSync(await r.json(),o));t.done();}
   catch(e){t.fail(e.message);throw e;}}}
@@ -710,17 +710,17 @@ async function runSync(manual){
 /* v1.5.0 nearby discovery (LAN fastest + Bluetooth aid), AirDrop-style
    send/accept over LAN, status TEXT only — no visual bar anywhere. */
 let selfInfo=null;
-async function loadSelf(){if(!location.protocol.startsWith("http")){$("selfInfo").textContent="Open via the PortKit app (server) for LAN auto-connect.";return;}
+async function loadSelf(){if(!location.protocol.startsWith("http")){$("selfInfo").textContent="Open via the Eli's Porting Station app (server) for LAN auto-connect.";return;}
  try{selfInfo=await (await fetch("/api/self")).json();
   $("selfInfo").innerHTML="This machine: <b>"+esc(selfInfo.name)+"</b> · LAN <b>"+esc(selfInfo.address)
    +"</b> · auto-connect ON by default (nothing to turn on)"
    +"<br>Received files → "+esc(selfInfo.incoming);}catch(e){}}
 async function findPeers(){const box=$("peers"),bt=$("btInfo");
- if(!location.protocol.startsWith("http")){box.textContent="Discovery needs the PortKit app server running on both machines.";return;}
+ if(!location.protocol.startsWith("http")){box.textContent="Discovery needs the Eli's Porting Station app server running on both machines.";return;}
  box.innerHTML="<span class='spin'></span> ⏳ Searching LAN (UDP broadcast + Bonjour)…";
  bt.innerHTML="<span class='spin'></span> ⏳ Checking Bluetooth…";
  try{const d=await (await fetch("/api/discovery")).json();
-  if(!d.peers.length)box.innerHTML="No other PortKit found yet — open PortKit on the other machine, sign in with the SAME account, same Wi-Fi/LAN, then tap Find again.";
+  if(!d.peers.length)box.innerHTML="No other Eli's Porting Station found yet — open Eli's Porting Station on the other machine, sign in with the SAME account, same Wi-Fi/LAN, then tap Find again.";
   else box.innerHTML=d.peers.map((p,i)=>`<div class="peer"><span>🖥️ <b>${esc(p.name)}</b> · ${esc(p.platform)} · v${esc(p.version)} · ${esc(p.address)}</span><button type="button" data-peer="${esc(p.address)}">Use this machine</button></div>`).join("");
   box.querySelectorAll("[data-peer]").forEach(b=>b.onclick=()=>{$("syncPeer").value=b.dataset.peer;
    $("syncChannel").value="lan";saveSyncOpts();syncLog("📡 Target set: "+b.dataset.peer+" (LAN). It auto-connects — Sync now or Send package, no code.");});
@@ -780,7 +780,7 @@ $("previewFilter").oninput=renderPreview;
 $("previewConfirm").onchange=renderPreview;
 $("sendBtn").onclick=async()=>{const st=$("sendStatus");
  try{
-  if(!location.protocol.startsWith("http"))throw new Error("Open via the PortKit app (server) so the queue can auto-send.");
+  if(!location.protocol.startsWith("http"))throw new Error("Open via the Eli's Porting Station app (server) so the queue can auto-send.");
   if(!sendPreview||sendPreview.isShell)throw new Error("Pick the WHOLE game folder first — preview shows a folder shell.");
   if(!$("previewConfirm").checked)throw new Error("Check the preview list and tick confirm first.");
   const pv=sendPreview, manifest=pv.entries.map(e=>({path:e.path,size:e.size}));
@@ -813,7 +813,7 @@ $("sendBtn").onclick=async()=>{const st=$("sendStatus");
     while(!ack){try{
       const r=await fetch("/api/queue/upload?id="+q.id+"&path="+encodeURIComponent(e.path),
        {method:"POST",headers:{"Content-Type":"application/octet-stream",
-        "X-PortKit-Offset":String(offset)},body:slice});
+        "X-Eli's Porting Station-Offset":String(offset)},body:slice});
       ack=await r.json();
       if(ack.error&&ack.received_bytes===undefined)throw new Error(ack.error);
      }catch(err){if(++retries>12)throw err;
@@ -929,7 +929,7 @@ $("directionSel").onchange=()=>{const d=DIR_UI[$("directionSel").value]||DIR_UI[
 
 $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
  try{
-  if(!location.protocol.startsWith("http"))throw new Error("Open via the PortKit app (server) so it can hash the folder on this machine.");
+  if(!location.protocol.startsWith("http"))throw new Error("Open via the Eli's Porting Station app (server) so it can hash the folder on this machine.");
   const path=$("torrentPath").value.trim();
   if(!path)throw new Error("Paste the full game folder path first (Copy as path — quotes/parentheses are fine).");
   st.innerHTML="<span class='spin'></span> ⏳ 1/2 Building finished "+(DIR_UI[$("directionSel").value]||{}).build+"…";
@@ -959,7 +959,7 @@ $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
     $("seedStatus").textContent=res.seed?res.seed.detail:"";
     setWorkBadge("");return;}
    await new Promise(r2=>setTimeout(r2,500));}
-  throw new Error("hashing timed out in the page — torrent job may still finish; check Downloads/PortKit-Torrents");
+  throw new Error("hashing timed out in the page — torrent job may still finish; check Downloads/Eli's Porting Station-Torrents");
  }catch(e){st.textContent="❌ "+e.message;setWorkBadge("");}};
 $("copyMagnet").onclick=async()=>{const box=$("magnetBox");box.select();
  try{await navigator.clipboard.writeText(box.value);$("seedStatus").textContent="📋 Magnet copied — paste it into uTorrent/qBittorrent on the other machine.";}
@@ -981,7 +981,7 @@ fetch("/api/system-info").then(r=>r.json()).then(j=>{
  $("sysInfoDetail").innerHTML="<b>"+esc(j.detail||j.title)+"</b><br>"+esc(j.os||"")+" · "+(j.cpu_cores||"?")+" threads";
  $("sysInfoLine").innerHTML="This computer: <b>"+esc(j.detail||j.title)+"</b>. Transfers stream in 16 MiB chunks, 12 files in parallel.";
  if(j.ram_gb){$("ramTotal").textContent=Math.round(j.ram_gb)+" GB";$("ramBudget").max=Math.max(4,Math.floor(j.ram_gb*0.75));}
-}).catch(()=>{$("sysInfoDetail").textContent="Could not read this computer — reopen PortKit.";});
+}).catch(()=>{$("sysInfoDetail").textContent="Could not read this computer — reopen Eli's Porting Station.";});
 let subData=null;
 const PLAN_STYLE={free:{bg:"linear-gradient(160deg,#ffffff,#e5e7eb)",fg:"#111827",border:"3px solid #111827",btn:"background:#111827;color:#fff"},
  mid:{bg:"linear-gradient(160deg,#7c3aed,#4c1d95)",fg:"#ffffff",border:"3px solid #c4b5fd",btn:"background:#ffffff;color:#4c1d95"},
@@ -1009,7 +1009,7 @@ async function loadSubscription(){try{subData=await (await fetch("/api/subscript
   $("subStatus").textContent=r.error?("❌ "+r.error):r.detail;
   if(r.checkout_url)window.open(r.checkout_url,"_blank");
   loadSubscription();});
-}catch(e){$("subCurrent").textContent="Subscription unavailable — reopen PortKit.";}}
+}catch(e){$("subCurrent").textContent="Subscription unavailable — reopen Eli's Porting Station.";}}
 $("openSubscriptionBtn").onclick=()=>toggleSubscription();
 $("closeSubscriptionBtn").onclick=()=>closeSubscription();
 $("subscriptionModal").addEventListener("click",e=>{if(e.target.id==="subscriptionModal")e.target.style.display="none";});
@@ -1018,7 +1018,7 @@ loadSubscription();
 window._payMethod="apple_pay";
 document.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{window._payMethod=b.dataset.pay;
  document.querySelectorAll("[data-pay]").forEach(x=>x.style.outline=x===b?"3px solid gold":"");
- $("payNote").textContent="Paying with "+b.textContent.trim()+" — secure hosted checkout by Stripe; card details never touch PortKit.";});
+ $("payNote").textContent="Paying with "+b.textContent.trim()+" — secure hosted checkout by Stripe; card details never touch Eli's Porting Station.";});
 setInterval(pollConnection,3000);pollConnection();
 loadSelf();setInterval(pollOffers,2000);pollOffers();
 
@@ -1032,7 +1032,7 @@ if($("secPasskey"))$("secPasskey").onclick=async()=>{try{
  const ch=await secCall({action:"passkey_challenge"});if(ch.error)return;
  const b64=s=>btoa(String.fromCharCode(...new Uint8Array(s)));
  const cred=await navigator.credentials.create({publicKey:{challenge:Uint8Array.from(atob(ch.challenge.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)),
-  rp:{name:"PortKit"},user:{id:new TextEncoder().encode(ch.username),name:ch.username,displayName:ch.username},
+  rp:{name:"Eli's Porting Station"},user:{id:new TextEncoder().encode(ch.username),name:ch.username,displayName:ch.username},
   pubKeyCredParams:[{type:"public-key",alg:-7}],authenticatorSelection:{residentKey:"preferred",userVerification:"preferred"},timeout:60000}});
  const pub=cred.response.getPublicKey?cred.response.getPublicKey():null;
  if(!pub){$("secOut").textContent="❌ This browser didn't expose the passkey public key — use TOTP here, passkey on HTTPS/Chrome/Safari.";return;}
@@ -1042,12 +1042,12 @@ if($("secPasskey"))$("secPasskey").onclick=async()=>{try{
 $("cancelCurrentBtn").onclick=async()=>{const st=$("updateStatus");st.textContent="Cancelling…";
  try{const j=await (await fetch("/api/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).json();
  st.textContent=j.message||JSON.stringify(j);}catch(e){st.textContent="❌ Cancel failed: "+e.message;}};
-$("forceRefreshBtn").onclick=async()=>{const st=$("updateStatus");st.textContent="🔄 Force refresh — reopening PortKit…";
+$("forceRefreshBtn").onclick=async()=>{const btn=$("forceRefreshBtn");if(btn.disabled)return;btn.disabled=true;setTimeout(()=>btn.disabled=false,15000);const st=$("updateStatus");st.textContent="🔄 Force refresh — reopening Eli's Porting Station…";
  try{await fetch("/api/force-refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});}catch(e){}
  for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,700));
   try{const v=await (await fetch("/api/version?t="+Date.now(),{cache:"no-store"})).json();
-   if(v.version){st.textContent="✅ PortKit reopened v"+v.version+" — reloading…";setTimeout(()=>location.reload(),400);return;}}catch(e){}}
- st.textContent="⚠️ PortKit didn't answer — reopen the PortKit app.";};
+   if(v.version){st.textContent="✅ Eli's Porting Station reopened v"+v.version+" — reloading…";if(!sessionStorage.getItem("eps-reloaded")){sessionStorage.setItem("eps-reloaded","1");setTimeout(()=>location.reload(),400);}return;}}catch(e){}}
+ st.textContent="⚠️ Eli's Porting Station didn't answer — reopen the Eli's Porting Station app.";};
 fetch("/api/license").then(r=>r.json()).then(j=>{if(j.detail)$("trialBadge").textContent="🎟️ "+j.detail;}).catch(()=>{});
 </script><script>
 async function accRefresh(){try{const j=await (await fetch("/api/account/status")).json();
@@ -1167,7 +1167,7 @@ document.querySelectorAll("[data-jump]").forEach(t=>{t.onclick=()=>{
    ind.classList.toggle("armed",pull>=64);ind.textContent=pull>=64?"⟳":"↻";}},{passive:true});
  addEventListener("pointerup",()=>{if(startY===null)return;const go=pull>=64;startY=null;pull=0;
   if(go){ind.classList.add("spinning","armed");ind.style.top="18px";ind.textContent="⟳";
-   $("updateStatus").textContent="↻ Pull refresh — reopening PortKit…";
+   $("updateStatus").textContent="↻ Pull refresh — reopening Eli's Porting Station…";
    setTimeout(()=>$("forceRefreshBtn").click(),350);}
   else{ind.style.top="-64px";ind.classList.remove("armed");}});})();
 /* Auto settings for hardware+tier + high-end upsell + dashboard */
@@ -1284,7 +1284,7 @@ async function loadCommunity(){try{
   $("commStatus").textContent=r.error?("❌ "+r.error):"✅ Updated.";loadCommunity();loadDashboard();});
  document.querySelectorAll("[data-community-platform]").forEach(b=>
   b.classList.toggle("lit",b.dataset.communityPlatform===communityPlatform));
- }catch(e){$("communityList").textContent="Community unavailable — reopen PortKit.";}}
+ }catch(e){$("communityList").textContent="Community unavailable — reopen Eli's Porting Station.";}}
 document.querySelectorAll("[data-community-platform]").forEach(b=>b.onclick=()=>{
  communityPlatform=b.dataset.communityPlatform;loadCommunity();});
 $("commPublish").onclick=async()=>{const r=await (await fetch("/api/community/publish",{method:"POST",
@@ -1365,12 +1365,12 @@ const _accP=accRefresh;accRefresh=async()=>{await _accP();
  document.getElementById("vrCheckBtn").onclick=async()=>{out.textContent="Checking ADB + headset…";
   try{const j=await (await fetch("/api/vr/status")).json();
    out.innerHTML="<b>"+esc(j.detail)+"</b><br>"+j.steps.map(esc).join("<br>");
-  }catch(e){out.textContent="VR check unavailable — reopen PortKit.";}};
+  }catch(e){out.textContent="VR check unavailable — reopen Eli's Porting Station.";}};
  document.getElementById("vrGuideBtn").onclick=()=>{out.innerHTML=
   "<b>Developer mode (one time):</b><br>1. Install the Meta Horizon app on your phone, sign in with the headset account.<br>"+
   "2. Menu → Devices → your Quest → Headset settings → Developer mode → ON (free developer account if asked).<br>"+
   "3. Plug headset into this computer (USB-C), put it on, tap <b>Allow USB debugging</b> + Always allow.<br>"+
-  "4. Tap <b>Check ADB + headset</b> above — PortKit confirms the connection, then sideloads over USB or Wi-Fi.<br>"+
+  "4. Tap <b>Check ADB + headset</b> above — Eli's Porting Station confirms the connection, then sideloads over USB or Wi-Fi.<br>"+
   "OBB/data files are copied to the right Android/obb folder during install automatically.";};
  document.querySelectorAll("[data-wood]").forEach(b=>b.onclick=async()=>{
   const st=document.getElementById("woodStatus");st.textContent="Opening secure checkout…";

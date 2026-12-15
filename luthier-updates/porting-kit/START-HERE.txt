@@ -1,3 +1,4 @@
+Eli's Porting Station v1.27.0 — window-loop fix + rename (accounts/update preserved)
 v1.24.0: Oculus own compiler/checker/repair + custom installer.
 Sense devices (cable/Wi-Fi, model/battery/Wi-Fi IP), compiler check
 (route/toolchains/APK-OBB/Meta display), Oculus repair (yes/no fixes),
@@ -22,9 +23,9 @@ controller, audio latency, DAW buffer/sample-rate) — wired: saved,
 sent with every build, written into the package as
 GAME-SETTINGS.json + dxvk.conf + dolphin/GFX.ini + Dolphin.ini.
 
-PortKit v1.22.1 — auto-update fix: CDN-lag mirror + refetch, 60s retry
+Eli's Porting Station v1.22.1 — auto-update fix: CDN-lag mirror + refetch, 60s retry
 until current, restart/port race fixed (old server no longer blocks the
-new one). Badge must read v1.22.1. Close PortKit fully, reopen once,
+new one). Badge must read v1.22.1. Close Eli's Porting Station fully, reopen once,
 wait ~10s — it updates itself, page reloads, badge v1.22.1.
 
 v1.22.0: DIRECTION PICKER NOW HAS ALL FOUR — Windows -> Mac,
@@ -78,7 +79,7 @@ Payout: admin-only + password re-auth; Apple Pay is how buyers
 pay, processors do not settle into an Apple Pay wallet — Stripe
 collects Apple Pay/card/PayPal/Cash App and pays out to bank /
 eligible debit / Apple Cash where supported. Bank details only on
-Stripe hosted setup, never stored in PortKit.
+Stripe hosted setup, never stored in Eli's Porting Station.
 Preserved: liquid glass, sign-in top-right first-admin infinite,
 bidirectional, subscription gold/purple/free, Stripe payments,
 slim-manifest auto-update.
@@ -94,7 +95,7 @@ hid errors in a minimized window, and the open page never reloaded.
 Now: slim manifest (changed files only), raw-CDN first (no rate limit),
 identical files skipped, launchers zip-only, check on launch + every
 15 min, status visible in app, page auto-reloads on new version.
-If stuck on an old version: close PortKit fully, reopen once — or
+If stuck on an old version: close Eli's Porting Station fully, reopen once — or
 unzip this v1.19.0 over it (accounts/quota in portkit.db are kept).
 PAYMENTS: Subscription window -> Apple Pay / card / PayPal / Cash App
 via Stripe hosted checkout (see PAYMENTS-SECURITY.txt). Nothing is
@@ -102,14 +103,14 @@ charged until Eli sets Stripe keys on the backend.
 
 FOREVER REPAIRS — PORTKIT v1.19.0 AUTO-UPDATE FIX + PAYMENTS + SECURITY
 ==============================================================
-Auto-connect ONLY between machines signed into the SAME PortKit
+Auto-connect ONLY between machines signed into the SAME Eli's Porting Station
 account (sign in top-right on both). Different/no account = no
 connect, no auto-accept. Bottom system info reads THIS computer
 live (PC model e.g. MSI GF63 Thin / Mac model, CPU, RAM, GPU) —
 never assumes a Mac. Speed maxed both ways: wired-first LAN,
 12 parallel files, 16 MiB chunks, 16 MiB socket buffers; torrent
 DHT+PEX+Local Peer Discovery port 6881. Torrent auto-opens in
-uTorrent/qBittorrent; if none installed PortKit auto-downloads
+uTorrent/qBittorrent; if none installed Eli's Porting Station auto-downloads
 the official uTorrent installer to Downloads and the big
 🧲 OPEN .TORRENT button in the app opens the client. Select Folder
 picker + path box work on every PC/Mac, whole folder+components.
@@ -133,7 +134,7 @@ Apple policy/law, never copied/ported. Your own licensed apps only.
 FOREVER REPAIRS — WINDOWS → MAC PORTING KIT v1.16.0
 ====================================================
 NEW: ✕ Cancel button stops current torrent/creation/transfer (and a
-deferred update restart). 🔄 Force refresh reopens PortKit properly
+deferred update restart). 🔄 Force refresh reopens Eli's Porting Station properly
 (re-exec + page reloads when it answers).
 PLANS (weekly ports, reset weekly, unused do NOT stack):
 Free 3/week · Mid 10/week ($5/2 weeks) · Premium 35/week ($24/mo,
@@ -168,7 +169,7 @@ Standalone app on BOTH Windows and macOS. Install once each side.
 
 THE WHOLE FLOW (eli, Dec 14)
   1. Click ⬇️ Get Updates on BOTH machines. Then bam.
-  2. Open PortKit on both (same Wi-Fi). They auto-discover, auto-connect.
+  2. Open Eli's Porting Station on both (same Wi-Fi). They auto-discover, auto-connect.
      NO GitHub token. NO code. NO manual select/pair. Nothing to turn on.
      Same private Wi-Fi = auto-trusted + remembered forever: auto-accept,
      auto-sync, auto-send. NO pairing code, NO token, NO Accept tap.
@@ -198,7 +199,7 @@ BOOT DEPENDENCIES (DirectX / redistributables / runtimes)
   CLI: python3 portkit.py preview "<game folder>"  (full list + plan)
 
 YOUR MAC — INTEL 2013 MAC PRO
-  12-core Xeon · 64 GB RAM · FirePro D700 6 GB VRAM. PortKit uses a
+  12-core Xeon · 64 GB RAM · FirePro D700 6 GB VRAM. Eli's Porting Station uses a
   decent slice, never hogs all 64 GB: 16 GB RAM budget default
   (Settings slider 4–32 GB), transfers stream in 16 MiB chunks, Wine
   prefix is told VideoMemorySize=6144. Wine native x86_64 is the route;
@@ -211,9 +212,9 @@ YOUR MAC — INTEL 2013 MAC PRO
   announcements, filterable preview list.
 
 INSTALL (once)
-  Mac: drag PortKit.app to Applications, double-click
+  Mac: drag Eli's Porting Station.app to Applications, double-click
        (first time right-click → Open if Gatekeeper asks).
-  Windows: double-click PortKit-Windows.bat.
+  Windows: double-click Eli's Porting Station-Windows.bat.
   Needs Python 3 (Mac built-in; Windows python.org, "Add to PATH").
   Purple badge shows v1.10.1. NO Wine/Homebrew/Xcode install on the
   Mac — Wine + DXVK + redists are bundled inside each built game app.
@@ -232,16 +233,16 @@ ANALYZE / BUILD MANUALLY (optional)
 
 GET UPDATES (no zips, no token) — v1.10.1 fresh-fetch fix
   ⬇️ Get Updates downloads + sha256-verifies everything first, replaces,
-  then RESTARTS PortKit itself and reloads the page. Badge must show the
+  then RESTARTS Eli's Porting Station itself and reloads the page. Badge must show the
   NEW version. (Before 1.5.0 the old server kept running in memory, so
   the Mac stuck at v1.0.1 darwin and pairing/send never appeared.)
-  UPDATE SERVES TOO OLD? v1.10.1 fetches via GitHub API + ms cache-bust, bypassing the raw CDN 5-min cache. STUCK ON OLD VERSION? Install this zip once: drag PortKit.app to
+  UPDATE SERVES TOO OLD? v1.10.1 fetches via GitHub API + ms cache-bust, bypassing the raw CDN 5-min cache. STUCK ON OLD VERSION? Install this zip once: drag Eli's Porting Station.app to
   Applications (Replace), open it — the new launcher kills any stale
-  old server automatically. Same on Windows: PortKit-Windows.bat.
+  old server automatically. Same on Windows: Eli's Porting Station-Windows.bat.
   Then Get Updates on BOTH. Zip is backup after that.
 
 EXACT STEPS (one flow, nothing else)
-  1. Both machines: open PortKit, tap ⬇️ Get Updates, wait for badge
+  1. Both machines: open Eli's Porting Station, tap ⬇️ Get Updates, wait for badge
      v1.10.1. Header should turn 🟢 Connected (Accept once first time).
   2. Windows: 📁 Pick WHOLE game folder -> preview lists .exe + every
      file/folder/size -> tick "I checked the list".
@@ -268,7 +269,7 @@ v1.10.1 SPEED — DO NOT CANCEL A LIVE TRANSFER
   staging from a new queue.
 
 v1.10.1 ETHERNET — cable plugged in but still slow?
-  PortKit + BOOST now enumerate EVERY network interface and prefer
+  Eli's Porting Station + BOOST now enumerate EVERY network interface and prefer
   wired: discovery broadcasts from Ethernet first, peers dedupe to the
   wired route, header shows 🔌 Ethernet (wired) + speed + IPs, and
   plugging/unplugging a cable triggers re-discovery automatically.
@@ -278,7 +279,7 @@ v1.10.1 ETHERNET — cable plugged in but still slow?
   (not just to each other, unless direct-cable link-local), link lights
   on at both ends, Windows Settings > Network shows Ethernet connected,
   Mac Settings > Network shows Ethernet connected with an IP. Then
-  reopen PortKit both sides / drag the folder onto Boost-Windows.bat
+  reopen Eli's Porting Station both sides / drag the folder onto Boost-Windows.bat
   again — it resumes from .part offsets, nothing re-sends.
 
 v1.10.1 FAST STREAMING — MB/s on the wire, no data loss
@@ -292,13 +293,13 @@ v1.10.1 BUILD MAC APP FIRST, THEN TORRENT IT (Eli correction, Dec 14)
   Mac app, THEN torrents that package:
   Windows: drag the WHOLE game folder onto Torrent-Windows.bat (or
   paste its path in the 🍎🧲 card, tap Build Mac app + torrent & seed).
-  Step 1/2 builds Downloads\PortKit-MacApps\<Game>-Mac\<Game>.app —
+  Step 1/2 builds Downloads\Eli's Porting Station-MacApps\<Game>-Mac\<Game>.app —
   every game file copied inside Contents/Resources/game, Intel 2013
   Mac Pro Wine launcher with relative paths, DirectX/VC++/.NET/etc
   detected, bundled redistributable installers included + run silent
   on first launch, sha256 manifest, count/bytes verified. A broken
   build is never torrented. Step 2/2 hashes that finished package
-  into <Game>-Mac.torrent + magnet (Downloads\PortKit-Torrents) and
+  into <Game>-Mac.torrent + magnet (Downloads\Eli's Porting Station-Torrents) and
   opens uTorrent/qBittorrent SEEDING it.
   Mac: paste magnet into uTorrent/qBittorrent (or open .torrent), save
   to Downloads/PortKit-Incoming, wait 100%, double-click
@@ -320,9 +321,9 @@ v1.10.1 FIX: Wine 11.23 (wine-staging-11.23-macos-x64) is PRE-INTEGRATED in runt
 
 v1.14.0 — FIRST LIVE RELEASE
 - 7-day free trial starts on first launch. Wi-Fi/internet required to run
-  (trial + security check); no internet = PortKit will not start.
+  (trial + security check); no internet = Eli's Porting Station will not start.
 - Updates are AUTOMATIC online — no Get Updates button anymore. When Eli
-  ships an update, your PortKit downloads, verifies (sha256) and installs
+  ships an update, your Eli's Porting Station downloads, verifies (sha256) and installs
   it by itself, restarting when idle.
 - Subscription comes later; your full 7-day trial is yours either way.
 - Everything from v1.13: Windows builds finished Mac app with embedded
@@ -345,7 +346,7 @@ websites, permissions, controls) opens only with correct admin sign-in.
 v1.20.2 Admin Wallet: payments land in Stripe balance; manual transfer out whenever (bank/debit/Apple Cash where supported). Delay bank connect during setup only — Stripe eventually requires identity + payout bank/debit before withdrawal (KYC), may hold payouts until verified. Enable manual payouts via backend /admin/wallet/manual; keys in backend env only.
 
 v1.26.0 — Oculus Base App (2D panel, SideQuest-like)
-Open PortKit -> Oculus/VR card -> "Open Oculus Base App" (or /oculus-base).
+Open Eli's Porting Station -> Oculus/VR card -> "Open Oculus Base App" (or /oculus-base).
 Community ports + torrents only, no conversion. Full graphics/model/compiler
 settings (OLED sim, resolution, refresh, texture/shader/model, AA, hand
 tracking; crown = premium), repair + error logs + missing files, auto

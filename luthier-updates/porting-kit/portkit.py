@@ -1683,7 +1683,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.26.0"
+VERSION = "1.27.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1749,11 +1749,49 @@ def _peer_is_old(v):
 
 SERVE_PORT = None  # set by serve(); enables self-restart after update
 
+APP_NAME = "Eli's Porting Station"
+_RESTARTED_ONCE = [False]
+_LOCK_FD = [None]
+def _pid_alive(pid):
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            h = ctypes.windll.kernel32.OpenProcess(0x1000, False, int(pid))
+            if h: ctypes.windll.kernel32.CloseHandle(h); return True
+            return False
+        os.kill(int(pid), 0); return True
+    except Exception: return False
+def acquire_single_instance(port=8791):
+    """One server only. Second launch returns False (caller exits quietly,
+    no new window). Stale lock (dead pid) is reclaimed."""
+    lock = KIT_DIR / ".portkit-single-instance.lock"
+    for _ in range(2):
+        try:
+            fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, json.dumps({"pid": os.getpid(), "port": port,
+                                     "version": VERSION, "app": APP_NAME}).encode())
+            _LOCK_FD[0] = fd
+            import atexit
+            atexit.register(lambda: lock.unlink(missing_ok=True))
+            return True
+        except FileExistsError:
+            try: info = json.loads(lock.read_text())
+            except Exception: info = {}
+            if info.get("pid") and _pid_alive(info["pid"]) and int(info["pid"]) != os.getpid():
+                print(f"{APP_NAME} already running (pid {info['pid']}) — not opening another window.", file=sys.stderr)
+                return False
+            lock.unlink(missing_ok=True)
+    return True
+
 def restart_server(delay=0.8):
     """Re-exec this process so NEW code actually runs. Without this the old
     server stays in memory forever: badge stuck at old version (Eli's Mac
     stuck 1.0.1 darwin, 'updated 1.4 reload' then back), new pairing/send
     endpoints missing, nothing pops up. Works under the OLD launcher too."""
+    if _RESTARTED_ONCE[0]: return False
+    if int(os.environ.get("PORTKIT_RESTART_COUNT", "0")) >= 2:
+        print("Restart loop guard: already restarted twice — staying put.", file=sys.stderr); return False
+    _RESTARTED_ONCE[0] = True
     def _go():
         time.sleep(delay)
         argv=[sys.executable, str(Path(__file__).resolve()),
@@ -1763,12 +1801,17 @@ def restart_server(delay=0.8):
             if sys.platform == "win32":
                 # execv on Windows orphans the console/server; spawn fresh
                 # detached server, then exit so the port frees for it.
-                kw = {"close_fds": True, "cwd": str(KIT_DIR)}
+                env = dict(os.environ); env["PORTKIT_RESTART_COUNT"] = str(int(env.get("PORTKIT_RESTART_COUNT","0"))+1)
+                env["PORTKIT_JUST_RESTARTED"] = VERSION
+                kw = {"close_fds": True, "cwd": str(KIT_DIR), "env": env,
+                      "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
                 flags = 0
                 if hasattr(subprocess, "CREATE_NEW_PROCESS_GROUP"):
                     flags |= subprocess.CREATE_NEW_PROCESS_GROUP
                 if hasattr(subprocess, "DETACHED_PROCESS"):
                     flags |= subprocess.DETACHED_PROCESS
+                if hasattr(subprocess, "CREATE_NO_WINDOW"):
+                    flags |= subprocess.CREATE_NO_WINDOW
                 if flags: kw["creationflags"] = flags
                 subprocess.Popen(argv, **kw); os._exit(0)
             os.execv(sys.executable, argv)
@@ -4901,10 +4944,12 @@ def dashboard():
 
 def serve(port=8791):
     global SERVE_PORT; SERVE_PORT = port
+    if not acquire_single_instance(port):
+        return 0  # already running — open NO new window/server
     _apply_queued_updates()
     # v1.19: update check BEFORE license gate — a license/manifest hiccup
     # used to exit serve() before the auto-update thread ever started.
-    if not os.environ.get("PORTKIT_NO_AUTO"):
+    if not os.environ.get("PORTKIT_NO_AUTO") and os.environ.get("PORTKIT_JUST_RESTARTED") != VERSION:
         try:
             _r = do_update()
             if _r.get("updated"):
@@ -4914,7 +4959,7 @@ def serve(port=8791):
                 # fall through and bind 8791 with OLD code while the new
                 # server dies on 'port in use' (stuck old badge). Restart
                 # thread exits/execs us within a second; 30s = fallback.
-                time.sleep(30)
+                time.sleep(2); return 0  # replacement spawned; exit, no 30s pause
             else: _set_update_status("current", _r.get("message",""), VERSION)
         except Exception as e:
             _set_update_status("error", f"launch update check failed: {e} — retrying every 15 min")
