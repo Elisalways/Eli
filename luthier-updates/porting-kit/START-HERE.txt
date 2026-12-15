@@ -1,3 +1,17 @@
+v1.23.0: Eli corrections. (1) X close toggle on EVERY card/panel
+(tap title or nav tile to reopen), admin panel closable with its
+own X + Open Admin button. (2) Repair scans ALL apps/DAWs/games/
+emulators/Oculus folders (DAW audio/plugin route, Dolphin settings,
+APK/OBB checks), not just games. (3) Oculus repack = same seamless
+order as every direction: select folder -> direction -> build
+finished FIRST -> torrent+seed -> open on target. (4) Pointless
+accessibility basics replaced with useful Game/Dolphin/DAW settings
+(backend, resolution scale, FPS cap, VSync, filtering, AA, shader
+compile/cache, Dolphin internal res/widescreen/CPU clock/EFB,
+controller, audio latency, DAW buffer/sample-rate) — wired: saved,
+sent with every build, written into the package as
+GAME-SETTINGS.json + dxvk.conf + dolphin/GFX.ini + Dolphin.ini.
+
 PortKit v1.22.1 — auto-update fix: CDN-lag mirror + refetch, 60s retry
 until current, restart/port race fixed (old server no longer blocks the
 new one). Badge must read v1.22.1. Close PortKit fully, reopen once,

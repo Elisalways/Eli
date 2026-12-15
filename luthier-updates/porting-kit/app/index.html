@@ -57,7 +57,7 @@ details.advanced{opacity:.92}summary{cursor:pointer;font-weight:700;padding:10px
 /* v1.20.1 lit / X / locked / pull-refresh / dashboard */
 button.lit,.btn.lit,summary.lit{background:linear-gradient(145deg,#facc15,#f59e0b)!important;color:#451a03!important;box-shadow:0 0 0 3px #fff7cc,0 0 22px #facc15aa!important}
 button.momentary-lit{filter:brightness(1.45);box-shadow:0 0 0 3px #fff,0 0 26px #a78bfa!important}
-.panel-wrap{position:relative}.panel-x{position:absolute;top:10px;right:10px;z-index:5;padding:6px 12px!important;font-size:15px!important}
+.panel-wrap{position:relative}.card{position:relative}.card-closed>*:not(h2):not(.panel-x):not(summary){display:none!important}.card-closed h2{cursor:pointer;opacity:.85}.card-closed{padding-bottom:14px}.panel-x{position:absolute;top:10px;right:10px;z-index:5;padding:6px 12px!important;font-size:15px!important}
 .locked-premium{opacity:.45;filter:grayscale(1);cursor:not-allowed}
 .premium-crown{color:#facc15;font-weight:900}
 #pullRefresh{position:fixed;top:-64px;left:50%;transform:translateX(-50%);width:52px;height:52px;border-radius:50%;background:rgba(20,8,45,.85);border:2px solid #a78bfa;display:flex;align-items:center;justify-content:center;font-size:26px;z-index:90;transition:top .18s;backdrop-filter:blur(10px)}
@@ -89,7 +89,7 @@ footer{max-width:1080px;margin:auto;padding:0 28px 48px;color:#d8ccff;font-size:
 <header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
 <h1>🪟→🍎 PortKit</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
 <p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p><div class="trust-strip" aria-label="Trust and security"><span class="trust-pill">🔒 Secure checkout by Stripe</span><span class="trust-pill">💳 Card details never touch PortKit</span><span class="trust-pill">↩️ Cancel subscription anytime</span><span class="trust-pill">🧾 Receipt for every payment</span></div>
-<div class="badges"><span class="badge" id="versionBadge">v1.22.1</span>
+<div class="badges"><span class="badge" id="versionBadge">v1.23.0</span>
 <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span>
 <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span>
 <span class="badge" id="trialBadge">🎟️ checking plan…</span>
@@ -117,7 +117,8 @@ footer{max-width:1080px;margin:auto;padding:0 28px 48px;color:#d8ccff;font-size:
 <input id="accPass" type="password" placeholder="Password" autocomplete="current-password" style="flex:1;min-width:180px"><input id="accTotp" placeholder="2FA code / recovery (if on)" autocomplete="one-time-code" style="flex:1;min-width:180px">
 <button id="accLogin" type="button">Sign in</button> <button id="accRegister" type="button">Create account</button></p>
 <p id="accStatus" aria-live="polite"></p></div>
-<div id="adminPanel"><p><b>👑 Admin Eli — full control.</b> Infinite ports, max hardware reach, no trial.</p>
+<button id="adminReopenBtn" type="button" style="display:none">👑 Open Admin panel</button>
+<div id="adminPanel" class="panel-wrap"><button class="panel-x" id="adminCloseX" type="button" aria-label="Close admin panel">✕</button><p><b>👑 Admin Eli — full control.</b> Infinite ports, max hardware reach, no trial.</p>
 <p class="row"><button id="admStatus" type="button">📊 Status</button>
 <button id="admUpdate" type="button">⬆️ Push update check</button>
 <button id="admReset" type="button">♻️ Reset quota</button>
@@ -166,8 +167,8 @@ Bank details go only on Stripe's secure hosted page — never type them here, no
 <button type="button" class="dash-tile" data-jump="torrentFlow"><b>📦 My Ports</b><br><span id="dashPorts">Checking…</span></button>
 <button type="button" class="dash-tile" data-jump="subscriptionCard"><b>🎟️ My Tier</b><br><span id="dashTier">Checking…</span></button>
 <button type="button" class="dash-tile" data-jump="communityCard"><b>🌍 Community Ports</b><br><span id="dashCommunity">PC · Mac · Oculus</span></button>
-<button type="button" class="dash-tile" data-jump="repairCard"><b>🛠️ Repair</b><br>Scan a whole game folder, why it won't boot, correct fix</button>
-<button type="button" class="dash-tile" data-jump="accessibilityCard"><b>♿ Accessibility</b><br>Basics free for everyone · 👑 extras Premium</button>
+<button type="button" class="dash-tile" data-jump="repairCard"><b>🛠️ Repair</b><br>Scan any app/DAW/game folder, why it won't boot, correct fix</button>
+<button type="button" class="dash-tile" data-jump="accessibilityCard"><b>🎮 Game Settings</b><br>Dolphin · graphics · DAW audio · 👑 extras Premium</button>
 <button type="button" class="dash-tile" data-jump="vrCard"><b>🥽 Oculus / VR</b><br>Quest 3S · 2D or 3D · 👑 OLED/max res/refresh</button>
 <button type="button" class="dash-tile" data-jump="buyWoodCard"><b>🪵 Buy me some wood</b><br>Tip under $5</button>
 <button type="button" class="dash-tile" data-jump="securityCard"><b>🔒 Security</b><br>Same-account only, verified hashes, session controls</button>
@@ -200,11 +201,9 @@ build the finished package first, torrent it for fast download, install-checks +
 <button type="button" data-wood="300">🪵 $3</button>
 <button type="button" data-wood="499">🪵 $4.99</button></p>
 <p id="woodStatus" aria-live="polite">Under $5, always. Apple Pay / card / PayPal / Cash App via Stripe hosted checkout.</p></section>
-<section class="card panel-wrap" id="repairCard"><h2>🛠️ Repair — scan a downloaded / pointed-at game folder</h2>
-<p>Whole-folder scan: missing files, DirectX 9/10/11/12, GPU shader compile (D3DCompiler), translation layers
-(DXVK FL11→Vulkan→MoltenVK→Metal, WineD3D, VKD3D), runtimes (VC++/UCRT/.NET/XNA/XInput/XAudio/OpenAL/PhysX),
-error logs, <b>why it won't boot</b> and the <b>correct fix</b>. Nothing changes until you answer <b>yes</b> per fix.</p>
-<p class="row"><input id="repairPath" placeholder="Whole game folder path (downloaded or pointed-at)" style="flex:1;min-width:260px">
+<section class="card panel-wrap" id="repairCard"><h2>🛠️ Repair — scan any app, DAW, game, emulator or Oculus folder</h2>
+<p>Whole-folder scan for <b>every kind of app</b> — DAWs (audio route, AU/VST3/CLAP plug-ins, buffer/sample-rate), games (DirectX 9/10/11/12, GPU shader compile, DXVK/WineD3D/VKD3D), emulators/Dolphin settings, Oculus APK/OBB checks, plain apps: missing files, runtimes (VC++/UCRT/.NET/XNA/XInput/XAudio/OpenAL/PhysX), error logs, <b>why it won't boot</b> and the <b>correct fix</b>. Nothing changes until you answer <b>yes</b> per fix.</p>
+<p class="row"><input id="repairPath" placeholder="Whole app / DAW / game folder path (downloaded or pointed-at)" style="flex:1;min-width:260px">
 <button id="repairPick" type="button">📁 Select Folder</button>
 <button id="repairScanBtn" type="button">🔎 Scan whole folder</button>
 <button id="repairRescanBtn" type="button">↻ Rescan missing</button></p>
@@ -232,12 +231,13 @@ creator or admin Eli</b>. Publishing a finished port auto-enables community uplo
 <p class="row"><button id="commPublish" type="button">🌍 Publish to community</button></p>
 <p id="commStatus" aria-live="polite"></p></details></section>
 <section class="card" id="torrentFlow"><h2>🧲 Build the finished app FIRST, then torrent it — any direction, full-speed uTorrent</h2>
+<p id="seamlessSteps"><b>Same seamless order every direction:</b> 1️⃣ Select whole folder → 2️⃣ Pick direction → 3️⃣ Build finished package FIRST → 4️⃣ Torrent + seed → 5️⃣ <span id="seamlessTarget">Open it on the Mac</span>. Oculus is no different.</p>
 <p><b>Direction:</b> <select id="directionSel" aria-label="Repack direction"><option value="windows-to-mac">🪟 Windows → 🍎 Mac</option><option value="mac-to-windows">🍎 Mac → 🪟 Windows</option><option value="windows-to-oculus">🪟 Windows → 🥽 Oculus</option><option value="mac-to-oculus">🍎 Mac → 🥽 Oculus</option></select> Same repack flow every direction, on PC or Mac: scan+verify every file, integrate dependencies/sounds, build finished package, then torrent+seed.</p>
 <p id="torrentVrOpts" class="row" style="display:none" role="radiogroup" aria-label="Oculus options"><b>🥽 Oculus:</b>
 <label><input type="radio" name="torrentVrMode" value="2d" checked> 🖼️ 2D panel</label>
 <label><input type="radio" name="torrentVrMode" value="3d"> 🧊 3D</label>
 <select id="torrentVrDevice" aria-label="VR device"><option>Meta Quest 3S</option><option>Meta Quest 3</option><option>Meta Quest 2</option><option>Meta Quest Pro</option><option>Other VR (PCVR)</option></select>
-<span>Builds the finished Oculus package first (APK/OBB check, WebXR shell, source-export plan, or labelled 2D/streaming route for closed apps), then torrents it. 👑 OLED-sim / max res / max refresh stay Premium in Accessibility.</span></p>
+<span>Builds the finished Oculus package first (APK/OBB check, WebXR shell, source-export plan, or labelled 2D/streaming route for closed apps), then torrents it. 👑 OLED-sim / max res / max refresh stay Premium in Game Settings.</span></p>
 <p><b>Windows FIRST builds the finished Mac app</b> — whole game folder copied inside
 <b>&lt;Game&gt;.app</b> (Intel Mac Pro Wine wrapper, DirectX/redistributables detected + bundled
 installers included, relative paths, verified file count/bytes). <b>Then</b> it torrents that
@@ -327,39 +327,48 @@ No GitHub token. No code. No pairing. No manual select. Nothing to turn on.</p>
 <pre id="syncLog">Not synced yet.</pre></details>
 </section>
 
-<section class="card panel-wrap" id="accessibilityCard"><details open><summary>♿ Accessibility — basics free for everyone, 👑 extras Premium</summary>
+<section class="card panel-wrap" id="accessibilityCard"><details open><summary>🎮 Game / Dolphin / DAW settings + ♿ Accessibility — free for everyone, 👑 extras Premium</summary>
 <p id="sysInfoLine">Reading this computer…</p>
 <p id="recommendedSettings" aria-live="polite">⚙️ Auto-selecting the best settings for your hardware + tier…</p>
 <div style="display:grid;gap:8px">
 <label>RAM budget for games <input type="range" id="ramBudget" min="4" max="32" step="2" value="16"> <b id="ramBudgetVal">16 GB</b> of <span id="ramTotal">this computer</span></label>
-<h3>✅ Basics — unlocked for every plan</h3>
+<h3>🎮 Game / Dolphin / DAW settings — useful, free, written into every finished package</h3>
+<p><small>These actually do something: they travel inside the package as <b>GAME-SETTINGS.json</b>, <b>dxvk.conf</b> and <b>dolphin/GFX.ini + Dolphin.ini</b>. Starting settings only — your in-game menu is never locked.</small></p>
+<div style="display:grid;gap:8px">
+<label>Graphics backend <select id="gs_backend"><option value="auto">Auto (best for target)</option><option value="vulkan">Vulkan</option><option value="metal">Metal</option><option value="opengl">OpenGL</option><option value="d3d11">Direct3D 11</option><option value="d3d12">Direct3D 12</option></select></label>
+<label>Resolution scale <input type="range" id="gs_resolution_scale" min="50" max="400" step="25" value="100"> <b id="gs_resolution_scale_val">100%</b></label>
+<label>FPS cap <select id="gs_fps_cap"><option value="0">Unlimited</option><option>30</option><option>60</option><option>90</option><option>120</option><option>144</option><option>240</option></select></label>
+<label><input type="checkbox" id="gs_vsync" checked> VSync (no tearing)</label>
+<label><input type="checkbox" id="gs_windowed" checked> Windowed mode (easy Alt-Tab / mouse release)</label>
+<label>Texture filtering <select id="gs_texture_filtering"><option value="nearest">Nearest (retro sharp)</option><option value="linear">Linear</option><option value="anisotropic-2x">Anisotropic 2x</option><option value="anisotropic-4x">Anisotropic 4x</option><option value="anisotropic-8x" selected>Anisotropic 8x</option><option value="anisotropic-16x">Anisotropic 16x</option></select></label>
+<label>Anti-aliasing <select id="gs_anti_aliasing"><option value="none">None (fastest)</option><option value="fxaa">FXAA</option><option value="msaa-2x">MSAA 2x</option><option value="msaa-4x" selected>MSAA 4x</option><option value="msaa-8x">MSAA 8x</option><option value="ssaa-2x">SSAA 2x</option></select></label>
+<label>Shader compile <select id="gs_shader_compile"><option value="sync">Sync (no pop-in, stutter)</option><option value="async" selected>Async (smooth, brief pop-in)</option><option value="ubershaders">Ubershaders (Dolphin)</option></select></label>
+<label><input type="checkbox" id="gs_shader_cache" checked> Shader cache (faster next launch)</label>
+<label>Texture cache <select id="gs_texture_cache_mb"><option>128</option><option>256</option><option selected>512</option><option>1024</option><option>2048</option></select> MB</label>
+<h4>🐬 Dolphin (GameCube / Wii)</h4>
+<label>Internal resolution <select id="gs_dolphin_internal_resolution"><option value="1x">1x native</option><option value="1.5x">1.5x</option><option value="2x" selected>2x (720p-ish)</option><option value="3x">3x (1080p-ish)</option><option value="4x">4x</option><option value="6x">6x</option><option value="8x">8x</option></select></label>
+<label><input type="checkbox" id="gs_dolphin_widescreen_hack" checked> Widescreen hack</label>
+<label>CPU clock override <input type="range" id="gs_dolphin_cpu_clock_pct" min="25" max="400" step="25" value="100"> <b id="gs_dolphin_cpu_clock_pct_val">100%</b></label>
+<label><input type="checkbox" id="gs_dolphin_dual_core" checked> Dual-core (faster, some games glitch)</label>
+<label><input type="checkbox" id="gs_dolphin_skip_efb_access" checked> Skip EFB CPU access (faster)</label>
+<label><input type="checkbox" id="gs_dolphin_store_efb_copies" checked> Store EFB copies to texture only (faster)</label>
+<label>Texture cache accuracy <select id="gs_dolphin_texture_cache_accuracy"><option value="fast">Fast</option><option value="medium" selected>Medium</option><option value="safe">Safe (slowest, most accurate)</option></select></label>
+<label><input type="checkbox" id="gs_dolphin_async_shader_compile" checked> Async shader compile (no stutter)</label>
+<label><input type="checkbox" id="gs_dolphin_wait_for_shaders"> Wait for shaders before starting</label>
+<h4>🎮 Controller / 🔊 audio / 🎹 DAW</h4>
+<label>Controller profile <select id="gs_controller_profile"><option value="auto">Auto-detect</option><option value="xbox">Xbox</option><option value="playstation">PlayStation</option><option value="gamecube">GameCube</option><option value="wii-remote">Wii Remote</option><option value="keyboard-mouse">Keyboard + mouse</option></select></label>
+<label>Audio latency <select id="gs_audio_latency_ms"><option>10</option><option>20</option><option selected>40</option><option>80</option><option>120</option></select> ms</label>
+<label>DAW buffer <select id="gs_daw_buffer_samples"><option>32</option><option>64</option><option selected>128</option><option>256</option><option>512</option><option>1024</option></select> samples</label>
+<label>DAW sample rate <select id="gs_daw_sample_rate"><option>44100</option><option selected>48000</option><option>88200</option><option>96000</option></select> Hz</label>
+<label><input type="checkbox" id="gs_captions" checked> Subtitles/captions ON</label>
+<label><input type="checkbox" id="gs_auto_launch" checked> 🚀 Auto-launch after transfer</label>
+<p id="gameSettingsStatus" aria-live="polite"><small>Saved on this machine; sent with every build (Mac, Windows and Oculus alike).</small></p>
+</div>
+<h3>♿ Accessibility essentials</h3>
 <label><input type="checkbox" id="accBigText"> Bigger text + buttons</label>
 <label><input type="checkbox" id="accContrast"> High contrast</label>
 <label><input type="checkbox" id="accMotion"> Reduce motion / animation</label>
-<label><input type="checkbox" id="accColorblind"> Colorblind-friendly badges (blue, not just green/amber)</label>
-<label><input type="checkbox" id="accCaptions" checked> Captions reminder (turn subtitles ON in game settings)</label>
-<label><input type="checkbox" id="accWindowed" checked> Windowed mode (easier mouse release, Alt-Tab)</label>
-<label><input type="checkbox" id="accAutoLaunch" checked> 🚀 After transfer: Mac auto-verifies deps, builds the .app and launches it (no extra clicks)</label>
-<label><input type="checkbox" id="accStrongFocus" data-acc-basic="accStrongFocus"> Extra-strong focus ring</label>
-<label><input type="checkbox" id="accKeyboardHints" data-acc-basic="accKeyboardHints"> Keyboard hints (Tab / Enter / Esc)</label>
-<label><input type="checkbox" id="accScreenReader" data-acc-basic="accScreenReader"> Screen-reader announcements</label>
-<label><input type="checkbox" id="accUnderline" data-acc-basic="accUnderline"> Underline links</label>
-<label><input type="checkbox" id="accLargeTargets" data-acc-basic="accLargeTargets"> Larger click/tap targets</label>
-<label><input type="checkbox" id="accReduceTransparency" data-acc-basic="accReduceTransparency"> Reduce transparency (solid panels)</label>
-<label><input type="checkbox" id="accLetterSpacing" data-acc-basic="accLetterSpacing"> Wider letter spacing</label>
-<label><input type="checkbox" id="accLineSpacing" data-acc-basic="accLineSpacing"> Taller line spacing</label>
-<label><input type="checkbox" id="accDyslexia" data-acc-basic="accDyslexia"> Reading-friendly spacing</label>
-<label><input type="checkbox" id="accPauseAnim" data-acc-basic="accPauseAnim"> Pause decorative animations</label>
-<label><input type="checkbox" id="accFlash" data-acc-basic="accFlash"> Flash / strobe reduction</label>
-<label><input type="checkbox" id="accSubtitleLarge" data-acc-basic="accSubtitleLarge"> Large subtitle reminder</label>
-<label><input type="checkbox" id="accMonoAudio" data-acc-basic="accMonoAudio"> Mono-audio reminder</label>
-<label><input type="checkbox" id="accStickyPanels" data-acc-basic="accStickyPanels"> Panels stay open until closed</label>
-<label><input type="checkbox" id="accConfirmActions" data-acc-basic="accConfirmActions"> Confirm before destructive actions</label>
-<label><input type="checkbox" id="accUiScale" data-acc-basic="accUiScale"> Bigger UI scale</label>
-<label><input type="checkbox" id="accCursorLarge" data-acc-basic="accCursorLarge"> Larger cursor</label>
-<label><input type="checkbox" id="accReduceBlur" data-acc-basic="accReduceBlur"> Reduce glass blur</label>
-<label><input type="checkbox" id="accSimpleLayout" data-acc-basic="accSimpleLayout"> Simple / decluttered layout</label>
-<label><input type="checkbox" id="accAlwaysLabels" data-acc-basic="accAlwaysLabels"> Always show button labels</label>
+<label><input type="checkbox" id="accColorblind"> Colorblind-friendly badges</label>
 <h3>👑 Premium extras — non-essential only, greyed + crown until Premium/Lifetime</h3>
 <div id="premiumAccList" style="display:grid;gap:8px">Loading…</div>
 <p>Keyboard: <b>Tab</b> moves through every control (yellow focus ring), <b>Enter/Space</b> activates, <b>Esc</b> closes panels,
@@ -513,7 +522,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.22.1";
+const KIT_VERSION="1.23.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -799,19 +808,18 @@ function applyAccHw(){let o={};try{o=JSON.parse(localStorage.getItem(ACC_KEY)||"
  $("ramBudget").value=o.ramBudget||16;$("ramBudgetVal").textContent=($("ramBudget").value)+" GB";
  $("accBigText").checked=!!o.bigText;$("accContrast").checked=!!o.contrast;
  $("accMotion").checked=!!o.reduceMotion;$("accColorblind").checked=!!o.colorblind;
- $("accCaptions").checked=o.captions!==false;$("accWindowed").checked=o.windowed!==false;$("accAutoLaunch").checked=o.autoLaunch!==false;
+ /* captions/windowed/auto-launch live in game settings now */
  document.body.classList.toggle("bigtext",!!o.bigText);
  document.body.classList.toggle("contrast",!!o.contrast);
  document.body.classList.toggle("reduce-motion",!!o.reduceMotion);
  document.body.classList.toggle("colorblind",!!o.colorblind);}
 function saveAccHw(){const o={ramBudget:+$("ramBudget").value,bigText:$("accBigText").checked,
  contrast:$("accContrast").checked,reduceMotion:$("accMotion").checked,
- colorblind:$("accColorblind").checked,captions:$("accCaptions").checked,
- windowed:$("accWindowed").checked,autoLaunch:$("accAutoLaunch").checked,vramMB:6144,gpu:"FirePro D700",ramTotalGB:64};
+ colorblind:$("accColorblind").checked,vramMB:6144,gpu:"FirePro D700",ramTotalGB:64};
  localStorage.setItem(ACC_KEY,JSON.stringify(o));
  const sync=localSync();sync.settings={...(sync.settings||{}),accessibility:o};saveLocalSync(sync);
  applyAccHw();}
-["ramBudget","accBigText","accContrast","accMotion","accColorblind","accCaptions","accWindowed","accAutoLaunch"]
+["ramBudget","accBigText","accContrast","accMotion","accColorblind"]
  .forEach(id=>$(id).addEventListener("change",saveAccHw));
 applyAccHw();
 let shownOffer=null;
@@ -884,7 +892,8 @@ const DIR_UI={"windows-to-mac":{ph:"Full game folder path, e.g. C:\\Games\\MyGam
 "mac-to-oculus":{ph:"Full Mac .app/folder, .apk, or web-game folder",btn:"🥽🧲 Build Oculus package + torrent & seed",build:"Oculus package from Mac"}};
 $("directionSel").onchange=()=>{const d=DIR_UI[$("directionSel").value]||DIR_UI["windows-to-mac"];
  $("torrentPath").placeholder=d.ph;$("torrentBtn").textContent=d.btn;
- $("torrentVrOpts").style.display=$("directionSel").value.endsWith("to-oculus")?"":"none";};
+ $("torrentVrOpts").style.display=$("directionSel").value.endsWith("to-oculus")?"":"none";
+ $("seamlessTarget").textContent={"windows-to-mac":"Open it on the Mac","mac-to-windows":"Open it on Windows","windows-to-oculus":"Sideload/open it on the Oculus","mac-to-oculus":"Sideload/open it on the Oculus"}[$("directionSel").value]||"Open it on the target";};
 
 $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
  try{
@@ -893,7 +902,7 @@ $("torrentBtn").onclick=async()=>{const st=$("torrentStatus");
   if(!path)throw new Error("Paste the full game folder path first (Copy as path — quotes/parentheses are fine).");
   st.innerHTML="<span class='spin'></span> ⏳ 1/2 Building finished "+(DIR_UI[$("directionSel").value]||{}).build+"…";
   const r=await (await fetch("/api/torrent/create",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({path,seed:true,direction:$("directionSel").value,vr_mode:(document.querySelector("input[name=torrentVrMode]:checked")||{}).value||"2d",vr_device:$("torrentVrDevice").value})})).json();
+   body:JSON.stringify({path,seed:true,direction:$("directionSel").value,vr_mode:(document.querySelector("input[name=torrentVrMode]:checked")||{}).value||"2d",vr_device:$("torrentVrDevice").value,game_settings:collectGameSettings()})})).json();
   if(r.error)throw new Error(r.error);
   torrentJob=r.job;
   for(let i=0;i<7200;i++){
@@ -1010,7 +1019,7 @@ $("forceRefreshBtn").onclick=async()=>{const st=$("updateStatus");st.textContent
 fetch("/api/license").then(r=>r.json()).then(j=>{if(j.detail)$("trialBadge").textContent="🎟️ "+j.detail;}).catch(()=>{});
 </script><script>
 async function accRefresh(){try{const j=await (await fetch("/api/account/status")).json();
- const on=!!j.admin;$("adminPanel").style.display=on?"block":"none";$("signedOut").style.display=on?"none":"block";
+ const on=!!j.admin;const admClosed=$("adminPanel").dataset.closed==="1";$("adminPanel").style.display=(on&&!admClosed)?"block":"none";$("adminReopenBtn").style.display=(on&&admClosed)?"":"none";$("signedOut").style.display=on?"none":"block";
  if(on)$("trialBadge").textContent="👑 Admin Eli · ∞ infinite";
  else if(j.license&&j.license.detail)$("trialBadge").textContent="🎟️ "+j.license.detail;
  
@@ -1148,21 +1157,7 @@ async function loadDashboard(){try{const d=await (await fetch("/api/dashboard"))
  }catch(e){}}
 $("ramBudget").addEventListener("change",()=>{$("ramBudget").dataset.manual="1";});
 loadDashboard();
-/* Accessibility: basics persist+apply; premium greyed+crown when locked */
-const ACC2_KEY="portkitAccBasic2";
-const ACC2_CLASS={accStrongFocus:"strong-focus",accUnderline:"underline-links",accLargeTargets:"large-targets",
- accReduceTransparency:"reduce-transparency",accLetterSpacing:"letter-spacing",accLineSpacing:"line-spacing",
- accDyslexia:"dyslexia-spacing",accPauseAnim:"pause-animations",accFlash:"flash-reduction",
- accReduceBlur:"reduce-blur",accCursorLarge:"cursor-large",accSimpleLayout:"simple-layout",accBigText:"bigtext"};
-function applyAcc2(){let o={};try{o=JSON.parse(localStorage.getItem(ACC2_KEY)||"{}");}catch(e){}
- document.querySelectorAll("[data-acc-basic]").forEach(c=>{c.checked=!!o[c.id];
-  const cls=ACC2_CLASS[c.id];if(cls)document.body.classList.toggle(cls,c.checked);
-  c.closest("label").classList.toggle("lit",c.checked);});
- if(o.accUiScale)document.body.style.fontSize="19px";else if(!$("accBigText").checked)document.body.style.fontSize="";}
-document.querySelectorAll("[data-acc-basic]").forEach(c=>c.addEventListener("change",()=>{
- let o={};try{o=JSON.parse(localStorage.getItem(ACC2_KEY)||"{}");}catch(e){}
- o[c.id]=c.checked;localStorage.setItem(ACC2_KEY,JSON.stringify(o));applyAcc2();}));
-applyAcc2();
+/* Premium extras greyed+crown when locked */
 async function loadAccessibility(){try{const a=await (await fetch("/api/accessibility")).json();
  $("premiumAccList").innerHTML=a.premium.map(f=>f.locked
   ?'<label class="locked-premium" title="Premium feature"><input type="checkbox" disabled> '
@@ -1170,7 +1165,7 @@ async function loadAccessibility(){try{const a=await (await fetch("/api/accessib
   :'<label><input type="checkbox" data-premium-acc="'+f.id+'"> '+esc(f.label)+'</label>').join("")
   +'<p><small>'+esc(a.note)+'</small></p>';
  document.querySelectorAll(".locked-premium").forEach(l=>l.onclick=()=>openSubscription(true));
- }catch(e){$("premiumAccList").textContent="Accessibility catalog unavailable — basics above still work.";}}
+ }catch(e){$("premiumAccList").textContent="Settings catalog unavailable — game settings above still work.";}}
 loadAccessibility();
 /* Security settings */
 async function loadSecurity(){try{const s=await (await fetch("/api/security/settings")).json();
@@ -1202,7 +1197,7 @@ $("repairPick").onclick=async()=>{const r=await (await fetch("/api/pick-folder",
  headers:{"Content-Type":"application/json"},body:"{}"})).json();
  if(r.path){$("repairPath").value=r.path;$("repairScanBtn").click();}};
 async function runRepairScan(){const path=$("repairPath").value.trim();repairPathVal=path;
- const out=$("repairOut");if(!path){out.textContent="Paste or Select the whole game folder first.";return;}
+ const out=$("repairOut");if(!path){out.textContent="Paste or Select the whole app/DAW/game folder first.";return;}
  out.innerHTML="<span class='spin'></span> ⏳ Scanning whole folder + error logs…";
  try{const r=await (await fetch("/api/repair/scan",{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({path})})).json();
@@ -1360,5 +1355,40 @@ const _accP=accRefresh;accRefresh=async()=>{await _accP();
   else document.querySelectorAll("#vrPremium .locked-premium").forEach(l=>l.onclick=()=>openSubscription(true));
  }catch(e){}})();
 })();
+
+/* v1.23.0: ✕ close toggle on EVERY card + admin; game settings wired */
+const GS_KEY="portkitGameSettings";
+const GS_FIELDS=["backend","resolution_scale","fps_cap","vsync","windowed","texture_filtering","anti_aliasing","shader_compile","shader_cache","texture_cache_mb","dolphin_internal_resolution","dolphin_widescreen_hack","dolphin_cpu_clock_pct","dolphin_dual_core","dolphin_skip_efb_access","dolphin_store_efb_copies","dolphin_texture_cache_accuracy","dolphin_async_shader_compile","dolphin_wait_for_shaders","controller_profile","audio_latency_ms","daw_buffer_samples","daw_sample_rate","captions","auto_launch"];
+function collectGameSettings(){const o={};GS_FIELDS.forEach(f=>{const el=$("gs_"+f);if(!el)return;
+ o[f]=el.type==="checkbox"?el.checked:(el.type==="range"||/^\d+$/.test(el.value)?+el.value:el.value);});
+ try{localStorage.setItem(GS_KEY,JSON.stringify(o));}catch(e){} return o;}
+window.collectGameSettings=collectGameSettings;
+(function(){let o={};try{o=JSON.parse(localStorage.getItem(GS_KEY)||"{}");}catch(e){}
+ GS_FIELDS.forEach(f=>{const el=$("gs_"+f);if(!el||o[f]===undefined)return;
+  if(el.type==="checkbox")el.checked=!!o[f];else el.value=o[f];
+  el.addEventListener("change",()=>{collectGameSettings();
+   const v=$("gs_"+f+"_val");if(v)v.textContent=el.value+"%";
+   $("gameSettingsStatus").innerHTML="<small>✅ Saved — travels inside the next finished package (GAME-SETTINGS.json + dxvk.conf + Dolphin ini).</small>";});});
+ ["resolution_scale","dolphin_cpu_clock_pct"].forEach(f=>{const el=$("gs_"+f),v=$("gs_"+f+"_val");
+  if(el&&v){v.textContent=el.value+"%";el.addEventListener("input",()=>v.textContent=el.value+"%");}});})();
+document.querySelectorAll("main section.card").forEach(sec=>{
+ if(sec.querySelector(":scope > .panel-x"))return;
+ const x=document.createElement("button");x.type="button";x.className="panel-x card-x";
+ x.textContent="✕";x.setAttribute("aria-label","Close / reopen panel");x.title="Close panel (tap title or nav to reopen)";
+ x.onclick=e=>{e.stopPropagation();sec.classList.toggle("card-closed");
+  x.textContent=sec.classList.contains("card-closed")?"＋":"✕";
+  x.setAttribute("aria-expanded",sec.classList.contains("card-closed")?"false":"true");};
+ sec.prepend(x);
+ const h=sec.querySelector(":scope > h2");
+ if(h)h.addEventListener("click",()=>{if(sec.classList.contains("card-closed"))x.click();});});
+document.querySelectorAll("[data-jump]").forEach(t2=>t2.addEventListener("click",()=>{
+ const target=$(t2.dataset.jump);if(target&&target.classList.contains("card-closed")){
+  target.classList.remove("card-closed");const x=target.querySelector(":scope > .card-x");if(x)x.textContent="✕";}}));
+if($("adminCloseX"))$("adminCloseX").onclick=()=>{$("adminPanel").dataset.closed="1";
+ $("adminPanel").style.display="none";$("adminReopenBtn").style.display="";};
+if($("adminReopenBtn"))$("adminReopenBtn").onclick=()=>{delete $("adminPanel").dataset.closed;
+ $("adminPanel").style.display="block";$("adminReopenBtn").style.display="none";
+ $("adminPanel").scrollIntoView({behavior:"smooth"});};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("adminPanel").style.display==="block"&&$("subscriptionModal").style.display!=="block")$("adminCloseX").click();});
 </script>
 </body></html>

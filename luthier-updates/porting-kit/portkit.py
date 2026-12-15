@@ -1683,7 +1683,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.22.1"
+VERSION = "1.23.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -3763,13 +3763,14 @@ def build_windows_package(target, name=None, out_dir=None, progress=None):
             "direction": "mac-to-windows", "analysis": {k: info[k] for k in
             ("bundle_id","arch","cross_platform","native_macho_only","is_daw_or_audio","audio_files","plugins")}}
 
-def create_windows_package_torrent(target, out=None, name=None, app_out_dir=None, progress=None, seed=True):
+def create_windows_package_torrent(target, out=None, name=None, app_out_dir=None, progress=None, seed=True, game_settings=None):
     """Same as create_mac_app_torrent, reversed: build finished Windows
     package FIRST on the Mac, then torrent+seed that package."""
     built = build_windows_package(target, name=name, out_dir=app_out_dir,
-        progress=(lambda ev: progress({**ev, "phase": "1/2 Building Windows package on Mac"})) if progress else None)
+        progress=(lambda ev: progress({**ev, "phase": "1/2 Building finished Windows package"})) if progress else None)
+    built["game_settings_files"] = write_game_settings(built["package_dir"], game_settings)
     r = create_torrent(built["package_dir"], out=out, name=built["app_name"]+"-Windows",
-        progress=(lambda ev: progress({**ev, "phase": "2/2 Hashing finished Windows package torrent",
+        progress=(lambda ev: progress({**ev, "phase": "2/2 Torrenting finished Windows package",
                                        "stage": "hashing-app-torrent"})) if progress else None)
     r["built_app"] = built; r["direction"] = "mac-to-windows"
     r["windows_instructions"] = ("Windows: paste magnet into uTorrent/qBittorrent, save to Downloads\\PortKit-Incoming, "
@@ -3778,19 +3779,20 @@ def create_windows_package_torrent(target, out=None, name=None, app_out_dir=None
     return r
 
 def create_mac_app_torrent(target, out=None, name=None, profile=None,
-                           app_out_dir=None, progress=None, seed=True):
+                           app_out_dir=None, progress=None, seed=True, game_settings=None):
     """v1.9.1 Eli correction: FIRST build the finished Mac .app on
     Windows, THEN torrent that package and seed it. The Mac downloads
     a ready app — it does not build anything from a raw folder."""
     def build_prog(ev):
         if progress:
-            progress({**ev, "phase": "1/2 Building Mac app on Windows"})
+            progress({**ev, "phase": "1/2 Building finished Mac app"})
     built = build_mac_app_package(target, name=name, profile=profile,
                                   out_dir=app_out_dir, progress=build_prog, archive=True)
     def hash_prog(ev):
         if progress:
-            progress({**ev, "phase": "2/2 Hashing finished Mac app torrent",
+            progress({**ev, "phase": "2/2 Torrenting finished Mac app",
                       "stage": "hashing-app-torrent"})
+    built["game_settings_files"] = write_game_settings(built["package_dir"], game_settings)
     r = create_torrent(built["package_dir"], out=out,
                        name=built["app_name"] + "-Mac", progress=hash_prog)
     r["built_app"] = built
@@ -3803,7 +3805,7 @@ def create_mac_app_torrent(target, out=None, name=None, profile=None,
         r["seed"] = seed_torrent(r["torrent_path"], r["save_parent"])
     return r
 
-def _start_torrent_job(root, out=None, name=None, seed=True, direction="windows-to-mac", vr_mode="2d", vr_device="Meta Quest 3S"):
+def _start_torrent_job(root, out=None, name=None, seed=True, direction="windows-to-mac", vr_mode="2d", vr_device="Meta Quest 3S", game_settings=None):
     job_id = uuid.uuid4().hex[:12]
     job = {"id": job_id, "state": "building-mac-app", "progress": None, "result": None, "error": None, "_cancel": threading.Event()}
     TORRENT_JOBS[job_id] = job
@@ -3811,11 +3813,11 @@ def _start_torrent_job(root, out=None, name=None, seed=True, direction="windows-
         try:
             if direction in ("windows-to-oculus", "mac-to-oculus"):
                 maker = create_oculus_package_torrent
-                extra = {"direction": direction, "vr_mode": vr_mode, "vr_device": vr_device}
+                extra = {"direction": direction, "vr_mode": vr_mode, "vr_device": vr_device, "game_settings": game_settings}
             elif direction == "mac-to-windows":
-                maker = create_windows_package_torrent; extra = {}
+                maker = create_windows_package_torrent; extra = {"game_settings": game_settings}
             elif direction == "windows-to-mac":
-                maker = create_mac_app_torrent; extra = {}
+                maker = create_mac_app_torrent; extra = {"game_settings": game_settings}
             else:
                 raise ValueError("unknown direction: " + str(direction))
             r = maker(
@@ -4252,21 +4254,26 @@ def _apply_queued_updates():
 # Basics are NEVER paywalled. Only crazy/non-essential accessibility
 # extras are premium (greyed + crown in UI for free/mid).
 ACCESSIBILITY_BASIC = [
- ("big_text","Bigger text + buttons"),("high_contrast","High contrast"),
- ("reduce_motion","Reduce motion / animation"),("colorblind","Colorblind-friendly badges"),
- ("captions","Captions reminder"),("windowed","Windowed mode"),
- ("auto_launch","Auto-launch after transfer"),("strong_focus","Extra-strong focus ring"),
- ("keyboard_hints","Keyboard hints (Tab / Enter / Esc)"),
- ("screen_reader","Screen-reader announcements"),("underline_links","Underline links"),
- ("large_targets","Larger click/tap targets"),("reduce_transparency","Reduce transparency (solid panels)"),
- ("letter_spacing","Wider letter spacing"),("line_spacing","Taller line spacing"),
- ("dyslexia_spacing","Reading-friendly spacing"),("pause_animations","Pause decorative animations"),
- ("flash_reduction","Flash / strobe reduction"),("subtitle_large","Large subtitle reminder"),
- ("mono_audio","Mono-audio reminder"),("sticky_panels","Panels stay open until closed"),
- ("confirm_actions","Confirm before destructive actions"),("ui_scale","UI scale"),
- ("cursor_large","Larger cursor"),("high_visibility_badges","High-visibility status badges"),
- ("reduce_blur","Reduce glass blur"),("simple_layout","Simple / decluttered layout"),
- ("always_show_labels","Always show button labels (not icons only)"),
+ ("backend","Graphics backend (auto/Vulkan/Metal/OpenGL/D3D)"),
+ ("resolution_scale","Resolution scale %"),("fps_cap","FPS cap"),
+ ("vsync","VSync"),("windowed","Windowed mode"),
+ ("texture_filtering","Texture filtering / anisotropic"),
+ ("anti_aliasing","Anti-aliasing (FXAA/MSAA/SSAA)"),
+ ("shader_compile","Shader compile (sync/async/ubershaders)"),
+ ("shader_cache","Shader cache"),("texture_cache_mb","Texture cache size"),
+ ("dolphin_internal_resolution","Dolphin internal resolution"),
+ ("dolphin_widescreen_hack","Dolphin widescreen hack"),
+ ("dolphin_cpu_clock_pct","Dolphin CPU clock override %"),
+ ("dolphin_dual_core","Dolphin dual-core"),
+ ("dolphin_skip_efb_access","Dolphin skip EFB CPU access"),
+ ("dolphin_store_efb_copies","Dolphin store EFB copies to texture"),
+ ("dolphin_texture_cache_accuracy","Dolphin texture cache accuracy"),
+ ("dolphin_async_shader_compile","Dolphin async shader compile"),
+ ("controller_profile","Controller profile"),
+ ("audio_latency_ms","Audio latency (ms)"),
+ ("daw_buffer_samples","DAW buffer (samples)"),
+ ("daw_sample_rate","DAW sample rate"),
+ ("captions","Subtitles/captions on"),("auto_launch","Auto-launch after transfer"),
 ]
 ACCESSIBILITY_PREMIUM = [
  ("voice_control_pro","👑 Voice control Pro (hands-free commands)"),
@@ -4287,7 +4294,8 @@ def accessibility_catalog(plan=None):
       "basic":[{"id":i,"label":l,"tier":"basic","locked":False} for i,l in ACCESSIBILITY_BASIC],
       "premium":[{"id":i,"label":l,"tier":"premium","locked":not unlocked,"crown":True}
                  for i,l in ACCESSIBILITY_PREMIUM],
-      "note":"Basics are free for everyone, always. Only non-essential extras are Premium 👑."}
+      "note":"Useful game/Dolphin/DAW settings are free for everyone and written into every package. Only non-essential extras are Premium 👑.",
+      "game_settings":dict(GAME_SETTINGS_DEFAULTS) if "GAME_SETTINGS_DEFAULTS" in globals() else {}}
 def can_use_accessibility(feature_id, plan=None):
     cat = accessibility_catalog(plan)
     for f in cat["basic"]+cat["premium"]:
@@ -4435,10 +4443,35 @@ def repair_scan(path):
             fixes.append({"id":fix_id,"label":fix_label or title,"auto_fixable":auto,
                           "confirmation":"yes/no","default":"no"})
     exes=[f for f in rel if f["name"].lower().endswith(".exe")]
+    app_kind=classify_app_kind(root, rel) if "classify_app_kind" in globals() else "app"
+    rels_low=[f["path"].lower() for f in rel]
     if stats["total_recursive"]==0:
-        issue("empty_folder","Folder is empty (shell)","0 files — this is not the whole game folder. Re-download / point at the finished package.")
-    if rel and not exes:
-        issue("no_exe","No .exe found","A Windows game folder should contain its .exe; this may be the wrong/incomplete folder. Rescan after re-downloading.")
+        issue("empty_folder","Folder is empty (shell)","0 files — this is not the whole app folder. Re-download / point at the finished package.")
+    has_entry = bool(exes) or any(r.endswith((".app/contents/info.plist","contents/info.plist",".apk","index.html","index.htm")) or "/macos/" in "/"+r for r in rels_low)
+    if rel and not has_entry:
+        issue("no_entry","No app entry point found","No .exe, .app, .apk or index.html — this may be the wrong/incomplete folder (assets only?). Rescan after re-downloading the whole app/DAW/game folder.")
+    if app_kind=="daw":
+        plugs=[f["path"] for f in rel if any(x in f["path"].lower() for x in (".vst3",".component",".clap",".aaxplugin"))]
+        au=[x for x in plugs if ".component" in x.lower()]
+        if au:
+            issue("au_plugins","AU plug-ins found ("+str(len(au))+")","AU (.component) only loads on Mac; on Windows use the maker's VST3/CLAP build. Sounds/projects/presets carry either way.",
+                  "write_audio_plan","Write AUDIO-PLAN.txt (buffer/sample-rate/plugin route for this DAW)",True)
+        issue("daw_audio","DAW audio route check","Low-latency route: CoreAudio on Mac, WASAPI Exclusive/ASIO on Windows, 128-sample buffer, match project sample rate (no resampling).",
+              "write_audio_plan","Write AUDIO-PLAN.txt (buffer/sample-rate/plugin route for this DAW)",True)
+    if app_kind=="emulator":
+        issue("dolphin_settings","Dolphin/emulator settings","Internal resolution, widescreen hack, EFB, shader compile and CPU clock decide speed vs accuracy.",
+              "write_game_settings","Write Dolphin GFX.ini/Dolphin.ini + game settings into this folder",True)
+    if app_kind=="oculus":
+        for f in rel:
+            if f["name"].lower().endswith(".apk"):
+                chk=_validate_apk_basic(root/f["path"]) if "_validate_apk_basic" in globals() else {"ok":True,"problems":[]}
+                if not chk["ok"]:
+                    issue("apk_invalid","APK will not install on Quest",f["path"]+": "+"; ".join(chk["problems"]))
+        if not any(r.endswith(".obb") for r in rels_low):
+            issue("obb_note","No OBB found","Fine if the APK is self-contained; large games need main.<ver>.<package>.obb in Android/obb/<package>/.")
+    if app_kind in ("game","app"):
+        issue("game_settings","Game/app settings check","Backend, resolution scale, FPS cap, VSync, AA/filtering and shader compile are written as starting settings (never locked).",
+              "write_game_settings","Write GAME-SETTINGS + dxvk.conf + Dolphin settings into this folder",True)
     zero=[f["path"] for f in rel if f["size"]==0 and not f["name"].lower().endswith((".keep",".gitkeep"))]
     if zero:
         issue("zero_byte","Zero-byte / truncated files",", ".join(zero[:12]),"write_repair_report","Write repair report listing truncated files (re-download those files)",True)
@@ -4505,10 +4538,10 @@ def repair_scan(path):
                  "missing_dll":"write_install_plan","vulkan":"write_dxvk_conf",
                  "display":"write_dxvk_conf"}.get(code)
             if fid: issue(code,why,fix,fid,fix,True)
-    if not issues and exes:
+    if not [i for i in issues if i["code"] not in ("daw_audio","dolphin_settings","game_settings","obb_note")] and has_entry:
         diagnoses.append({"code":"looks_complete","why_not_booting":"No missing files, runtimes or log errors found — folder looks complete.",
                           "correct_fix":"Launch it; if it still fails, rescan after the attempt so the fresh error log is read."})
-    return {"path":str(root),"file_count":stats["total_recursive"],"folder_count":stats["folder_count"],
+    return {"path":str(root),"app_kind":app_kind,"file_count":stats["total_recursive"],"folder_count":stats["folder_count"],
       "total_bytes":stats["total_bytes"],"count_match":stats["count_match"],
       "main_exe":(str(Path(main["path"]).relative_to(root)) if main else None),
       "exes":[f["path"] for f in exes],"directx_versions":dx_versions,
@@ -4516,7 +4549,7 @@ def repair_scan(path):
       "error_logs":[{"path":l["path"],"tail":l["tail"][-1500:]} for l in logs],
       "diagnoses":diagnoses,"issues":issues,"fixes":fixes,
       "repair_catalog":REPAIR_CATALOG,
-      "detail":(f"Scanned whole folder: {stats['total_recursive']} files · "
+      "detail":(f"Scanned whole {app_kind} folder: {stats['total_recursive']} files · "
                 f"{len(issues)} issue(s) · {len(fixes)} fix(es) awaiting your yes/no.")}
 def repair_apply(path, confirmations=None):
     """Apply ONLY fixes explicitly confirmed yes. No confirmation = no change."""
@@ -4552,6 +4585,17 @@ def repair_apply(path, confirmations=None):
                 if p.is_file() and p.suffix.lower() in (".command",".sh"):
                     p.chmod(p.stat().st_mode|0o755); n+=1
             applied.append({"id":fid,"detail":f"executable bit restored on {n} launcher(s)"})
+        elif fid=="write_audio_plan":
+            (root/"AUDIO-PLAN.txt").write_text(
+              "PortKit DAW repair — audio plan\n"
+              "Mac: CoreAudio, 128-sample buffer (64 if stable), match project 44.1/48 kHz, no resampling.\n"
+              "Windows: WASAPI Exclusive or ASIO, same buffer/sample-rate. CoreMIDI <-> Windows MIDI, remap devices first launch.\n"
+              "AU (.component) = Mac only; Windows needs maker VST3/CLAP. VST3/CLAP carry as-is.\n"
+              "Sounds/samples/presets/projects in this folder are untouched.\n")
+            applied.append({"id":fid,"detail":f"wrote {root/'AUDIO-PLAN.txt'}"})
+        elif fid=="write_game_settings":
+            written=write_game_settings(root)
+            applied.append({"id":fid,"detail":"wrote "+", ".join(written)})
         elif fid=="write_repair_report":
             (root/"PORTKIT-REPAIR-REPORT.txt").write_text(
               "PortKit repair report\n"+scan["detail"]+"\n\nIssues:\n"+
@@ -5268,7 +5312,8 @@ def serve(port=8791):
                         seed=body.get("seed", True) is not False,
                         direction=_dir,
                         vr_mode=body.get("vr_mode") if body.get("vr_mode") in ("2d","3d") else "2d",
-                        vr_device=str(body.get("vr_device") or "Meta Quest 3S")[:80])})
+                        vr_device=str(body.get("vr_device") or "Meta Quest 3S")[:80],
+                        game_settings=body.get("game_settings") if isinstance(body.get("game_settings"),dict) else None)})
                 elif path == "/api/torrent/seed":
                     job = TORRENT_JOBS.get(body.get("id", ""))
                     if not job or not job.get("result"):
@@ -5675,14 +5720,15 @@ def build_oculus_package(target, name=None, out_dir=None, progress=None,
 
 def create_oculus_package_torrent(target, out=None, name=None, app_out_dir=None,
                                   progress=None, seed=True, direction="windows-to-oculus",
-                                  vr_mode="2d", vr_device="Meta Quest 3S", profile=None):
+                                  vr_mode="2d", vr_device="Meta Quest 3S", profile=None, game_settings=None):
     """Build finished Oculus package FIRST (from Windows or Mac), then
     torrent+seed that package — same flow as Windows<->Mac."""
     built = build_oculus_package(target, name=name, out_dir=app_out_dir, direction=direction,
         vr_mode=vr_mode, vr_device=vr_device,
-        progress=(lambda ev: progress({**ev, "phase": "1/2 Building Oculus package"})) if progress else None)
+        progress=(lambda ev: progress({**ev, "phase": "1/2 Building finished Oculus package"})) if progress else None)
+    built["game_settings_files"] = write_game_settings(built["package_dir"], game_settings)
     r = create_torrent(built["package_dir"], out=out, name=built["app_name"] + "-Oculus",
-        progress=(lambda ev: progress({**ev, "phase": "2/2 Hashing finished Oculus package torrent",
+        progress=(lambda ev: progress({**ev, "phase": "2/2 Torrenting finished Oculus package",
                                        "stage": "hashing-app-torrent"})) if progress else None)
     r["built_app"] = built; r["direction"] = direction
     r["oculus_instructions"] = ("Other machine/headset companion: paste magnet into uTorrent/qBittorrent, "
@@ -5690,3 +5736,130 @@ def create_oculus_package_torrent(target, out=None, name=None, app_out_dir=None,
         "(developer mode → ADB/Wi-Fi sideload, OBB placed on install).")
     if seed: r["seed"] = seed_torrent(r["torrent_path"], r["save_parent"])
     return r
+
+# ---- v1.23.0: useful game/Dolphin settings (replaces pointless basics),
+# repair for ALL apps/DAWs, seamless Oculus order ----
+GAME_SETTINGS_DEFAULTS = {
+    "backend": "auto", "resolution_scale": 100, "fps_cap": 0, "vsync": True,
+    "windowed": True, "texture_filtering": "anisotropic-8x",
+    "anti_aliasing": "msaa-4x", "shader_compile": "async",
+    "shader_cache": True, "texture_cache_mb": 512,
+    "dolphin_internal_resolution": "2x", "dolphin_widescreen_hack": True,
+    "dolphin_cpu_clock_pct": 100, "dolphin_dual_core": True,
+    "dolphin_skip_efb_access": True, "dolphin_store_efb_copies": True,
+    "dolphin_texture_cache_accuracy": "medium",
+    "dolphin_async_shader_compile": True, "dolphin_wait_for_shaders": False,
+    "controller_profile": "auto", "audio_latency_ms": 40,
+    "daw_buffer_samples": 128, "daw_sample_rate": 48000,
+    "captions": True, "auto_launch": True,
+}
+_GS_ENUMS = {
+    "backend": ("auto","vulkan","metal","opengl","d3d11","d3d12"),
+    "texture_filtering": ("nearest","linear","anisotropic-2x","anisotropic-4x","anisotropic-8x","anisotropic-16x"),
+    "anti_aliasing": ("none","fxaa","msaa-2x","msaa-4x","msaa-8x","ssaa-2x"),
+    "shader_compile": ("sync","async","ubershaders"),
+    "dolphin_internal_resolution": ("1x","1.5x","2x","3x","4x","6x","8x"),
+    "dolphin_texture_cache_accuracy": ("fast","medium","safe"),
+    "controller_profile": ("auto","xbox","playstation","gamecube","wii-remote","keyboard-mouse"),
+}
+_GS_RANGES = {"resolution_scale":(50,400),"fps_cap":(0,240),
+              "texture_cache_mb":(64,8192),"dolphin_cpu_clock_pct":(25,400),
+              "audio_latency_ms":(5,500),"daw_buffer_samples":(32,2048),
+              "daw_sample_rate":(22050,192000)}
+_GS_BOOLS = ("vsync","windowed","shader_cache","dolphin_widescreen_hack",
+             "dolphin_dual_core","dolphin_skip_efb_access",
+             "dolphin_store_efb_copies","dolphin_async_shader_compile",
+             "dolphin_wait_for_shaders","captions","auto_launch")
+
+def normalize_game_settings(settings=None):
+    """Whitelist + clamp game/Dolphin/DAW settings. Unknown keys dropped,
+    bad values fall back to defaults — never crashes a build."""
+    out = dict(GAME_SETTINGS_DEFAULTS)
+    if not isinstance(settings, dict):
+        return out
+    for k, allowed in _GS_ENUMS.items():
+        if str(settings.get(k, "")).lower() in allowed:
+            out[k] = str(settings[k]).lower()
+    for k, (lo, hi) in _GS_RANGES.items():
+        try:
+            out[k] = max(lo, min(hi, int(settings[k])))
+        except Exception:
+            pass
+    for k in _GS_BOOLS:
+        if k in settings:
+            out[k] = bool(settings[k])
+    return out
+
+def game_settings_files(settings=None):
+    """Real config files written into every finished package: generic
+    JSON, DXVK config, and Dolphin GFX/Dolphin.ini snippets."""
+    s = normalize_game_settings(settings)
+    async_on = s["shader_compile"] == "async" or s["dolphin_async_shader_compile"]
+    dxvk = ("# PortKit game settings — DXVK\n"
+            "d3d11.maxFeatureLevel = 11_0\n"
+            f"dxvk.enableAsync = {'True' if async_on else 'False'}\n"
+            f"dxvk.stateCache = {'True' if s['shader_cache'] else 'False'}\n"
+            f"dxgi.maxFrameRate = {s['fps_cap']}\n"
+            f"d3d9.maxFrameRate = {s['fps_cap']}\n"
+            f"dxvk.hud = fps\n")
+    ir = {"1x":1,"1.5x":2,"2x":3,"3x":4,"4x":5,"6x":7,"8x":8}[s["dolphin_internal_resolution"]]
+    aa = {"none":0,"fxaa":0,"msaa-2x":2,"msaa-4x":4,"msaa-8x":8,"ssaa-2x":2}[s["anti_aliasing"]]
+    aniso = {"nearest":0,"linear":0,"anisotropic-2x":1,"anisotropic-4x":2,
+             "anisotropic-8x":3,"anisotropic-16x":4}[s["texture_filtering"]]
+    gfx = ("# PortKit — Dolphin GFX.ini settings (copy into Dolphin Config/GFX.ini)\n"
+           "[Settings]\n"
+           f"EFBScale = {ir}\nMSAA = {aa}\nMaxAnisotropy = {aniso}\n"
+           f"VSync = {'True' if s['vsync'] else 'False'}\n"
+           f"WideScreenHack = {'True' if s['dolphin_widescreen_hack'] else 'False'}\n"
+           f"SkipEFBCopyToRam = {'True' if s['dolphin_store_efb_copies'] else 'False'}\n"
+           f"SkipEFBCPUAccess = {'True' if s['dolphin_skip_efb_access'] else 'False'}\n"
+           f"WaitForShadersBeforeStarting = {'True' if s['dolphin_wait_for_shaders'] else 'False'}\n"
+           f"ShaderCompilationMode = {1 if s['dolphin_async_shader_compile'] else 0}\n"
+           "# 0=sync 1=async (ubershaders) in recent Dolphin builds\n")
+    dolphin = ("# PortKit — Dolphin.ini settings (copy into Dolphin Config/Dolphin.ini)\n"
+               "[Core]\n"
+               f"CPUThread = {'True' if s['dolphin_dual_core'] else 'False'}\n"
+               f"OverclockEnable = {'True' if s['dolphin_cpu_clock_pct'] != 100 else 'False'}\n"
+               f"Overclock = {s['dolphin_cpu_clock_pct'] / 100:.2f}\n"
+               "[Display]\n"
+               f"Fullscreen = {'False' if s['windowed'] else 'True'}\n")
+    readme = ("PortKit game settings applied to this package\n"
+              f"Backend {s['backend']} · resolution scale {s['resolution_scale']}% · "
+              f"FPS cap {s['fps_cap'] or 'unlimited'} · VSync {'on' if s['vsync'] else 'off'} · "
+              f"{s['anti_aliasing']} · {s['texture_filtering']} · shaders {s['shader_compile']}\n"
+              f"Dolphin: internal res {s['dolphin_internal_resolution']}, widescreen hack "
+              f"{'on' if s['dolphin_widescreen_hack'] else 'off'}, CPU clock {s['dolphin_cpu_clock_pct']}%, "
+              f"dual-core {'on' if s['dolphin_dual_core'] else 'off'}\n"
+              f"Controller {s['controller_profile']} · audio latency {s['audio_latency_ms']} ms · "
+              f"DAW buffer {s['daw_buffer_samples']} samples @ {s['daw_sample_rate']} Hz\n"
+              "Files: GAME-SETTINGS.json (all), dxvk.conf (DXVK games), "
+              "dolphin/GFX.ini + dolphin/Dolphin.ini (Dolphin). "
+              "Game menu settings stay yours — these are starting settings, never locked.\n")
+    return {"GAME-SETTINGS.json": json.dumps(s, indent=2),
+            "GAME-SETTINGS.txt": readme, "dxvk.conf": dxvk,
+            "dolphin/GFX.ini": gfx, "dolphin/Dolphin.ini": dolphin}
+
+def write_game_settings(package_dir, settings=None):
+    pkg = Path(package_dir); written = []
+    for rel, content in game_settings_files(settings).items():
+        dst = pkg / rel; dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(content); written.append(rel)
+    return written
+
+def classify_app_kind(root, files):
+    """game / daw / app / emulator / oculus — repair + settings scope."""
+    rels = [str(f.get("path", "")).lower() for f in files]
+    blob = " ".join(rels); name = Path(root).name.lower()
+    if any(r.endswith((".apk", ".obb")) for r in rels):
+        return "oculus"
+    if "dolphin" in blob or "dolphin" in name or any(r.endswith((".gcm", ".wbfs", ".rvz")) for r in rels):
+        return "emulator"
+    audio = sum(1 for r in rels if Path(r).suffix in _AUDIO_EXT)
+    plugins = [r for r in rels if any(x in r for x in (".vst3", ".component", ".clap", ".aaxplugin"))]
+    if plugins or audio >= 3 or any(k in name + blob for k in
+            ("daw", "ableton", "reaper", "cubase", "fl studio", "logic", "studio one", "bitwig")):
+        return "daw"
+    if any(r.endswith(".exe") for r in rels) or any(k in blob for k in
+            ("unityplayer", "unreal", "godot", "steamapps", "directx")):
+        return "game"
+    return "app"
