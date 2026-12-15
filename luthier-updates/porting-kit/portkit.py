@@ -1683,7 +1683,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.27.0"
+VERSION = "1.27.1"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1761,6 +1761,41 @@ def _pid_alive(pid):
             return False
         os.kill(int(pid), 0); return True
     except Exception: return False
+
+# v1.27.1: launchers pushed VIA AUTO-UPDATE. Old updaters skip .bat/.command
+# (locked while running), so the updated portkit.py materializes the new-name
+# Windows/Mac launchers + STOP files itself on serve() — no manual unzip.
+_EMBEDDED_LAUNCHERS = {
+    'Eli-Porting-Station-Windows.bat': '@echo off\ntitle Eli\'s Porting Station\ncd /d "%~dp0"\nrem SINGLE INSTANCE: if already running, open ONE window to it and stop.\npowershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:8791/api/version|Out-Null;exit 0}catch{exit 1}" >nul 2>nul\nif %errorlevel%==0 goto openwindow\nwhere pythonw >nul 2>nul && set PY=pythonw || (where python >nul 2>nul && set PY=python || set PY=py)\nstart "" /min %PY% portkit.py serve --port 8791\nfor /l %%i in (1,1,20) do (\n  powershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://127.0.0.1:8791/api/version|Out-Null;exit 0}catch{exit 1}" >nul 2>nul\n  if not errorlevel 1 goto openwindow\n  timeout /t 1 /nobreak >nul\n)\n:openwindow\nwhere msedge >nul 2>nul && start "" msedge --app=http://127.0.0.1:8791 --window-size=1180,900 && goto :eof\nwhere chrome >nul 2>nul && start "" chrome --app=http://127.0.0.1:8791 --window-size=1180,900 && goto :eof\nstart "" http://127.0.0.1:8791\n',
+    'STOP-Kill-Duplicates-Windows.bat': '@echo off\ntitle Stop Eli\'s Porting Station duplicates\necho Killing ONLY Eli\'s Porting Station servers (portkit.py / port 8791)...\npowershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match \'portkit\\.py.*serve\' } | ForEach-Object { Write-Host (\'kill pid \'+$_.ProcessId); Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"\nfor /f "tokens=5" %%p in (\'netstat -ano ^| findstr ":8791" ^| findstr LISTENING\') do taskkill /PID %%p /F >nul 2>nul\nif exist ".portkit-single-instance.lock" del ".portkit-single-instance.lock"\necho Done. Close any extra browser windows, then open Eli-Porting-Station-Windows.bat ONCE.\npause\n',
+    'Eli-Porting-Station-Mac.command': '#!/bin/bash\ncd "$(dirname "$0")" || exit 1\nif curl -s --max-time 2 http://127.0.0.1:8791/api/version >/dev/null 2>&1; then\n  open "http://127.0.0.1:8791"; exit 0\nfi\nPY="$(command -v python3 || echo /usr/bin/python3)"\n( for i in $(seq 1 40); do curl -s --max-time 1 http://127.0.0.1:8791/api/version >/dev/null 2>&1 && break; sleep 0.5; done\n  open "http://127.0.0.1:8791" ) &\nexec "$PY" portkit.py serve --port 8791\n',
+    'STOP-Kill-Duplicates-Mac.command': '#!/bin/bash\ncd "$(dirname "$0")" || exit 1\npkill -f "portkit.py serve" 2>/dev/null; sleep 1; pkill -9 -f "portkit.py serve" 2>/dev/null\nrm -f .portkit-single-instance.lock\necho "Duplicates killed. Open Eli-Porting-Station-Mac.command ONCE."\nread -p "Press Enter…"\n',
+    'PortKit-Windows.bat': '@echo off\ntitle Eli\'s Porting Station\ncd /d "%~dp0"\nrem SINGLE INSTANCE: if already running, open ONE window to it and stop.\npowershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:8791/api/version|Out-Null;exit 0}catch{exit 1}" >nul 2>nul\nif %errorlevel%==0 goto openwindow\nwhere pythonw >nul 2>nul && set PY=pythonw || (where python >nul 2>nul && set PY=python || set PY=py)\nstart "" /min %PY% portkit.py serve --port 8791\nfor /l %%i in (1,1,20) do (\n  powershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://127.0.0.1:8791/api/version|Out-Null;exit 0}catch{exit 1}" >nul 2>nul\n  if not errorlevel 1 goto openwindow\n  timeout /t 1 /nobreak >nul\n)\n:openwindow\nwhere msedge >nul 2>nul && start "" msedge --app=http://127.0.0.1:8791 --window-size=1180,900 && goto :eof\nwhere chrome >nul 2>nul && start "" chrome --app=http://127.0.0.1:8791 --window-size=1180,900 && goto :eof\nstart "" http://127.0.0.1:8791\n',
+    'PortKit-Mac.command': '#!/bin/bash\ncd "$(dirname "$0")" || exit 1\nif curl -s --max-time 2 http://127.0.0.1:8791/api/version >/dev/null 2>&1; then\n  open "http://127.0.0.1:8791"; exit 0\nfi\nPY="$(command -v python3 || echo /usr/bin/python3)"\n( for i in $(seq 1 40); do curl -s --max-time 1 http://127.0.0.1:8791/api/version >/dev/null 2>&1 && break; sleep 0.5; done\n  open "http://127.0.0.1:8791" ) &\nexec "$PY" portkit.py serve --port 8791\n',
+}
+def materialize_launchers():
+    """Write launcher/STOP files beside portkit.py if missing or stale.
+    Never touches a file that is currently executing on Windows: the new
+    names differ from the old PortKit-Windows.bat eli launched, and an
+    existing identical file is left alone. Returns list written."""
+    written=[]
+    for name, content in _EMBEDDED_LAUNCHERS.items():
+        dest=KIT_DIR/name
+        try:
+            if dest.is_file() and dest.read_text(errors="ignore")==content:
+                continue
+            if dest.is_file() and name.startswith("PortKit-"):
+                continue  # old-name launcher may be the running one; leave it
+            tmp=dest.with_suffix(dest.suffix+".tmp")
+            tmp.write_text(content)
+            tmp.replace(dest)
+            if name.endswith(".command"):
+                dest.chmod(0o755)
+            written.append(name)
+        except Exception:
+            pass
+    return written
+
 def acquire_single_instance(port=8791):
     """One server only. Second launch returns False (caller exits quietly,
     no new window). Stale lock (dead pid) is reclaimed."""
@@ -2324,8 +2359,8 @@ def do_update(manifest_url=UPDATE_MANIFEST):
         # v1.19: launchers (.bat/.command) are RUNNING/locked on Windows —
         # replacing them mid-update aborted the whole update part-way and
         # it retried+failed forever. Launchers ship in the zip only.
-        if f["path"].endswith((".bat", ".command")):
-            steps.append(f"skipped launcher {f['path']} (zip-only, locked while running)"); continue
+        if f["path"].endswith((".bat", ".command")) and (KIT_DIR / f["path"]).exists():
+            steps.append(f"skipped existing launcher {f['path']} (may be running/locked)"); continue
         dest0 = (KIT_DIR / f["path"]).resolve()
         if f.get("sha256") and dest0.is_file() and \
                 hashlib.sha256(dest0.read_bytes()).hexdigest() == f["sha256"]:
@@ -4946,6 +4981,7 @@ def serve(port=8791):
     global SERVE_PORT; SERVE_PORT = port
     if not acquire_single_instance(port):
         return 0  # already running — open NO new window/server
+    materialize_launchers()  # v1.27.1: Windows launcher/STOP arrive via update
     _apply_queued_updates()
     # v1.19: update check BEFORE license gate — a license/manifest hiccup
     # used to exit serve() before the auto-update thread ever started.
