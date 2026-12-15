@@ -1,6 +1,6 @@
 {
- "version": "1.29.0",
- "notes": "Read-any-app (Windows long/locked/readonly/OneDrive, Mac quarantine/permissions, copy-on-read) + Logitech G Cloud direction/compiler/tester/gamepad/drivers/frameworks.",
+ "version": "1.29.1",
+ "notes": "Read-any-app + G Cloud direction/compiler/tester/gamepad/drivers/frameworks/advanced settings/launcher/OS planning (bootloader official-route only).",
  "license": {
   "checkout_url": "",
   "tiers": {}
@@ -8,14 +8,14 @@
  "files": [
   {
    "path": "portkit.py",
-   "size": 447368,
-   "sha256": "c62840f9775cb7d752f69576dedeffc1faf29a37ed37fbafd091f08d213ef184",
+   "size": 453433,
+   "sha256": "af9dddbb2a3716bfd8a36d5819d60980293bed440347fce5d9396492cc871571",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py"
   },
   {
    "path": "app/index.html",
-   "size": 142624,
-   "sha256": "6bed94b18b15e985b788bf474cd89bd4eeffae63bba9b1a4a868bd151ca17967",
+   "size": 142829,
+   "sha256": "5b7b74bb2d1257c6666eabb44101fd642b55b72c8d58b8aa03ea7cdab4d153de",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html"
   },
   {
