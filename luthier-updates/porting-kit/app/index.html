@@ -235,6 +235,9 @@ build the finished package first, torrent it for fast download, install-checks +
 <button id="repairPick" type="button">📁 Select Folder</button>
 <button id="repairScanBtn" type="button">🔎 Scan whole folder</button>
 <button id="repairRescanBtn" type="button">↻ Rescan missing</button></p>
+<p class="row"><button id="scanAllBtn" type="button">🔎 Scan ALL my plugins / presets / apps — one button, no file picking</button>
+<button id="scanAllFixBtn" type="button">✅ Scan all + safe fixes (install missing Eli presets, create Logic user folders)</button></p>
+<p class="hint">Auto-searches EliPlugins.app, Components/VST3/VST/CLAP, Audio Presets, Logic Plug-In Settings, User Patches, User Channel Strip Settings.</p>
 <p class="row"><button id="multiRepairBtn" type="button">🧰 MultiRepair — scan folder/file/drive/device (dry-run)</button>
 <button id="multiRepairFixBtn" type="button">✅ MultiRepair + safe fixes (backup+undo, never deletes)</button></p>
 <p class="hint">Super-automatic: missing/corrupt files, permissions, logs, runtimes, disk/device read-only. No bypass, restore, erase or format.</p>
@@ -1466,6 +1469,15 @@ async function multiRepair(fix){const path=$("repairPath").value.trim();const ou
  try{const r=await (await fetch("/api/multirepair",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path,fix})})).json();
  out.innerHTML="<pre style='white-space:pre-wrap'>"+String(r.output||r.error||JSON.stringify(r)).replace(/</g,"&lt;")+"</pre><p>"+(r.limits||"")+"</p>";}
  catch(e){out.textContent="MultiRepair error: "+e;}}
+async function scanAll(fix){const out=$("multiRepairOut");out.textContent="Scanning every known plugin/preset/app location…";
+ const r=await (await fetch("/api/repair/scan-all",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fix})})).json();
+ out.textContent=(r.message||r.error||"")+"\nEliPlugins.app: "+(r.eliplugins_app_found?"found ✅":"NOT found — open/install it once")+
+ "\n\n"+(r.locations||[]).map(l=>(l.exists?"✅ ":"— ")+l.label+": "+l.path+" ("+l.count+" items"+(l.presets?", "+l.presets+" presets":"")+(l.eli&&l.eli.length?", Eli: "+l.eli.join(", "):"")+")").join("\n")+
+ ((r.issues||[]).length?"\n\nIssues:\n"+r.issues.join("\n"):"")+
+ ((r.fixes_applied||[]).length?"\n\nFixes:\n"+r.fixes_applied.join("\n"):"")+
+ "\n\nNext:\n"+(r.next_steps||[]).join("\n");}
+$("scanAllBtn").onclick=()=>scanAll(false);
+$("scanAllFixBtn").onclick=()=>scanAll(true);
 $("multiRepairBtn").onclick=()=>multiRepair(false);
 $("multiRepairFixBtn").onclick=()=>{if(confirm("Apply ONLY safe non-destructive fixes? Backup + undo log are written; nothing is deleted."))multiRepair(true);};
 </script>

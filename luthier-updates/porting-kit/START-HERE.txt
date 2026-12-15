@@ -1,4 +1,4 @@
-Eli's Porting Station v1.27.1 — Windows launcher + STOP pushed via auto-update, no manual unzip (accounts/update preserved)
+Eli's Porting Station v1.27.2 — Repair one-button Scan ALL plugins/presets/apps (Mac+Windows via auto-update, no file picking, no manual unzip)
 v1.24.0: Oculus own compiler/checker/repair + custom installer.
 Sense devices (cable/Wi-Fi, model/battery/Wi-Fi IP), compiler check
 (route/toolchains/APK-OBB/Meta display), Oculus repair (yes/no fixes),
