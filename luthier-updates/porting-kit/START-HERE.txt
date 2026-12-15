@@ -354,3 +354,10 @@ updates + Force Refresh. Android wrapper source in oculus-base/android
 (not a built APK — needs Android Studio/Gradle, then sideload).
 Eli's Luthier Workshop VR: first community port, WebXR build compiled +
 42/42 sector tests pass; not headset-tested yet, torrent package separate.
+
+v1.28.0: No shell windows — installs run hidden, progress shows in-app (top banner).
+Mac + Windows first run auto-installs ADB/Oculus USB tools with visible progress.
+Shared accounts: same Wi-Fi both apps open = accounts auto-sync both ways;
+Export/Import profile in the banner moves accounts anywhere; live hub sync
+activates when backend is hosted. Full self-check + auto-fix runs on launch
+and from the banner button (every feature/service).

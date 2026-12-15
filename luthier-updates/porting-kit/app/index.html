@@ -1482,4 +1482,34 @@ $("scanAllFixBtn").onclick=()=>{if(confirm("Apply safe fixes? Permissions in you
 $("multiRepairBtn").onclick=()=>multiRepair(false);
 $("multiRepairFixBtn").onclick=()=>{if(confirm("Apply ONLY safe non-destructive fixes? Backup + undo log are written; nothing is deleted."))multiRepair(true);};
 </script>
+<div id="setupBanner" style="position:sticky;top:0;z-index:9999;background:rgba(20,12,40,.92);color:#fff;padding:10px 14px;font:14px system-ui;border-bottom:2px solid #8b5cf6;display:none">
+<div id="setupText">⚙️ Setting up…</div>
+<div style="height:10px;background:#333;border-radius:6px;margin:6px 0"><div id="setupBar" style="height:10px;width:0%;background:linear-gradient(90deg,#8b5cf6,#f59e0b);border-radius:6px;transition:width .4s"></div></div>
+<div id="setupSteps" style="font-size:12px;opacity:.9"></div>
+<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">
+<button onclick="runSelfCheck()">🩺 Run full check + auto-fix</button>
+<button onclick="exportProfile()">⬇️ Export my profile/accounts</button>
+<label style="cursor:pointer">⬆️ Import profile <input type="file" accept=".json" style="display:none" onchange="importProfile(this)"></label>
+<button onclick="document.getElementById('setupBanner').style.display='none'">✕</button></div>
+<div id="selfCheckOut" style="font-size:12px;margin-top:6px"></div></div>
+<script>
+async function pollSetup(){try{let j=await(await fetch("/api/setup-status")).json();
+ let b=document.getElementById("setupBanner");b.style.display="block";
+ document.getElementById("setupText").textContent=(j.state==="running"?"⚙️ Installing/checking drivers & tools — progress here, no shell windows. ":"")+j.detail;
+ document.getElementById("setupBar").style.width=(j.percent||0)+"%";
+ document.getElementById("setupSteps").innerHTML=(j.steps||[]).map(x=>(x.ok?"✅ ":"⚠️ ")+x.name+" — "+x.detail).join("<br>");
+ let sc=await(await fetch("/api/selfcheck")).json();
+ if(sc.detail&&sc.state==="done")document.getElementById("selfCheckOut").innerHTML="🩺 "+sc.detail+"<br>"+(sc.checks||[]).filter(c=>!c.ok).map(c=>"⚠️ "+c.name+" — "+c.detail).join("<br>");
+ if(j.state==="running")setTimeout(pollSetup,1200);}catch(e){setTimeout(pollSetup,3000)}}
+async function runSelfCheck(){document.getElementById("selfCheckOut").textContent="🩺 Checking every feature…";
+ let j=await(await fetch("/api/selfcheck",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fix:true})})).json();
+ document.getElementById("selfCheckOut").innerHTML="🩺 "+j.detail+"<br>"+(j.checks||[]).map(c=>(c.ok?"✅ ":"⚠️ ")+c.name+(c.fixed?" (auto-fixed)":"")+" — "+c.detail).join("<br>");}
+async function exportProfile(){let j=await(await fetch("/api/profile/export")).json();
+ let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:"application/json"}));
+ a.download="elis-porting-station-profile.json";a.click();}
+async function importProfile(inp){let t=await inp.files[0].text();
+ let j=await(await fetch("/api/profile/import",{method:"POST",headers:{"Content-Type":"application/json"},body:t})).json();
+ alert(j.detail||j.error||"imported");}
+pollSetup();
+</script>
 </body></html>

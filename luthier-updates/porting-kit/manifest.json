@@ -1,6 +1,6 @@
 {
- "version": "1.27.4",
- "notes": "Oculus USB/Thunderbolt check: ADB auto-download, drivers, Quest Link, dev mode, cable speed, Wi-Fi ADB pairing. Scan-ALL repair included.",
+ "version": "1.28.0",
+ "notes": "No shell windows (hidden installs, in-app progress), Mac/Windows first-run ADB/Oculus driver setup, shared accounts LAN sync + profile export/import + backend-ready, full self-check/auto-fix every feature.",
  "license": {
   "checkout_url": "",
   "tiers": {}
@@ -8,26 +8,26 @@
  "files": [
   {
    "path": "portkit.py",
-   "size": 410434,
-   "sha256": "9472c7b543bf37937aabc23c8495d410a5f4692610ac5e65298c8f20a2139ded",
+   "size": 425439,
+   "sha256": "ebfcf0d23688b5f0e0918e0095f2c7fbf2ee444beb13610cf1cf8eff90d6caaa",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py"
   },
   {
    "path": "app/index.html",
-   "size": 136383,
-   "sha256": "ccacfff2b099c29a5ff5c0bf108bee63cd98f17d4f5d7c460c3f3ed167e0d11f",
+   "size": 139290,
+   "sha256": "f9d2d4fd88f2ff429afe5ea402a4a0b782f0e29cfb5a4e98eb9a02d8f155d062",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html"
   },
   {
    "path": "START-HERE.txt",
-   "size": 21739,
-   "sha256": "f05f3d2750be927b9eb6b5ef65c701373f80bb9165d98a6b30a2fddc84a8a9b7",
+   "size": 22187,
+   "sha256": "a876eb73dc9951a8685aa3ff6ec861756370ceb219df3a135653202de793416a",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt"
   },
   {
    "path": "portkit_backend.py",
-   "size": 24882,
-   "sha256": "ebdf3e9e228dcc61431424e02ca42fdbd7df957b989593acf2432ae879ac952a",
+   "size": 25618,
+   "sha256": "61c92a7b37229941fee85e2ce216042faee3b7e3a480b031f258e25e852e268f",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py"
   },
   {
@@ -98,14 +98,14 @@
   },
   {
    "path": "Eli-Porting-Station-Windows.bat",
-   "size": 1397,
-   "sha256": "c4d9ff90b8235e4a91232c4b65007cc169fc9f8dfc2a009b0edb032499acac3b",
+   "size": 505,
+   "sha256": "5db299a685b4ff57310ac92f2bbeb53ada9cf836e575814d8c8d55abace48a46",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Eli-Porting-Station-Windows.bat"
   },
   {
    "path": "Eli-Porting-Station-Mac.command",
-   "size": 804,
-   "sha256": "842a1c8e0358aef2a08e0bd93948350393d9d6b3dc63d17462b0ee12b26e29ef",
+   "size": 457,
+   "sha256": "e6db9de0e69f803afd70c7b7f77830f2e1e6b75a360b6f6bc8645df55ba0d304",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/Eli-Porting-Station-Mac.command"
   },
   {
@@ -122,14 +122,14 @@
   },
   {
    "path": "PortKit-Windows.bat",
-   "size": 1397,
-   "sha256": "c4d9ff90b8235e4a91232c4b65007cc169fc9f8dfc2a009b0edb032499acac3b",
+   "size": 505,
+   "sha256": "5db299a685b4ff57310ac92f2bbeb53ada9cf836e575814d8c8d55abace48a46",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PortKit-Windows.bat"
   },
   {
    "path": "PortKit-Mac.command",
-   "size": 804,
-   "sha256": "842a1c8e0358aef2a08e0bd93948350393d9d6b3dc63d17462b0ee12b26e29ef",
+   "size": 457,
+   "sha256": "e6db9de0e69f803afd70c7b7f77830f2e1e6b75a360b6f6bc8645df55ba0d304",
    "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/PortKit-Mac.command"
   },
   {

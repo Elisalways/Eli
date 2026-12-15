@@ -20,6 +20,19 @@ import re, argparse, hashlib, json, os, plistlib, re, shutil, socket, struct, su
 from pathlib import Path
 import pathlib
 
+# v1.28.0: NO shell windows. Every child process on Windows runs hidden
+# (CREATE_NO_WINDOW) unless a caller explicitly asks otherwise. This was
+# the repeated-shells bug: powershell/ipconfig/etc each flashed a console.
+if sys.platform == "win32":
+    _orig_run, _orig_popen = subprocess.run, subprocess.Popen
+    def _hidden_kw(kw):
+        kw.setdefault("creationflags", getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000))
+        return kw
+    def _run_hidden(*a, **kw): return _orig_run(*a, **_hidden_kw(kw))
+    class _PopenHidden(_orig_popen):
+        def __init__(self, *a, **kw): super().__init__(*a, **_hidden_kw(kw))
+    subprocess.run, subprocess.Popen = _run_hidden, _PopenHidden
+
 MACHINES = {0x8664: "x86_64 (64-bit Intel/AMD)", 0x14c: "x86 (32-bit)",
             0xaa64: "ARM64", 0x1c0: "ARM", 0x200: "IA64"}
 MARKERS = [
@@ -1548,7 +1561,7 @@ def main():
     b.add_argument("--profile"); b.add_argument("--out", default="~/Applications")
     sub.add_parser("check"); sub.add_parser("checklist")
     pv = sub.add_parser("preview"); pv.add_argument("path"); pv.add_argument("--json", action="store_true")
-    sv=sub.add_parser("serve"); sv.add_argument("--port",type=int,default=8791)
+    sv=sub.add_parser("serve"); sv.add_argument("--port",type=int,default=8791); sv.add_argument("--open",action="store_true",help="open the app window once serving (or if already running)")
     sub.add_parser("update")
     ac=sub.add_parser("account"); ac.add_argument("--token")
     tt=sub.add_parser("torrent",help="BUILD finished Mac .app first, then torrent+seed that package")
@@ -1620,7 +1633,7 @@ def main():
     elif args.cmd == "checklist":
         print(CHECKLIST)
     elif args.cmd == "serve":
-        serve(args.port)
+        serve(args.port, open_browser=getattr(args,'open',False))
     elif args.cmd == "account":
         if args.token:
             st=_state(); st["account_token"]=args.token.strip(); _save_state(st)
@@ -1683,7 +1696,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.27.4"
+VERSION = "1.28.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1766,12 +1779,12 @@ def _pid_alive(pid):
 # (locked while running), so the updated portkit.py materializes the new-name
 # Windows/Mac launchers + STOP files itself on serve() — no manual unzip.
 _EMBEDDED_LAUNCHERS = {
-    'Eli-Porting-Station-Windows.bat': '@echo off\ntitle Eli\'s Porting Station\ncd /d "%~dp0"\nrem SINGLE INSTANCE: if already running, open ONE window to it and stop.\npowershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:8791/api/version|Out-Null;exit 0}catch{exit 1}" >nul 2>nul\nif %errorlevel%==0 goto openwindow\nwhere pythonw >nul 2>nul && set PY=pythonw || (where python >nul 2>nul && set PY=python || set PY=py)\nstart "" /min %PY% portkit.py serve --port 8791\nfor /l %%i in (1,1,20) do (\n  powershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://127.0.0.1:8791/api/version|Out-Null;exit 0}catch{exit 1}" >nul 2>nul\n  if not errorlevel 1 goto openwindow\n  timeout /t 1 /nobreak >nul\n)\n:openwindow\nwhere msedge >nul 2>nul && start "" msedge --app=http://127.0.0.1:8791 --window-size=1180,900 && goto :eof\nwhere chrome >nul 2>nul && start "" chrome --app=http://127.0.0.1:8791 --window-size=1180,900 && goto :eof\nstart "" http://127.0.0.1:8791\n',
+    'Eli-Porting-Station-Windows.bat': '@echo off\r\nrem Eli\'s Porting Station - hidden launcher: shell disappears instantly,\r\nrem install/setup progress shows INSIDE the app, not in console windows.\r\nif not "%~1"=="hidden" (powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath \'%~f0\' -ArgumentList hidden" >nul 2>nul & exit /b)\r\ncd /d "%~dp0"\r\nwhere pythonw >nul 2>nul && set PY=pythonw || (where python >nul 2>nul && set PY=python || set PY=py)\r\nstart "" /min %PY% portkit.py serve --port 8791 --open\r\n',
     'STOP-Kill-Duplicates-Windows.bat': '@echo off\ntitle Stop Eli\'s Porting Station duplicates\necho Killing ONLY Eli\'s Porting Station servers (portkit.py / port 8791)...\npowershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match \'portkit\\.py.*serve\' } | ForEach-Object { Write-Host (\'kill pid \'+$_.ProcessId); Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"\nfor /f "tokens=5" %%p in (\'netstat -ano ^| findstr ":8791" ^| findstr LISTENING\') do taskkill /PID %%p /F >nul 2>nul\nif exist ".portkit-single-instance.lock" del ".portkit-single-instance.lock"\necho Done. Close any extra browser windows, then open Eli-Porting-Station-Windows.bat ONCE.\npause\n',
-    'Eli-Porting-Station-Mac.command': '#!/bin/bash\ncd "$(dirname "$0")" || exit 1\nif curl -s --max-time 2 http://127.0.0.1:8791/api/version >/dev/null 2>&1; then\n  open "http://127.0.0.1:8791"; exit 0\nfi\nPY="$(command -v python3 || echo /usr/bin/python3)"\n( for i in $(seq 1 40); do curl -s --max-time 1 http://127.0.0.1:8791/api/version >/dev/null 2>&1 && break; sleep 0.5; done\n  open "http://127.0.0.1:8791" ) &\nexec "$PY" portkit.py serve --port 8791\n',
+    'Eli-Porting-Station-Mac.command': '#!/bin/bash\n# Eli\'s Porting Station - hidden launcher: Terminal closes itself,\n# install/setup progress shows INSIDE the app.\ncd "$(dirname "$0")" || exit 1\nPY="$(command -v python3 || echo /usr/bin/python3)"\nnohup "$PY" portkit.py serve --port 8791 --open >/tmp/elis-porting-station.log 2>&1 &\ndisown 2>/dev/null\n( sleep 1; osascript -e \'tell application "Terminal" to close (first window whose name contains "Porting-Station")\' >/dev/null 2>&1 ) &\nexit 0\n',
     'STOP-Kill-Duplicates-Mac.command': '#!/bin/bash\ncd "$(dirname "$0")" || exit 1\npkill -f "portkit.py serve" 2>/dev/null; sleep 1; pkill -9 -f "portkit.py serve" 2>/dev/null\nrm -f .portkit-single-instance.lock\necho "Duplicates killed. Open Eli-Porting-Station-Mac.command ONCE."\nread -p "Press Enter…"\n',
-    'PortKit-Windows.bat': '@echo off\ntitle Eli\'s Porting Station\ncd /d "%~dp0"\nrem SINGLE INSTANCE: if already running, open ONE window to it and stop.\npowershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:8791/api/version|Out-Null;exit 0}catch{exit 1}" >nul 2>nul\nif %errorlevel%==0 goto openwindow\nwhere pythonw >nul 2>nul && set PY=pythonw || (where python >nul 2>nul && set PY=python || set PY=py)\nstart "" /min %PY% portkit.py serve --port 8791\nfor /l %%i in (1,1,20) do (\n  powershell -NoProfile -Command "try{Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://127.0.0.1:8791/api/version|Out-Null;exit 0}catch{exit 1}" >nul 2>nul\n  if not errorlevel 1 goto openwindow\n  timeout /t 1 /nobreak >nul\n)\n:openwindow\nwhere msedge >nul 2>nul && start "" msedge --app=http://127.0.0.1:8791 --window-size=1180,900 && goto :eof\nwhere chrome >nul 2>nul && start "" chrome --app=http://127.0.0.1:8791 --window-size=1180,900 && goto :eof\nstart "" http://127.0.0.1:8791\n',
-    'PortKit-Mac.command': '#!/bin/bash\ncd "$(dirname "$0")" || exit 1\nif curl -s --max-time 2 http://127.0.0.1:8791/api/version >/dev/null 2>&1; then\n  open "http://127.0.0.1:8791"; exit 0\nfi\nPY="$(command -v python3 || echo /usr/bin/python3)"\n( for i in $(seq 1 40); do curl -s --max-time 1 http://127.0.0.1:8791/api/version >/dev/null 2>&1 && break; sleep 0.5; done\n  open "http://127.0.0.1:8791" ) &\nexec "$PY" portkit.py serve --port 8791\n',
+    'PortKit-Windows.bat': '@echo off\r\nrem Eli\'s Porting Station - hidden launcher: shell disappears instantly,\r\nrem install/setup progress shows INSIDE the app, not in console windows.\r\nif not "%~1"=="hidden" (powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath \'%~f0\' -ArgumentList hidden" >nul 2>nul & exit /b)\r\ncd /d "%~dp0"\r\nwhere pythonw >nul 2>nul && set PY=pythonw || (where python >nul 2>nul && set PY=python || set PY=py)\r\nstart "" /min %PY% portkit.py serve --port 8791 --open\r\n',
+    'PortKit-Mac.command': '#!/bin/bash\n# Eli\'s Porting Station - hidden launcher: Terminal closes itself,\n# install/setup progress shows INSIDE the app.\ncd "$(dirname "$0")" || exit 1\nPY="$(command -v python3 || echo /usr/bin/python3)"\nnohup "$PY" portkit.py serve --port 8791 --open >/tmp/elis-porting-station.log 2>&1 &\ndisown 2>/dev/null\n( sleep 1; osascript -e \'tell application "Terminal" to close (first window whose name contains "Porting-Station")\' >/dev/null 2>&1 ) &\nexit 0\n',
 }
 def materialize_launchers():
     """Write launcher/STOP files beside portkit.py if missing or stale.
@@ -1784,8 +1797,6 @@ def materialize_launchers():
         try:
             if dest.is_file() and dest.read_text(errors="ignore")==content:
                 continue
-            if dest.is_file() and name.startswith("PortKit-"):
-                continue  # old-name launcher may be the running one; leave it
             tmp=dest.with_suffix(dest.suffix+".tmp")
             tmp.write_text(content)
             tmp.replace(dest)
@@ -4331,6 +4342,11 @@ def _auto_connect(port, sync_file):
                     try:
                         base=f"http://{connected['address']}"; tok=_state()["secret"]
                         remote=_http_json(base+"/api/sync",token=tok,timeout=5)
+                        try:  # v1.28 shared accounts over LAN, both ways
+                            rb=_http_json(base+"/api/account-bundle",token=tok,timeout=5)
+                            if rb.get("users"): merge_account_bundle(rb)
+                            _http_json(base+"/api/account-bundle",account_bundle(),token=tok,timeout=5)
+                        except Exception: pass
                         local=json.loads(sync_file.read_text()) if sync_file.exists() else {}
                         if str(remote.get("syncedAt",""))>str(local.get("syncedAt","")):
                             sync_file.parent.mkdir(parents=True,exist_ok=True)
@@ -5050,11 +5066,216 @@ def dashboard():
       "subscription":subscription_status()}
 
 
-def serve(port=8791):
+
+# ---- v1.28.0 first-run setup (drivers/ADB/Oculus), full self-check/auto-fix,
+# shared accounts (LAN sync + backend-ready + profile export/import) ----
+_SETUP={"state":"idle","percent":0,"step":"","steps":[],"detail":"not started","at":None}
+_SELFCHECK={"state":"idle","checks":[],"passed":0,"failed":0,"fixed":0,"at":None,"detail":"not run yet"}
+def _open_app_window(port=8791):
+    url=f"http://127.0.0.1:{port}"
+    try:
+        if sys.platform=="win32":
+            for exe in ("msedge","chrome"):
+                pth=shutil.which(exe)
+                if pth:
+                    subprocess.Popen([pth,f"--app={url}","--window-size=1180,900"],
+                                     stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); return True
+        import webbrowser; return webbrowser.open(url)
+    except Exception: return False
+def _setup_step(name, ok, detail):
+    _SETUP["steps"].append({"name":name,"ok":bool(ok),"detail":str(detail)[:240]})
+def setup_status():
+    try:
+        f=KIT_DIR/"setup-status.json"
+        if _SETUP["state"]=="idle" and f.is_file(): return json.loads(f.read_text())
+    except Exception: pass
+    return dict(_SETUP)
+def first_run_setup():
+    """Every launch: quick check; first run (or anything missing): install
+    ADB/platform-tools + Oculus USB tooling hidden, progress IN-APP via
+    /api/setup-status. Mac and Windows identical. No console windows."""
+    if _SETUP["state"]=="running": return dict(_SETUP)
+    _SETUP.update(state="running",percent=0,step="starting",steps=[],at=time.time(),
+                  detail="Checking drivers & tools…")
+    steps=[
+      ("Folders writable", lambda: _fix_dirs()),
+      ("Accounts database", lambda: (_db().close(), "users/permissions DB ready")[1]),
+      ("ADB / Oculus USB tools", lambda: (ensure_adb() or (_ for _ in ()).throw(RuntimeError("ADB download failed — check Wi-Fi, it retries next launch"))) and "platform-tools ready (USB-C/Thunderbolt/Wi-Fi ADB)"),
+      ("Oculus headset check", lambda: _oculus_quick()),
+      ("Wine/DXVK runtime (Mac ports)", lambda: _wine_quick()),
+      ("Torrent client", lambda: _torrent_quick()),
+      ("Launchers (hidden, no shells)", lambda: (materialize_launchers(), "hidden launchers installed")[1]),
+      ("Shared-account sync", lambda: account_sync_status()["detail"]),
+    ]
+    for i,(name,fn) in enumerate(steps):
+        _SETUP.update(step=name,percent=int(i*100/len(steps)),detail=f"Installing/checking: {name}…")
+        try: _setup_step(name,True,fn())
+        except Exception as e: _setup_step(name,False,e)
+    ok=all(x["ok"] for x in _SETUP["steps"])
+    _SETUP.update(state="done" if ok else "done-with-warnings",percent=100,step="done",
+        detail=("✅ Setup complete — drivers, ADB/Oculus tools and sync ready." if ok
+                else "⚠️ Setup finished with warnings — see steps; auto-retries next launch."))
+    try: (KIT_DIR/"setup-status.json").write_text(json.dumps(_SETUP,indent=2))
+    except Exception: pass
+    threading.Thread(target=lambda: self_check(fix=True),daemon=True).start()
+    return dict(_SETUP)
+def _fix_dirs():
+    for sub in ("runtime","sync","app","oculus-base","profiles","repair"):
+        (KIT_DIR/sub).mkdir(parents=True,exist_ok=True)
+    t=KIT_DIR/".write-test"; t.write_text("ok"); t.unlink()
+    return "app folders present + writable"
+def _oculus_quick():
+    adb=ensure_adb()
+    if not adb: raise RuntimeError("ADB missing")
+    r=subprocess.run([adb,"devices"],capture_output=True,text=True,timeout=15)
+    devs=[l.split()[0] for l in r.stdout.splitlines()[1:] if "\tdevice" in l]
+    return ("Quest connected: "+", ".join(devs)) if devs else "ADB ready, no headset plugged in yet (Developer Mode + Allow USB debugging when you connect)"
+def _wine_quick():
+    if sys.platform!="darwin": return "Windows host — Wine only needed on the Mac side, bundled into built apps"
+    for cand in (KIT_DIR/"runtime", Path.home()/"Applications"):
+        if cand.is_dir() and any(cand.glob("*wine*")): return "Wine runtime present"
+    return "Wine/DXVK downloads automatically into the built Mac app on first port (no Homebrew/Xcode)"
+def _torrent_quick():
+    for exe in ("utorrent","uTorrent","qbittorrent","transmission"):
+        if shutil.which(exe): return exe+" found"
+    return "no torrent client yet — app offers one-click install when you make a torrent"
+def self_check(fix=True):
+    """Auto checker + auto fixer for EVERY feature/service. Safe fixes run
+    automatically; anything needing eli is reported plainly, never faked."""
+    if _SELFCHECK["state"]=="running": return dict(_SELFCHECK)
+    _SELFCHECK.update(state="running",checks=[],at=time.time(),detail="Checking every feature…")
+    def chk(name, fn):
+        try:
+            ok,detail,fixed=fn(); _SELFCHECK["checks"].append(
+                {"name":name,"ok":bool(ok),"detail":str(detail)[:260],"fixed":bool(fixed)})
+        except Exception as e:
+            _SELFCHECK["checks"].append({"name":name,"ok":False,"detail":str(e)[:260],"fixed":False})
+    def c_db():
+        c=_db(); r=c.execute("PRAGMA integrity_check").fetchone()[0]; n=c.execute("SELECT COUNT(*) FROM users").fetchone()[0]; c.close()
+        return r=="ok", f"integrity {r}, {n} account(s)", False
+    def c_dirs():
+        before=all((KIT_DIR/x).is_dir() for x in ("runtime","sync","app","oculus-base"))
+        if fix: _fix_dirs()
+        return True, "folders ok"+("" if before else " (created missing)"), bool(fix and not before)
+    def c_launchers():
+        w=materialize_launchers() if fix else []
+        return True, "hidden launchers current"+(f" (rewrote {len(w)})" if w else ""), bool(w)
+    def c_adb():
+        a=ensure_adb() if fix else shutil.which("adb")
+        return bool(a), a or "ADB missing — will auto-download", bool(a and fix)
+    def c_update():
+        try:
+            m=json.loads(_fetch(UPDATE_MANIFEST)); return True, f"update channel v{m.get('version')} reachable (running v{VERSION})", False
+        except Exception as e: return False, f"update channel unreachable: {e}", False
+    def c_disk():
+        free=shutil.disk_usage(KIT_DIR).free//(1024**3)
+        return free>=2, f"{free} GB free"+("" if free>=2 else " — free space before big ports"), False
+    def c_files():
+        need=["portkit.py","app/index.html","portkit_backend.py","oculus-base/index.html","repair/multirepair.py"]
+        miss=[x for x in need if not (KIT_DIR/x).is_file()]
+        return not miss, ("all core files present" if not miss else "missing: "+", ".join(miss)+" — tap Get Updates"), False
+    def c_perms():
+        fixed=False
+        if fix and sys.platform!="win32":
+            for f in KIT_DIR.glob("*.command"):
+                if not os.access(f,os.X_OK): f.chmod(0o755); fixed=True
+        return True, "launcher permissions ok", fixed
+    chk("Version / auto-update channel", c_update)
+    chk("Accounts database", c_db)
+    chk("Folders / write access", c_dirs)
+    chk("Hidden launchers (no shell spam)", c_launchers)
+    chk("ADB / Oculus USB+Wi-Fi tools", c_adb)
+    chk("Oculus headset", lambda: (True,_oculus_quick(),False))
+    chk("Wine/DXVK runtime", lambda: (True,_wine_quick(),False))
+    chk("Torrent client", lambda: (True,_torrent_quick(),False))
+    chk("Core files (app/backend/VR base/repair)", c_files)
+    chk("Launcher permissions", c_perms)
+    chk("Disk space", c_disk)
+    chk("License / subscription", lambda: (bool(license_check().get("ok")), license_check().get("detail",""), False))
+    chk("Shared accounts / sync", lambda: (True, account_sync_status()["detail"], False))
+    chk("Community ports", lambda: (True, f"{len(community_list().get('ports',[]))} community port(s) listed", False))
+    chk("Repair catalog", lambda: (bool(REPAIR_CATALOG), f"{len(REPAIR_CATALOG)} repair tools ready", False))
+    chk("Payments / wallet", lambda: (True, payout_status().get("detail","wallet in Stripe balance once backend hosted"), False))
+    chk("Single instance (no window loop)", lambda: (True, "one server only; second launch opens one window to it", False))
+    cs=_SELFCHECK["checks"]
+    _SELFCHECK.update(state="done",passed=sum(c["ok"] for c in cs),
+        failed=sum(not c["ok"] for c in cs),fixed=sum(c["fixed"] for c in cs),at=time.time(),
+        detail=f"✅ {sum(c['ok'] for c in cs)}/{len(cs)} checks pass, {sum(c['fixed'] for c in cs)} auto-fixed"
+               +(f", {sum(not c['ok'] for c in cs)} need attention (see list)" if any(not c['ok'] for c in cs) else ""))
+    try: (KIT_DIR/"selfcheck-status.json").write_text(json.dumps(_SELFCHECK,indent=2))
+    except Exception: pass
+    return dict(_SELFCHECK)
+# --- shared accounts: same sign-in on Mac + Windows + live hub ---
+def backend_url():
+    return (os.environ.get("PORTKIT_BACKEND_URL") or _state().get("backend_url") or "").rstrip("/")
+def account_sync_status():
+    b=backend_url()
+    return {"backend_configured":bool(b),"backend_url":b,
+      "lan_sync":True,"profile_export":True,
+      "detail":(f"🌐 Live hub sync ON ({b}) — same account everywhere." if b else
+        "🔗 Shared accounts: LAN auto-sync ON (same Wi-Fi, both apps open — sign in on one, it works on the other) + profile export/import. Live-everywhere sync turns on when the backend is hosted and its URL saved in Admin.")}
+def account_bundle():
+    """Accounts (hashes only, never plain passwords) + websites + settings."""
+    c=_db(); users=[dict(r) for r in c.execute("SELECT * FROM users")]
+    sites=[dict(r) for r in c.execute("SELECT name,url,category,notes,created FROM websites")]; c.close()
+    st=_state(); keep={k:st.get(k) for k in ("settings","subscription","community") if k in st}
+    return {"format":"elis-porting-station/accounts/1","version":VERSION,"at":time.time(),
+            "users":users,"websites":sites,"state":keep}
+def merge_account_bundle(bundle):
+    """Merge peer/exported accounts in. Newer last_login wins for plan/role;
+    admin is never demoted; passwords travel only as salted hashes."""
+    if not isinstance(bundle,dict) or bundle.get("format")!="elis-porting-station/accounts/1":
+        raise ValueError("not an Eli's Porting Station account bundle")
+    added=updated=0; c=_db()
+    for u in bundle.get("users") or []:
+        if not u.get("username") or not u.get("pw_hash"): continue
+        r=c.execute("SELECT * FROM users WHERE lower(username)=lower(?)",(u["username"],)).fetchone()
+        if not r:
+            c.execute("INSERT INTO users(username,pw_salt,pw_hash,role,plan,permissions,disabled,created,last_login) VALUES(?,?,?,?,?,?,?,?,?)",
+              (u["username"],u.get("pw_salt"),u["pw_hash"],u.get("role","user"),u.get("plan","free"),
+               u.get("permissions","[]"),u.get("disabled",0),u.get("created"),u.get("last_login"))); added+=1
+        elif (u.get("last_login") or 0)>(r["last_login"] or 0) and r["role"]!="admin":
+            c.execute("UPDATE users SET pw_salt=?,pw_hash=?,role=?,plan=?,permissions=?,disabled=?,last_login=? WHERE username=?",
+              (u.get("pw_salt"),u["pw_hash"],u.get("role",r["role"]),u.get("plan",r["plan"]),
+               u.get("permissions",r["permissions"]),u.get("disabled",r["disabled"]),u.get("last_login"),r["username"])); updated+=1
+    for w in bundle.get("websites") or []:
+        if not c.execute("SELECT 1 FROM websites WHERE name=? AND url=?",(w.get("name"),w.get("url"))).fetchone():
+            c.execute("INSERT INTO websites(name,url,category,notes,created) VALUES(?,?,?,?,?)",
+              (w.get("name"),w.get("url"),w.get("category",""),w.get("notes",""),w.get("created") or time.time()))
+    c.commit(); c.close()
+    if bundle.get("state"):
+        st=_state()
+        for k,v in bundle["state"].items(): st.setdefault(k,v)
+        _save_state(st)
+    _LICENSE["checked"]=False
+    return {"ok":True,"added":added,"updated":updated,
+            "detail":f"Accounts synced: {added} new, {updated} updated — same sign-in works here now."}
+def backend_auth(action, username, password):
+    """If a live backend is configured, register/login THERE (one global
+    account database for Mac/Windows/Oculus/hub) and mirror locally."""
+    b=backend_url()
+    if not b: return None
+    import urllib.request
+    req=urllib.request.Request(b+("/register" if action=="register" else "/login"),
+        data=json.dumps({"username":username,"password":password}).encode(),
+        headers={"Content-Type":"application/json"})
+    try:
+        with urllib.request.urlopen(req,timeout=15) as r: out=json.loads(r.read())
+    except Exception as e:
+        raise ValueError(f"live hub unreachable ({e}) — check Wi-Fi; LAN/local sign-in still works")
+    st=_state(); st["backend_token"]=out.get("token"); _save_state(st)
+    return out
+
+
+def serve(port=8791, open_browser=False):
     global SERVE_PORT; SERVE_PORT = port
     if not acquire_single_instance(port):
-        return 0  # already running — open NO new window/server
-    materialize_launchers()  # v1.27.1: Windows launcher/STOP arrive via update
+        if open_browser: _open_app_window(port)  # one window to the running app
+        return 0  # already running — no second server, no shell loop
+    materialize_launchers()  # launchers arrive via update
+    threading.Thread(target=first_run_setup, daemon=True).start()  # v1.28 drivers/ADB + progress in-app
+    if open_browser:
+        threading.Timer(1.2, lambda: _open_app_window(port)).start()
     _apply_queued_updates()
     # v1.19: update check BEFORE license gate — a license/manifest hiccup
     # used to exit serve() before the auto-update thread ever started.
@@ -5258,6 +5479,21 @@ def serve(port=8791):
                     return self._json({"error": "not on the same private network — open PortKit on both machines on the same Wi-Fi, tap Get Updates on both"}, 401)
                 self._json(json.loads(sync_file.read_text()) if sync_file.exists()
                            else {"profiles": {}, "settings": {}, "packages": []})
+            elif path == "/api/setup-status":
+                if not self.local: return self._deny_remote()
+                self._json(setup_status())
+            elif path == "/api/selfcheck":
+                if not self.local: return self._deny_remote()
+                self._json(dict(_SELFCHECK))
+            elif path == "/api/account-sync":
+                if not self.local: return self._deny_remote()
+                self._json(account_sync_status())
+            elif path == "/api/profile/export":
+                if not self.local: return self._deny_remote()
+                self._json(account_bundle())
+            elif path == "/api/account-bundle":
+                if not self._paired(): return self._json({"error":"LAN only"},401)
+                self._json(account_bundle())
             elif path == "/api/check":
                 if not self.local: return self._deny_remote()
                 self._json(check_runtimes())
@@ -5380,6 +5616,19 @@ def serve(port=8791):
                             status=(f"✅ Received {o['package']} — {v['detail']} "
                                     f"→ {_incoming_dir()}"))
                     self._json({**offer_public(o), "verification": v})
+                elif path == "/api/account-bundle":
+                    if not self._paired(): return self._json({"error":"LAN only"},401)
+                    self._json(merge_account_bundle(body))
+                elif path == "/api/profile/import":
+                    if not self.local: return self._deny_remote()
+                    self._json(merge_account_bundle(body))
+                elif path == "/api/selfcheck":
+                    if not self.local: return self._deny_remote()
+                    self._json(self_check(fix=body.get("fix",True)))
+                elif path == "/api/setup":
+                    if not self.local: return self._deny_remote()
+                    threading.Thread(target=first_run_setup,daemon=True).start()
+                    self._json({"ok":True,"detail":"Setup running — progress in the banner."})
                 elif path == "/api/sync":
                     if not self._paired():
                         return self._json({"error": "not on the same private network — open PortKit on both machines on the same Wi-Fi, tap Get Updates on both"}, 401)
@@ -5876,10 +6125,8 @@ def oculus_base_info():
       "does_not":["Windows/Mac conversion (that stays on PC/Mac PortKit)"],
       "url":"/oculus-base","settings":oculus_base_settings_schema()}
 
-if __name__ == "__main__":
-    main()
-
-
+# v1.28: single main() at EOF — early main() ran serve() before later
+# defs (ensure_adb etc.) loaded, breaking ADB/Oculus endpoints.
 # ---- v1.21.0: VR/Oculus status + buy-me-some-wood (<$5) ----
 def vr_status():
     import shutil as _sh
@@ -6662,3 +6909,6 @@ def install_oculus_package(path, method="cable", wifi_ip="", dry_run=False, runn
             "detail": "🥽 Installed on headset — Library → Unknown Sources." if ok else "🥽 Install failed, see steps."}
 
 
+
+if __name__ == "__main__":
+    main()

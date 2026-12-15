@@ -18,7 +18,7 @@ def db():
  CREATE TABLE IF NOT EXISTS analytics_visitors(visitor_hash TEXT PRIMARY KEY,platform TEXT,first_seen REAL,last_seen REAL,views INT DEFAULT 0,opens INT DEFAULT 0,last_view_at REAL DEFAULT 0);
  CREATE TABLE IF NOT EXISTS analytics_platform_views(visitor_hash TEXT,platform TEXT,views INT DEFAULT 0,PRIMARY KEY(visitor_hash,platform));
  CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT,event TEXT,detail TEXT,created REAL);
- CREATE TABLE IF NOT EXISTS community_ports(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,platform TEXT,category TEXT,description TEXT,creator TEXT,magnet TEXT,torrent_name TEXT,torrent_upload INT DEFAULT 1,version TEXT,created REAL,updated REAL);""")
+ CREATE TABLE IF NOT EXISTS profiles(username TEXT PRIMARY KEY,blob TEXT,updated REAL);CREATE TABLE IF NOT EXISTS community_ports(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,platform TEXT,category TEXT,description TEXT,creator TEXT,magnet TEXT,torrent_name TEXT,torrent_upload INT DEFAULT 1,version TEXT,created REAL,updated REAL);""")
  return c
 def pw(p,s):return hashlib.pbkdf2_hmac("sha256",p.encode(),bytes.fromhex(s),600000).hex()
 def pw_ok(p,r):return hmac.compare_digest(pw(p,r["pw_salt"]),r["pw_hash"]) or hmac.compare_digest(hashlib.pbkdf2_hmac("sha256",p.encode(),bytes.fromhex(r["pw_salt"]),200000).hex(),r["pw_hash"])
@@ -71,6 +71,15 @@ class H(BaseHTTPRequestHandler):
     c.execute("INSERT INTO sessions VALUES(?,?,?)",(hashlib.sha256(tok.encode()).hexdigest(),r["username"],time.time()))
     c.execute("UPDATE users SET last_login=? WHERE username=?",(time.time(),r["username"]));c.commit()
     return self.j({**pub(r),"token":tok,"admin":r["role"]=="admin"})
+   if self.path in ("/profile","/profile/save"):
+    u=self.user()
+    if not u:return self.j({"error":"sign in required"},401)
+    if self.path=="/profile/save":
+     c.execute("INSERT INTO profiles VALUES(?,?,?) ON CONFLICT(username) DO UPDATE SET blob=excluded.blob,updated=excluded.updated",
+       (u["username"],json.dumps(b.get("profile") or {}),time.time()));c.commit()
+     return self.j({"ok":True,"detail":"profile synced to live hub"})
+    r=c.execute("SELECT blob,updated FROM profiles WHERE username=?",(u["username"],)).fetchone()
+    return self.j({"profile":json.loads(r["blob"]) if r else {},"updated":r["updated"] if r else None})
    if self.path=="/checkout":
     try:return self.j(stripe_checkout(str(b.get("plan","")),str(b.get("username","")),str(b.get("method","card"))))
     except Exception as e:return self.j({"error":str(e)},503)
