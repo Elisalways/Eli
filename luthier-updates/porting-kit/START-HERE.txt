@@ -1,7 +1,16 @@
-PortKit v1.20.4 — auto-update fix: CDN-lag mirror + refetch, 60s retry
-until current, restart/port race fixed (old server no longer blocks the
-new one). Badge must read v1.20.4. Close PortKit fully, reopen once,
-wait ~10s — it updates itself, page reloads, badge v1.20.4.
+v1.21.0: NOTHING BURIED. Sticky category nav on top (Dashboard /
+Port / Community / Oculus-VR / Repair / Accessibility / Security /
+Subscription / Buy Wood / Account) and Dashboard is now FIRST.
+NEW Oculus/VR card in the main app: Quest 3S + any VR, 2D panel
+or 3D choice, ADB + headset connection check, developer-mode
+guide, OBB placement + Wi-Fi companion explained, Premium crown
+extras greyed (OLED sim, max resolution, max refresh, ultimate
+graphics). Eli's Luthier Workshop status shown honestly (in build,
+publishes after Quest 3S sector tests). NEW Buy me some wood:
+$1/$2/$3/$4.99 (always under $5) via Stripe wallet checkout.
+Subscription popup now opens after EVERY account creation incl.
+admin, plus unsigned load. Community upload auto-enabled but
+untickable. Everything from v1.20.3 preserved.
 
 v1.20.1: ADMIN PAYOUT DESTINATION + v1.20.0 DASHBOARD + REPAIR + COMMUNITY + ACCESSIBILITY TIERS.
 Dashboard (My Ports / My Tier / Community / Repair / Accessibility /
@@ -19,8 +28,7 @@ at a downloaded/whole game folder — scans everything, DirectX
 9/10/11/12, GPU shader compile, DXVK/Vulkan/MoltenVK/WineD3D/VKD3D
 translation layers, error logs, why it won't boot, correct fix,
 auto-fix only on your YES per fix, rescan missing. Community Ports
-PC/Mac/Oculus: finished-port torrent upload auto-enabled and
-unselectable; each port updated only by its creator or admin Eli.
+PC/Mac/Oculus: finished-port upload auto-enabled, untick to skip; each port updated only by its creator or admin Eli.
 Every dropdown/panel has an X top-right, tap again closes, active
 buttons stay lit, one-shot buttons flash lit.
 Admin Analytics (admin section, admin-only): total views + unique

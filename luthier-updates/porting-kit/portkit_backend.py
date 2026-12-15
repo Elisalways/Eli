@@ -154,7 +154,7 @@ if __name__=="__main__":
 # Stripe hosted Checkout creation + signed webhook grant. Keys ONLY from
 # env on this host. Apple Pay/card/PayPal/Cash App are buyer methods;
 # settlement = Stripe payout to Eli's bank. No card data ever touches us.
-PLANS={"mid":(500,"2 weeks"),"premium":(2400,"month"),"lifetime":(8500,"one-time")}
+PLANS={"mid":(500,"2 weeks"),"premium":(2400,"month"),"lifetime":(8500,"one-time"),"wood:100":(100,"one-time"),"wood:200":(200,"one-time"),"wood:300":(300,"one-time"),"wood:499":(499,"one-time")}
 def stripe_checkout(plan,username,method="card"):
     import urllib.request,urllib.parse
     key=os.environ.get("STRIPE_SECRET_KEY","")
@@ -162,7 +162,7 @@ def stripe_checkout(plan,username,method="card"):
     if plan not in PLANS: raise ValueError("unknown plan")
     cents,_per=PLANS[plan]
     methods=["card","paypal","cashapp"]  # Apple Pay rides card wallet in Checkout
-    data={"mode":"payment" if plan=="lifetime" else "subscription",
+    data={"mode":"payment" if plan=="lifetime" or plan.startswith("wood:") else "subscription",
       "success_url":os.environ.get("PORTKIT_SUCCESS_URL","https://example.com/portkit/paid"),
       "cancel_url":os.environ.get("PORTKIT_CANCEL_URL","https://example.com/portkit/cancelled"),
       "client_reference_id":username,
@@ -170,8 +170,8 @@ def stripe_checkout(plan,username,method="card"):
       "line_items[0][quantity]":"1",
       "line_items[0][price_data][currency]":"usd",
       "line_items[0][price_data][unit_amount]":str(cents),
-      "line_items[0][price_data][product_data][name]":f"PortKit {plan.title()}"}
-    if plan!="lifetime":
+      "line_items[0][price_data][product_data][name]":"Buy Eli some wood 🪵" if plan.startswith("wood:") else f"PortKit {plan.title()}"}
+    if plan!="lifetime" and not plan.startswith("wood:"):
         data["line_items[0][price_data][recurring][interval]"]="month" if plan=="premium" else "week"
         if plan=="mid": data["line_items[0][price_data][recurring][interval_count]"]="2"
     for i,m in enumerate(methods): data[f"payment_method_types[{i}]"]=m

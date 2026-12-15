@@ -1,6 +1,6 @@
 {
-  "version": "1.20.3",
-  "notes": "v1.20.3 wallet+trust+security: Stripe balance manual payout, Apple-like secure checkout, 2FA/passkeys/devices/audit/recovery",
+  "version": "1.21.0",
+  "notes": "v1.21.0 nothing buried: category nav + dashboard first, Oculus/VR card (ADB check, dev-mode guide, 2D/3D, crown OLED/max), buy-me-some-wood <$5, subscription popup every signup, community upload untickable",
   "license": {
     "checkout_url": "",
     "tiers": {}
@@ -8,27 +8,27 @@
   "files": [
     {
       "path": "portkit.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.20.3",
-      "sha256": "0fb78b518a7de3db9fae25be4623492b7d9cc23811c061cebb5e427d304c6109",
-      "size": 326758
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit.py?v=1.21.0",
+      "sha256": "a439e29d9310757e64fa80801f64663353ecf0f750d4e7d9df5b1d81dab81711",
+      "size": 329692
     },
     {
       "path": "app/index.html",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.20.3",
-      "sha256": "b6f55ed5f549be875b691ed3964a32087007933a2d5fa1c410716efe6146b61e",
-      "size": 111029
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/app/index.html?v=1.21.0",
+      "sha256": "2940be58facebdf7ad17096941da316b491b0b24cab90ed94fd3a808c456500d",
+      "size": 118566
     },
     {
       "path": "START-HERE.txt",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.20.3",
-      "sha256": "1e7ae268db5cd5d4de7c98bb1b14dd0ab900a3982923b24146f19c799b605a9a",
-      "size": 17638
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/START-HERE.txt?v=1.21.0",
+      "sha256": "8df64dcdc7b57ca55d068671f6176d083b0e610471f4e3b57bf191d81cbc6c79",
+      "size": 18439
     },
     {
       "path": "portkit_backend.py",
-      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.20.3",
-      "sha256": "4d89e79f140be24a1ce65b7a350c602c9c021fb4b18555fb8c8886784490705e",
-      "size": 24651
+      "url": "https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/portkit_backend.py?v=1.21.0",
+      "sha256": "ebdf3e9e228dcc61431424e02ca42fdbd7df957b989593acf2432ae879ac952a",
+      "size": 24882
     }
   ]
 }

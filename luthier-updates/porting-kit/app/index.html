@@ -76,7 +76,7 @@ body.reduce-blur .card{backdrop-filter:none}
 body.cursor-large,body.cursor-large button{cursor:zoom-in}
 body.simple-layout .card{border-radius:14px;box-shadow:none}
 
-/* v1.20.3 Apple-like trust: clean, calm, honest cues only */
+/* v1.21.0 Apple-like trust: clean, calm, honest cues only */
 .trust-strip{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
 .trust-pill{background:rgba(255,255,255,.92);color:#1d1d1f;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:650;letter-spacing:-.01em}
 .wallet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
@@ -89,7 +89,7 @@ footer{max-width:1080px;margin:auto;padding:0 28px 48px;color:#d8ccff;font-size:
 <header><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
 <h1>🪟→🍎 PortKit</h1><button id="signInBtn" type="button" style="flex:none">👤 Sign in</button></div>
 <p class="sub">Windows games, finished as Mac apps. Build on Windows, torrent at full speed, double-click on your Mac.</p><div class="trust-strip" aria-label="Trust and security"><span class="trust-pill">🔒 Secure checkout by Stripe</span><span class="trust-pill">💳 Card details never touch PortKit</span><span class="trust-pill">↩️ Cancel subscription anytime</span><span class="trust-pill">🧾 Receipt for every payment</span></div>
-<div class="badges"><span class="badge" id="versionBadge">v1.20.4</span>
+<div class="badges"><span class="badge" id="versionBadge">v1.21.0</span>
 <span class="badge" id="connBadge" style="background:#f59e0b;color:#451a03">🟡 Connecting…</span>
 <span class="badge" id="workBadge" style="display:none;background:#f59e0b;color:#451a03">⏳ Working…</span>
 <span class="badge" id="trialBadge">🎟️ checking plan…</span>
@@ -98,6 +98,18 @@ footer{max-width:1080px;margin:auto;padding:0 28px 48px;color:#d8ccff;font-size:
 <button id="forceRefreshBtn" type="button">🔄 Force refresh</button></div></header>
 <div id="pullRefresh" aria-hidden="true">↻</div>
 <main>
+<nav id="catNav" aria-label="Categories" style="position:sticky;top:0;z-index:40;display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:rgba(20,8,45,.92);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.25);border-radius:20px;margin:14px 0">
+<button type="button" data-jump="dashboardCard">🧭 Dashboard</button>
+<button type="button" data-jump="torrentFlow">📦 Port a game/app</button>
+<button type="button" data-jump="communityCard">🌍 Community Ports</button>
+<button type="button" data-jump="vrCard">🥽 Oculus / VR</button>
+<button type="button" data-jump="repairCard">🛠️ Repair</button>
+<button type="button" data-jump="accessibilityCard">♿ Accessibility 👑</button>
+<button type="button" data-jump="securityCard">🔒 Security</button>
+<button type="button" data-jump="subscriptionCard">🎟️ Subscription</button>
+<button type="button" data-jump="buyWoodCard">🪵 Buy me some wood</button>
+<button type="button" data-jump="accountCard">👤 Account / Admin</button>
+</nav>
 <section class="card" id="accountCard"><h2>👤 Account</h2>
 <div id="signedOut">
 <p><b>First account ever created becomes admin (Eli)</b> — one-time only, globally. Admin = full control online, <b>infinite ports, no trial/quota</b>, backend access. Later accounts are normal users.</p>
@@ -156,9 +168,38 @@ Bank details go only on Stripe's secure hosted page — never type them here, no
 <button type="button" class="dash-tile" data-jump="communityCard"><b>🌍 Community Ports</b><br><span id="dashCommunity">PC · Mac · Oculus</span></button>
 <button type="button" class="dash-tile" data-jump="repairCard"><b>🛠️ Repair</b><br>Scan a whole game folder, why it won't boot, correct fix</button>
 <button type="button" class="dash-tile" data-jump="accessibilityCard"><b>♿ Accessibility</b><br>Basics free for everyone · 👑 extras Premium</button>
+<button type="button" class="dash-tile" data-jump="vrCard"><b>🥽 Oculus / VR</b><br>Quest 3S · 2D or 3D · 👑 OLED/max res/refresh</button>
+<button type="button" class="dash-tile" data-jump="buyWoodCard"><b>🪵 Buy me some wood</b><br>Tip under $5</button>
 <button type="button" class="dash-tile" data-jump="securityCard"><b>🔒 Security</b><br>Same-account only, verified hashes, session controls</button>
 </div><p id="autoSettingsNotice" aria-live="polite"></p></section>
 
+<section class="card panel-wrap" id="vrCard"><h2>🥽 Oculus / VR PortKit — Quest 3S &amp; any VR</h2>
+<p>Windows app/game → Oculus Quest app, your choice <b>2D panel</b> or <b>3D</b>. Same flow as PC/Mac:
+build the finished package first, torrent it for fast download, install-checks + security before sideload.</p>
+<p class="row" role="radiogroup" aria-label="VR mode">
+<label><input type="radio" name="vrMode" value="2d" checked> 🖼️ 2D panel app</label>
+<label><input type="radio" name="vrMode" value="3d"> 🧊 3D app</label>
+<select id="vrDevice" aria-label="VR device"><option>Meta Quest 3S</option><option>Meta Quest 3</option><option>Meta Quest 2</option><option>Meta Quest Pro</option><option>Other VR (PCVR)</option></select></p>
+<h3>✅ Basics — unlocked for every plan</h3>
+<p class="row"><button id="vrCheckBtn" type="button">🔎 Check ADB + headset connection</button>
+<button id="vrGuideBtn" type="button">📖 Developer-mode setup guide</button></p>
+<div id="vrOut" aria-live="polite">Tap Check: PortKit looks for ADB (Android Debug Bridge) on this computer and a connected headset, then tells you the exact next step. OBB/data files are placed during install; Wi-Fi sideload uses the companion app inside the headset so you can also download Community Ports from in-headset.</div>
+<h3>👑 Premium VR extras — greyed + crown until Premium/Lifetime</h3>
+<div id="vrPremium" style="display:grid;gap:8px">
+<label class="locked-premium"><input type="checkbox" disabled> Simulate OLED display (true-black contrast) <span class="premium-crown">👑 Premium</span></label>
+<label class="locked-premium"><input type="checkbox" disabled> Max resolution the headset supports <span class="premium-crown">👑 Premium</span></label>
+<label class="locked-premium"><input type="checkbox" disabled> Highest refresh rate available <span class="premium-crown">👑 Premium</span></label>
+<label class="locked-premium"><input type="checkbox" disabled> Ultimate graphics / texture pack <span class="premium-crown">👑 Premium</span></label></div>
+<p><small><b>Honest status:</b> the VR kit (ADB checks, developer-mode guide, 2D/3D packaging, OBB placement, Wi-Fi companion, in-headset Community Ports) is built as its own module — <b>PortKit-VR-Oculus</b> — and this card is its home in the main app. A closed Windows .exe still can't become native Quest code by itself: source/Web/Android builds port properly; closed games get the 2D-panel/streaming route, labelled as such. <b>🎸 Eli's Luthier Workshop</b> (first Community Port: VR studio, Eli Pro movie screen, BMO desk, AR passthrough guitar, Tony-Stark guitar chambers, 100+ magic gestures) is specced and in build — not published to Community Ports until every sector passes Quest 3S tests.</small></p>
+</section>
+<section class="card panel-wrap" id="buyWoodCard"><h2>🪵 Buy me some wood</h2>
+<p>Like "buy me a coffee", but wood's expensive — so it's small. Tips go into the same secure Stripe wallet; card details never touch PortKit.</p>
+<p class="row" role="radiogroup" aria-label="Wood tip amount">
+<button type="button" data-wood="100">🪵 $1</button>
+<button type="button" data-wood="200">🪵 $2</button>
+<button type="button" data-wood="300">🪵 $3</button>
+<button type="button" data-wood="499">🪵 $4.99</button></p>
+<p id="woodStatus" aria-live="polite">Under $5, always. Apple Pay / card / PayPal / Cash App via Stripe hosted checkout.</p></section>
 <section class="card panel-wrap" id="repairCard"><h2>🛠️ Repair — scan a downloaded / pointed-at game folder</h2>
 <p>Whole-folder scan: missing files, DirectX 9/10/11/12, GPU shader compile (D3DCompiler), translation layers
 (DXVK FL11→Vulkan→MoltenVK→Metal, WineD3D, VKD3D), runtimes (VC++/UCRT/.NET/XNA/XInput/XAudio/OpenAL/PhysX),
@@ -174,7 +215,7 @@ error logs, <b>why it won't boot</b> and the <b>correct fix</b>. Nothing changes
 
 <section class="card panel-wrap" id="communityCard"><h2>🌍 Community Ports — PC · Mac · Oculus</h2>
 <p>Finished ports from the community, categorised by platform. Each port can be updated <b>only by its original
-creator or admin Eli</b>. Publishing a finished port auto-enables its torrent upload — that option is locked on.</p>
+creator or admin Eli</b>. Publishing a finished port auto-enables community upload — untick it if you don't want it shared.</p>
 <p class="row" role="tablist" aria-label="Community platform">
 <button type="button" data-community-platform="pc">🪟 PC</button>
 <button type="button" data-community-platform="mac">🍎 Mac</button>
@@ -187,7 +228,7 @@ creator or admin Eli</b>. Publishing a finished port auto-enables its torrent up
 <input id="commCategory" placeholder="Category (game, DAW, app…)" style="flex:1;min-width:140px"></p>
 <p class="row"><input id="commMagnet" placeholder="Magnet link of the FINISHED port" style="flex:2;min-width:240px">
 <input id="commDesc" placeholder="Description" style="flex:1;min-width:160px"></p>
-<label><input type="checkbox" id="commTorrentUpload" checked disabled> 🧲 Upload finished port as torrent — auto-enabled, cannot be unselected</label>
+<label><input type="checkbox" id="commTorrentUpload" checked> 🧲 Upload finished port to Community Ports — auto-enabled, untick to skip</label>
 <p class="row"><button id="commPublish" type="button">🌍 Publish to community</button></p>
 <p id="commStatus" aria-live="polite"></p></details></section>
 <section class="card" id="torrentFlow"><h2>🧲 Build the finished app FIRST, then torrent it — either direction, full-speed uTorrent</h2>
@@ -467,7 +508,7 @@ $("pickFolder").onchange=e=>analyze([...e.target.files]);
 $("pickFiles").onchange=e=>analyze([...e.target.files]);
 
 /* v1.1.0 standalone: Get Updates + sync, both OS */
-const KIT_VERSION="1.20.4";
+const KIT_VERSION="1.21.0";
 const MANIFEST="https://raw.githubusercontent.com/Elisalways/Eli/main/luthier-updates/porting-kit/manifest.json";
 const SYNC_PATH="luthier-updates/porting-kit/sync.json";
 function syncLog(t){$("syncLog").textContent=t;}
@@ -532,7 +573,7 @@ if(location.protocol.startsWith("http")){
    if(_seenVer&&j.version!==_seenVer){$("updateStatus").textContent="✅ Updated to v"+j.version+" — reloading…";
      setTimeout(()=>location.reload(),500);return;}
    _seenVer=j.version;}catch(e){}};
- _pollVer(); setInterval(_pollVer,5000);}
+ _pollVer(); setInterval(_pollVer,15000);}
 
 /* v1.1.0 in-progress identifier: header badge + window title + favicon + Mac Dock (best effort) */
 const BASE_TITLE=document.title;
@@ -984,7 +1025,7 @@ $("signInBtn").onclick=()=>{const c=$("accountCard");const open=c.style.display!
  c.scrollIntoView({behavior:"smooth"});setTimeout(()=>$("accUser").focus(),400);};
 $("accRegister").onclick=async()=>{try{const r=await fetch("/api/account/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("accUser").value,password:$("accPass").value,totp:$("accTotp")?$("accTotp").value:"",device:navigator.platform+" · "+navigator.userAgent.slice(0,60),fingerprint:navigator.userAgent})});
  const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||"failed");
- $("accStatus").textContent=j.detail||"Account created.";$("accPass").value="";accRefresh();if(j.open_subscription!==false&&!j.admin)openSubscription(true);}catch(e){$("accStatus").textContent="⚠️ "+e.message;}};
+ $("accStatus").textContent=j.detail||"Account created.";$("accPass").value="";accRefresh();openSubscription(true);}catch(e){$("accStatus").textContent="⚠️ "+e.message;}};
 async function loadUsers(){try{const j=await (await fetch("/api/admin/users")).json();
  $("usersList").innerHTML=(j.users||[]).map(u=>`<div class="peer"><span><b>${esc(u.username)}</b> · ${esc(u.role)} · ${esc(u.plan)}${u.unlimited?" · ∞":""}${u.disabled?" · disabled":""}<br><small>${esc((u.permissions||[]).join(", "))}</small></span>
  <span class="row"><select data-u="${esc(u.username)}" class="uPlan">${["free","mid","premium","lifetime","admin"].map(pl=>`<option ${pl===u.plan?"selected":""}>${pl}</option>`).join("")}</select>
@@ -1274,5 +1315,41 @@ if($("payoutSetup"))$("payoutSetup").onclick=async()=>{
  $("payoutStatus").textContent=r.error?("❌ "+r.error):r.detail;};
 const _accP=accRefresh;accRefresh=async()=>{await _accP();
  try{const j=await (await fetch("/api/account/status")).json();if(j.admin){loadPayout();loadWallet();}}catch(e){}};
+</script>
+<script>
+/* v1.21.0: organised order (dashboard first, nothing buried), VR card, buy-wood */
+(function(){const main=document.querySelector("main");
+ ["dashboardCard","torrentFlow","communityCard","vrCard","repairCard","accessibilityCard","securityCard","buyWoodCard","subscriptionCard","accountCard"]
+ .forEach(id=>{const el=document.getElementById(id);if(el)main.appendChild(el);});
+ document.querySelectorAll("#catNav [data-jump]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#catNav [data-jump]").forEach(x=>x.classList.remove("lit"));
+  b.classList.add("lit");const t=document.getElementById(b.dataset.jump);if(!t)return;
+  const d=t.querySelector("details");if(d)d.open=true;t.scrollIntoView({behavior:"smooth"});});
+ const out=document.getElementById("vrOut");
+ document.getElementById("vrCheckBtn").onclick=async()=>{out.textContent="Checking ADB + headset…";
+  try{const j=await (await fetch("/api/vr/status")).json();
+   out.innerHTML="<b>"+esc(j.detail)+"</b><br>"+j.steps.map(esc).join("<br>");
+  }catch(e){out.textContent="VR check unavailable — reopen PortKit.";}};
+ document.getElementById("vrGuideBtn").onclick=()=>{out.innerHTML=
+  "<b>Developer mode (one time):</b><br>1. Install the Meta Horizon app on your phone, sign in with the headset account.<br>"+
+  "2. Menu → Devices → your Quest → Headset settings → Developer mode → ON (free developer account if asked).<br>"+
+  "3. Plug headset into this computer (USB-C), put it on, tap <b>Allow USB debugging</b> + Always allow.<br>"+
+  "4. Tap <b>Check ADB + headset</b> above — PortKit confirms the connection, then sideloads over USB or Wi-Fi.<br>"+
+  "OBB/data files are copied to the right Android/obb folder during install automatically.";};
+ document.querySelectorAll("[data-wood]").forEach(b=>b.onclick=async()=>{
+  const st=document.getElementById("woodStatus");st.textContent="Opening secure checkout…";
+  try{const j=await (await fetch("/api/buy-wood",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({amount_cents:+b.dataset.wood})})).json();
+   if(j.checkout_url){location.href=j.checkout_url;return;}
+   st.textContent=j.detail||"Checkout isn't live yet — nothing was charged. Thank you anyway 🪵";
+  }catch(e){st.textContent="Checkout isn't live yet — nothing was charged.";}});
+ (async()=>{try{const j=await (await fetch("/api/subscription")).json();
+  if(j.plan==="premium"||j.plan==="lifetime"||j.admin)
+   document.querySelectorAll("#vrPremium label").forEach(l=>{l.classList.remove("locked-premium");
+    const c=l.querySelector("input");c.disabled=false;
+    const cr=l.querySelector(".premium-crown");if(cr)cr.textContent="👑 Unlocked";});
+  else document.querySelectorAll("#vrPremium .locked-premium").forEach(l=>l.onclick=()=>openSubscription(true));
+ }catch(e){}})();
+})();
 </script>
 </body></html>

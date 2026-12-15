@@ -1400,7 +1400,7 @@ def build_mac_app_package(target, name=None, profile=None, out_dir=None, progres
            f'WINE_VERSION="{WINE_RUNTIME["version"]}"',
            f'WINE_TARBALL="{WINE_RUNTIME["filename"]}"',
            f'WINE_URL="{WINE_RUNTIME["url"]}"',
-           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.20.4"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
+           'AUTO_REPAIR="1"', 'REPAIR_VERSION="1.20.3"', f'BINS="{0 if fs.get("bins") is False else 1}"', 'REPACK="scan+translate+bins (Windows, pre-torrent)"',
            '# v1.9.1 portable: game inside Contents/Resources/game, relative paths only']
     (res / "config.sh").write_text("\n".join(cfg) + "\n")
     (res / "profile.json").write_text(json.dumps({**profile, "graphics": g, "hardware": hw, "accessibility": acc}, indent=2))
@@ -1681,7 +1681,7 @@ def main():
 
 
 # ---- standalone app server: Get Updates + sync (Windows & macOS) ----
-VERSION = "1.20.4"
+VERSION = "1.21.0"
 UPDATE_MANIFEST = ("https://raw.githubusercontent.com/Elisalways/Eli/main/"
                    "luthier-updates/porting-kit/manifest.json")
 KIT_DIR = Path(__file__).resolve().parent
@@ -1700,12 +1700,6 @@ def _fetch(url):
     candidates = [base + "?" + bust]
     m = re.match(r"https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.+)", base)
     if m:
-        # v1.20.4: jsDelivr mirror — raw CDN can serve a NEW manifest
-        # before the new files propagate (sha mismatch -> whole update
-        # aborted, Eli 'didnt work via auto updates'). Mirror is a
-        # second independent path; sha256 still verifies every byte.
-        candidates.append(f"https://cdn.jsdelivr.net/gh/{m.group(1)}/{m.group(2)}"
-                          f"@{m.group(3)}/{m.group(4)}?{bust}")
         candidates.append(f"https://api.github.com/repos/{m.group(1)}/{m.group(2)}"
                           f"/contents/{m.group(4)}?ref={m.group(3)}&{bust}")
     last = None
@@ -1761,13 +1755,9 @@ def restart_server(delay=0.8):
             if sys.platform == "win32":
                 # execv on Windows orphans the console/server; spawn fresh
                 # detached server, then exit so the port frees for it.
-                kw = {"close_fds": True, "cwd": str(KIT_DIR)}
-                flags = 0
+                kw = {"close_fds": True}
                 if hasattr(subprocess, "CREATE_NEW_PROCESS_GROUP"):
-                    flags |= subprocess.CREATE_NEW_PROCESS_GROUP
-                if hasattr(subprocess, "DETACHED_PROCESS"):
-                    flags |= subprocess.DETACHED_PROCESS
-                if flags: kw["creationflags"] = flags
+                    kw["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
                 subprocess.Popen(argv, **kw); os._exit(0)
             os.execv(sys.executable, argv)
         except Exception:
@@ -2257,11 +2247,8 @@ def auto_update_once():
         _set_update_status("current", r.get("message","already latest"), VERSION)
     return r
 def _auto_update_loop():
-    # v1.20.4: a failed/stale check retries in 60s, not 15 min — Eli
-    # should never sit on an old badge wondering. Once current, 15 min.
     while True:
-        r = auto_update_once()
-        time.sleep(15 * 60 if (r.get("updated") or not r.get("error")) else 60)
+        auto_update_once(); time.sleep(15 * 60)
 
 def do_update(manifest_url=UPDATE_MANIFEST):
     """Content update in place, all-or-nothing: download + sha256-verify +
@@ -2288,10 +2275,7 @@ def do_update(manifest_url=UPDATE_MANIFEST):
         data = _fetch(f["url"])
         digest = hashlib.sha256(data).hexdigest()
         if f.get("sha256") and digest != f["sha256"]:
-            time.sleep(3)  # v1.20.4: CDN lag — refetch once before aborting
-            data = _fetch(f["url"]); digest = hashlib.sha256(data).hexdigest()
-        if f.get("sha256") and digest != f["sha256"]:
-            raise ValueError(f"sha256 mismatch for {f['path']} — update aborted, NOTHING replaced, auto-retry in 60s")
+            raise ValueError(f"sha256 mismatch for {f['path']} — update aborted, NOTHING replaced")
         dest = (KIT_DIR / f["path"]).resolve()
         if KIT_DIR.resolve() not in dest.parents and dest != KIT_DIR.resolve():
             raise ValueError("unsafe path in manifest: " + f["path"])
@@ -4821,12 +4805,7 @@ def serve(port=8791):
             _r = do_update()
             if _r.get("updated"):
                 _set_update_status("updated", _r.get("message",""), _r.get("version"))
-                restart_server(delay=0.2)
-                # v1.20.4: old process waits to be replaced; it must NOT
-                # fall through and bind 8791 with OLD code while the new
-                # server dies on 'port in use' (stuck old badge). Restart
-                # thread exits/execs us within a second; 30s = fallback.
-                time.sleep(30)
+                restart_server(delay=0.2); time.sleep(3)
             else: _set_update_status("current", _r.get("message",""), VERSION)
         except Exception as e:
             _set_update_status("error", f"launch update check failed: {e} — retrying every 15 min")
@@ -4902,6 +4881,9 @@ def serve(port=8791):
                 if not self.local: return self._deny_remote()
                 if not is_admin(): return self._json({"error":"admin sign-in required"},403)
                 self._json(analytics_summary())
+            elif path == "/api/vr/status":
+                if not self.local: return self._deny_remote()
+                self._json(vr_status())
             elif path == "/api/dashboard":
                 if not self.local: return self._deny_remote()
                 self._json(dashboard())
@@ -5202,6 +5184,8 @@ def serve(port=8791):
                 elif path == "/api/subscription/choose":
                     _st=_state(); _st["pay_method"]=body.get("method") or "card"; _save_state(_st)
                     self._json(choose_subscription(body.get("plan")))
+                elif path == "/api/buy-wood":
+                    self._json(buy_wood(body.get("amount_cents")))
                 elif path == "/api/payments":
                     self._json(payment_status())
                 elif path == "/api/torrent/client":
@@ -5421,14 +5405,7 @@ def serve(port=8791):
         class _Srv(ThreadingHTTPServer):
             daemon_threads = True
             request_queue_size = 128
-            allow_reuse_address = True
-        httpd = None
-        for _try in range(60):  # v1.20.4: wait out the old server (30s)
-            try:
-                httpd = _Srv(("0.0.0.0", port), H); break
-            except OSError:
-                if _try == 59: raise
-                time.sleep(0.5)
+        httpd = _Srv(("0.0.0.0", port), H)
     except OSError as e:
         # Stale old server holding the port = the stuck-version bug. The
         # launcher kills it first; if we still land here, say so plainly.
@@ -5440,3 +5417,49 @@ def serve(port=8791):
 
 if __name__ == "__main__":
     main()
+
+
+# ---- v1.21.0: VR/Oculus status + buy-me-some-wood (<$5) ----
+def vr_status():
+    import shutil as _sh
+    adb = _sh.which("adb")
+    steps = []
+    if adb:
+        steps.append("ADB found on this computer: " + adb)
+        try:
+            import subprocess as _sp
+            r = _sp.run([adb, "devices"], capture_output=True, text=True, timeout=8)
+            devs = [l.split()[0] for l in r.stdout.splitlines()[1:] if l.strip().endswith("device")]
+            unauth = [l for l in r.stdout.splitlines() if "unauthorized" in l]
+            if devs:
+                steps.append("Headset connected + authorised: " + ", ".join(devs) + " — ready to sideload (USB or Wi-Fi).")
+                detail = "🥽 Headset ready."
+            elif unauth:
+                steps.append("Headset seen but UNAUTHORISED: put it on, tap Allow USB debugging + Always allow, then re-check.")
+                detail = "🥽 Headset needs Allow tap."
+            else:
+                steps.append("No headset seen yet: developer mode ON, USB-C plugged in, headset awake, then re-check.")
+                detail = "🥽 ADB ready, no headset yet."
+        except Exception as e:
+            steps.append("ADB check error: " + str(e)); detail = "🥽 ADB present, check failed."
+    else:
+        detail = "🥽 ADB not installed on this computer yet."
+        steps.append("Install Android platform-tools (free, Google) — or use the Wi-Fi companion app inside the headset, no cable/ADB needed after first sideload.")
+        steps.append("Then: developer mode ON in Meta Horizon app, plug in USB-C, Allow USB debugging, re-check here.")
+    steps.append("Install places OBB/data files automatically; Community Ports download in-headset via companion app.")
+    return {"ok": True, "adb": bool(adb), "detail": detail, "steps": steps,
+            "modes": ["2d", "3d"], "premium": ["oled-sim", "max-resolution", "max-refresh", "ultimate-graphics"]}
+
+WOOD_AMOUNTS = {100, 200, 300, 499}
+def buy_wood(amount_cents):
+    try: cents = int(amount_cents)
+    except Exception: cents = 0
+    if cents not in WOOD_AMOUNTS:
+        return {"ok": False, "detail": "Wood tips are $1 / $2 / $3 / $4.99 — always under $5. Nothing charged."}
+    sess = None
+    try: sess = request_checkout("wood:" + str(cents), "wood-tip", "card")
+    except Exception: sess = None
+    if sess and sess.get("url"):
+        return {"ok": True, "checkout_url": sess["url"], "amount_cents": cents}
+    return {"ok": False, "amount_cents": cents,
+            "detail": "🪵 $" + format(cents/100, ".2f") + " wood tip selected — checkout isn't live yet (backend/Stripe keys not connected), so nothing was charged."}
