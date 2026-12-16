@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BMOStore — Install BMO</title>
+<style>
+body{font-family:-apple-system,system-ui,sans-serif;background:#0b3d3a;color:#eafffa;
+margin:0;padding:24px;line-height:1.5}main{max-width:520px;margin:auto}
+.card{background:#114f4a;border-radius:20px;padding:20px;margin:16px 0}
+a.btn{display:block;text-align:center;background:#ffd23f;color:#123;
+font-weight:700;font-size:20px;padding:16px;border-radius:16px;text-decoration:none}
+ol{padding-left:22px}small{opacity:.85}.warn{background:#5a2d12}
+</style></head><body><main>
+<h1>BMO</h1>
+<p>Install BMO on iPhone + Apple Watch. No computer. Free Apple account.</p>
+<div class="card">
+<a class="btn" id="install" href="#">Install BMO</a>
+<small>Open this page in Safari. Install link activates after signer backend
+is live and eli account enrolled. Prototype placeholder — not published.</small>
+</div>
+<div class="card"><h2>Steps</h2><ol>
+<li>Settings → Privacy &amp; Security → Developer Mode ON, restart, confirm.</li>
+<li>Tap Install BMO above, confirm Install.</li>
+<li>Settings → General → VPN &amp; Device Management → Trust developer.</li>
+<li>Watch: Settings → Privacy &amp; Security → Developer Mode ON, restart.
+Then iPhone Watch app → Available Apps → BMO → Install.</li>
+<li>Open BMO on iPhone and Watch.</li></ol>
+<p>Signature refreshes automatically before 7-day free expiry.
+Keep WiFi on; keep Tailscale connected if signer asks.</p></div>
+<div class="card warn"><h2>Apple account</h2>
+<p>Enrollment happens only on the private signer page over Tailscale,
+never on this public page, never in chat. Burner Apple ID recommended.
+Password used once; only encrypted session token stored on signer.</p></div>
+<script>
+// Backend sets window.BMOSTORE_MANIFEST_URL when live; placeholder until then.
+const m = window.BMOSTORE_MANIFEST_URL;
+if (m) document.getElementById('install').href =
+  'itms-services://?action=download-manifest&url=' + encodeURIComponent(m);
+else document.getElementById('install').addEventListener('click', e => {
+  e.preventDefault(); alert('Signer backend not live yet. BMO will tell eli when.');});
+</script></main></body></html>
