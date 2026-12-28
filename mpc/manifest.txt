@@ -1,5 +1,5 @@
 # dest urlpath sha256 size build-id
-# MPC v38 delta (v37 superset): Stremio Cog ST-NOENGINE-4 root=Debian trixie engine needs GLIBC_2.38/GLIBCXX_3.4.30, MPC libc older, no libc/libstdc++ bundled. Fix existing software: official Debian libc6 2.41/libstdc++6/libgcc-s1 arm64 libs in glibc-libs.tar.gz + interp-patched cog/WPEWebProcess/WPENetworkProcess (interp /tmp/eli-glibc/ld.so.1). ENGINE SAID path-strip. Diag faster: skip engine/official bulk hash, 1MB hash cap, log tail 200, no du. Official Stremio server preserved, no addon/Torrentio.
+# MPC v39 delta (v38 superset): Dev Console EXECUTE page Pad2 (glass on/off/status, updates, diag, acvs restart, controls heal, storage; Pad7/8 select Pad9 execute, local only). Main OS glass reskin toggle must work: eli-glass on now generates on-device (full stock tree copy incl json so BindPaths hides nothing, ffmpeg purple tint preserving alpha/icons, python3 background fallback), no Mac installer. Reversible /run drop-in, reboot=stock, Shell untouched. Stremio glibc shim v38 preserved, no Torrentio.
 eli-youtube/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v34-delta
 eli-youtube/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v34-delta
 eli-icloud/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v34-delta
@@ -49,11 +49,8 @@ eli-home/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c6034
 eli-diag/start.sh v34-eli-diag-start.sh.b64.* 5a7b8fa38e19048fa02694676d979476c32bf823cd3d7edeba330f87c2f38e9e 5217 v34-delta
 eli-diag/controls.txt v33-eli-diag-controls.txt.b64.* 70dfa4540b1f8f2226a28f2165b0de33faad812504bbe75620685ca881fb8a2f 3105 v34-delta
 eli-home/start.sh v33-eli-home-start.sh.b64.* e7ae894c13ec35866124a316aaf08419edb02698be6b45edb319f78c7cf7d785 8410 v34-delta
-eli-home/eli-glass.sh v33-eli-glass.sh.b64.* 9d67978172065abab0a652c437dfebae74e19bdb43db22a6b995e2895bf55775 3676 v34-delta
 eli-devconsole/start.sh v33-eli-devconsole-start.sh.b64.* 8e272f9650370ed1fbec7f1fee8a978bff93935281016cf4c4449857b017e3bf 12239 v34-delta
-eli-devconsole/devconsole.sh v33-devconsole.sh.b64.* dc05b12fbfab9a616e0dad122974dc5c9eb14cc8bec06ca2bc837ffb08d4a6f1 50968 v34-delta
 eli-devconsole/ELI-CHECKLIST.txt v33-ELI-CHECKLIST.txt.b64.* 097f01f5b4439eba3dfef61604cd554f4c9698daa5957ca62b004c2c5516c554 19682 v34-delta
-eli-devconsole/eli-glass.sh v33-eli-glass.sh.b64.* 9d67978172065abab0a652c437dfebae74e19bdb43db22a6b995e2895bf55775 3676 v34-delta
 eli-devconsole/eli-glass-inventory.sh v33-eli-glass-inventory.sh.b64.* 32587323acd136f8d5d81ff51352b3cd788a9399bbbb11a8ddb027e6480e66d9 2387 v34-delta
 eli-icloud/eli-icloud-web.sh v33-eli-icloud-web.sh.b64.* f62cbcaf415a5d2b28bbe909a7f343729bbef22dcb15724a7a16d73e61694166 11592 v34-delta
 eli-icloud/.asoundrc v33-asound.conf.b64.* 172ac33d392949a61680593aeb67e7ffaa0d8518379d505f8f8b62e1f4f37643 712 v34-delta
@@ -63,7 +60,6 @@ eli-audiorouter/.asoundrc v33-asound.conf.b64.* 172ac33d392949a61680593aeb67e7ff
 eli-diag/ask-bmo.sh v34-ask-bmo.sh.b64.* a751ffac0a876e2f085d647d24b562dd134cb9776739a45747ace1cc72be2277 5883 v34-delta
 eli-devconsole/ask-bmo.sh v34-ask-bmo.sh.b64.* a751ffac0a876e2f085d647d24b562dd134cb9776739a45747ace1cc72be2277 5883 v34-delta
 eli-diag/build-id.txt v34-eli-diag-build-id.txt.b64.* db61e78277b1c3e0ee53f097a5310f421636d18d940bb1968da042b5645d7cd2 45 v34-delta
-eli-devconsole/build-id.txt v34-eli-devconsole-build-id.txt.b64.* db61e78277b1c3e0ee53f097a5310f421636d18d940bb1968da042b5645d7cd2 45 v34-delta
 eli-stremio/eli-stremio-official.sh v36-eli-stremio-official.sh.b64.* d178a7f558df30d2609976c9290037528f118aac7e3652b236066956a6875ce1 8729 v36-delta
 eli-updates/start.sh v37-eli-updates-start.sh.b64.* 52b8c0a7b7887125780eee5e652607590d88ab08daa9da858f64ded52ef07916 30642 v37-delta
 eli-updates/build-id.txt v37-eli-updates-build-id.txt.b64.* caa861eff7692566bdea9179d476e9cee209b95b90bc4f101aa20758731695c0 33 v37-delta
@@ -76,3 +72,7 @@ eli-stremio/glibc-libs.tar.gz v38-glibc-libs.tar.gz.b64.* 3d30eaf5ce2ff0665f2f22
 eli-stremio/cog-patched v38-cog-patched.b64.* cfca2be860b6963bc249ffcb8916038ca7a20d0d5fc812e5822b514626a05cf6 69208 v38-delta
 eli-stremio/WPEWebProcess v38-WPEWebProcess.b64.* 7f728f533f6843816985f6d255f225b60837e1702e9ca52a74d8bbde41af8d5d 67584 v38-delta
 eli-stremio/WPENetworkProcess v38-WPENetworkProcess.b64.* 7556caf882d90c4eef9373784604f245595f675c1d0d0ea31bd5c5af8940909e 67584 v38-delta
+eli-home/eli-glass.sh v39-eli-glass.sh.b64.* 3572e169f2e539f8876e1d66d423fc9b78a3724b90609fe1b8156247d2ed3142 6331 v39-delta
+eli-devconsole/eli-glass.sh v39-eli-glass.sh.b64.* 3572e169f2e539f8876e1d66d423fc9b78a3724b90609fe1b8156247d2ed3142 6331 v39-delta
+eli-devconsole/devconsole.sh v39-devconsole.sh.b64.* 1d9bd2e9b95d65ed7853b18205bcde5e047af07e6aba4f32a1dd793d95771993 53915 v39-delta
+eli-devconsole/build-id.txt v39-eli-devconsole-build-id.txt.b64.* 7bd0f5f017efd54d69dce5bbb24036a3bff5ee4a88df9e8e2dcd367e77a964b6 41 v39-delta
