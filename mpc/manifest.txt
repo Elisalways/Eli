@@ -1,2 +1,65 @@
-# dest urlpath sha256
-eli-saver/eli-saver eli-saver.b64.* 0b85e93ac67cca72a6862513aff773e600f49e5e8457b023d044477a878cb574
+# dest urlpath sha256 size build-id
+# MPC v30->v33 delta, signed manifest.sig (Ed25519). Eli tap Get Updates = confirm; v10 updater then requires second tap.
+# Glass PNG generation + Sunshine Mac-side are NOT in this feed (installer/Mac steps). Touch calibration preserved, not overwritten.
+eli-youtube/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-youtube/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-icloud/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-icloud/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-stremio/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-stremio/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-audiorouter/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-audiorouter/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-usbnet/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-usbnet/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-install/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-install/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-shell/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-shell/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-pianotiles/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-pianotiles/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-mirror/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-mirror/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-airplay/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-airplay/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-drop/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-drop/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-devconsole/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-devconsole/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-games/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-games/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-retro/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-retro/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-saver/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-saver/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-setup/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-setup/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-touchcal/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-touchcal/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-muse/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-muse/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-diag/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-diag/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-updates/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-updates/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-ledprobe/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-ledprobe/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-plugins/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-plugins/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-home/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v33-delta
+eli-home/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v33-delta
+eli-diag/start.sh v33-eli-diag-start.sh.b64.* 7acedae944d17ead05709d9d8dbff778a1ebd3ce527e446f457d6def5c1e64c0 5198 v33-delta
+eli-diag/controls.txt v33-eli-diag-controls.txt.b64.* 70dfa4540b1f8f2226a28f2165b0de33faad812504bbe75620685ca881fb8a2f 3105 v33-delta
+eli-home/start.sh v33-eli-home-start.sh.b64.* e7ae894c13ec35866124a316aaf08419edb02698be6b45edb319f78c7cf7d785 8410 v33-delta
+eli-home/eli-glass.sh v33-eli-glass.sh.b64.* 9d67978172065abab0a652c437dfebae74e19bdb43db22a6b995e2895bf55775 3676 v33-delta
+eli-devconsole/start.sh v33-eli-devconsole-start.sh.b64.* 8e272f9650370ed1fbec7f1fee8a978bff93935281016cf4c4449857b017e3bf 12239 v33-delta
+eli-devconsole/devconsole.sh v33-devconsole.sh.b64.* dc05b12fbfab9a616e0dad122974dc5c9eb14cc8bec06ca2bc837ffb08d4a6f1 50968 v33-delta
+eli-devconsole/ELI-CHECKLIST.txt v33-ELI-CHECKLIST.txt.b64.* 097f01f5b4439eba3dfef61604cd554f4c9698daa5957ca62b004c2c5516c554 19682 v33-delta
+eli-devconsole/eli-glass.sh v33-eli-glass.sh.b64.* 9d67978172065abab0a652c437dfebae74e19bdb43db22a6b995e2895bf55775 3676 v33-delta
+eli-devconsole/eli-glass-inventory.sh v33-eli-glass-inventory.sh.b64.* 32587323acd136f8d5d81ff51352b3cd788a9399bbbb11a8ddb027e6480e66d9 2387 v33-delta
+eli-icloud/eli-icloud-web.sh v33-eli-icloud-web.sh.b64.* f62cbcaf415a5d2b28bbe909a7f343729bbef22dcb15724a7a16d73e61694166 11592 v33-delta
+eli-icloud/.asoundrc v33-asound.conf.b64.* 172ac33d392949a61680593aeb67e7ffaa0d8518379d505f8f8b62e1f4f37643 712 v33-delta
+eli-stremio/eli-stremio-web.sh v33-eli-stremio-web.sh.b64.* 3a18f94f07a7d966cf9a22187f00847a950816a1c266fbcc48da27ed74fa76fb 19038 v33-delta
+eli-plugins/eli-menu-home v33-eli-menu-home-chord.b64.* 258786ae6a6ca93717974bdc3c08685dbd993c32f6636e8805d5ce08b5414b8a 8232 v33-delta
+eli-plugins/eli-menu-home-chord v33-eli-menu-home-chord.b64.* 258786ae6a6ca93717974bdc3c08685dbd993c32f6636e8805d5ce08b5414b8a 8232 v33-delta
+eli-audiorouter/.asoundrc v33-asound.conf.b64.* 172ac33d392949a61680593aeb67e7ffaa0d8518379d505f8f8b62e1f4f37643 712 v33-delta
+eli-updates/start.sh v33-eli-updates-start.sh.b64.* cd2cc6485662bb25dbc485ca8b5294b59fd8adf869f83b6d32312b8355406a98 24011 v33-delta
