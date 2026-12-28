@@ -1,7 +1,6 @@
 # dest urlpath sha256 size build-id
-# MPC v35 delta (superset of v34): native Stremio app - eli-stremio-native UI + eli-stremio-engine.sh shell engine (official Cinemeta catalog/search metadata only, ffmpeg BGRA player, speakers card0 default, main outs off).
-# Legal client only: NO stream addon shipped/configured (no Torrentio); Eli adds his own addon URLs in settings.txt addon_urls. Torrent streams via official Stremio streaming server (server_url / 127.0.0.1:11470 / Mac probes).
-# Web Cog path preserved as fallback: settings engine=web, or native missing/fails fast -> eli-stremio-web.sh (v34 chunk unchanged). MENU home/pads preserved.
+# MPC v36 delta (superset of v35 minus retired custom Stremio): OFFICIAL Stremio primary - eli-stremio-official.sh downloads official server.js v4.22.6 (dl.strem.io) + official Node v14.21.3 linux-arm64 (nodejs.org) ON-DEVICE first tap, SHA-pinned/verified, local server 127.0.0.1:11470 NO_CORS=1; official web.stremio.com UI in existing Cog tile. Custom native retired as primary (engine=native post-v36 opt-in only, files left on device). No addon shipped/configured (no Torrentio).
+# Get Updates v12: visible (acvs verified stop+settle, app retry, eli-status fallback mirror, arm hold 15s), race (menu-wrap only in unit, atomic .pending claim, unique tmp), retry/cache (cache-bust+no-cache, 4-try backoff, manifest+sig pair refetch, chunk parts counted from size). Signed feed, Eli confirm tap, diag send-back preserved.
 # Glass PNG generation + Sunshine Mac-side NOT in feed. Touch calibration preserved.
 eli-youtube/eli-controls v33-eli-controls.b64.* be156480ef33c9336c32564cab2f43f10fbcbf857df7afe05e7f72607bf328b4 75096 v34-delta
 eli-youtube/eli-controls-alive-v26.sh v33-eli-controls-alive-v26.sh.b64.* 0e47c603457eae503e9ec35a34fbff4881f2e8611f1d38ff2189f7e61ec345bb 6134 v34-delta
@@ -64,15 +63,14 @@ eli-stremio/eli-stremio-web.sh v34-eli-stremio-web.sh.b64.* 8b0111e467b320b959f7
 eli-plugins/eli-menu-home v33-eli-menu-home-chord.b64.* 258786ae6a6ca93717974bdc3c08685dbd993c32f6636e8805d5ce08b5414b8a 8232 v34-delta
 eli-plugins/eli-menu-home-chord v33-eli-menu-home-chord.b64.* 258786ae6a6ca93717974bdc3c08685dbd993c32f6636e8805d5ce08b5414b8a 8232 v34-delta
 eli-audiorouter/.asoundrc v33-asound.conf.b64.* 172ac33d392949a61680593aeb67e7ffaa0d8518379d505f8f8b62e1f4f37643 712 v34-delta
-eli-updates/start.sh v34-eli-updates-start.sh.b64.* ba3d1be3a0460fda6ee838cc0ba030e38b31e4b82a82ec222d7a85e425756667 26989 v34-delta
 eli-diag/diag-collect.sh v34-diag-collect.sh.b64.* 2650e45fd2c33b11647fe8b8b6d2f9ba022b51755dff5b3c10bc1d344e916901 21605 v34-delta
 eli-devconsole/diag-collect.sh v34-diag-collect.sh.b64.* 2650e45fd2c33b11647fe8b8b6d2f9ba022b51755dff5b3c10bc1d344e916901 21605 v34-delta
 eli-diag/ask-bmo.sh v34-ask-bmo.sh.b64.* a751ffac0a876e2f085d647d24b562dd134cb9776739a45747ace1cc72be2277 5883 v34-delta
 eli-devconsole/ask-bmo.sh v34-ask-bmo.sh.b64.* a751ffac0a876e2f085d647d24b562dd134cb9776739a45747ace1cc72be2277 5883 v34-delta
 eli-diag/build-id.txt v34-eli-diag-build-id.txt.b64.* db61e78277b1c3e0ee53f097a5310f421636d18d940bb1968da042b5645d7cd2 45 v34-delta
 eli-devconsole/build-id.txt v34-eli-devconsole-build-id.txt.b64.* db61e78277b1c3e0ee53f097a5310f421636d18d940bb1968da042b5645d7cd2 45 v34-delta
-eli-updates/build-id.txt v34-eli-updates-build-id.txt.b64.* b5503bd67e4bd7630ab264bedea58c012e2ab92e4e8e8f0e5345e74920ddd198 40 v34-delta
-eli-stremio/eli-stremio-native v35-eli-stremio-native.b64.* 89ef9bf1034a8164665ce8efa4704a8f52b8c3a0c7b1da717b60bbe10bbd5792 44904 v35-delta
-eli-stremio/eli-stremio-engine.sh v35-eli-stremio-engine.sh.b64.* a0d35f84bf122fd799a2b0f84f47417b9970f1fea5d41ea90563c1d6577547de 25515 v35-delta
-eli-stremio/start.sh v35-eli-stremio-start.sh.b64.* 4fdf845d1c8b7d660f0b38a079cc14281b2f360b8b6d4023d688c9e3a17b90d9 7216 v35-delta
-eli-stremio/build-id.txt v35-eli-stremio-build-id.txt.b64.* c0491c0ded7a7494be40492c0f1e412dd9e5e13dd965e5da3b15abdcc8edbb0a 45 v35-delta
+eli-stremio/eli-stremio-official.sh v36-eli-stremio-official.sh.b64.* d178a7f558df30d2609976c9290037528f118aac7e3652b236066956a6875ce1 8729 v36-delta
+eli-stremio/start.sh v36-eli-stremio-start.sh.b64.* 52450bb95e2ac54ebcab7e10614880629915015717295f0f06464d7afd54bfe9 8841 v36-delta
+eli-stremio/build-id.txt v36-eli-stremio-build-id.txt.b64.* b5ad5bab20165cdd59b6671d90384b91e4f895880bbc0050f2a5f5fd125bef95 39 v36-delta
+eli-updates/start.sh v36-eli-updates-start.sh.b64.* 95927f12b0ae678600c7e1076cd22871b004e0088fd5de045f6c9dd60449dc1e 32169 v36-delta
+eli-updates/build-id.txt v36-eli-updates-build-id.txt.b64.* 89f6255dcff8e788b49e679601988e8da2ac72b7f91432b41e758eb5ea72d5e1 42 v36-delta
